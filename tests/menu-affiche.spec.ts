@@ -210,7 +210,8 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
     // Dans la légende l'icône est décorative : son texte la suit.
     await expect(pied.locator('[data-legende="local"] img')).toHaveAttribute('alt', '');
     await expect(pied.locator('[data-legende="porc"]')).toHaveText('Contient du porc');
-    await expect(pied).toContainText('Bon appétit !');
+    // Le pied ne porte que la légende.
+    await expect(pied).not.toContainText('Bon appétit');
   });
 
   test('jour fermé : trois colonnes ; semaine sans label : pas de légende', async ({ page }) => {
@@ -224,7 +225,7 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
 
     await expect(page.locator('.bio, .picto')).toHaveCount(0);
     await expect(page.locator('.foot [data-legende]')).toHaveCount(0);
-    await expect(page.locator('.foot')).toHaveText(/^\s*Bon appétit !\s*$/);
+    await expect(page.locator('.foot')).toHaveText(/^\s*$/);
     expect(await feuilles(page)).toEqual([{ dish: 23, tient: true }]);
   });
 

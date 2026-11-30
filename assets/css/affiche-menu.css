@@ -401,11 +401,6 @@ body {
     line-height: 1.25;
 }
 
-/* Feuille resserrée et légende longue : la place va aux mentions. */
-.sheet--dense .foot--long .salut {
-    display: none;
-}
-
 .sheet--dense .foot--long .picto {
     width: 13px;
     height: 13px;
