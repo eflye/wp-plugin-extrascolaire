@@ -200,11 +200,41 @@ test.describe.serial('Impression des menus (backoffice)', () => {
     await expect(page.getByTestId(`menu-affiche-${S2}`)).toHaveCount(0);
   });
 
+  test('la fin de la période démarre au début choisi', async ({ page }) => {
+    await login(page, 'admin', 'admin');
+    await page.goto(TAB_URL);
+    const debut = page.locator('#psc-print-debut');
+    const fin = page.locator('#psc-print-fin');
+    // Dès l'affichage, la fin est bornée au début proposé.
+    await expect(fin).toHaveAttribute('min', await debut.inputValue());
+
+    // Début repoussé après la fin : la fin suit, le calendrier s'ouvrira là.
+    await debut.fill(S4);
+    await expect(fin).toHaveAttribute('min', S4);
+    await expect(fin).toHaveValue(S4);
+
+    // Début avancé : la borne suit, la fin déjà valable est conservée.
+    await debut.fill(S1);
+    await expect(fin).toHaveAttribute('min', S1);
+    await expect(fin).toHaveValue(S4);
+
+    // Une fin antérieure au début est refusée par le navigateur, sans envoi.
+    await fin.fill('2092-03-01');
+    expect(await fin.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
+    await page.getByTestId('print-preparer').click();
+    expect(page.url()).not.toContain('debut=');
+
+    // La borne est reposée par le serveur après l'envoi.
+    await preparer(page, S1, S4);
+    await expect(fin).toHaveAttribute('min', S1);
+    await expect(page.getByTestId('print-bilan')).toBeVisible();
+  });
+
   test('période invalide ou sans menu : un message, aucune affiche', async ({ page }) => {
     await login(page, 'admin', 'admin');
 
-    await page.goto(TAB_URL);
-    await preparer(page, '2092-03-28', S1);
+    // Le formulaire borne la fin au début : le contrôle du serveur se vérifie par l'adresse.
+    await page.goto(`${TAB_URL}&debut=2092-03-28&fin=${S1}`);
     await expect(page.getByTestId('print-erreur')).toContainText('antérieure à la date de début');
     await expect(page.locator('#psc-print-debut')).toHaveAttribute('aria-describedby', 'psc-print-erreur');
     await expect(page.getByTestId('print-bilan')).toHaveCount(0);

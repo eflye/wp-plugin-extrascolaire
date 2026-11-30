@@ -416,6 +416,10 @@ class Psc_Admin extends Psc_Admin_Base {
             wp_localize_script('psc-menu-preview', 'PSC_MENU', array('rules' => Psc_Menus::label_rules(), 'labels' => Psc_Menus::quality_labels(),
                 'summary' => __('%n plats saisis · %b bio · %r Label Rouge (%p % labellisés)', 'periscolaire-registration')));
         }
+        // Onglet « Imprimer » : borne la fin de la période à son début.
+        if (strpos($hook, 'psc_menus') !== false && isset($_GET['tab']) && sanitize_key(wp_unslash($_GET['tab'])) === 'imprimer') {
+            wp_enqueue_script('psc-menu-print', PSC_URL . 'assets/js/menu-print.js', array(), PSC_VERSION, true);
+        }
         if (strpos($hook, 'psc_settings') !== false) {
             wp_enqueue_media();
         }
