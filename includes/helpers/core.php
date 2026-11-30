@@ -112,6 +112,8 @@ function psc_capability_map() {
         'psc_apply_menu_note'               => 'psc_manage_presence',
         'psc_ignore_menu_note'              => 'psc_manage_presence',
         'psc_delete_menu_note'              => 'psc_manage_presence',
+        // Affiche A4 du menu d'une semaine (lecture seule).
+        'psc_menu_affiche'                  => 'psc_manage_presence',
         'psc_cancel_class_meals'            => 'psc_manage_presence',
         'psc_dismiss_cancel_class_meals'    => 'psc_manage_presence',
         'psc_admin_update_registrations'    => 'psc_manage_presence',

@@ -2,15 +2,18 @@
 <?php
 /* Rendu comme onglet « Imprimer » de la page « Menus »
    (cf. Psc_Admin_Menu_Print::render_tab()) : ni wrap ni <h1> ici.
-   $periode, $erreurs, $semaines (null tant qu'aucune période valide n'est
-   demandée) et $auto viennent de render_tab(). */
+   $periode, $erreurs et $semaines (null tant qu'aucune période valide n'est
+   demandée ; sinon cf. Psc_Menu_Affiche::semaines()) viennent de
+   render_tab(). Les affiches elles-mêmes s'ouvrent hors de l'administration
+   (cf. Psc_Menu_Affiche::handle()). */
 $psc_semaine_label = function ($monday) {
     return date_i18n('d/m/Y', strtotime($monday));
 };
+$psc_pages = ($semaines !== null) ? $semaines['pages'] : array();
 ?>
 <div class="psc-box psc-box-wide psc-print-controls" data-testid="print-controls">
 <h2><?php esc_html_e('Imprimer les menus', 'periscolaire-registration'); ?></h2>
-<p><?php esc_html_e('Choisissez une période : chaque semaine dont le menu est enregistré s’imprime sur une page, au format A4 paysage. Rien n’est envoyé aux familles.', 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e('Choisissez une période : chaque semaine dont le menu est enregistré donne une affiche, au format A4 paysage. Rien n’est envoyé aux familles.', 'periscolaire-registration'); ?></p>
 
 <?php if ($periode['erreur'] !== ''): ?>
 <div class="notice notice-error inline" role="alert" id="psc-print-erreur" data-testid="print-erreur"><p><?php echo esc_html($erreurs[$periode['erreur']]); ?></p></div>
@@ -19,7 +22,6 @@ $psc_semaine_label = function ($monday) {
 <form method="get" action="<?php echo esc_url(admin_url('admin.php')); ?>" class="psc-print-form" data-testid="print-form">
     <input type="hidden" name="page" value="psc_menus">
     <input type="hidden" name="tab" value="imprimer">
-    <input type="hidden" name="imprimer" value="1">
     <div>
         <label for="psc-print-debut"><?php esc_html_e('Début de la période', 'periscolaire-registration'); ?></label>
         <input type="date" id="psc-print-debut" name="debut" value="<?php echo esc_attr($periode['debut']); ?>" required<?php echo $periode['erreur'] !== '' ? ' aria-describedby="psc-print-erreur"' : ''; ?>>
@@ -28,22 +30,41 @@ $psc_semaine_label = function ($monday) {
         <label for="psc-print-fin"><?php esc_html_e('Fin de la période', 'periscolaire-registration'); ?></label>
         <input type="date" id="psc-print-fin" name="fin" value="<?php echo esc_attr($periode['fin']); ?>" required<?php echo $periode['erreur'] !== '' ? ' aria-describedby="psc-print-erreur"' : ''; ?>>
     </div>
-    <button type="submit" class="button button-primary" data-testid="print-preparer"><?php esc_html_e('Préparer et imprimer', 'periscolaire-registration'); ?></button>
+    <button type="submit" class="button<?php echo $psc_pages ? '' : ' button-primary'; ?>" data-testid="print-preparer"><?php esc_html_e('Préparer les affiches', 'periscolaire-registration'); ?></button>
 </form>
 
 <?php if ($semaines !== null): ?>
 <div class="psc-print-bilan" data-testid="print-bilan">
-<?php if ($semaines['pages']): ?>
+<?php if ($psc_pages): ?>
     <p><strong><?php
     echo esc_html(sprintf(
-        /* translators: %d: nombre de menus, donc de pages imprimées. */
-        _n('%d menu à imprimer, sur une page.', '%d menus à imprimer, un par page.', count($semaines['pages']), 'periscolaire-registration'),
-        count($semaines['pages'])
+        /* translators: %d: nombre d'affiches de menu, une par semaine. */
+        _n('%d affiche à imprimer.', '%d affiches à imprimer, une par page.', count($psc_pages), 'periscolaire-registration'),
+        count($psc_pages)
     ));
-    ?></strong>
-    <?php esc_html_e('Si la fenêtre d’impression ne s’est pas ouverte, ou pour la rouvrir :', 'periscolaire-registration'); ?>
-    <button type="button" class="button" data-psc-print data-testid="print-lancer"><?php esc_html_e('Imprimer', 'periscolaire-registration'); ?></button></p>
-    <p class="description"><?php esc_html_e('Dans la fenêtre d’impression, gardez l’orientation « Paysage » et cochez « Graphiques d’arrière-plan » pour conserver les couleurs des jours.', 'periscolaire-registration'); ?></p>
+    ?></strong></p>
+    <p>
+        <a class="button button-primary" href="<?php echo esc_url(Psc_Menu_Affiche::url(array('debut' => $periode['debut'], 'fin' => $periode['fin']))); ?>" target="_blank" rel="noopener" data-testid="print-ouvrir"><?php
+            esc_html_e('Ouvrir les affiches', 'periscolaire-registration');
+        ?><span class="screen-reader-text"> <?php esc_html_e('(nouvel onglet)', 'periscolaire-registration'); ?></span></a>
+    </p>
+    <p class="description"><?php esc_html_e('Les affiches s’ouvrent dans un nouvel onglet, hors de l’administration : imprimez-les depuis le navigateur, en gardant l’orientation « Paysage ».', 'periscolaire-registration'); ?></p>
+    <ul class="psc-print-semaines" data-testid="print-semaines">
+    <?php foreach ($psc_pages as $psc_monday => $psc_page): ?>
+        <li>
+            <?php echo esc_html(Psc_Frontend_Menus::week_range_label($psc_monday)); ?> —
+            <a href="<?php echo esc_url(Psc_Menu_Affiche::url(array('semaine' => $psc_monday))); ?>" target="_blank" rel="noopener" data-testid="print-semaine-<?php echo esc_attr($psc_monday); ?>"><?php
+                esc_html_e('affiche seule', 'periscolaire-registration');
+            ?><span class="screen-reader-text"> <?php
+                echo esc_html(sprintf(
+                    /* translators: %s: date du lundi de la semaine (jj/mm/aaaa). */
+                    __('de la semaine du %s (nouvel onglet)', 'periscolaire-registration'),
+                    $psc_semaine_label($psc_monday)
+                ));
+            ?></span></a>
+        </li>
+    <?php endforeach; ?>
+    </ul>
 <?php else: ?>
     <p><strong data-testid="print-aucun"><?php esc_html_e('Aucun menu enregistré sur cette période : rien à imprimer.', 'periscolaire-registration'); ?></strong></p>
 <?php endif; ?>
@@ -62,38 +83,3 @@ $psc_semaine_label = function ($monday) {
 </div>
 <?php endif; ?>
 </div>
-
-<?php if ($semaines !== null && $semaines['pages']): ?>
-<div class="psc-menu-print-pages"<?php echo $auto ? ' data-psc-auto-print' : ''; ?> data-testid="print-pages">
-<?php foreach ($semaines['pages'] as $psc_monday => $psc_page): ?>
-<section class="psc-menu-print-page" data-testid="print-page-<?php echo esc_attr($psc_monday); ?>">
-    <header class="psc-menu-print-entete">
-        <p class="psc-menu-print-surtitre"><?php esc_html_e('Menu de la cantine', 'periscolaire-registration'); ?></p>
-        <h3><?php echo esc_html($psc_page['label']); ?></h3>
-    </header>
-    <div class="psc-menu-print-jours">
-    <?php foreach ($psc_page['jours'] as $psc_jour => $psc_col): ?>
-        <section class="psc-menu-print-jour psc-choix-jour-<?php echo esc_attr($psc_jour); ?>" data-testid="print-jour-<?php echo esc_attr($psc_monday . '-' . $psc_jour); ?>">
-            <h4><?php echo esc_html($psc_col['label']); ?></h4>
-            <div class="psc-menu-print-plats">
-            <?php if (!$psc_col['ouvert']): ?>
-                <p class="psc-menu-print-vide"><?php esc_html_e('Pas de cantine', 'periscolaire-registration'); ?></p>
-            <?php elseif ($psc_col['dish'] === ''): ?>
-                <p class="psc-menu-print-vide"><?php esc_html_e('Menu non renseigné', 'periscolaire-registration'); ?></p>
-            <?php else: ?>
-                <?php echo Psc_Menus::render_dishes($psc_col['dish'], 'frontend', $psc_col['types']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML échappé par render_dishes(). ?>
-            <?php endif; ?>
-            </div>
-        </section>
-    <?php endforeach; ?>
-    </div>
-    <footer class="psc-menu-print-pied">
-        <?php echo Psc_Menus::render_legend($psc_page['jours']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML échappé par render_legend(). ?>
-        <?php if ($psc_page['origine'] !== ''): ?>
-        <p class="psc-menu-print-origine"><strong><?php esc_html_e('Origine de la viande :', 'periscolaire-registration'); ?></strong> <?php echo esc_html($psc_page['origine']); ?></p>
-        <?php endif; ?>
-    </footer>
-</section>
-<?php endforeach; ?>
-</div>
-<?php endif; ?>

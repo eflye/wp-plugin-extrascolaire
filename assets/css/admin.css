@@ -251,51 +251,12 @@
 @media (max-width: 782px) { .psc-note-menus { grid-template-columns: minmax(0, 1fr); } }
 .psc-note-ignorer { margin: 16px 0 0; }
 
-/* Impression des menus (Menus > Imprimer) : à l'écran, un aperçu de chaque
-   page ; à l'impression, seules les pages restent, une semaine par feuille
-   A4 paysage (@page posé par Psc_Admin_Menu_Print::assets()). Les couleurs
-   des jours sont celles de la grille de choix (.psc-choix-jour-*). */
+/* Impression des menus (Menus > Imprimer) : formulaire de période et bilan.
+   Les affiches s'ouvrent hors de l'administration, avec leur propre feuille
+   de style (assets/css/affiche-menu.css). */
 .psc-print-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 12px 0; }
 .psc-print-form label { display: block; margin-bottom: 4px; font-weight: 600; }
 .psc-print-bilan p { margin: 8px 0 0; }
-.psc-menu-print-pages { margin-top: 16px; }
-.psc-menu-print-page { box-sizing: border-box; display: flex; flex-direction: column; max-width: 1123px; aspect-ratio: 297 / 210; margin: 0 0 20px; padding: 28px 32px; background: #fff; border: 1px solid #c3c4c7; color: #1d2327; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.psc-menu-print-entete { margin: 0 0 16px; text-align: center; }
-.psc-menu-print-surtitre { margin: 0 0 2px; color: #50575e; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.psc-menu-print-entete h3 { margin: 0; font-size: 26px; line-height: 1.2; }
-.psc-menu-print-jours { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.psc-menu-print-jour { display: flex; flex-direction: column; border: 2px solid var(--psc-jour, #c3c4c7); }
-.psc-menu-print-jour h4 { margin: 0; padding: 8px 6px; background: var(--psc-jour, #f0f0f1); font-size: 15px; text-align: center; text-transform: uppercase; }
-.psc-menu-print-plats { flex: 1; padding: 12px 14px; font-size: 15px; line-height: 1.35; }
-.psc-menu-print-plats .psc-menu-type { display: block !important; margin: 0 0 12px !important; }
-.psc-menu-print-plats .psc-menu-type dt { margin: 0 0 2px !important; color: #50575e !important; font-size: 11px !important; letter-spacing: .06em; text-transform: uppercase; }
-.psc-menu-print-plats .psc-menu-dish { color: #1d2327 !important; margin-bottom: 2px; }
-.psc-menu-print-vide { margin: 0; color: #50575e; font-style: italic; text-align: center; }
-.psc-menu-print-pied { margin-top: 12px; font-size: 12px; color: #50575e; }
-.psc-menu-print-pied .psc-menu-legend { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; color: #50575e !important; }
-.psc-menu-print-pied .psc-menu-legend p { margin: 0 !important; font-size: 12px !important; }
-.psc-menu-print-origine { margin: 0; }
-@media (max-width: 782px) {
-    .psc-menu-print-page { aspect-ratio: auto; padding: 16px; }
-    .psc-menu-print-jours { grid-template-columns: 1fr; }
-}
-@media print {
-    html:has(body.psc-menus-imprimer) { padding-top: 0 !important; }
-    body.psc-menus-imprimer { background: #fff; }
-    body.psc-menus-imprimer #adminmenumain, body.psc-menus-imprimer #wpadminbar, body.psc-menus-imprimer #wpfooter,
-    body.psc-menus-imprimer #screen-meta, body.psc-menus-imprimer #screen-meta-links, body.psc-menus-imprimer .notice,
-    body.psc-menus-imprimer .update-nag, body.psc-menus-imprimer .nav-tab-wrapper, body.psc-menus-imprimer .wrap > h1,
-    body.psc-menus-imprimer .psc-print-controls { display: none !important; }
-    /* Les flottants de l'administration empêchent les sauts de page. */
-    body.psc-menus-imprimer #wpwrap, body.psc-menus-imprimer #wpcontent, body.psc-menus-imprimer #wpbody,
-    body.psc-menus-imprimer #wpbody-content, body.psc-menus-imprimer .wrap { display: block; float: none !important; width: auto; min-height: 0; height: auto; margin: 0 !important; padding: 0 !important; overflow: visible; }
-    .psc-menu-print-pages { margin: 0; }
-    .psc-menu-print-page { max-width: none; aspect-ratio: auto; min-height: 180mm; margin: 0; padding: 0; border: 0; break-after: page; break-inside: avoid; }
-    .psc-menu-print-page:last-child { break-after: auto; }
-    /* Feuille affichée au mur : texte plus grand qu'à l'écran. */
-    .psc-menu-print-entete h3 { font-size: 24pt; }
-    .psc-menu-print-jour h4 { font-size: 13pt; }
-    .psc-menu-print-plats { font-size: 13pt; }
-    .psc-menu-print-plats .psc-menu-type dt { font-size: 9pt !important; }
-    .psc-menu-print-pied, .psc-menu-print-pied .psc-menu-legend p { font-size: 9pt !important; }
-}
+.psc-print-semaines { margin: 12px 0 0; padding-left: 20px; list-style: disc; }
+.psc-print-semaines li { margin: 0 0 4px; }
+.psc-print-semaines a { text-decoration: underline; }

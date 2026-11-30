@@ -49,6 +49,21 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : le menu sera
     <button type="submit" class="button"><?php esc_html_e('Changer de semaine', 'periscolaire-registration'); ?></button>
 </form>
 
+<?php if ($editing && isset($psc_affiches[$target_week])): ?>
+<p class="psc-menu-affiche-edition">
+    <a class="button" href="<?php echo esc_url(Psc_Menu_Affiche::url(array('semaine' => $target_week))); ?>" target="_blank" rel="noopener" data-testid="menu-affiche-edition"><?php
+        esc_html_e('Imprimer l’affiche', 'periscolaire-registration');
+    ?><span class="screen-reader-text"> <?php
+        echo esc_html(sprintf(
+            /* translators: %s: date du lundi de la semaine (jj/mm/aaaa). */
+            __('de la semaine du %s (nouvel onglet)', 'periscolaire-registration'),
+            date_i18n('d/m/Y', strtotime($target_week))
+        ));
+    ?></span></a>
+    <span class="description"><?php esc_html_e('L’affiche s’ouvre dans un nouvel onglet et reprend le menu enregistré : enregistrez vos modifications avant de l’imprimer.', 'periscolaire-registration'); ?></span>
+</p>
+<?php endif; ?>
+
 <?php if (empty($open_days)): ?>
 <p><em><?php esc_html_e("Aucun jour d'école cette semaine-là (vacances scolaires ou jour férié) — pas de service cantine, rien à saisir.", 'periscolaire-registration'); ?></em></p>
 <?php else: ?>
@@ -144,6 +159,18 @@ if ($psc_menu_opted_out > 0) {
             <?php esc_html_e('Modifier', 'periscolaire-registration'); ?>
         </a>
         &nbsp;
+        <?php if (isset($psc_affiches[$m->semaine_debut])): ?>
+        <a class="button button-small" href="<?php echo esc_url(Psc_Menu_Affiche::url(array('semaine' => $m->semaine_debut))); ?>" target="_blank" rel="noopener" data-testid="menu-affiche-<?php echo esc_attr($m->semaine_debut); ?>"><?php
+            esc_html_e('Imprimer l’affiche', 'periscolaire-registration');
+        ?><span class="screen-reader-text"> <?php
+            echo esc_html(sprintf(
+                /* translators: %s: date du lundi de la semaine (jj/mm/aaaa). */
+                __('de la semaine du %s (nouvel onglet)', 'periscolaire-registration'),
+                date_i18n('d/m/Y', strtotime($m->semaine_debut))
+            ));
+        ?></span></a>
+        &nbsp;
+        <?php endif; ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;">
             <input type="hidden" name="action" value="psc_send_menu">
             <input type="hidden" name="id" value="<?php echo esc_attr($m->id); ?>">
