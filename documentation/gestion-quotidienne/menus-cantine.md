@@ -17,6 +17,7 @@ Connectez-vous avec un rôle autorisé à gérer la cantine. Préparez les plats
     |---|---|
     | `#bio` | Issu de l'agriculture biologique |
     | `#durable` | Produit durable et de qualité (HVE, Label Rouge, Nouvelle Agriculture, AOP, AOC, pêche durable…) |
+    | `#vbf` | Viande bovine française |
     | `#local` | Fournisseur local |
     | `#maison` | Élaboré dans la cuisine du fournisseur |
     | `#cru` | Fruit ou légume cru de saison |
