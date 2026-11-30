@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.42.1
+Stable tag: 5.43.0
 License: GPLv2 or later
 
 == Description ==
@@ -352,6 +352,16 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.43.0 =
+Aucun changement de schéma (4.25.0) ni de données.
+
+* **Affiche A4 du menu de la semaine :** sur Périscolaire › Menus, chaque menu enregistré porte un bouton « Imprimer l’affiche ». Il ouvre dans un nouvel onglet une affiche au format A4 paysage, prête à imprimer ou à enregistrer en PDF pour le tableau extérieur de l'école. Elle ne contient que le menu et les dates de la semaine.
+* **Contenu de l'affiche :** une colonne par jour de cantine (un jour férié ou fermé n'a pas de colonne), une ligne par type de plat (un type servi aucun jour n'a pas de ligne). Les plats Bio et Label Rouge portent une pastille « BIO » ou « LABEL ROUGE », expliquée en bas de page.
+* **Plat complet :** indiquez « plat complet » dans le nom du plat, par exemple « Lasagnes (plat complet) » : la case d'accompagnement l'affiche au lieu d'un tiret.
+* **Plusieurs semaines d'un coup (nouvel onglet « Imprimer ») :** choisissez un début et une fin de période, puis « Ouvrir les affiches » : une semaine par page. Les semaines sans menu enregistré et les semaines sans cantine sont nommées et ne s'impriment pas.
+* **Menu très long :** la taille du texte se réduit seule pour tenir sur la page. Si le menu ne tient toujours pas, un message à l'écran demande de raccourcir les libellés.
+* **Impression :** gardez l'orientation « Paysage », des marges « Aucune » et cochez « Graphiques d'arrière-plan » pour conserver les couleurs. La police de l'affiche est fournie par l'extension : aucune connexion à un service extérieur.
 
 = 5.42.1 =
 Aucun changement de schéma (4.25.0) ni de données.
