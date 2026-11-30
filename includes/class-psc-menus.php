@@ -36,26 +36,78 @@ class Psc_Menus {
         );
     }
 
-    /** Règles partagées avec l’aperçu local : l’ordre des suffixes est significatif. */
+    /**
+     * Mentions d'un plat, dans l'ordre d'affichage : ce sont celles du
+     * fournisseur de cantine (légende de son classeur). Un plat peut en
+     * cumuler plusieurs.
+     */
+    const LABELS = array('bio', 'durable', 'local', 'maison', 'cru', 'vege', 'porc');
+
+    /**
+     * Règles partagées avec l’aperçu local. Une mention s'écrit par un
+     * mot-clé précédé d'un croisillon, n'importe où dans la ligne
+     * (« Jambon blanc #porc #durable ») ; les étoiles en fin de ligne
+     * restent des raccourcis (* bio, ** durable), l’ordre des suffixes est
+     * significatif. Un mot-clé inconnu reste dans le texte, pour être vu.
+     */
     public static function label_rules() {
-        return array('suffixes' => array('label_rouge' => '\*\*\s*$', 'bio' => '\*\s*$'), 'cleanup' => array('\*+\s*$', '\*+'));
+        return array(
+            'order'    => self::LABELS,
+            'tag'      => '(^|\s)#(\p{L}+)',
+            'tags'     => array(
+                'bio' => 'bio', 'ab' => 'bio',
+                'durable' => 'durable', 'qualite' => 'durable', 'labelrouge' => 'durable',
+                'local' => 'local',
+                'maison' => 'maison', 'cuisine' => 'maison',
+                'cru' => 'cru', 'saison' => 'cru',
+                'vege' => 'vege', 'vegetarien' => 'vege',
+                'porc' => 'porc',
+            ),
+            'suffixes' => array('durable' => '\*\*\s*$', 'bio' => '\*\s*$'),
+            'cleanup'  => array('\*+\s*$', '\*+'),
+        );
     }
 
+    /** Mot-clé d'une mention sous sa forme de comparaison : minuscules, sans accent. */
+    private static function tag_key($word) {
+        $word = function_exists('mb_strtolower') ? mb_strtolower($word, 'UTF-8') : strtolower($word);
+        return strtr($word, array('é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c'));
+    }
+
+    /**
+     * Plats d'un texte (un par ligne), nom nettoyé et mentions.
+     *
+     * @return array Liste de array('name' => string, 'labels' => string[] dans l'ordre de LABELS).
+     */
     public static function parse_menu_lines(string $raw): array {
         $rules = self::label_rules();
         $out = array();
         foreach (preg_split('/\r\n|\r|\n/', $raw) as $line) {
             $line = trim($line);
             if ($line === '') continue;
-            $label = null;
+            $found = array();
+            $line = (string) preg_replace_callback('/' . $rules['tag'] . '/u', function ($m) use ($rules, &$found) {
+                $key = self::tag_key($m[2]);
+                if (!isset($rules['tags'][$key])) return $m[0];
+                $found[$rules['tags'][$key]] = true;
+                return $m[1];
+            }, $line);
+            $line = trim($line);
             foreach ($rules['suffixes'] as $key => $pattern) {
-                if (preg_match('/' . $pattern . '/u', $line)) { $label = $key; break; }
+                if (preg_match('/' . $pattern . '/u', $line)) { $found[$key] = true; break; }
             }
             foreach ($rules['cleanup'] as $pattern) $line = preg_replace('/' . $pattern . '/u', '', $line);
-            $name = trim($line);
-            if ($name !== '') $out[] = array('name' => $name, 'label' => $label);
+            $name = trim((string) preg_replace('/\s{2,}/u', ' ', $line));
+            if ($name !== '') $out[] = array('name' => $name, 'labels' => array_values(array_intersect($rules['order'], array_keys($found))));
         }
         return $out;
+    }
+
+    /** Mots-clés canoniques d'une liste de mentions : « #durable #porc » ('' si aucune). */
+    public static function tags(array $labels) {
+        $out = array();
+        foreach (array_intersect(self::LABELS, $labels) as $label) $out[] = '#' . $label;
+        return implode(' ', $out);
     }
 
     /** Lignes de plats d'un texte, brutes : exactement celles que parse_menu_lines() retient. */
@@ -123,10 +175,21 @@ class Psc_Menus {
         return $out;
     }
 
+    /**
+     * Icône, texte alternatif et légende de chaque mention.
+     *
+     * @return array array(mention => array('url', 'alt', 'legend')), dans l'ordre de LABELS.
+     */
     public static function quality_labels() {
+        $img = PSC_URL . 'assets/img/';
         return array(
-            'bio' => array('url' => PSC_URL . 'assets/img/logo-ab.png', 'alt' => __("Issu de l'agriculture biologique", 'periscolaire-registration'), 'legend' => __('Plat préparé avec des ingrédients issus de l’agriculture biologique.', 'periscolaire-registration')),
-            'label_rouge' => array('url' => PSC_URL . 'assets/img/logo-label-rouge.png', 'alt' => __('Label Rouge — garantie qualité supérieure', 'periscolaire-registration'), 'legend' => __('Produit Label Rouge, garantie de qualité supérieure.', 'periscolaire-registration')),
+            'bio'     => array('url' => $img . 'logo-ab.png', 'alt' => __("Issu de l'agriculture biologique", 'periscolaire-registration'), 'legend' => __('Plat préparé avec des ingrédients issus de l’agriculture biologique.', 'periscolaire-registration')),
+            'durable' => array('url' => $img . 'menu-durable.png', 'alt' => __('Produit durable et de qualité', 'periscolaire-registration'), 'legend' => __('Produit durable et de qualité (HVE, Label Rouge, Nouvelle Agriculture, AOP, AOC, pêche durable…).', 'periscolaire-registration')),
+            'local'   => array('url' => $img . 'menu-local.png', 'alt' => __('Fournisseur local', 'periscolaire-registration'), 'legend' => __('Produit d’un fournisseur local.', 'periscolaire-registration')),
+            'maison'  => array('url' => $img . 'menu-maison.png', 'alt' => __('Élaboré en cuisine', 'periscolaire-registration'), 'legend' => __('Plat élaboré dans la cuisine de notre fournisseur.', 'periscolaire-registration')),
+            'cru'     => array('url' => $img . 'menu-cru.png', 'alt' => __('Fruit ou légume cru de saison', 'periscolaire-registration'), 'legend' => __('Fruit ou légume cru de saison.', 'periscolaire-registration')),
+            'vege'    => array('url' => $img . 'menu-vege.png', 'alt' => __('Plat végétarien', 'periscolaire-registration'), 'legend' => __('Plat végétarien.', 'periscolaire-registration')),
+            'porc'    => array('url' => $img . 'menu-porc.png', 'alt' => __('Contient du porc', 'periscolaire-registration'), 'legend' => __('Contient du porc.', 'periscolaire-registration')),
         );
     }
 
@@ -134,7 +197,7 @@ class Psc_Menus {
         $labels = self::quality_labels();
         if (!isset($labels[$label])) return '';
         $item = $labels[$label];
-        return '<img src="' . esc_url($item['url']) . '" alt="' . esc_attr($item['alt']) . '" title="' . esc_attr($item['alt']) . '" height="' . (int) $height . '" style="height:' . (int) $height . 'px;width:auto;max-width:none;flex:none;border:0;display:inline-block;vertical-align:middle;">';
+        return '<img src="' . esc_url($item['url']) . '" alt="' . esc_attr($item['alt']) . '" title="' . esc_attr($item['alt']) . '" data-label="' . esc_attr($label) . '" height="' . (int) $height . '" style="height:' . (int) $height . 'px;width:auto;max-width:none;flex:none;border:0;display:inline-block;vertical-align:middle;">';
     }
 
     /**
@@ -145,9 +208,9 @@ class Psc_Menus {
     public static function render_dishes($raw, $context = 'frontend', $types = '') {
         $dishes = array();
         foreach (self::parse_menu_lines((string) $raw) as $dish) {
-            $style = $context === 'email' ? 'margin:0 0 5px;color:#24405C;' : 'display:flex;align-items:center;gap:8px;color:#24405C;';
+            $style = $context === 'email' ? 'margin:0 0 5px;color:#24405C;' : 'display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;color:#24405C;';
             $html  = '<div class="psc-menu-dish" style="' . $style . '"><span>' . esc_html($dish['name']) . '</span>';
-            if ($dish['label']) $html .= ' ' . self::label_image($dish['label'], $context === 'preview' ? 16 : 22);
+            foreach ($dish['labels'] as $label) $html .= ' ' . self::label_image($label, $context === 'preview' ? 16 : 22);
             $dishes[] = $html . '</div>';
         }
         $list = self::types_of($raw, $types);
@@ -205,7 +268,7 @@ class Psc_Menus {
         $present = array();
         foreach ($days as $day) {
             foreach (self::parse_menu_lines((string) $day['dish']) as $dish) {
-                if ($dish['label']) $present[$dish['label']] = true;
+                foreach ($dish['labels'] as $label) $present[$label] = true;
             }
         }
         if (!$present) return '';

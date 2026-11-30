@@ -16,7 +16,7 @@
  *     - cases       array   [catégorie][jour] => array(
  *                             'plats' => array(array('nom' => string, 'labels' => string[])),
  *                             'vide'  => '' | 'plat_complet' | 'tiret').
- *     - bio, label_rouge  bool  Le label figure-t-il sur la feuille (légende).
+ *     - mentions  string[]  Mentions présentes sur la feuille (légende), cf. Psc_Menus::LABELS.
  *
  * Styles : assets/css/affiche-menu.css. Les deux seuls scripts de la page
  * sont en bas de document (bouton « Imprimer », tenue sur une page).
@@ -36,11 +36,13 @@ $icones = array(
 // Feuille de l'en-tête (deux aplats ; la seconde est retournée par la CSS).
 $feuille = '<path d="M24 44C24 30 30 16 44 6 42 26 36 38 24 44Z" fill="#E3B505"/><path d="M24 44C24 32 16 20 4 14 6 30 12 40 24 44Z" fill="#1F3D2B"/>';
 
-// Pastilles des labels : toujours un texte, jamais la seule couleur.
-$pastilles = array(
-    'bio'         => array('classe' => 'bio', 'texte' => __('BIO', 'periscolaire-registration')),
-    'label_rouge' => array('classe' => 'label-rouge', 'texte' => __('LABEL ROUGE', 'periscolaire-registration')),
-);
+// Mentions des plats : le bio garde sa pastille de texte « BIO », les autres
+// mentions portent leur icône (texte alternatif), expliquée dans la légende.
+$mentions = Psc_Menus::quality_labels();
+$marque   = function ($label) use ($mentions) {
+    if ($label === 'bio') return '<span class="bio">' . esc_html__('BIO', 'periscolaire-registration') . '</span>';
+    return '<img class="picto" data-label="' . esc_attr($label) . '" src="' . esc_url($mentions[$label]['url']) . '" alt="' . esc_attr($mentions[$label]['alt']) . '">';
+};
 
 $titre_page = __('Menu de la cantine', 'periscolaire-registration');
 if ($affiches) {
@@ -79,12 +81,11 @@ if ($affiches) {
 
     // Légende : un label n'y figure que s'il est présent sur la feuille.
     $legendes = array();
-    if (!empty($affiche['bio'])) {
-        $legendes[] = array('label' => 'bio', 'texte' => __('Produit issu de l’agriculture biologique', 'periscolaire-registration'));
+    foreach (isset($affiche['mentions']) && is_array($affiche['mentions']) ? $affiche['mentions'] : array() as $label) {
+        if (!isset($mentions[$label])) continue;
+        $legendes[] = array('label' => $label, 'texte' => $label === 'bio' ? __('Produit issu de l’agriculture biologique', 'periscolaire-registration') : $mentions[$label]['alt']);
     }
-    if (!empty($affiche['label_rouge'])) {
-        $legendes[] = array('label' => 'label_rouge', 'texte' => __('Produit Label Rouge', 'periscolaire-registration'));
-    }
+    $pied_long = count($legendes) > 3;
     $legendes[] = array('label' => '', 'texte' => __('Bon appétit !', 'periscolaire-registration'));
     ?>
     <article class="sheet" data-testid="affiche-feuille" data-semaine="<?php echo esc_attr(isset($affiche['semaine']) ? $affiche['semaine'] : ''); ?>">
@@ -122,14 +123,14 @@ if ($affiches) {
                         <?php if ($plats) : ?>
                             <div class="cell" role="cell" data-categorie="<?php echo esc_attr($categorie); ?>" data-jour="<?php echo esc_attr($jour); ?>">
                                 <?php foreach ($plats as $plat) :
-                                    $labels = isset($plat['labels']) && is_array($plat['labels']) ? array_intersect(array_keys($pastilles), $plat['labels']) : array();
+                                    $labels = isset($plat['labels']) && is_array($plat['labels']) ? array_intersect(array_keys($mentions), $plat['labels']) : array();
                                     ?>
                                     <span class="plat">
                                         <span class="nom"><?php echo esc_html(isset($plat['nom']) ? $plat['nom'] : ''); ?></span>
                                         <?php if ($labels) : ?>
                                             <span class="pastilles">
                                                 <?php foreach ($labels as $label) : ?>
-                                                    <span class="<?php echo esc_attr($pastilles[$label]['classe']); ?>"><?php echo esc_html($pastilles[$label]['texte']); ?></span>
+                                                    <?php echo $marque($label); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque. ?>
                                                 <?php endforeach; ?>
                                             </span>
                                         <?php endif; ?>
@@ -146,12 +147,12 @@ if ($affiches) {
             <?php endforeach; ?>
         </div>
 
-        <footer class="foot">
+        <footer class="foot<?php echo $pied_long ? ' foot--long' : ''; ?>">
             <?php foreach ($legendes as $n => $legende) : ?>
-                <?php if ($n > 0) : ?><span class="sep" aria-hidden="true">·</span><?php endif; ?>
-                <span class="legende"<?php echo $legende['label'] !== '' ? ' data-legende="' . esc_attr($legende['label']) . '"' : ''; ?>>
+                <?php if ($n > 0) : ?><span class="sep<?php echo $legende['label'] === '' ? ' salut' : ''; ?>" aria-hidden="true">·</span><?php endif; ?>
+                <span class="legende<?php echo $legende['label'] === '' ? ' salut' : ''; ?>"<?php echo $legende['label'] !== '' ? ' data-legende="' . esc_attr($legende['label']) . '"' : ''; ?>>
                     <?php if ($legende['label'] !== '') : ?>
-                        <span class="<?php echo esc_attr($pastilles[$legende['label']]['classe']); ?>"><?php echo esc_html($pastilles[$legende['label']]['texte']); ?></span>
+                        <?php echo str_replace(' alt="' . esc_attr($mentions[$legende['label']]['alt']) . '"', ' alt=""', $marque($legende['label'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque ; l'icône est décorative ici, son texte suit. ?>
                     <?php endif; ?>
                     <span><?php echo esc_html($legende['texte']); ?></span>
                 </span>

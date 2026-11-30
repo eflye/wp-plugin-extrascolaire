@@ -23,12 +23,13 @@ test('labels menus : aperçu local, compteur, logos et rendu partagé', async ({
     await expect(chips).toHaveCount(item.expected.length);
     for (let i = 0; i < item.expected.length; i++) {
       await expect(chips.nth(i)).toHaveText(item.expected[i].name);
-      await expect(chips.nth(i).locator('img')).toHaveCount(item.expected[i].label ? 1 : 0);
-      if (item.expected[i].label) await expect(chips.nth(i).locator('img')).toHaveAttribute('alt', config.labels[item.expected[i].label].alt);
+      const labels: string[] = item.expected[i].labels;
+      await expect(chips.nth(i).locator('img')).toHaveCount(labels.length);
+      for (let n = 0; n < labels.length; n++) await expect(chips.nth(i).locator('img').nth(n)).toHaveAttribute('alt', config.labels[labels[n]].alt);
     }
   }
   await input.fill('Carottes râpées*\nSauté de dinde fermière**\nHaricots verts');
-  await expect(page.locator('#psc-menu-summary')).toHaveText('3 plats saisis · 1 bio · 1 Label Rouge (67 % labellisés)');
+  await expect(page.locator('#psc-menu-summary')).toHaveText('3 plats saisis · 1 bio · 1 durables et de qualité (67 % labellisés)');
   const requests: string[] = [];
   page.on('request', req => { if (req.url().includes('admin-ajax.php')) requests.push(req.url()); });
   await input.fill('Carottes râpées*\nPoulet fermier rôti**');
@@ -42,7 +43,7 @@ test('labels menus : aperçu local, compteur, logos et rendu partagé', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.setContent('<main style="padding:16px;background:#fff;color:#24405C">' + config.portal + '</main>');
   await page.addStyleTag({ path: path.join(root, 'assets/css/portal.css') });
-  await expect(page.locator('.psc-menu-legend img')).toHaveCount(2);
+  await expect(page.locator('.psc-menu-legend img')).toHaveCount(3);
   await expect(page.locator('.psc-menu-dish img').first()).toHaveJSProperty('naturalHeight', 1149);
   await page.screenshot({ path: testInfo.outputPath('menu-familles-mobile.png'), fullPage: true });
   await page.emulateMedia({ media: 'print' });
