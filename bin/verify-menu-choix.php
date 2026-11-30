@@ -157,15 +157,17 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($mention($s1, 'vendredi', 'entree', 7) === array('porc'), 'mentions : pictogramme « porc » non lu');
         $check($mention($s1, 'mercredi', 'plat', 14) === array('durable', 'porc'), 'mentions : deux pictogrammes sur un plat non cumulés');
         $check($mention($s1, 'mardi', 'plat', 14) === array('vege'), 'mentions : pictogramme posé au bord de la colonne voisine non rattaché au plat');
-        $check($mention($s1, 'mardi', 'plat', 15) === array(), 'mentions : pictogramme « végétarien » resté sur un plat sans le fond végétarien');
+        $check($mention($s1, 'mardi', 'plat', 15) === array('durable'), 'mentions : pictogramme « végétarien » resté sur un plat sans le fond végétarien, ou « MSC » du libellé non retenu');
         $check($mention($s1, 'lundi', 'plat', 16) === array('vege') && $mention($s1, 'vendredi', 'plat', 16) === array('vege'), 'mentions : ligne « Végétarien » non végétarienne');
         $check($mention($s1, 'vendredi', 'accompagnement', 21) === array('local'), 'mentions : pictogramme « local » non lu');
         $check($mention($s1, 'mardi', 'dessert', 30) === array('cru'), 'mentions : pictogramme « cru de saison » (légende dans la colonne voisine) non lu');
         $check($mention($s1, 'vendredi', 'dessert', 30) === array('maison'), 'mentions : pictogramme « élaboré dans notre cuisine » non lu');
         $check($mention($s1, 'jeudi', 'dessert', 30) === array('durable'), 'mentions : pictogramme « durable » (légende une ligne plus bas) non lu');
-        $check($mention($s1, 'lundi', 'plat', 14) === array() && $mention($s1, 'lundi', 'entree', 8) === array(), 'mentions : plat sans pictogramme marqué');
+        $check($mention($s1, 'mardi', 'entree', 7) === array() && $mention($s1, 'lundi', 'entree', 8) === array(), 'mentions : plat sans pictogramme marqué');
+        // Mots génériques du libellé : ils valent mention sans pictogramme.
+        $check($mention($s1, 'lundi', 'plat', 14) === array('durable') && $mention($s1, 'lundi', 'plat', 15) === array('durable') && $mention($s1, 'jeudi', 'plat', 14) === array('vbf'), 'mentions : « NOUVELLE AGRICULTURE », « HVE » ou « VBF » non retenus');
         // Feuille sans pictogramme : le texte du plat vaut preuve pour le porc et le bio.
-        $check($mention($data['semaines'][1], 'lundi', 'plat', 14) === array('porc') && $mention($data['semaines'][1], 'jeudi', 'fromage', 27) === array('bio'), 'mentions : porc ou bio annoncés par le texte non retenus');
+        $check($mention($data['semaines'][1], 'lundi', 'plat', 14) === array('durable', 'porc') && $mention($data['semaines'][1], 'jeudi', 'fromage', 27) === array('bio'), 'mentions : porc, bio ou « HVE » annoncés par le texte non retenus');
         $check(!isset($s1['pictos'], $s1['legende'], $s1['cols'], $s1['fonds']), 'lecture : données de travail des pictogrammes conservées');
         $check(wp_list_pluck($lundi['plat'], 'g') === array('p', 'p', 'v', 'o') && $lundi['plat'][3]['t'] === 'Jambon blanc HVE', 'lecture : plats, végétarien et jambon blanc mal classés');
         $check(wp_list_pluck($lundi['accompagnement'], 'r') === array(20, 21, 23, 24, 25), 'lecture : accompagnements et options mal bornés');
@@ -296,18 +298,31 @@ WP_CLI::add_command('verify-menu-choix', function () {
             'Pommes de terre BIO façon piemontaise' => 'Pommes de terre façon piemontaise*',
             'Plat complet'                          => '',
             'Biscuit au citron'                     => 'Biscuit au citron',
-            'Yaourt sucré COMMERCE EQUITABLE'       => 'Yaourt sucré COMMERCE EQUITABLE',
+            'Yaourt sucré COMMERCE EQUITABLE'       => 'Yaourt sucré #durable',
+            'Liégeois Chocolat COMMERCE EQUITABLE (Agri Ethique)' => 'Liégeois Chocolat #durable',
+            "Filet de poulet NOUVELLE AGRICULTURE Vallée d'auge" => "Filet de poulet Vallée d'auge #durable",
+            'Jambon HVE sauce charcutière'          => 'Jambon sauce charcutière #durable',
+            'Pavé de poisson blanc MSC sauce citron' => 'Pavé de poisson blanc sauce citron #durable',
+            "Pont l'évèque AOP"                     => "Pont l'évèque #durable",
+            'Pommes de terre quartiers LOCAL'       => 'Pommes de terre quartiers #local',
+            'Duo de carottes et pommes de terre Local' => 'Duo de carottes et pommes de terre #local',
+            'Gratin de pâtes BIO HVE (plat complet)' => 'Gratin de pâtes (plat complet)* #durable',
+            'Rôti de porc HVE au miel'              => 'Rôti de porc au miel #durable #porc',
+            'Tomates farcies (sans porc)'           => 'Tomates farcies (sans porc)',
+            'Steak haché de boeuf VBF sauce barbecue' => 'Steak haché de boeuf sauce barbecue #vbf',
+            'Lasagnes bolognaises VBF (plat complet)' => 'Lasagnes bolognaises (plat complet) #vbf',
+            'Salade du marché local et de saison'   => 'Salade du marché local et de saison',
         );
         foreach ($lines as $text => $expected) {
             $check(Psc_Menu_Propositions::menu_line($text) === $expected, "menu : ligne inattendue pour « $text »");
         }
-        $check(Psc_Menu_Propositions::menu_line('Jambon blanc HVE', array('porc', 'durable')) === 'Jambon blanc HVE #durable #porc', 'menu : mentions non portées en mots-clés');
+        $check(Psc_Menu_Propositions::menu_line('Jambon blanc HVE', array('porc', 'durable')) === 'Jambon blanc #durable #porc', 'menu : mentions non portées en mots-clés');
         $check(Psc_Menu_Propositions::menu_line('Camembert BIO', array('bio', 'local')) === 'Camembert* #local', 'menu : bio et autre mention mal cumulés');
         $check(Psc_Menu_Propositions::menu_line('Fruit frais', array('bio')) === 'Fruit frais*', 'menu : pictogramme bio sans le mot non retenu');
         $check(Psc_Menus::parse_menu_lines(Psc_Menu_Propositions::menu_line('Camembert BIO', array('bio', 'local'))) === array(array('name' => 'Camembert', 'labels' => array('bio', 'local'))), 'menu : ligne produite non relue avec ses mentions');
         $prevus = Psc_Menu_Propositions::menus_prevus($row);
-        $check(($prevus['2090-01-09']['lundi'] ?? '') === "Velouté de légumes (chaud)\nFilet de poulet NOUVELLE AGRICULTURE Vallée d'auge\nPoêlée de légumes*\nCamembert*\nArlequin de fruits coupelle", 'menu : texte du lundi inattendu');
-        $check(($prevus['2090-01-09']['jeudi'] ?? '') === "Coleslaw\nLasagnes bolognaises VBF (plat complet)\nMimolette\nYaourt sucré COMMERCE EQUITABLE #durable", 'menu : plat complet sans accompagnement mal rendu');
+        $check(($prevus['2090-01-09']['lundi'] ?? '') === "Velouté de légumes (chaud)\nFilet de poulet Vallée d'auge #durable\nPoêlée de légumes*\nCamembert*\nArlequin de fruits coupelle", 'menu : texte du lundi inattendu');
+        $check(($prevus['2090-01-09']['jeudi'] ?? '') === "Coleslaw\nLasagnes bolognaises (plat complet) #vbf\nMimolette\nYaourt sucré #durable", 'menu : plat complet sans accompagnement mal rendu');
         $check(($prevus['2090-01-16']['jeudi'] ?? '') === "Carottes râpées*\nGratin de pâtes ratatouille et fromage (plat complet)*\nBrie pointe*\nFruit frais*", 'menu : option bio ou plat complet bio mal rendus');
         $check(!isset($prevus['2090-01-23']), 'menu : un menu est prévu pour une semaine fermée');
 

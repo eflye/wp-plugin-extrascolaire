@@ -38,10 +38,11 @@ class Psc_Menus {
 
     /**
      * Mentions d'un plat, dans l'ordre d'affichage : ce sont celles du
-     * fournisseur de cantine (légende de son classeur). Un plat peut en
+     * fournisseur de cantine (légende de son classeur), plus « VBF »
+     * (viande bovine française), qu'il écrit dans le libellé de ses plats. Un plat peut en
      * cumuler plusieurs.
      */
-    const LABELS = array('bio', 'durable', 'local', 'maison', 'cru', 'vege', 'porc');
+    const LABELS = array('bio', 'durable', 'vbf', 'local', 'maison', 'cru', 'vege', 'porc');
 
     /**
      * Règles partagées avec l’aperçu local. Une mention s'écrit par un
@@ -57,6 +58,7 @@ class Psc_Menus {
             'tags'     => array(
                 'bio' => 'bio', 'ab' => 'bio',
                 'durable' => 'durable', 'qualite' => 'durable', 'labelrouge' => 'durable',
+                'vbf' => 'vbf',
                 'local' => 'local',
                 'maison' => 'maison', 'cuisine' => 'maison',
                 'cru' => 'cru', 'saison' => 'cru',
@@ -185,6 +187,7 @@ class Psc_Menus {
         return array(
             'bio'     => array('url' => $img . 'logo-ab.png', 'alt' => __("Issu de l'agriculture biologique", 'periscolaire-registration'), 'legend' => __('Plat préparé avec des ingrédients issus de l’agriculture biologique.', 'periscolaire-registration')),
             'durable' => array('url' => $img . 'menu-durable.png', 'alt' => __('Produit durable et de qualité', 'periscolaire-registration'), 'legend' => __('Produit durable et de qualité (HVE, Label Rouge, Nouvelle Agriculture, AOP, AOC, pêche durable…).', 'periscolaire-registration')),
+            'vbf'     => array('url' => $img . 'logo-vbf.png', 'alt' => __('Viande bovine française', 'periscolaire-registration'), 'legend' => __('Viande bovine française : animaux nés, élevés et abattus en France.', 'periscolaire-registration')),
             'local'   => array('url' => $img . 'menu-local.png', 'alt' => __('Fournisseur local', 'periscolaire-registration'), 'legend' => __('Produit d’un fournisseur local.', 'periscolaire-registration')),
             'maison'  => array('url' => $img . 'menu-maison.png', 'alt' => __('Élaboré en cuisine', 'periscolaire-registration'), 'legend' => __('Plat élaboré dans la cuisine de notre fournisseur.', 'periscolaire-registration')),
             'cru'     => array('url' => $img . 'menu-cru.png', 'alt' => __('Fruit ou légume cru de saison', 'periscolaire-registration'), 'legend' => __('Fruit ou légume cru de saison.', 'periscolaire-registration')),

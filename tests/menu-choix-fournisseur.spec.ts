@@ -145,7 +145,9 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     // Mentions du fournisseur (pictogrammes du classeur) : une icône nommée par mention, cumulables.
     await expect(page.getByTestId(`choix-${S1}-vendredi-entree`).locator('label', { hasText: 'Saucisson ail' }).getByRole('img', { name: 'Contient du porc' })).toBeVisible();
     await expect(page.getByTestId(`choix-${S1}-vendredi-accompagnement`).locator('label', { hasText: 'LOCAL' }).getByRole('img', { name: 'Fournisseur local' })).toBeVisible();
-    await expect(page.getByTestId(`choix-${S1}-mardi-plat`).locator('label', { hasText: 'Marmite de poisson' }).locator('img')).toHaveCount(0);
+    await expect(page.getByTestId(`choix-${S1}-mardi-plat`).locator('label', { hasText: 'Marmite de poisson' }).getByRole('img', { name: 'Plat végétarien' })).toHaveCount(0);
+    // « MSC » dans le libellé vaut mention, sans pictogramme.
+    await expect(page.getByTestId(`choix-${S1}-mardi-plat`).locator('label', { hasText: 'Marmite de poisson' }).getByRole('img', { name: 'Produit durable et de qualité' })).toBeVisible();
     await expect(page.getByTestId(`choix-${S1}-lundi-plat`).locator('label.is-vegetarien')).toContainText('végétarien');
 
     // La suggestion de la diététicienne est cochée d'avance.
@@ -215,15 +217,15 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_menus&semaine_debut=${S1}`);
     // Chaque plat est rangé dans son type ; un plat complet laisse l'accompagnement vide.
     await expect(page.locator('#psc-menu-lundi-entree')).toHaveValue('Velouté de légumes (chaud)');
-    await expect(page.locator('#psc-menu-lundi-plat')).toHaveValue("Filet de poulet NOUVELLE AGRICULTURE Vallée d'auge");
+    await expect(page.locator('#psc-menu-lundi-plat')).toHaveValue("Filet de poulet Vallée d'auge #durable");
     await expect(page.locator('#psc-menu-lundi-accompagnement')).toHaveValue('Poêlée de légumes*');
     await expect(page.locator('#psc-menu-lundi-fromage')).toHaveValue('Camembert*');
     await expect(page.locator('#psc-menu-lundi-dessert')).toHaveValue('Crème dessert vanille*');
     await expect(page.locator('#psc-menu-jeudi-entree')).toHaveValue('Coleslaw');
-    await expect(page.locator('#psc-menu-jeudi-plat')).toHaveValue('Lasagnes bolognaises VBF (plat complet)');
+    await expect(page.locator('#psc-menu-jeudi-plat')).toHaveValue('Lasagnes bolognaises (plat complet) #vbf');
     await expect(page.locator('#psc-menu-jeudi-accompagnement')).toHaveValue('');
     await expect(page.locator('#psc-menu-jeudi-fromage')).toHaveValue('Mimolette');
-    await expect(page.locator('#psc-menu-jeudi-dessert')).toHaveValue('Yaourt sucré COMMERCE EQUITABLE #durable');
+    await expect(page.locator('#psc-menu-jeudi-dessert')).toHaveValue('Yaourt sucré #durable');
     expect(wpCliEval(`$m = Psc_Menus::get_by_week('${S1}'); echo $m->lundi_types.' '.$m->jeudi_types;`)).toBe('entree,plat,accompagnement,fromage,dessert entree,plat,fromage,dessert');
     expect(wpCliEval(`$m = Psc_Menus::get_by_week('${S1}'); echo $m && !$m->sent_at ? 'brouillon' : 'autre';`)).toBe('brouillon');
     expect(wpCliEval(`echo Psc_Menus::get_by_week('${S2}') ? 'menu' : 'aucun';`)).toBe('menu');
