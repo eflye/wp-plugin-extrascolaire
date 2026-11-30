@@ -319,6 +319,9 @@ function psc_audit_action_registry() {
         // Relecture du classeur du fournisseur rempli : ni donnée
         // personnelle, ni écriture.
         'psc_download_menu_choix' => array('niveau' => 'ignore'),
+        // Affiche imprimable du menu d'une semaine : ni donnée personnelle,
+        // ni écriture.
+        'psc_menu_affiche' => array('niveau' => 'ignore'),
         'psc_cancel_class_meals' => array(
             'action' => 'repas.annulation_classe', 'categorie' => 'presences', 'objet' => 'presence', 'niveau' => 'normal',
         ),

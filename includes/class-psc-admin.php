@@ -87,6 +87,7 @@ class Psc_Admin extends Psc_Admin_Base {
             'Psc_Admin_Menu_Propositions',
             'Psc_Admin_Menu_Notes',
             'Psc_Admin_Menu_Print',
+            'Psc_Menu_Affiche',
             'Psc_Admin_Invoices',
             'Psc_Admin_Config',
             'Psc_Admin_Requests',
