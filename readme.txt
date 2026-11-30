@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.43.0
+Stable tag: 5.44.0
 License: GPLv2 or later
 
 == Description ==
@@ -352,6 +352,15 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.44.0 =
+Aucun changement de schéma (4.25.0) ni de données.
+
+* **Mentions du fournisseur sur les plats :** un plat peut désormais porter une ou plusieurs des sept mentions du fournisseur de cantine : bio, produit durable et de qualité (HVE, Label Rouge, Nouvelle Agriculture, AOP, AOC, pêche durable…), fournisseur local, élaboré en cuisine, fruit ou légume cru de saison, plat végétarien, contient du porc. Chaque mention s'affiche par une icône à côté du plat, expliquée dans une légende, sur le portail famille, l'e-mail du menu et l'affiche A4.
+* **Lues dans le fichier du fournisseur :** les pictogrammes posés sur les plats du classeur sont reconnus et repris dans les menus remplis depuis « Choix fournisseur » ; ils apparaissent aussi dans la grille de choix. Pour un classeur déjà déposé, redéposez-le puis remplissez à nouveau les menus.
+* **Saisie à la main :** ajoutez le mot-clé de la mention après le plat, par exemple « Jambon blanc #porc #durable » (#bio, #durable, #local, #maison, #cru, #vege, #porc). Les étoiles restent acceptées : une pour le bio, deux pour un produit durable et de qualité.
+* **Label Rouge :** il rejoint la mention « Produit durable et de qualité », comme dans la légende du fournisseur ; son logo n'est plus affiché. Les plats saisis avec deux étoiles portent la nouvelle icône.
+* **Onglet « Imprimer » :** le choix de la fin de la période démarre à la date de début choisie.
 
 = 5.43.0 =
 Aucun changement de schéma (4.25.0) ni de données.
