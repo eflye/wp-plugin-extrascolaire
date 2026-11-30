@@ -138,15 +138,17 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
     await expect(page.locator('#adminmenumain')).toHaveCount(0);
     await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(1);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    await expect(page).toHaveTitle(/^Menu de la cantine — Semaine du 2\b.*mars/);
-    await expect(page.locator('html')).toHaveAttribute('lang', /^fr/);
+    // Le nom du mois et la langue du document suivent la langue du site
+    // (anglais sur la stack de test, français en production).
+    await expect(page).toHaveTitle(/^Menu de la cantine — Semaine du 2 au 6 (mars|March)$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', /^(fr|en)/);
 
     const feuille = page.getByTestId('affiche-feuille');
     await expect(feuille).toHaveCount(1);
     await expect(feuille).toHaveAttribute('data-semaine', WEEK);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Menu de la cantine');
-    await expect(feuille.locator('.week')).toHaveText(/^Semaine du 2\b.*mars/);
+    await expect(feuille.locator('.week')).toHaveText(/^Semaine du 2 au 6 (mars|March)$/);
     await expect(page.getByRole('table', { name: /Menu de la cantine Semaine du 2\b/ })).toBeVisible();
 
     // Polices du plugin, aucune requête hors du site.

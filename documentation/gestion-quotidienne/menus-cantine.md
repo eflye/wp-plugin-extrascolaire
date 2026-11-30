@@ -54,7 +54,7 @@ Sur l'affiche :
 - un jour sans cantine (férié, fermeture) n'a pas de colonne ;
 - un type de plat qui n'est servi aucun jour de la semaine n'a pas de ligne ;
 - une case sans plat porte un tiret, sauf l'accompagnement d'un plat complet : indiquez « plat complet » dans le nom du plat, par exemple `Lasagnes (plat complet)`, et la case le signale ;
-- les plats Bio et Label Rouge gardent leur logo.
+- les plats Bio et Label Rouge portent une pastille « BIO » ou « LABEL ROUGE », expliquée en bas de l'affiche.
 
 L'affiche reprend le menu **enregistré** : enregistrez vos modifications avant de l'imprimer. Rien n'est envoyé aux familles depuis ces boutons.
 

@@ -156,7 +156,9 @@ body {
     flex: 1;
     display: grid;
     grid-template-columns: 168px repeat(var(--jours, 4), minmax(0, 1fr));
-    grid-template-rows: auto repeat(var(--categories, 5), auto);
+    /* max-content : le bandeau des jours garde sa hauteur ; seules les lignes
+       de plats (auto) se partagent la hauteur restante. */
+    grid-template-rows: max-content repeat(var(--categories, 5), auto);
     align-content: stretch;
     gap: var(--gap);
 }
