@@ -34,7 +34,7 @@ $icones = array(
 );
 
 // Feuille de l'en-tête (deux aplats ; la seconde est retournée par la CSS).
-$feuille = '<path d="M24 44C24 30 30 16 44 6 42 26 36 38 24 44Z" fill="#8CC47E"/><path d="M24 44C24 32 16 20 4 14 6 30 12 40 24 44Z" fill="#2F7D3B"/>';
+$feuille = '<path d="M24 44C24 30 30 16 44 6 42 26 36 38 24 44Z" fill="#E3B505"/><path d="M24 44C24 32 16 20 4 14 6 30 12 40 24 44Z" fill="#1F3D2B"/>';
 
 // Pastilles des labels : toujours un texte, jamais la seule couleur.
 $pastilles = array(

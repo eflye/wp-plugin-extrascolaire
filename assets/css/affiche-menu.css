@@ -43,7 +43,7 @@ body {
 
 body {
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
-    color: #1F2A24;
+    color: #1A1A1A;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
@@ -63,9 +63,12 @@ body {
 
 /* Feuille : 1123 × 794 px, soit un A4 paysage à 96 dpi. */
 .sheet {
-    --green: #2F7D3B;      /* liseré principal, titres, bandeaux, pastille BIO */
-    --green-soft: #8CC47E; /* liseré secondaire */
-    --tint: #F1F8EE;       /* fond très léger des étiquettes */
+    --green: #1F3D2B;  /* vert-montgeroult : cadre plein, titre, bandeaux des jours, catégories, pastille BIO, pied */
+    --forest: #2D4A3E; /* contour des étiquettes de catégorie */
+    --moss: #4A6B52;   /* liseré des cases de plats, « Plat complet » */
+    --jaune: #E3B505;  /* jaune-blason : pointillé de la page, pastille de semaine, feuille claire — décoratif, jamais pour du texte */
+    --beige: #F5F2E8;  /* beige-leger : fond des étiquettes de catégorie */
+    --ink: #1A1A1A;    /* texte des plats */
     --dish: 23px;          /* une seule taille pour tous les plats */
     --label: 17px;         /* une seule taille pour jours et catégories */
     --gap: 8px;
@@ -95,7 +98,7 @@ body {
     content: "";
     position: absolute;
     inset: 19px;
-    border: 1.5px dashed var(--green-soft);
+    border: 2px dashed var(--jaune);
     border-radius: 16px;
     pointer-events: none;
 }
@@ -137,12 +140,12 @@ body {
     display: inline-block;
     margin: 8px 0 0;
     padding: 4px 18px;
-    border: 2px solid var(--green);
+    border: 2.5px solid var(--jaune);
     border-radius: 999px;
     font-family: 'Fredoka', 'Public Sans', sans-serif;
     font-weight: 600;
     font-size: 22px;
-    color: #1F2A24;
+    color: var(--green);
 }
 
 /*
@@ -190,9 +193,9 @@ body {
     justify-content: center;
     gap: 4px;
     padding: 6px;
-    border: 2px solid var(--green);
+    border: 2px solid var(--forest);
     border-radius: 14px;
-    background: var(--tint);
+    background: var(--beige);
     color: var(--green);
     font-family: 'Fredoka', 'Public Sans', sans-serif;
     font-weight: 600;
@@ -215,7 +218,7 @@ body {
     justify-content: center;
     gap: 4px;
     padding: 6px 10px;
-    border: 2px solid var(--green-soft);
+    border: 2px solid var(--moss);
     border-radius: 14px;
     text-align: center;
     font-size: var(--dish);
@@ -224,12 +227,12 @@ body {
 }
 
 .cell.none {
-    color: #6B6B6B;
+    color: var(--moss);
     border-style: dashed;
 }
 
 .cell.tiret {
-    color: #6B6B6B;
+    color: var(--moss);
 }
 
 /* Un plat et ses pastilles ; plusieurs plats d'une case s'empilent. */
@@ -288,7 +291,7 @@ body {
     justify-content: center;
     margin-top: 10px;
     font-size: 15px;
-    color: #3E4A43;
+    color: var(--green);
 }
 
 .legende {
@@ -396,22 +399,22 @@ body {
 
 .imprimer {
     padding: 8px 16px;
-    border: 2px solid #2F7D3B;
+    border: 2px solid #1F3D2B;
     border-radius: 999px;
     background: #fff;
-    color: #2F7D3B;
+    color: #1F3D2B;
     font: 600 15px/1.2 'Public Sans', Helvetica, Arial, sans-serif;
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(36, 64, 92, .18);
 }
 
 .imprimer:hover {
-    background: #2F7D3B;
+    background: #1F3D2B;
     color: #fff;
 }
 
 .imprimer:focus-visible {
-    outline: 3px solid #1F2A24;
+    outline: 3px solid #1A1A1A;
     outline-offset: 2px;
 }
 
