@@ -11,7 +11,7 @@ Les étoiles au milieu des libellés sont retirées à l’affichage. Les lignes
 
 `Psc_Menus::parse_menu_lines()` centralise le parsing PHP. Les expressions et leur ordre sont définis une fois par `label_rules()` et transmis à l’aperçu JavaScript, sans appel serveur à la frappe. Les deux exécutent les mêmes fixtures. Les logos fournis sont copiés sans transformation dans `assets/img/` et utilisés avec leur ratio original.
 
-Il n’existe pas d’export PDF dédié aux menus dans ce dépôt : l’impression du rendu familles conserve les logos et les libellés nettoyés. Les e-mails utilisent des images hébergées en URL absolue avec texte alternatif.
+Il n’existe pas d’export PDF dédié aux menus dans ce dépôt : l’onglet « Imprimer » de la page « Menus » (`Psc_Admin_Menu_Print`, `tests/menu-impression.spec.ts`) met une semaine par page A4 paysage et passe par l’impression du navigateur, avec le même `render_dishes()` ; l’impression du rendu familles conserve aussi les logos et les libellés nettoyés. Les e-mails utilisent des images hébergées en URL absolue avec texte alternatif.
 
 Vérifications :
 

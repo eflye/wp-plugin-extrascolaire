@@ -32,6 +32,17 @@ Connectez-vous avec un rôle autorisé à gérer la cantine. Préparez les plats
    !!! note
        « Accepté » signifie que l'e-mail a été confié au serveur d'envoi, pas qu'il est arrivé dans la boîte de la famille. Les envois restés en attente (coupure de la messagerie) sont repris automatiquement, cf. [Tâches planifiées](../installation/taches-planifiees.md).
 
+## Imprimer les menus
+
+Pour afficher les menus à l'école ou à la cantine :
+
+1. Ouvrez **Périscolaire › Menus**, onglet **Imprimer**.
+2. Indiquez le **Début** et la **Fin de la période**. Toute semaine entamée par la période est prise en compte ; la période ne peut pas dépasser une année.
+3. Cliquez sur **Préparer et imprimer**. La fenêtre d'impression du navigateur s'ouvre : chaque semaine dont le menu est enregistré occupe une page, au format A4 paysage, avec le type devant chaque plat, les logos Bio et Label Rouge et l'origine de la viande.
+4. Dans la fenêtre d'impression, gardez l'orientation **Paysage** et cochez **Graphiques d'arrière-plan** pour conserver les couleurs des jours. Vous pouvez aussi choisir **Enregistrer au format PDF**.
+
+Les semaines sans menu enregistré et les semaines sans cantine (vacances, fermeture) sont nommées à l'écran et ne s'impriment pas. Un jour fermé porte la mention « Pas de cantine ». Le bouton **Imprimer** rouvre la fenêtre d'impression sans changer la période. Rien n'est envoyé aux familles depuis cet onglet.
+
 ## Résultat attendu
 
 Le menu de la semaine est lisible dans le portail famille et l'e-mail, chaque plat précédé de son type, les labels Bio ou Label Rouge sont correctement signalés, et l'envoi n'est daté que lorsqu'il a été accepté pour toutes les familles.
