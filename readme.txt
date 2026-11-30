@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.44.1
+Stable tag: 5.45.0
 License: GPLv2 or later
 
 == Description ==
@@ -352,6 +352,13 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.45.0 =
+Aucun changement de schéma (4.25.0) ni de données.
+
+* **Mots du fournisseur remplacés par leur icône :** les mots que le fournisseur ajoute au nom d'un plat (« HVE », « MSC », « AOP », « NOUVELLE AGRICULTURE », « COMMERCE EQUITABLE », « LOCAL »…) ne s'affichent plus en toutes lettres dans le menu des familles. Le plat porte l'icône de la mention à la place, même si le fournisseur a oublié le pictogramme : « Jambon blanc HVE » devient « Jambon blanc » avec l'icône « Produit durable et de qualité ».
+* **Viande bovine française :** les plats marqués « VBF » portent le logo Viande Bovine Française, expliqué dans la légende. À la main, ajoutez #vbf après le nom du plat.
+* **Menus déjà remplis :** pour qu'ils en profitent, remplissez à nouveau les menus des semaines à venir depuis « Choix fournisseur ». La grille de choix, elle, garde les libellés du fichier du fournisseur.
 
 = 5.44.1 =
 Aucun changement de schéma (4.25.0) ni de données.
