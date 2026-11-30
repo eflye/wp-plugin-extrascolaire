@@ -227,7 +227,8 @@ class Psc_Menu_Notes {
 
     /** Mots significatifs d'un nom de plat : sans accent, article, pluriel ni mention « bio ». */
     private static function mots($text) {
-        $key   = (string) preg_replace('/[^a-z0-9]+/', ' ', Psc_Menu_Xlsx::key($text));
+        // Les mots-clés de mention (« #porc ») ne font pas partie du nom.
+        $key   = (string) preg_replace('/[^a-z0-9]+/', ' ', Psc_Menu_Xlsx::key(preg_replace('/(^|\s)#\p{L}+/u', ' ', (string) $text)));
         $stop  = array('de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'a', 'au', 'aux', 'et', 'en', 'd', 'l', 'bio');
         $words = array();
         foreach (explode(' ', $key) as $word) {

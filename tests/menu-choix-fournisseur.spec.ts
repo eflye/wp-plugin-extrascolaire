@@ -142,6 +142,10 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await expect(grille.locator('tbody td.psc-choix-ferme')).toHaveText('Pas de cantine');
     await expect(page.getByTestId('choix-legende')).toContainText('suggestion de la diététicienne');
     await expect(page.getByTestId(`choix-${S1}-lundi-entree`).locator('label.is-suggestion.is-bio')).toContainText('Velouté de légumes BIO');
+    // Mentions du fournisseur (pictogrammes du classeur) : une icône nommée par mention, cumulables.
+    await expect(page.getByTestId(`choix-${S1}-vendredi-entree`).locator('label', { hasText: 'Saucisson ail' }).getByRole('img', { name: 'Contient du porc' })).toBeVisible();
+    await expect(page.getByTestId(`choix-${S1}-vendredi-accompagnement`).locator('label', { hasText: 'LOCAL' }).getByRole('img', { name: 'Fournisseur local' })).toBeVisible();
+    await expect(page.getByTestId(`choix-${S1}-mardi-plat`).locator('label', { hasText: 'Marmite de poisson' }).locator('img')).toHaveCount(0);
     await expect(page.getByTestId(`choix-${S1}-lundi-plat`).locator('label.is-vegetarien')).toContainText('végétarien');
 
     // La suggestion de la diététicienne est cochée d'avance.
@@ -219,7 +223,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await expect(page.locator('#psc-menu-jeudi-plat')).toHaveValue('Lasagnes bolognaises VBF (plat complet)');
     await expect(page.locator('#psc-menu-jeudi-accompagnement')).toHaveValue('');
     await expect(page.locator('#psc-menu-jeudi-fromage')).toHaveValue('Mimolette');
-    await expect(page.locator('#psc-menu-jeudi-dessert')).toHaveValue('Yaourt sucré COMMERCE EQUITABLE');
+    await expect(page.locator('#psc-menu-jeudi-dessert')).toHaveValue('Yaourt sucré COMMERCE EQUITABLE #durable');
     expect(wpCliEval(`$m = Psc_Menus::get_by_week('${S1}'); echo $m->lundi_types.' '.$m->jeudi_types;`)).toBe('entree,plat,accompagnement,fromage,dessert entree,plat,fromage,dessert');
     expect(wpCliEval(`$m = Psc_Menus::get_by_week('${S1}'); echo $m && !$m->sent_at ? 'brouillon' : 'autre';`)).toBe('brouillon');
     expect(wpCliEval(`echo Psc_Menus::get_by_week('${S2}') ? 'menu' : 'aucun';`)).toBe('menu');

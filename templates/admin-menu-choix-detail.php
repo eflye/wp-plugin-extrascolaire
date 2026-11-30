@@ -71,6 +71,7 @@ $psc_groupes = array(
     <li><span class="psc-choix-ex is-suggestion"><?php esc_html_e('Gras souligné', 'periscolaire-registration'); ?></span> <?php esc_html_e('suggestion de la diététicienne', 'periscolaire-registration'); ?></li>
     <li><span class="psc-choix-ex is-bio"><?php esc_html_e('Fond vert', 'periscolaire-registration'); ?></span> <?php esc_html_e('produit BIO', 'periscolaire-registration'); ?></li>
     <li><span class="psc-choix-ex is-vegetarien"><?php esc_html_e('Fond vert pâle', 'periscolaire-registration'); ?></span> <?php esc_html_e('plat végétarien', 'periscolaire-registration'); ?></li>
+    <li><?php echo Psc_Menus::label_image('porc', 16); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e('icônes : mentions du fournisseur (porc, local, cru de saison…), reprises dans le menu des familles', 'periscolaire-registration'); ?></li>
     <li><span class="psc-choix-ex is-option"><?php esc_html_e('Petits caractères', 'periscolaire-registration'); ?></span> <?php esc_html_e('option proposée tous les jours', 'periscolaire-registration'); ?></li>
 </ul>
 
@@ -155,6 +156,9 @@ echo esc_html(sprintf(__('Choix des plats pour la semaine du %s', 'periscolaire-
             <label class="<?php echo esc_attr($psc_class); ?>">
                 <span class="psc-choix-plat">
                     <span class="psc-choix-nom"><?php echo esc_html($psc_plat['t']); ?></span>
+                    <?php if (!empty($psc_plat['m']) && is_array($psc_plat['m'])): ?>
+                        <span class="psc-choix-mentions"><?php foreach ($psc_plat['m'] as $psc_mention) echo Psc_Menus::label_image($psc_mention, 16); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <?php endif; ?>
                     <?php if ($psc_g === 'p' && $psc_first): ?>
                         <span class="screen-reader-text">(<?php esc_html_e('suggestion', 'periscolaire-registration'); ?>)</span>
                     <?php elseif (isset($psc_groupes[$psc_g])): ?>

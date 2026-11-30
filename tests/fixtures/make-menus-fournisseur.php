@@ -5,11 +5,16 @@
  * Le classeur reprend la mise en forme du fichier de choix des menus du
  * fournisseur de cantine (une feuille par semaine, jours en colonnes avec
  * leurs colonnes « Ad » et « Enf », catégories annoncées dans la colonne
- * A), sans ses images ni ses données : plats inventés, semaines lointaines
- * (janvier 2090) que rien d'autre n'utilise.
+ * A), sans ses données : plats inventés, semaines lointaines (janvier 2090)
+ * que rien d'autre n'utilise. Les pictogrammes du fournisseur sont
+ * remplacés par des images d'un pixel, posées aux mêmes endroits.
  *
  * Particularités reproduites, toutes observées dans un fichier réel :
- *  - feuille 1 : mise en forme courante, titre complet ;
+ *  - feuille 1 : mise en forme courante, titre complet ; pictogrammes de
+ *    mention sur les plats et dans la légende (cf. \$pictos) : image au
+ *    bord droit de la colonne voisine, image décalée d'une ligne dans la
+ *    légende, deux mentions sur un plat, pictogramme « végétarien » resté
+ *    sur un plat qui n'a pas le fond des plats végétariens ;
  *  - feuille 2 : titre sans année, semaine à thème, troisième entrée le
  *    vendredi, colonnes « Enf » sans cellule (à créer au remplissage) ;
  *  - feuille 3 : pas de titre, semaine de vacances ;
@@ -132,7 +137,8 @@ foreach ($sheets as $n => $info) {
     }
     foreach ($dishes as $row => $cols) {
         foreach ($cols as $col => $text) {
-            $rows[$row][$col] = $cell($col . $row, $text);
+            // Fond des plats végétariens (feuille 1) : la ligne « Végétarien » et la crêpe du mardi.
+            $rows[$row][$col] = $cell($col . $row, $text, ($n === 1 && ($row === 16 || ($row === 14 && $col === 'E'))) ? 2 : 0);
             // Cellules de réponse vides mais stylées, sauf en feuille 2
             // (le remplissage doit alors créer la cellule).
             if ($n !== 2) {
@@ -142,8 +148,8 @@ foreach ($sheets as $n => $info) {
         }
     }
     // Légende, sous le tableau, dans les colonnes des jours.
-    $rows[36] = array('B' => $cell('B36', 'Suggestion de notre diététicienne ', 1), 'E' => $cell('E36', 'BIO '), 'H' => $cell('H36', 'Fournisseurs locaux '), 'N' => $cell('N36', 'Plat végétarien '));
-    $rows[38] = array('B' => $cell('B38', 'Contient du porc '), 'H' => $cell('H38', 'Elaboré dans notre cuisine'));
+    $rows[36] = array('B' => $cell('B36', 'Suggestion de notre diététicienne ', 1), 'E' => $cell('E36', 'BIO '), 'H' => $cell('H36', 'Fournisseurs locaux '), 'K' => $cell('K36', 'Fruit et/ou légume cru de saison '), 'N' => $cell('N36', 'Plat végétarien '));
+    $rows[38] = array('B' => $cell('B38', 'Contient du porc '), 'E' => $cell('E38', 'Produits durables et de qualité (HVE, Label Rouge, Nouvelle Agriculture, AOP, AOC, Pêche Durable…) '), 'H' => $cell('H38', 'Elaboré dans notre cuisine'), 'J' => $cell('J38', 'PAIN fourni par la boulangerie '));
 
     ksort($rows);
     $data = '';
@@ -155,6 +161,7 @@ foreach ($sheets as $n => $info) {
         . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         . '<sheetData>' . $data . '</sheetData>'
         . '<mergeCells count="3"><mergeCell ref="I1:P1"/><mergeCell ref="A3:P3"/><mergeCell ref="B4:P4"/></mergeCells>'
+        . ($n === 1 ? '<drawing r:id="rId1"/>' : '')
         . '</worksheet>';
 }
 // Feuille d'information : aucun jour, aucun menu.
@@ -192,6 +199,8 @@ $parts = array(
         . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         . '<Default Extension="xml" ContentType="application/xml"/>'
+        . '<Default Extension="png" ContentType="image/png"/>'
+        . '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'
         . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
         . $types
         . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
@@ -212,16 +221,69 @@ $parts = array(
     'xl/styles.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
         . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         . '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
-        . '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+        . '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+        . '<fill><patternFill patternType="solid"><fgColor rgb="FFE2EFDA"/></patternFill></fill></fills>'
         . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
         . '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>'
         . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        . '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        . '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs>'
+        . '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        . '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+        . '<xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/></cellXfs>'
         . '</styleSheet>',
     'xl/sharedStrings.xml' => $sst,
 );
 foreach ($sheet_xml as $n => $xml) $parts['xl/worksheets/sheet' . $n . '.xml'] = $xml;
+
+/*
+ * Pictogrammes de la feuille 1 : array(image, colonne, ligne, décalage
+ * horizontal, décalage vertical), en unités de dessin (EMU). Sans largeur
+ * de colonne ni hauteur de ligne déclarées, une colonne fait 609 600 EMU
+ * et une ligne 190 500 ; une image en fait 252 000 de côté.
+ */
+$images = array('bio' => 1, 'local' => 2, 'cru' => 3, 'vege' => 4, 'porc' => 5, 'durable' => 6, 'maison' => 7, 'logo' => 8);
+$pictos = array(
+    // En-tête : le logo du fournisseur, qui n'est pas une mention.
+    array('logo', 'G', 1, 0, 0),
+    // Légende : sur l'intitulé, à sa droite (colonne voisine), une ligne plus haut ou plus bas.
+    array('bio', 'E', 36, 0, 0), array('local', 'H', 36, 0, 0), array('cru', 'L', 36, 15875, 15875), array('vege', 'N', 36, 0, 31750),
+    array('porc', 'B', 37, 0, 150000), array('durable', 'E', 39, 0, 20000), array('maison', 'I', 38, 0, 15875),
+    // Plats.
+    array('bio', 'B', 7, 0, 0),
+    array('porc', 'N', 7, 0, 0),
+    array('vege', 'D', 14, 560000, 0),            // bord droit de la colonne « Enf » du lundi : crêpe du mardi
+    array('porc', 'H', 14, 0, 0), array('durable', 'H', 14, 300000, 0), // deux mentions sur un plat
+    array('vege', 'E', 15, 0, 0),                 // reste de copie sur la marmite de poisson (pas de fond végétarien)
+    array('local', 'N', 21, 0, 0),
+    array('cru', 'E', 30, 0, 0),
+    array('maison', 'N', 30, 0, 0),
+    array('durable', 'K', 30, 0, 0),
+);
+$anchors = '';
+foreach ($pictos as $i => $picto) {
+    list($image, $col, $row, $col_off, $row_off) = $picto;
+    $anchors .= '<xdr:oneCellAnchor><xdr:from><xdr:col>' . ($col_num($col) - 1) . '</xdr:col><xdr:colOff>' . $col_off . '</xdr:colOff>'
+        . '<xdr:row>' . ($row - 1) . '</xdr:row><xdr:rowOff>' . $row_off . '</xdr:rowOff></xdr:from><xdr:ext cx="252000" cy="252000"/>'
+        . '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' . ($i + 2) . '" name="Image ' . ($i + 1) . '"/><xdr:cNvPicPr/></xdr:nvPicPr>'
+        . '<xdr:blipFill><a:blip r:embed="rId' . $images[$image] . '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'
+        . '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="252000" cy="252000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'
+        . '</xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+}
+$parts['xl/drawings/drawing1.xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+    . '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    . $anchors . '</xdr:wsDr>';
+$parts['xl/worksheets/_rels/sheet1.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+    . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>';
+$image_rels = '';
+foreach ($images as $name => $id) {
+    $image_rels .= '<Relationship Id="rId' . $id . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image' . $id . '.png"/>';
+    // Image d'un pixel, une teinte par mention.
+    $pixel = "\0" . chr(30 * $id) . chr(255 - 30 * $id) . chr(120);
+    $chunk = function ($type, $data) { return pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data)); };
+    $parts['xl/media/image' . $id . '.png'] = "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', 1, 1, 8, 2, 0, 0, 0)) . $chunk('IDAT', gzcompress($pixel)) . $chunk('IEND', '');
+}
+$parts['xl/drawings/_rels/drawing1.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+    . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . $image_rels . '</Relationships>';
 
 if (file_exists($target)) unlink($target);
 $zip = new ZipArchive();

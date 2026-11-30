@@ -31,6 +31,21 @@ class Psc_Menu_Xlsx {
     /** Nombre de lignes explorées sous l'en-tête des jours. */
     const MAX_ROWS = 80;
 
+    /** Nombre de lignes de légende explorées sous le tableau. */
+    const LEGEND_ROWS = 8;
+
+    /** Nombre de lignes vides tolérées entre le tableau et sa légende. */
+    const LEGEND_GAP = 12;
+
+    /** Nombre de pictogrammes lus par feuille. */
+    const MAX_PICTOS = 400;
+
+    /** Unités de dessin (EMU) par point de hauteur de ligne. */
+    const EMU_PER_POINT = 12700;
+
+    /** Unités de dessin (EMU) par pixel de largeur de colonne. */
+    const EMU_PER_PIXEL = 9525;
+
     const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     const NS_REL  = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
@@ -59,7 +74,8 @@ class Psc_Menu_Xlsx {
      *         'etab' => cellule « Etablissement » ('' si absente), 'etab_texte' => son texte,
      *         'jours' => array(jour => array('enf' => colonne de réponse, 'plats' => array(
      *             catégorie => liste de array('r' => ligne, 't' => libellé,
-     *                 'g' => 'p' proposition | 'v' végétarien | 'o' option permanente))))),
+     *                 'g' => 'p' proposition | 'v' végétarien | 'o' option permanente,
+     *                 'm' => mentions du plat (cf. Psc_Menus::LABELS), clé absente s'il n'en a pas))))),
      *     'ignorees' => liste de array('feuille' => nom, 'motif' => code))
      */
     public static function read($path) {
@@ -77,6 +93,7 @@ class Psc_Menu_Xlsx {
             return $strings;
         }
 
+        $fills    = self::cell_fills($zip);
         $semaines = array();
         $ignorees = array();
         foreach ($sheets as $sheet) {
@@ -91,6 +108,8 @@ class Psc_Menu_Xlsx {
                 $ignorees[] = array('feuille' => $sheet['name'], 'motif' => $parsed);
                 continue;
             }
+            $parsed['pictos'] = self::pictos($zip, $sheet['part'], $doc);
+            $parsed['fonds']  = self::fonds($doc, $fills);
             $parsed['feuille'] = $sheet['name'];
             $parsed['part']    = $sheet['part'];
             // La semaine se lit d'abord dans le nom de la feuille (toujours
@@ -103,6 +122,7 @@ class Psc_Menu_Xlsx {
             $semaines[] = $parsed;
         }
         $zip->close();
+        $semaines = self::mentions($semaines);
 
         $out  = array();
         $seen = array();
@@ -116,7 +136,7 @@ class Psc_Menu_Xlsx {
                 continue;
             }
             $seen[$semaine['semaine']] = true;
-            unset($semaine['dates'], $semaine['titre']);
+            unset($semaine['dates'], $semaine['titre'], $semaine['cols'], $semaine['entete'], $semaine['legende_row'], $semaine['legende'], $semaine['pictos'], $semaine['fonds']);
             $out[] = $semaine;
         }
         if (!$out) {
@@ -318,9 +338,10 @@ class Psc_Menu_Xlsx {
             }
         }
 
-        $categorie = null;
-        $groupe    = 'p';
-        $found     = false;
+        $categorie   = null;
+        $groupe      = 'p';
+        $found       = false;
+        $legende_row = 0;
         $last_row  = max(array_keys($cells));
         for ($row = $header + 1; $row <= min($last_row, $header + self::MAX_ROWS); $row++) {
             $cols = isset($cells[$row]) ? $cells[$row] : array();
@@ -347,7 +368,7 @@ class Psc_Menu_Xlsx {
                 if (!isset($cols[$info['col']])) continue;
                 $text = $cols[$info['col']];
                 // La légende, sous le tableau, occupe les mêmes colonnes.
-                if (strpos(self::key($text), 'suggestion de notre') === 0) break 2;
+                if (strpos(self::key($text), 'suggestion de notre') === 0) { $legende_row = $row; break 2; }
                 if (!$categorie) continue;
                 $row_has_dish = true;
                 $found = true;
@@ -367,9 +388,31 @@ class Psc_Menu_Xlsx {
         }
         if (!$found) return 'aucun_plat';
 
-        foreach ($jours as $jour => $info) unset($jours[$jour]['col']);
+        // Légende des pictogrammes : les intitulés de mention, sous le tableau.
+        // Elle commence à « Suggestion de notre diététicienne » ; le
+        // tableau s'arrêtant souvent avant (première ligne vide après les
+        // desserts), elle est cherchée dans les lignes qui le suivent.
+        $legende = array();
+        $from    = $legende_row ? $legende_row : $row;
+        for ($r = $from; $r <= $from + self::LEGEND_ROWS + ($legende_row ? 0 : self::LEGEND_GAP); $r++) {
+            foreach (isset($cells[$r]) ? $cells[$r] : array() as $col => $text) {
+                if (!$legende_row && strpos(self::key($text), 'suggestion de notre') === 0) $legende_row = $r;
+                $label = self::legend_label($text);
+                if ($label === '') continue;
+                if (!$legende_row) $legende_row = $r;
+                $legende[] = array('col' => (int) $col, 'row' => $r, 'label' => $label);
+            }
+        }
+        $cols = array();
+        foreach ($jours as $jour => $info) {
+            $cols[$jour] = $info['col'];
+            unset($jours[$jour]['col']);
+        }
 
-        return array('titre' => $titre, 'etab' => $etab, 'etab_texte' => $etab_texte, 'jours' => $jours);
+        return array(
+            'titre' => $titre, 'etab' => $etab, 'etab_texte' => $etab_texte, 'jours' => $jours,
+            'cols' => $cols, 'entete' => $header, 'legende_row' => $legende_row, 'legende' => $legende,
+        );
     }
 
     private static function any_dish(array $jours, $categorie) {
@@ -377,6 +420,264 @@ class Psc_Menu_Xlsx {
             if (!empty($info['plats'][$categorie])) return true;
         }
         return false;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Mentions des plats (pictogrammes)                                    */
+    /* ------------------------------------------------------------------ */
+
+    /** Mention qu'annonce un intitulé de la légende du fournisseur, sinon ''. */
+    private static function legend_label($text) {
+        $key = self::key($text);
+        if (strpos($key, 'bio') === 0) return 'bio';
+        if (strpos($key, 'porc') !== false) return 'porc';
+        if (strpos($key, 'vegetarien') !== false) return 'vege';
+        if (strpos($key, 'durable') !== false) return 'durable';
+        if (strpos($key, 'fournisseur') !== false && strpos($key, 'loca') !== false) return 'local';
+        if (strpos($key, 'elabore') === 0) return 'maison';
+        if (preg_match('/\bcrus?\b/', $key)) return 'cru';
+        return '';
+    }
+
+    /** Chemin d'une cible de relation, résolu depuis le dossier de la partie qui la cite ; '' s'il sort de l'archive. */
+    private static function resolve($from_part, $target) {
+        $target = (string) $target;
+        $path   = strpos($target, '/') === 0 ? ltrim($target, '/') : dirname($from_part) . '/' . $target;
+        $out    = array();
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') continue;
+            if ($segment === '..') {
+                if (!$out) return '';
+                array_pop($out);
+                continue;
+            }
+            $out[] = $segment;
+        }
+        return implode('/', $out);
+    }
+
+    /**
+     * Relations d'une partie de l'archive.
+     *
+     * @return array array(identifiant => array('type' => dernier segment du type, 'part' => chemin résolu)).
+     */
+    private static function relations(ZipArchive $zip, $part) {
+        $name = dirname($part) . '/_rels/' . basename($part) . '.rels';
+        if ($zip->statName($name) === false) return array();
+        $xml = self::part($zip, $name);
+        $doc = is_wp_error($xml) ? $xml : self::load($xml);
+        if (is_wp_error($doc)) return array();
+        $out = array();
+        foreach ($doc->getElementsByTagName('Relationship') as $rel) {
+            if ((string) $rel->getAttribute('TargetMode') === 'External') continue;
+            $path = self::resolve($part, $rel->getAttribute('Target'));
+            if ($path === '') continue;
+            $type = (string) $rel->getAttribute('Type');
+            $out[(string) $rel->getAttribute('Id')] = array('type' => substr($type, (int) strrpos($type, '/') + 1), 'part' => $path);
+        }
+        return $out;
+    }
+
+    /**
+     * Images posées sur une feuille, repérées par la cellule que couvre
+     * leur centre : le fournisseur signale les mentions d'un plat (bio,
+     * porc, végétarien…) par des pictogrammes posés sur sa cellule, et les
+     * explique par les mêmes images dans la légende.
+     *
+     * @return array Liste de array('img' => chemin de l'image dans l'archive, 'col' => colonne, 'row' => ligne).
+     */
+    private static function pictos(ZipArchive $zip, $sheet_part, DOMDocument $sheet) {
+        $drawing = '';
+        foreach (self::relations($zip, $sheet_part) as $rel) {
+            if ($rel['type'] === 'drawing') { $drawing = $rel['part']; break; }
+        }
+        if ($drawing === '' || $zip->statName($drawing) === false) return array();
+        $xml = self::part($zip, $drawing);
+        $doc = is_wp_error($xml) ? $xml : self::load($xml);
+        if (is_wp_error($doc) || !$doc->documentElement) return array();
+        $images = self::relations($zip, $drawing);
+
+        // Hauteur des lignes, pour descendre du coin de l'image à son centre.
+        $default = 15.0;
+        $format  = $sheet->getElementsByTagNameNS(self::NS_MAIN, 'sheetFormatPr')->item(0);
+        if ($format instanceof DOMElement && (float) $format->getAttribute('defaultRowHeight') > 0) $default = (float) $format->getAttribute('defaultRowHeight');
+        $heights = array();
+        foreach ($sheet->getElementsByTagNameNS(self::NS_MAIN, 'row') as $row) {
+            if ((float) $row->getAttribute('ht') > 0) $heights[(int) $row->getAttribute('r')] = (float) $row->getAttribute('ht');
+        }
+
+        // Largeur des colonnes : un pictogramme posé au bord droit d'une
+        // colonne déborde sur la suivante, celle du plat qu'il signale.
+        $default_width = 8.43;
+        if ($format instanceof DOMElement && (float) $format->getAttribute('defaultColWidth') > 0) $default_width = (float) $format->getAttribute('defaultColWidth');
+        $widths = array();
+        foreach ($sheet->getElementsByTagNameNS(self::NS_MAIN, 'col') as $col) {
+            $min = (int) $col->getAttribute('min');
+            $max = min((int) $col->getAttribute('max'), $min + 200);
+            for ($n = $min; $n >= 1 && $n <= $max; $n++) $widths[$n] = (float) $col->getAttribute('width');
+        }
+
+        $out = array();
+        foreach ($doc->documentElement->childNodes as $anchor) {
+            if (!$anchor instanceof DOMElement || !in_array($anchor->localName, array('oneCellAnchor', 'twoCellAnchor'), true)) continue;
+            $from = array();
+            $height = 0;
+            $width = 0;
+            $embed = '';
+            foreach ($anchor->getElementsByTagName('*') as $node) {
+                if ($node->localName === 'from' && !$from) {
+                    foreach ($node->childNodes as $child) {
+                        if ($child instanceof DOMElement) $from[$child->localName] = (int) $child->textContent;
+                    }
+                } elseif ($node->localName === 'ext' && !$height && $node->hasAttribute('cy')) {
+                    $height = (int) $node->getAttribute('cy');
+                    $width  = (int) $node->getAttribute('cx');
+                } elseif ($node->localName === 'blip' && $embed === '') {
+                    $embed = (string) $node->getAttributeNS(self::NS_REL, 'embed');
+                }
+            }
+            if (!isset($from['col'], $from['row']) || !isset($images[$embed])) continue;
+            $row    = $from['row'] + 1;
+            $offset = (isset($from['rowOff']) ? $from['rowOff'] : 0) + $height / 2;
+            for ($i = 0; $i < 50; $i++) {
+                $row_height = (isset($heights[$row]) ? $heights[$row] : $default) * self::EMU_PER_POINT;
+                if ($offset <= $row_height) break;
+                $offset -= $row_height;
+                $row++;
+            }
+            $col    = $from['col'] + 1;
+            $offset = (isset($from['colOff']) ? $from['colOff'] : 0) + $width / 2;
+            for ($i = 0; $i < 50; $i++) {
+                // Largeur en caractères → pixels (7 par caractère, 5 de marge) → EMU.
+                $col_width = floor((isset($widths[$col]) ? $widths[$col] : $default_width) * 7 + 5) * self::EMU_PER_PIXEL;
+                if ($offset <= $col_width) break;
+                $offset -= $col_width;
+                $col++;
+            }
+            $out[] = array('img' => $images[$embed]['part'], 'col' => $col, 'row' => $row);
+            if (count($out) >= self::MAX_PICTOS) break;
+        }
+        return $out;
+    }
+
+    /**
+     * Fond de chaque style de cellule du classeur.
+     *
+     * @return array array(index du style => identifiant du fond).
+     */
+    private static function cell_fills(ZipArchive $zip) {
+        if ($zip->statName('xl/styles.xml') === false) return array();
+        $xml = self::part($zip, 'xl/styles.xml');
+        $doc = is_wp_error($xml) ? $xml : self::load($xml);
+        if (is_wp_error($doc)) return array();
+        $xfs = $doc->getElementsByTagNameNS(self::NS_MAIN, 'cellXfs')->item(0);
+        $out = array();
+        if (!$xfs instanceof DOMElement) return $out;
+        foreach ($xfs->childNodes as $xf) {
+            if ($xf instanceof DOMElement && $xf->localName === 'xf') $out[] = (int) $xf->getAttribute('fillId');
+        }
+        return $out;
+    }
+
+    /**
+     * Fond de chaque cellule d'une feuille.
+     *
+     * @return array array(ligne => array(colonne => identifiant du fond)).
+     */
+    private static function fonds(DOMDocument $doc, array $fills) {
+        $out = array();
+        foreach ($doc->getElementsByTagNameNS(self::NS_MAIN, 'c') as $c) {
+            $ref = self::split_ref((string) $c->getAttribute('r'));
+            if (!$ref || !$c->hasAttribute('s')) continue;
+            $style = (int) $c->getAttribute('s');
+            if (isset($fills[$style])) $out[$ref[1]][$ref[0]] = $fills[$style];
+        }
+        return $out;
+    }
+
+    /**
+     * Porte sur chaque plat ses mentions ('m'), d'après les pictogrammes.
+     *
+     * L'image de chaque mention est apprise dans la légende des feuilles
+     * (un pictogramme posé sur un intitulé, ou juste à sa droite), puis
+     * reconnue sur les plats. Rien n'est supposé du nom des images. Le
+     * plat de la ligne « Végétarien » est végétarien d'office.
+     */
+    private static function mentions(array $semaines) {
+        // Image de chaque mention, apprise sur l'ensemble des légendes.
+        $images = array();
+        foreach ($semaines as $semaine) {
+            if (!$semaine['legende_row']) continue;
+            foreach ($semaine['pictos'] as $picto) {
+                if ($picto['row'] < $semaine['legende_row'] - 1) continue;
+                $best = null;
+                foreach ($semaine['legende'] as $item) {
+                    if ($item['col'] > $picto['col'] || abs($item['row'] - $picto['row']) > 1) continue;
+                    if (!$best || $item['col'] > $best['col'] || ($item['col'] === $best['col'] && abs($item['row'] - $picto['row']) < abs($best['row'] - $picto['row']))) $best = $item;
+                }
+                if (!$best) continue;
+                // Une image expliquée par deux mentions différentes ne prouve rien.
+                if (isset($images[$picto['img']]) && $images[$picto['img']] !== $best['label']) $images[$picto['img']] = '';
+                elseif (!isset($images[$picto['img']])) $images[$picto['img']] = $best['label'];
+            }
+        }
+
+        $order = class_exists('Psc_Menus') ? Psc_Menus::LABELS : array();
+        foreach ($semaines as $i => $semaine) {
+            // Ligne et jour de chaque plat.
+            $found = array();
+            $fond_vege = null;
+            foreach ($semaine['jours'] as $jour => $info) {
+                foreach ($info['plats'] as $cat => $plats) {
+                    foreach ($plats as $n => $plat) {
+                        if ($plat['g'] !== 'v') continue;
+                        $found[$jour][$plat['r']]['vege'] = true;
+                        $fond = isset($semaine['fonds'][$plat['r']][$semaine['cols'][$jour]]) ? $semaine['fonds'][$plat['r']][$semaine['cols'][$jour]] : 0;
+                        // Le fond des plats végétariens ne sert de preuve que s'il est le même pour tous.
+                        if ($fond_vege === null) $fond_vege = $fond;
+                        elseif ($fond_vege !== $fond) $fond_vege = 0;
+                    }
+                }
+            }
+            // Le texte du plat vaut preuve quand le pictogramme a été oublié.
+            foreach ($semaine['jours'] as $jour => $info) {
+                foreach ($info['plats'] as $plats) {
+                    foreach ($plats as $plat) {
+                        $key = self::key($plat['t']);
+                        if (preg_match('/\bbio\b/', $key)) $found[$jour][$plat['r']]['bio'] = true;
+                        if (preg_match('/\bporc\b/', $key) && !preg_match('/\bsans porc\b/', $key)) $found[$jour][$plat['r']]['porc'] = true;
+                    }
+                }
+            }
+            $jours_cols = $semaine['cols'];
+            asort($jours_cols);
+            foreach ($semaine['pictos'] as $picto) {
+                if (empty($images[$picto['img']]) || $picto['row'] <= $semaine['entete']) continue;
+                if ($semaine['legende_row'] && $picto['row'] >= $semaine['legende_row']) continue;
+                $jour = '';
+                foreach ($jours_cols as $candidate => $col) {
+                    if ($col <= $picto['col']) $jour = $candidate;
+                }
+                if ($jour === '') continue;
+                $label = $images[$picto['img']];
+                // Un pictogramme « végétarien » resté sur un plat qui n'a pas
+                // le fond des plats végétariens est un reste de copie.
+                if ($label === 'vege' && $fond_vege > 1) {
+                    $fond = isset($semaine['fonds'][$picto['row']][$semaine['cols'][$jour]]) ? $semaine['fonds'][$picto['row']][$semaine['cols'][$jour]] : 0;
+                    if ($fond !== $fond_vege) continue;
+                }
+                $found[$jour][$picto['row']][$label] = true;
+            }
+            foreach ($semaine['jours'] as $jour => $info) {
+                foreach ($info['plats'] as $cat => $plats) {
+                    foreach ($plats as $n => $plat) {
+                        if (empty($found[$jour][$plat['r']])) continue;
+                        $semaines[$i]['jours'][$jour]['plats'][$cat][$n]['m'] = array_values(array_intersect($order, array_keys($found[$jour][$plat['r']])));
+                    }
+                }
+            }
+        }
+        return $semaines;
     }
 
     /** Catégorie annoncée par un intitulé de la colonne de gauche, sinon ''. */
