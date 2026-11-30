@@ -39,6 +39,8 @@ require_once PSC_PATH . 'includes/class-psc-admin-inscriptions.php';
 require_once PSC_PATH . 'includes/class-psc-admin-cantine.php';
 require_once PSC_PATH . 'includes/class-psc-admin-menu-propositions.php';
 require_once PSC_PATH . 'includes/class-psc-admin-menu-notes.php';
+require_once PSC_PATH . 'includes/class-psc-admin-menu-print.php';
+require_once PSC_PATH . 'includes/class-psc-menu-affiche.php';
 require_once PSC_PATH . 'includes/class-psc-admin-invoices.php';
 require_once PSC_PATH . 'includes/class-psc-admin-config.php';
 require_once PSC_PATH . 'includes/class-psc-admin-maintenance.php';

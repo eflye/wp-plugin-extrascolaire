@@ -86,6 +86,7 @@ class Psc_Admin extends Psc_Admin_Base {
             'Psc_Admin_Cantine',
             'Psc_Admin_Menu_Propositions',
             'Psc_Admin_Menu_Notes',
+            'Psc_Menu_Affiche',
             'Psc_Admin_Invoices',
             'Psc_Admin_Config',
             'Psc_Admin_Requests',
@@ -408,10 +409,9 @@ class Psc_Admin extends Psc_Admin_Base {
         if (strpos($hook, 'psc_') === false) return;
         if (strpos($hook, 'psc_parents') !== false || strpos($hook, 'psc_settings') !== false) psc_banking_assets();
         wp_enqueue_style('psc-admin', PSC_URL . 'assets/css/admin.css', array(), PSC_VERSION);
-        // Onglet « Menus de la semaine » seulement : les onglets « Choix
-        // fournisseur » et « Notes du fournisseur » n'ont pas de saisie à
-        // prévisualiser.
-        if (strpos($hook, 'psc_menus') !== false && !(isset($_GET['tab']) && in_array(sanitize_key(wp_unslash($_GET['tab'])), array('choix', 'notes'), true))) {
+        // Onglet « Menus de la semaine » seulement : les autres onglets
+        // n'ont pas de saisie à prévisualiser.
+        if (strpos($hook, 'psc_menus') !== false && !(isset($_GET['tab']) && in_array(sanitize_key(wp_unslash($_GET['tab'])), array('choix', 'notes', 'imprimer'), true))) {
             wp_enqueue_script('psc-menu-preview', PSC_URL . 'assets/js/menu-preview.js', array(), PSC_VERSION, true);
             wp_localize_script('psc-menu-preview', 'PSC_MENU', array('rules' => Psc_Menus::label_rules(), 'labels' => Psc_Menus::quality_labels(),
                 'summary' => __('%n plats saisis · %b bio · %r Label Rouge (%p % labellisés)', 'periscolaire-registration')));

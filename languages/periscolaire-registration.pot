@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-28T10:12:32+00:00\n"
+"POT-Creation-Date: 2026-11-30T12:33:09+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -37,8 +37,8 @@ msgstr ""
 #: includes/class-psc-admin-assurances.php:30
 #: includes/class-psc-admin-audit.php:26
 #: includes/class-psc-admin-calendar-v2.php:81
-#: includes/class-psc-admin-cantine.php:124
-#: includes/class-psc-admin-cantine.php:276
+#: includes/class-psc-admin-cantine.php:125
+#: includes/class-psc-admin-cantine.php:288
 #: includes/class-psc-admin-config.php:338
 #: includes/class-psc-admin-config.php:358
 #: includes/class-psc-admin-config.php:374
@@ -157,6 +157,7 @@ msgstr ""
 #: templates/admin-menu-choix-detail.php:112
 #: templates/admin-menu-choix-recap.php:31
 #: templates/admin-messages-edit.php:15
+#: templates/affiche-menu.php:102
 msgid "Catégorie"
 msgstr ""
 
@@ -323,7 +324,7 @@ msgid "%s enfant(s) au forfait journée (%s famille(s)) : ce jour-là, leurs pre
 msgstr ""
 
 #: includes/class-psc-admin-calendar-v2.php:86
-#: includes/class-psc-admin.php:222
+#: includes/class-psc-admin.php:223
 #: includes/class-psc-privacy.php:712
 #: templates/admin-dashboard.php:8
 #: templates/admin-inscriptions.php:36
@@ -366,34 +367,39 @@ msgstr ""
 msgid "Fermeture exceptionnelle"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:130
-#: includes/class-psc-admin.php:176
+#: includes/class-psc-admin-cantine.php:131
+#: includes/class-psc-admin.php:177
 msgid "Menus"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:132
+#: includes/class-psc-admin-cantine.php:133
 msgid "Menus de la semaine"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:133
+#: includes/class-psc-admin-cantine.php:134
 msgid "Choix fournisseur"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:134
+#: includes/class-psc-admin-cantine.php:135
 msgid "Notes du fournisseur"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:281
-#: includes/class-psc-admin.php:177
+#: includes/class-psc-admin-cantine.php:136
+#: templates/affiche-menu.php:69
+msgid "Imprimer"
+msgstr ""
+
+#: includes/class-psc-admin-cantine.php:293
+#: includes/class-psc-admin.php:178
 msgid "Commande fournisseur"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:283
+#: includes/class-psc-admin-cantine.php:295
 msgid "Commande"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:284
-#: includes/class-psc-admin.php:228
+#: includes/class-psc-admin-cantine.php:296
+#: includes/class-psc-admin.php:229
 #: templates/admin-settings.php:3
 #: templates/partials/import-school-calendar.php:48
 msgid "Réglages"
@@ -921,121 +927,121 @@ msgstr ""
 msgid "Passage d’année appliqué à %d enfant(s)."
 msgstr ""
 
-#: includes/class-psc-admin.php:101
+#: includes/class-psc-admin.php:102
 msgid "Habilitations périscolaires"
 msgstr ""
 
-#: includes/class-psc-admin.php:101
+#: includes/class-psc-admin.php:102
 msgid "Une personne peut cumuler plusieurs habilitations. Les cases contrôlent les accès métier côté serveur."
 msgstr ""
 
-#: includes/class-psc-admin.php:147
 #: includes/class-psc-admin.php:148
+#: includes/class-psc-admin.php:149
 #: includes/class-psc-messages.php:16
 msgid "Périscolaire"
 msgstr ""
 
-#: includes/class-psc-admin.php:171
+#: includes/class-psc-admin.php:172
 #: includes/class-psc-frontend.php:305
 #: templates/admin-dashboard.php:3
 msgid "Tableau de bord"
 msgstr ""
 
-#: includes/class-psc-admin.php:174
+#: includes/class-psc-admin.php:175
 msgid "Cantine & garderie"
 msgstr ""
 
-#: includes/class-psc-admin.php:175
+#: includes/class-psc-admin.php:176
 #: templates/admin-inscriptions.php:3
 msgid "Présences déclarées"
 msgstr ""
 
-#: includes/class-psc-admin.php:183
+#: includes/class-psc-admin.php:184
 msgid "Communication"
 msgstr ""
 
-#: includes/class-psc-admin.php:184
+#: includes/class-psc-admin.php:185
 #: templates/admin-conversations-list.php:3
 msgid "Échanges familles"
 msgstr ""
 
-#: includes/class-psc-admin.php:187
+#: includes/class-psc-admin.php:188
 #: templates/admin-messages-list.php:3
 #: templates/admin-messages-list.php:19
 msgid "Messages aux familles"
 msgstr ""
 
-#: includes/class-psc-admin.php:188
+#: includes/class-psc-admin.php:189
 #: templates/admin-email-templates.php:3
 msgid "Modèles d'e-mails"
 msgstr ""
 
-#: includes/class-psc-admin.php:191
+#: includes/class-psc-admin.php:192
 #: includes/class-psc-conversations-frontend.php:261
 #: templates/admin-settings.php:280
 msgid "Facturation"
 msgstr ""
 
-#: includes/class-psc-admin.php:192
+#: includes/class-psc-admin.php:193
 #: templates/admin-factures.php:3
 msgid "Factures"
 msgstr ""
 
-#: includes/class-psc-admin.php:193
+#: includes/class-psc-admin.php:194
 #: templates/admin-comptes-familles.php:3
 msgid "État des comptes"
 msgstr ""
 
-#: includes/class-psc-admin.php:196
+#: includes/class-psc-admin.php:197
 #: templates/admin-parents.php:3
 msgid "Familles"
 msgstr ""
 
-#: includes/class-psc-admin.php:197
+#: includes/class-psc-admin.php:198
 #: templates/admin-requests.php:3
 #: templates/admin-settings.php:215
 msgid "Demandes d'inscription"
 msgstr ""
 
-#: includes/class-psc-admin.php:200
+#: includes/class-psc-admin.php:201
 msgid "Fiches familles"
 msgstr ""
 
-#: includes/class-psc-admin.php:201
+#: includes/class-psc-admin.php:202
 #: templates/admin-messages-stats.php:12
 #: templates/guest-request.php:5
 #: templates/portal-planning-2.php:154
 msgid "Enfants"
 msgstr ""
 
-#: includes/class-psc-admin.php:205
+#: includes/class-psc-admin.php:206
 #: templates/admin-children.php:151
 msgid "Personnes autorisées"
 msgstr ""
 
-#: includes/class-psc-admin.php:208
+#: includes/class-psc-admin.php:209
 #: templates/admin-impersonate.php:3
 msgid "Consulter un espace famille"
 msgstr ""
 
-#: includes/class-psc-admin.php:211
+#: includes/class-psc-admin.php:212
 msgid "Version de règlement"
 msgstr ""
 
-#: includes/class-psc-admin.php:218
+#: includes/class-psc-admin.php:219
 msgid "Administration"
 msgstr ""
 
-#: includes/class-psc-admin.php:227
+#: includes/class-psc-admin.php:228
 msgid "Passage d'année"
 msgstr ""
 
-#: includes/class-psc-admin.php:229
+#: includes/class-psc-admin.php:230
 #: templates/admin-maintenance.php:46
 msgid "Maintenance"
 msgstr ""
 
-#: includes/class-psc-admin.php:234
+#: includes/class-psc-admin.php:235
 #: templates/admin-audit.php:38
 msgid "Journal d'audit"
 msgstr ""
@@ -3239,7 +3245,7 @@ msgid "Menu de la semaine du %s"
 msgstr ""
 
 #: includes/class-psc-mailer.php:526
-#: templates/admin-menus.php:72
+#: templates/admin-menus.php:87
 #: templates/guest-menu.php:29
 #: templates/portal-dashboard.php:97
 #: templates/portal-menu-block.php:28
@@ -3447,6 +3453,42 @@ msgstr ""
 
 #: includes/class-psc-mailer.php:986
 msgid "Motif communiqué :"
+msgstr ""
+
+#. translators: 1: jour du mois du lundi, 2: jour du mois du vendredi, 3: nom du mois. Exemple : « Semaine du 12 au 16 octobre ».
+#: includes/class-psc-menu-affiche.php:41
+#, php-format
+msgid "Semaine du %1$s au %2$s %3$s"
+msgstr ""
+
+#. translators: 1: jour du mois du lundi, 2: nom du mois du lundi, 3: jour du mois du vendredi, 4: nom du mois du vendredi. Exemple : « Semaine du 29 septembre au 3 octobre ».
+#: includes/class-psc-menu-affiche.php:44
+#, php-format
+msgid "Semaine du %1$s %2$s au %3$s %4$s"
+msgstr ""
+
+#: includes/class-psc-menu-affiche.php:167
+msgid "Indiquez une date de début et une date de fin."
+msgstr ""
+
+#: includes/class-psc-menu-affiche.php:168
+msgid "La date de fin est antérieure à la date de début."
+msgstr ""
+
+#: includes/class-psc-menu-affiche.php:169
+msgid "La période est trop longue : choisissez au plus une année."
+msgstr ""
+
+#: includes/class-psc-menu-affiche.php:231
+msgid "Semaine invalide : indiquez une date au format AAAA-MM-JJ."
+msgstr ""
+
+#: includes/class-psc-menu-affiche.php:235
+msgid "Aucune affiche à imprimer pour cette semaine : son menu n’est pas enregistré, ou la cantine est fermée."
+msgstr ""
+
+#: includes/class-psc-menu-affiche.php:246
+msgid "Aucune affiche à imprimer sur cette période : aucun menu n’y est enregistré."
 msgstr ""
 
 #: includes/class-psc-menu-docx.php:79
@@ -5375,7 +5417,7 @@ msgstr ""
 #: templates/admin-factures.php:162
 #: templates/admin-menu-choix.php:39
 #: templates/admin-menu-notes.php:39
-#: templates/admin-menus.php:107
+#: templates/admin-menus.php:122
 #: templates/admin-parents.php:199
 #: templates/admin-requests.php:173
 #: templates/admin-supplier-orders.php:231
@@ -5575,7 +5617,7 @@ msgstr ""
 #: templates/admin-children.php:176
 #: templates/admin-menu-choix.php:77
 #: templates/admin-menu-notes.php:72
-#: templates/admin-menus.php:173
+#: templates/admin-menus.php:200
 #: templates/admin-parents.php:244
 #: templates/admin-parents.php:263
 #: templates/admin-requests.php:192
@@ -6823,7 +6865,7 @@ msgid "Envoyer la facture à"
 msgstr ""
 
 #: templates/admin-factures.php:221
-#: templates/admin-menus.php:154
+#: templates/admin-menus.php:181
 msgid "Renvoyer"
 msgstr ""
 
@@ -7304,7 +7346,7 @@ msgstr ""
 
 #: templates/admin-menu-choix-detail.php:80
 #: templates/admin-menus.php:47
-#: templates/admin-menus.php:104
+#: templates/admin-menus.php:119
 #: templates/admin-supplier-orders.php:31
 msgid "Semaine du"
 msgstr ""
@@ -7434,6 +7476,7 @@ msgid "Plats retenus pour la semaine du %s"
 msgstr ""
 
 #: templates/admin-menu-choix-recap.php:58
+#: templates/affiche-menu.php:142
 msgid "Aucun plat"
 msgstr ""
 
@@ -7768,6 +7811,70 @@ msgstr ""
 msgid "Supprimer cette note ? Le menu ne sera pas modifié."
 msgstr ""
 
+#: templates/admin-menu-print.php:15
+msgid "Imprimer les menus"
+msgstr ""
+
+#: templates/admin-menu-print.php:16
+msgid "Choisissez une période : chaque semaine dont le menu est enregistré donne une affiche, au format A4 paysage. Rien n’est envoyé aux familles."
+msgstr ""
+
+#: templates/admin-menu-print.php:26
+msgid "Début de la période"
+msgstr ""
+
+#: templates/admin-menu-print.php:30
+msgid "Fin de la période"
+msgstr ""
+
+#: templates/admin-menu-print.php:33
+msgid "Préparer les affiches"
+msgstr ""
+
+#. translators: %d: nombre d'affiches de menu, une par semaine.
+#: templates/admin-menu-print.php:42
+#, php-format
+msgid "%d affiche à imprimer."
+msgid_plural "%d affiches à imprimer, une par page."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin-menu-print.php:48
+msgid "Ouvrir les affiches"
+msgstr ""
+
+#: templates/admin-menu-print.php:49
+msgid "(nouvel onglet)"
+msgstr ""
+
+#: templates/admin-menu-print.php:51
+msgid "Les affiches s’ouvrent dans un nouvel onglet, hors de l’administration : imprimez-les depuis le navigateur, en gardant l’orientation « Paysage »."
+msgstr ""
+
+#: templates/admin-menu-print.php:57
+msgid "affiche seule"
+msgstr ""
+
+#. translators: %s: date du lundi de la semaine (jj/mm/aaaa).
+#: templates/admin-menu-print.php:61
+#: templates/admin-menus.php:59
+#: templates/admin-menus.php:168
+#, php-format
+msgid "de la semaine du %s (nouvel onglet)"
+msgstr ""
+
+#: templates/admin-menu-print.php:69
+msgid "Aucun menu enregistré sur cette période : rien à imprimer."
+msgstr ""
+
+#: templates/admin-menu-print.php:73
+msgid "Semaines sans menu enregistré, non imprimées :"
+msgstr ""
+
+#: templates/admin-menu-print.php:79
+msgid "Semaines sans cantine (vacances, fermeture), non imprimées :"
+msgstr ""
+
 #: templates/admin-menus.php:7
 msgid "Menu enregistré."
 msgstr ""
@@ -7828,30 +7935,39 @@ msgstr ""
 msgid "Changer de semaine"
 msgstr ""
 
-#: templates/admin-menus.php:53
+#: templates/admin-menus.php:55
+#: templates/admin-menus.php:164
+msgid "Imprimer l’affiche"
+msgstr ""
+
+#: templates/admin-menus.php:63
+msgid "L’affiche s’ouvre dans un nouvel onglet et reprend le menu enregistré : enregistrez vos modifications avant de l’imprimer."
+msgstr ""
+
+#: templates/admin-menus.php:68
 msgid "Aucun jour d'école cette semaine-là (vacances scolaires ou jour férié) — pas de service cantine, rien à saisir."
 msgstr ""
 
-#: templates/admin-menus.php:75
+#: templates/admin-menus.php:90
 msgid "Mention affichée sous le menu de cette semaine et dans son e-mail. Laissez vide pour ne pas l’afficher."
 msgstr ""
 
-#: templates/admin-menus.php:79
+#: templates/admin-menus.php:94
 #: templates/admin-parents.php:128
 msgid "Enregistrer les modifications"
 msgstr ""
 
-#: templates/admin-menus.php:79
+#: templates/admin-menus.php:94
 msgid "Enregistrer le menu"
 msgstr ""
 
-#: templates/admin-menus.php:85
-#: templates/admin-menus.php:101
+#: templates/admin-menus.php:100
+#: templates/admin-menus.php:116
 msgid "Menus enregistrés"
 msgstr ""
 
 #. translators: %d: nombre de familles qui recevront le menu par e-mail.
-#: templates/admin-menus.php:89
+#: templates/admin-menus.php:104
 #, php-format
 msgid "Un envoi part à %d famille."
 msgid_plural "Un envoi part à %d familles."
@@ -7859,64 +7975,64 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: nombre de familles qui ont choisi de ne pas recevoir le menu par e-mail.
-#: templates/admin-menus.php:95
+#: templates/admin-menus.php:110
 #, php-format
 msgid "%d famille a choisi de ne pas recevoir le menu par e-mail (« Mon profil » ou lien de désinscription) ; il reste consultable dans son espace."
 msgid_plural "%d familles ont choisi de ne pas recevoir le menu par e-mail (« Mon profil » ou lien de désinscription) ; il reste consultable dans leur espace."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin-menus.php:105
+#: templates/admin-menus.php:120
 #: templates/admin-settings.php:449
 msgid "Aperçu"
 msgstr ""
 
-#: templates/admin-menus.php:106
+#: templates/admin-menus.php:121
 msgid "Envoi"
 msgstr ""
 
-#: templates/admin-menus.php:112
+#: templates/admin-menus.php:127
 msgid "Aucun menu enregistré pour le moment."
 msgstr ""
 
-#: templates/admin-menus.php:122
+#: templates/admin-menus.php:137
 msgid "renseigné(s)"
 msgstr ""
 
-#: templates/admin-menus.php:122
+#: templates/admin-menus.php:137
 msgid "vide"
 msgstr ""
 
-#: templates/admin-menus.php:130
+#: templates/admin-menus.php:145
 msgid "Non envoyé"
 msgstr ""
 
 #. translators: 1: envois acceptés, 2: total, 3: échecs, 4: en attente.
-#: templates/admin-menus.php:136
+#: templates/admin-menus.php:151
 #, php-format
 msgid "Dernier envoi : %1$d/%2$d accepté(s), %3$d échec(s), %4$d en attente"
 msgstr ""
 
-#: templates/admin-menus.php:144
+#: templates/admin-menus.php:159
 #: templates/portal-enfants.php:52
 #: templates/portal-habilitations.php:42
 msgid "Modifier"
 msgstr ""
 
-#: templates/admin-menus.php:153
+#: templates/admin-menus.php:180
 msgid "Envoyer ce menu aux familles qui le reçoivent par e-mail ?"
 msgstr ""
 
-#: templates/admin-menus.php:154
+#: templates/admin-menus.php:181
 msgid "Envoyer aux familles"
 msgstr ""
 
-#: templates/admin-menus.php:164
+#: templates/admin-menus.php:191
 #, php-format
 msgid "Relancer les échecs (%d)"
 msgstr ""
 
-#: templates/admin-menus.php:169
+#: templates/admin-menus.php:196
 msgid "Supprimer ce menu ?"
 msgstr ""
 
@@ -9630,6 +9746,52 @@ msgstr ""
 msgid "Inscrit en face d'« Etablissement » sur chaque feuille du fichier de choix des menus renvoyé au fournisseur. Laissez vide pour ne rien inscrire."
 msgstr ""
 
+#: templates/affiche-menu.php:41
+msgid "BIO"
+msgstr ""
+
+#: templates/affiche-menu.php:42
+msgid "LABEL ROUGE"
+msgstr ""
+
+#: templates/affiche-menu.php:45
+#: templates/affiche-menu.php:94
+#: templates/guest-menu.php:6
+msgid "Menu de la cantine"
+msgstr ""
+
+#. translators: 1: titre de la première semaine, 2: titre de la dernière semaine.
+#: templates/affiche-menu.php:51
+#, php-format
+msgid "Menu de la cantine — %1$s – %2$s"
+msgstr ""
+
+#. translators: %s: titre de la semaine, par exemple « Semaine du 3 au 7 mars ».
+#: templates/affiche-menu.php:54
+#, php-format
+msgid "Menu de la cantine — %s"
+msgstr ""
+
+#: templates/affiche-menu.php:70
+msgid "Ce menu est trop long pour tenir sur une page : le bas de l’affiche est coupé. Raccourcissez les libellés des plats, puis rouvrez l’affiche."
+msgstr ""
+
+#: templates/affiche-menu.php:83
+msgid "Produit issu de l’agriculture biologique"
+msgstr ""
+
+#: templates/affiche-menu.php:86
+msgid "Produit Label Rouge"
+msgstr ""
+
+#: templates/affiche-menu.php:88
+msgid "Bon appétit !"
+msgstr ""
+
+#: templates/affiche-menu.php:140
+msgid "Plat complet"
+msgstr ""
+
 #: templates/email/layout.php:22
 msgid "Syndicat Intercommunal d'Intérêt Scolaire de Montgeroult – Courcelles"
 msgstr ""
@@ -10297,10 +10459,6 @@ msgstr ""
 #: templates/guest-menu.php:3
 #: templates/portal-menu-block.php:3
 msgid "Semaine précédente"
-msgstr ""
-
-#: templates/guest-menu.php:6
-msgid "Menu de la cantine"
 msgstr ""
 
 #: templates/guest-menu.php:9

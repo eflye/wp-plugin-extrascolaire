@@ -120,7 +120,7 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
      * lundi à vendredi) — distinct du format du widget public (une seule
      * date), copie exacte de la formulation du handoff.
      */
-    protected static function week_range_label($monday) {
+    public static function week_range_label($monday) {
         $friday = gmdate('Y-m-d', strtotime($monday . ' +4 days'));
         $start_day = date_i18n('j', strtotime($monday));
         $end_day   = date_i18n('j', strtotime($friday));

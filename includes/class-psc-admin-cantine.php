@@ -114,17 +114,18 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
     }
 
     /**
-     * « Menus » réunit trois onglets : ?tab=menus (défaut, saisie et envoi
+     * « Menus » réunit quatre onglets : ?tab=menus (défaut, saisie et envoi
      * du menu de la semaine), ?tab=choix (choix des menus proposés par le
-     * fournisseur, cf. Psc_Admin_Menu_Propositions::render_tab()) et
+     * fournisseur, cf. Psc_Admin_Menu_Propositions::render_tab()),
      * ?tab=notes (notes de changement du fournisseur, cf.
-     * Psc_Admin_Menu_Notes::render_tab()).
+     * Psc_Admin_Menu_Notes::render_tab()) et ?tab=imprimer (affiches des
+     * menus d'une période, cf. Psc_Admin_Menu_Print::render_tab()).
      */
     public static function page_menus() {
         if (!current_user_can('psc_manage_presence')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
 
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
-        if (!in_array($tab, array('choix', 'notes'), true)) $tab = 'menus';
+        if (!in_array($tab, array('choix', 'notes', 'imprimer'), true)) $tab = 'menus';
 
         echo '<div class="wrap psc-admin">';
         echo '<h1>' . esc_html__('Menus', 'periscolaire-registration') . '</h1>';
@@ -132,12 +133,15 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
             'menus' => __('Menus de la semaine', 'periscolaire-registration'),
             'choix' => __('Choix fournisseur', 'periscolaire-registration'),
             'notes' => __('Notes du fournisseur', 'periscolaire-registration'),
+            'imprimer' => __('Imprimer', 'periscolaire-registration'),
         ), $tab);
 
         if ($tab === 'choix') {
             Psc_Admin_Menu_Propositions::render_tab();
         } elseif ($tab === 'notes') {
             Psc_Admin_Menu_Notes::render_tab();
+        } elseif ($tab === 'imprimer') {
+            Psc_Admin_Menu_Print::render_tab();
         } else {
             self::render_menus_tab();
         }
@@ -166,6 +170,14 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $psc_n   = psc_get_int('psc_n');
         $psc_menu_recipients = count(Psc_Menus::recipients());
         $psc_menu_opted_out  = Psc_Menus::opted_out_count();
+        // Semaines dont l'affiche a quelque chose à montrer (menu rempli sur
+        // au moins un jour de cantine ouvert) : seules celles-là reçoivent
+        // le bouton « Imprimer l'affiche ».
+        $psc_affiches = array();
+        foreach ((array) $recent as $recent_menu) {
+            if (Psc_Menu_Affiche::data($recent_menu->semaine_debut)) $psc_affiches[$recent_menu->semaine_debut] = true;
+        }
+        if ($editing && Psc_Menu_Affiche::data($target_week)) $psc_affiches[$target_week] = true;
 
         include PSC_PATH . 'templates/admin-menus.php';
     }

@@ -1,0 +1,445 @@
+/*
+ * Affiche A4 paysage du menu de la cantine (templates/affiche-menu.php).
+ *
+ * Document autonome : aucune feuille du thème ni de l'administration n'est
+ * chargée, les classes ci-dessous ne valent que pour cette page. La palette
+ * est propre à l'affiche (pas les jetons --psc-*). Polices servies par le
+ * plugin : la page ne fait aucune requête hors du site.
+ */
+
+@font-face {
+    font-family: 'Fredoka';
+    font-style: normal;
+    font-weight: 300 700;
+    font-stretch: 100%;
+    font-display: swap;
+    src: url('../fonts/fredoka-latin-variable.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Public Sans';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/publicsans-variable.woff2') format('woff2-variations'),
+         url('../fonts/publicsans-variable.woff2') format('woff2');
+}
+
+@page {
+    size: A4 landscape;
+    margin: 0;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    background: #D9DEE4;
+}
+
+body {
+    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    color: #1A1A1A;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Feuille : 1123 × 794 px, soit un A4 paysage à 96 dpi. */
+.sheet {
+    --green: #1F3D2B;  /* vert-montgeroult : cadre plein, titre, bandeaux des jours, catégories, pastille BIO, pied */
+    --forest: #2D4A3E; /* contour des étiquettes de catégorie */
+    --moss: #4A6B52;   /* liseré des cases de plats, « Plat complet » */
+    --jaune: #E3B505;  /* jaune-blason : pointillé de la page, pastille de semaine, feuille claire — décoratif, jamais pour du texte */
+    --beige: #F5F2E8;  /* beige-leger : fond des étiquettes de catégorie */
+    --ink: #1A1A1A;    /* texte des plats */
+    --dish: 23px;          /* une seule taille pour tous les plats */
+    --label: 17px;         /* une seule taille pour jours et catégories */
+    --gap: 8px;
+    position: relative;
+    width: 1123px;
+    height: 794px;
+    margin: 24px auto;
+    background: #fff;
+    padding: 30px 38px 34px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(36, 64, 92, .18);
+}
+
+/* Double liseré autour de la page. */
+.sheet::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 3px solid var(--green);
+    border-radius: 22px;
+    pointer-events: none;
+}
+
+.sheet::after {
+    content: "";
+    position: absolute;
+    inset: 19px;
+    border: 2px dashed var(--jaune);
+    border-radius: 16px;
+    pointer-events: none;
+}
+
+/* En-tête */
+.head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 4px 0 14px;
+}
+
+.head svg {
+    flex: none;
+}
+
+.head .feuille--droite {
+    transform: scaleX(-1);
+}
+
+.titles {
+    text-align: center;
+}
+
+.title {
+    margin: 0;
+    font-family: 'Fredoka', 'Public Sans', sans-serif;
+    font-weight: 700;
+    font-size: 44px;
+    line-height: 1;
+    color: var(--green);
+    letter-spacing: .01em;
+}
+
+.week {
+    display: inline-block;
+    margin: 8px 0 0;
+    padding: 4px 18px;
+    border: 2.5px solid var(--jaune);
+    border-radius: 999px;
+    font-family: 'Fredoka', 'Public Sans', sans-serif;
+    font-weight: 600;
+    font-size: 22px;
+    color: var(--green);
+}
+
+/*
+ * Grille du menu. Les lignes sont en « auto » : l'espace restant est réparti
+ * par align-content, chaque ligne gardant la hauteur de son contenu (des
+ * lignes en 1fr prendraient toutes la hauteur de la plus haute).
+ */
+.grid {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 168px repeat(var(--jours, 4), minmax(0, 1fr));
+    /* max-content : le bandeau des jours garde sa hauteur ; seules les lignes
+       de plats (auto) se partagent la hauteur restante. */
+    grid-template-rows: max-content repeat(var(--categories, 5), auto);
+    align-content: stretch;
+    gap: var(--gap);
+}
+
+/* Les lignes n'existent que pour la sémantique (role="row"). */
+.ligne {
+    display: contents;
+}
+
+.day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    border-radius: 12px;
+    background: var(--green);
+    color: #fff;
+    font-family: 'Fredoka', 'Public Sans', sans-serif;
+    font-weight: 600;
+    font-size: var(--label);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.cat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    border: 2px solid var(--forest);
+    border-radius: 14px;
+    background: var(--beige);
+    color: var(--green);
+    font-family: 'Fredoka', 'Public Sans', sans-serif;
+    font-weight: 600;
+    font-size: var(--label);
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.cat svg {
+    flex: none;
+    width: 32px;
+    height: 32px;
+}
+
+.cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border: 2px solid var(--moss);
+    border-radius: 14px;
+    text-align: center;
+    font-size: var(--dish);
+    line-height: 1.22;
+    font-weight: 500;
+}
+
+.cell.none {
+    color: var(--moss);
+    border-style: dashed;
+}
+
+.cell.tiret {
+    color: var(--moss);
+}
+
+/* Un plat et ses pastilles ; plusieurs plats d'une case s'empilent. */
+.plat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    overflow-wrap: break-word;
+}
+
+.plat + .plat {
+    margin-top: 6px;
+}
+
+.pastilles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+}
+
+/* Pastilles de label : toujours un texte, jamais la seule couleur. */
+.bio,
+.label-rouge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.bio {
+    background: var(--green);
+    color: #fff;
+}
+
+.label-rouge {
+    padding: 0 7px;
+    border: 1.5px solid var(--green);
+    background: #fff;
+    color: var(--green);
+}
+
+/* Pied de page */
+.foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+    font-size: 15px;
+    color: var(--green);
+}
+
+.legende {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sep {
+    margin: 0 .27em;
+}
+
+/*
+ * Dernier recours du script d'ajustement : le contenu déborde encore avec les
+ * plats à 18 px. On resserre alors les marges plutôt que de couper le menu.
+ */
+.sheet--dense {
+    --gap: 5px;
+    --label: 15px;
+}
+
+.sheet--dense .head {
+    margin: 0 0 8px;
+}
+
+.sheet--dense .title {
+    font-size: 36px;
+}
+
+.sheet--dense .week {
+    margin-top: 5px;
+    padding: 2px 16px;
+    font-size: 19px;
+}
+
+.sheet--dense .day {
+    padding: 4px 6px;
+}
+
+.sheet--dense .cat {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding: 3px 4px;
+}
+
+.sheet--dense .cat svg {
+    width: 22px;
+    height: 22px;
+}
+
+.sheet--dense .cell {
+    gap: 2px;
+    padding: 2px 8px;
+    line-height: 1.12;
+}
+
+.sheet--dense .plat {
+    gap: 2px;
+}
+
+.sheet--dense .plat + .plat {
+    margin-top: 5px;
+}
+
+.sheet--dense .bio,
+.sheet--dense .label-rouge {
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.sheet--dense .foot {
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+/* Bouton « Imprimer » : à l'écran seulement. */
+.outils {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+}
+
+.alerte {
+    max-width: 260px;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border: 2px solid #8A1F11;
+    border-radius: 10px;
+    background: #fff;
+    color: #8A1F11;
+    font: 600 14px/1.35 'Public Sans', Helvetica, Arial, sans-serif;
+}
+
+.alerte[hidden] {
+    display: none;
+}
+
+.outils {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.imprimer {
+    padding: 8px 16px;
+    border: 2px solid #1F3D2B;
+    border-radius: 999px;
+    background: #fff;
+    color: #1F3D2B;
+    font: 600 15px/1.2 'Public Sans', Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(36, 64, 92, .18);
+}
+
+.imprimer:hover {
+    background: #1F3D2B;
+    color: #fff;
+}
+
+.imprimer:focus-visible {
+    outline: 3px solid #1A1A1A;
+    outline-offset: 2px;
+}
+
+@media print {
+    html,
+    body {
+        background: #fff;
+    }
+
+    .outils {
+        display: none;
+    }
+
+    /* 297 × 210 mm, soit 793,7 px de haut : à 794 px, Firefox reporte le
+       reste sur une page blanche après chaque feuille. */
+    .sheet {
+        width: 297mm;
+        height: 210mm;
+        margin: 0;
+        box-shadow: none;
+        break-inside: avoid;
+        break-after: page;
+    }
+
+    .sheet:last-of-type {
+        break-after: auto;
+    }
+}
