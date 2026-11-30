@@ -86,7 +86,6 @@ if ($affiches) {
         $legendes[] = array('label' => $label, 'texte' => $label === 'bio' ? __('Produit issu de l’agriculture biologique', 'periscolaire-registration') : $mentions[$label]['alt']);
     }
     $pied_long = count($legendes) > 3;
-    $legendes[] = array('label' => '', 'texte' => __('Bon appétit !', 'periscolaire-registration'));
     ?>
     <article class="sheet" data-testid="affiche-feuille" data-semaine="<?php echo esc_attr(isset($affiche['semaine']) ? $affiche['semaine'] : ''); ?>">
         <header class="head">
@@ -149,8 +148,8 @@ if ($affiches) {
 
         <footer class="foot<?php echo $pied_long ? ' foot--long' : ''; ?>">
             <?php foreach ($legendes as $n => $legende) : ?>
-                <?php if ($n > 0) : ?><span class="sep<?php echo $legende['label'] === '' ? ' salut' : ''; ?>" aria-hidden="true">·</span><?php endif; ?>
-                <span class="legende<?php echo $legende['label'] === '' ? ' salut' : ''; ?>"<?php echo $legende['label'] !== '' ? ' data-legende="' . esc_attr($legende['label']) . '"' : ''; ?>>
+                <?php if ($n > 0) : ?><span class="sep" aria-hidden="true">·</span><?php endif; ?>
+                <span class="legende"<?php echo $legende['label'] !== '' ? ' data-legende="' . esc_attr($legende['label']) . '"' : ''; ?>>
                     <?php if ($legende['label'] !== '') : ?>
                         <?php echo str_replace(' alt="' . esc_attr($mentions[$legende['label']]['alt']) . '"', ' alt=""', $marque($legende['label'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque ; l'icône est décorative ici, son texte suit. ?>
                     <?php endif; ?>
