@@ -138,6 +138,9 @@
 .psc-sup-modal-overlay[hidden] { display: none; }
 
 .psc-menu-examples { padding: 8px 16px; background: #f6f7f7; border-left: 3px solid #00a32a; margin: 16px 0; }
+ul.psc-menu-examples { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }
+ul.psc-menu-examples li { margin: 0; }
+.psc-choix-mentions { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: middle; }
 .psc-menu-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .psc-menu-preview .psc-menu-dish { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid #dcdcde; border-radius: 14px; background: #fff; color: #24405C; font-size: 12.5px; }
 .psc-menu-type-fields { display: grid; gap: 6px; max-width: 46em; }

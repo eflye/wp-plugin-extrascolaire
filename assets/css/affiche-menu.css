@@ -256,12 +256,14 @@ body {
     gap: 4px;
 }
 
-/* Pastilles de label : toujours un texte, jamais la seule couleur. */
-.bio,
-.label-rouge {
+/* Mentions : le bio en pastille de texte, les autres en icône (texte
+   alternatif), toutes expliquées dans le pied. Jamais la seule couleur. */
+.bio {
     display: inline-block;
     padding: 1px 8px;
     border-radius: 999px;
+    background: var(--green);
+    color: #fff;
     font-size: 13px;
     font-weight: 800;
     letter-spacing: .12em;
@@ -269,16 +271,12 @@ body {
     white-space: nowrap;
 }
 
-.bio {
-    background: var(--green);
-    color: #fff;
-}
-
-.label-rouge {
-    padding: 0 7px;
-    border: 1.5px solid var(--green);
-    background: #fff;
-    color: var(--green);
+.picto {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    vertical-align: middle;
 }
 
 /* Pied de page */
@@ -298,6 +296,26 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+}
+
+/* Pied à plus de trois mentions : plus petit, pour tenir sur deux lignes au plus. */
+.foot--long {
+    font-size: 12.5px;
+    row-gap: 2px;
+}
+
+.foot--long .legende {
+    gap: 6px;
+}
+
+.foot--long .picto {
+    width: 16px;
+    height: 16px;
+}
+
+.foot--long .bio {
+    font-size: 11px;
+    line-height: 1.35;
 }
 
 .sep {
@@ -357,15 +375,40 @@ body {
     margin-top: 5px;
 }
 
-.sheet--dense .bio,
-.sheet--dense .label-rouge {
+.sheet--dense .bio {
     font-size: 11px;
     line-height: 1.35;
+}
+
+.sheet--dense .picto {
+    width: 14px;
+    height: 14px;
+}
+
+.sheet--dense .plat,
+.sheet--dense .pastilles {
+    gap: 2px 3px;
 }
 
 .sheet--dense .foot {
     margin-top: 6px;
     font-size: 13px;
+}
+
+.sheet--dense .foot--long {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.25;
+}
+
+/* Feuille resserrée et légende longue : la place va aux mentions. */
+.sheet--dense .foot--long .salut {
+    display: none;
+}
+
+.sheet--dense .foot--long .picto {
+    width: 13px;
+    height: 13px;
 }
 
 /* Bouton « Imprimer » : à l'écran seulement. */

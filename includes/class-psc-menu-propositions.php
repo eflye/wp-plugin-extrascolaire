@@ -290,6 +290,28 @@ class Psc_Menu_Propositions {
     }
 
     /**
+     * Mentions des plats retenus (bio, porc, végétarien… cf.
+     * Psc_Menus::LABELS), lues sur les pictogrammes du classeur.
+     *
+     * @return array array(semaine => array(jour => array(catégorie => mentions))), plats sans mention exclus.
+     */
+    public static function mentions_retenues($row) {
+        $semaines = self::semaines($row);
+        $out = array();
+        foreach (self::choix($row, $semaines) as $semaine => $jours) {
+            foreach ($jours as $jour => $cats) {
+                foreach ($cats as $cat => $ligne) {
+                    if (!$ligne) continue;
+                    foreach ((array) ($semaines[$semaine]['jours'][$jour]['plats'][$cat] ?? array()) as $plat) {
+                        if ((int) $plat['r'] === (int) $ligne && !empty($plat['m'])) $out[$semaine][$jour][$cat] = (array) $plat['m'];
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Plats retenus, pour l'affichage du récapitulatif.
      *
      * @return array array(semaine => array(jour => array(catégorie => libellé)))
@@ -397,16 +419,20 @@ class Psc_Menu_Propositions {
 
     /**
      * Ligne de menu d'un plat du fournisseur : la mention « BIO » devient
-     * l'étoile du logo AB (cf. Psc_Menus::label_rules()) ; « Plat complet »
+     * l'étoile du logo AB, les autres mentions (pictogrammes du classeur)
+     * leurs mots-clés (cf. Psc_Menus::label_rules()) ; « Plat complet »
      * en accompagnement n'est pas un plat.
+     *
+     * @param array $mentions Mentions du plat (cf. Psc_Menus::LABELS).
      */
-    public static function menu_line($text) {
+    public static function menu_line($text, array $mentions = array()) {
         $name = str_replace('*', '', (string) $text);
-        $bio  = (bool) preg_match('/\bbio\b/iu', $name);
-        if ($bio) $name = (string) preg_replace('/\bbio\b/iu', ' ', $name);
+        $bio  = (bool) preg_match('/\bbio\b/iu', $name) || in_array('bio', $mentions, true);
+        $name = (string) preg_replace('/\bbio\b/iu', ' ', $name);
         $name = Psc_Menu_Xlsx::clean($name);
         if ($name === '' || Psc_Menu_Xlsx::key($name) === 'plat complet') return '';
-        return $name . ($bio ? '*' : '');
+        $tags = Psc_Menus::tags(array_diff($mentions, array('bio')));
+        return $name . ($bio ? '*' : '') . ($tags !== '' ? ' ' . $tags : '');
     }
 
     /**
@@ -417,11 +443,12 @@ class Psc_Menu_Propositions {
      */
     public static function plats_prevus($row) {
         $out = array();
+        $mentions = self::mentions_retenues($row);
         foreach (self::plats_retenus($row) as $semaine => $jours) {
             foreach ($jours as $jour => $cats) {
                 $par_type = array();
                 foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
-                    $line = isset($cats[$cat]) ? self::menu_line($cats[$cat]) : '';
+                    $line = isset($cats[$cat]) ? self::menu_line($cats[$cat], isset($mentions[$semaine][$jour][$cat]) ? $mentions[$semaine][$jour][$cat] : array()) : '';
                     if ($line !== '') $par_type[$cat] = $line;
                 }
                 if ($par_type) $out[$semaine][$jour] = $par_type;

@@ -31,11 +31,16 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : le menu sera
 <div class="psc-box">
 <h2><?php echo $editing ? esc_html__('Modifier le menu', 'periscolaire-registration') : esc_html__('Saisir un menu', 'periscolaire-registration'); ?> — <?php esc_html_e('semaine du', 'periscolaire-registration'); ?> <?php echo esc_html(date_i18n('d/m/Y', strtotime($target_week))); ?></h2>
 <p><?php esc_html_e("Rangez chaque plat dans son type : entrée, plat, accompagnement, fromage ou laitage, dessert. Les familles voient le type devant le plat ; un type laissé vide ne leur est pas affiché. Plusieurs plats du même type : un par ligne.", 'periscolaire-registration'); ?></p>
-<p><?php esc_html_e("Terminez la ligne par une étoile pour un plat bio, par deux étoiles pour un plat Label Rouge : le logo s'affiche automatiquement côté familles et dans l'e-mail.", 'periscolaire-registration'); ?></p>
-<div class="psc-menu-examples">
-<p><code>Carottes râpées*</code> → <?php echo Psc_Menus::label_image('bio'); ?></p>
-<p><code>Poulet fermier rôti**</code> → <?php echo Psc_Menus::label_image('label_rouge'); ?></p>
-</div>
+<p><?php esc_html_e("Pour signaler une mention du fournisseur, ajoutez son mot-clé après le nom du plat, précédé d’un croisillon. Un plat peut en porter plusieurs : l’icône s’affiche automatiquement côté familles, dans l’e-mail et sur l’affiche, avec sa légende.", 'periscolaire-registration'); ?></p>
+<ul class="psc-menu-examples" data-testid="menu-mentions-aide">
+<?php foreach (Psc_Menus::quality_labels() as $psc_label_key => $psc_label) : ?>
+    <li><code>#<?php echo esc_html($psc_label_key); ?></code> → <?php echo Psc_Menus::label_image($psc_label_key); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html($psc_label['alt']); ?></li>
+<?php endforeach; ?>
+</ul>
+<p><?php
+/* translators: 1, 2: exemples de saisie d'un plat. */
+echo wp_kses(sprintf(__('Exemple : %1$s. Les étoiles restent acceptées en fin de ligne : %2$s.', 'periscolaire-registration'), '<code>Jambon blanc #porc #durable</code>', '<code>Carottes râpées*</code> (bio), <code>Poulet fermier rôti**</code> (durable et de qualité)'), array('code' => array()));
+?></p>
 <p>
     <?php esc_html_e("Une semaine = un menu. Seuls les jours d'école effectivement ouverts sont proposés ci-dessous : les vacances scolaires et les fermetures ponctuelles (Périscolaire", 'periscolaire-registration'); ?>
     &gt; <?php esc_html_e('Calendrier scolaire) sont pris en compte automatiquement.', 'periscolaire-registration'); ?>

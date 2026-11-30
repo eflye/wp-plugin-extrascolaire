@@ -57,10 +57,9 @@ class Psc_Menu_Affiche extends Psc_Admin_Base {
      *       'jours'       => array(jour => libellé), jours de cantine ouverts seulement,
      *       'categories'  => array(type => libellé), sans les catégories vides toute la semaine,
      *       'cases'       => array(type => array(jour => array(
-     *                            'plats' => array(array('nom' => string, 'labels' => array('bio'|'label_rouge'))),
+     *                            'plats' => array(array('nom' => string, 'labels' => mentions du plat, cf. Psc_Menus::LABELS)),
      *                            'vide'  => '' | 'plat_complet' | 'tiret'))),
-     *       'bio'         => bool, au moins un plat bio,
-     *       'label_rouge' => bool, au moins un plat Label Rouge)
+     *       'mentions'    => mentions présentes sur la feuille, dans l'ordre de Psc_Menus::LABELS (légende))
      */
     public static function data($monday) {
         $monday = psc_week_start($monday);
@@ -78,7 +77,7 @@ class Psc_Menu_Affiche extends Psc_Admin_Base {
         // l'ordre du service quand le menu n'a pas de types fiables).
         $plats    = array();
         $complets = array();
-        $present  = array('bio' => false, 'label_rouge' => false);
+        $present  = array();
         $rempli   = false;
         foreach ($jours as $jour => $label) {
             $par_type = Psc_Menus::par_type(
@@ -89,7 +88,7 @@ class Psc_Menu_Affiche extends Psc_Admin_Base {
             foreach ($par_type as $type => $texte) {
                 $plats[$type][$jour] = array();
                 foreach (Psc_Menus::parse_menu_lines((string) $texte) as $plat) {
-                    $plats[$type][$jour][] = array('nom' => $plat['name'], 'labels' => $plat['label'] ? array($plat['label']) : array());
+                    $plats[$type][$jour][] = array('nom' => $plat['name'], 'labels' => $plat['labels']);
                     if ($type === 'plat' && self::contient_plat_complet($plat['name'])) $complets[$jour] = true;
                 }
             }
@@ -132,8 +131,7 @@ class Psc_Menu_Affiche extends Psc_Admin_Base {
             'jours'       => $jours,
             'categories'  => $categories,
             'cases'       => $cases,
-            'bio'         => $present['bio'],
-            'label_rouge' => $present['label_rouge'],
+            'mentions'    => array_values(array_intersect(Psc_Menus::LABELS, array_keys($present))),
         );
     }
 

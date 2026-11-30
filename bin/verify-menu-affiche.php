@@ -11,7 +11,8 @@
  *    la semaine n'a pas de ligne, une case par catégorie et par jour ;
  *  - les cases vides : tiret, « plat complet » (annoncé par le libellé du
  *    plat, ou saisi à la place de l'accompagnement) ;
- *  - les labels : bio, Label Rouge, étoiles retirées des libellés ;
+ *  - les mentions : bio, durable, mots-clés cumulés, étoiles et mots-clés
+ *    retirés des libellés, légende limitée aux mentions présentes ;
  *  - un menu ancien, sans types : plats répartis dans l'ordre du service ;
  *  - rien à afficher (pas de menu, aucun plat, semaine fermée) : null ;
  *  - les semaines d'une période : affiches, sans menu, fermées, borne ;
@@ -75,7 +76,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         // Menus enregistrés avant les fermetures : un jour fermé après coup
         // garde son texte en base, l'affiche ne doit pas le montrer.
         Psc_Menus::save(0, $s1, array(
-            'lundi'    => array('entree' => 'Carottes râpées*', 'plat' => 'Poulet fermier rôti**', 'accompagnement' => 'Riz', 'dessert' => "Pomme\nBiscuit*"),
+            'lundi'    => array('entree' => 'Carottes râpées*', 'plat' => 'Poulet fermier rôti**', 'accompagnement' => 'Riz #local #cru', 'dessert' => "Pomme\nBiscuit*"),
             'mardi'    => array('entree' => 'Taboulé', 'plat' => 'Lasagnes (Plat Complet)', 'dessert' => 'Compote'),
             'jeudi'    => array('plat' => 'Plat du jeudi fermé**', 'fromage' => 'Brie'),
             'vendredi' => array('plat' => 'Hachis parmentier', 'accompagnement' => 'Plat complet'),
@@ -92,7 +93,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
 
         /* ---------------- 3. Grille d'une semaine ---------------- */
         $a = Psc_Menu_Affiche::data($s1);
-        $check(is_array($a) && array_keys($a) === array('semaine', 'titre', 'jours', 'categories', 'cases', 'bio', 'label_rouge'), 'données : clés du contrat inattendues');
+        $check(is_array($a) && array_keys($a) === array('semaine', 'titre', 'jours', 'categories', 'cases', 'mentions'), 'données : clés du contrat inattendues');
         if (is_array($a)) {
             $check($a['semaine'] === $s1 && $a['titre'] === 'Semaine du 2 au 6 ' . $mois($s1), 'données : semaine ou titre inattendus');
             $check($a['jours'] === array('lundi' => 'Lundi', 'mardi' => 'Mardi', 'vendredi' => 'Vendredi'), 'colonnes : le jour fermé n’est pas retiré');
@@ -110,10 +111,11 @@ WP_CLI::add_command('verify-menu-affiche', function () {
 
             // Labels : étoiles retirées, bio et Label Rouge portés par le plat.
             $check($a['cases']['entree']['lundi'] === array('plats' => array(array('nom' => 'Carottes râpées', 'labels' => array('bio'))), 'vide' => ''), 'labels : plat bio mal décrit');
-            $check($a['cases']['plat']['lundi']['plats'] === array(array('nom' => 'Poulet fermier rôti', 'labels' => array('label_rouge'))), 'labels : plat Label Rouge mal décrit');
-            $check($a['cases']['accompagnement']['lundi']['plats'] === array(array('nom' => 'Riz', 'labels' => array())), 'labels : plat sans label mal décrit');
+            $check($a['cases']['plat']['lundi']['plats'] === array(array('nom' => 'Poulet fermier rôti', 'labels' => array('durable'))), 'labels : plat durable mal décrit');
+            $check($a['cases']['accompagnement']['lundi']['plats'] === array(array('nom' => 'Riz', 'labels' => array('local', 'cru'))), 'labels : mentions cumulées mal décrites');
+            $check($a['cases']['dessert']['lundi']['plats'][0] === array('nom' => 'Pomme', 'labels' => array()), 'labels : plat sans mention mal décrit');
             $check($noms($a['cases']['dessert']['lundi']) === array('Pomme', 'Biscuit') && $a['cases']['dessert']['lundi']['plats'][1]['labels'] === array('bio'), 'cases : deux plats de la même catégorie mal rendus');
-            $check($a['bio'] === true && $a['label_rouge'] === true, 'labels : drapeaux de légende inattendus');
+            $check($a['mentions'] === array('bio', 'durable', 'local', 'cru'), 'labels : mentions de la légende inattendues');
 
             // Cases vides.
             $check($a['cases']['entree']['vendredi'] === array('plats' => array(), 'vide' => 'tiret') && $a['cases']['dessert']['vendredi']['vide'] === 'tiret', 'vide : tiret attendu');
@@ -124,7 +126,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         // Sans plat labellisé : pas de légende.
         Psc_Menus::save(0, $s5, array('lundi' => array('plat' => 'Gratin de pâtes, plat complet'), 'mardi' => array('plat' => 'Poisson', 'fromage' => 'Yaourt')));
         $b = Psc_Menu_Affiche::data('2093-04-01'); // un jour quelconque de la semaine
-        $check(is_array($b) && $b['semaine'] === $s5 && $b['bio'] === false && $b['label_rouge'] === false, 'labels : légende annoncée sans plat labellisé, ou semaine non ramenée au lundi');
+        $check(is_array($b) && $b['semaine'] === $s5 && $b['mentions'] === array(), 'labels : légende annoncée sans plat labellisé, ou semaine non ramenée au lundi');
         if (is_array($b)) {
             $check($b['titre'] === 'Semaine du 30 ' . $mois('2093-03-30') . ' au 3 ' . $mois('2093-04-03'), 'titre : affiche à cheval sur deux mois');
             // L'accompagnement n'a aucun plat de la semaine, mais porte la mention du lundi.

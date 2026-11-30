@@ -110,16 +110,16 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
       // Semaine complète : entrée bio, plat complet le lundi, pas de fromage le mardi, aucun dessert.
       Psc_Menus::save(0, '${WEEK}', array(
         'lundi'    => array('entree' => 'Carottes râpées*', 'plat' => 'Lasagnes bolognaises (plat complet)', 'fromage' => 'Mimolette'),
-        'mardi'    => array('entree' => 'Velouté de potiron', 'plat' => 'Poisson pané', 'accompagnement' => 'Petits pois'),
+        'mardi'    => array('entree' => 'Velouté de potiron', 'plat' => 'Poisson pané #durable', 'accompagnement' => 'Petits pois'),
         'jeudi'    => array('entree' => 'Pamplemousse', 'plat' => 'Fricassée de volaille', 'accompagnement' => 'Riz pilaf', 'fromage' => 'Brie'),
-        'vendredi' => array('entree' => 'Salade verte', 'plat' => 'Beignets de calamar', 'accompagnement' => 'Épinards béchamel', 'fromage' => 'Vache qui rit'),
+        'vendredi' => array('entree' => 'Salade verte', 'plat' => 'Beignets de calamar', 'accompagnement' => 'Épinards béchamel #maison #local', 'fromage' => 'Vache qui rit'),
       ));
       // Jeudi fermé : trois colonnes ; aucun label : pas de légende bio.
       $wpdb->insert(psc_table('school_calendar'), array('jour_date' => '${CLOSED_DAY}', 'label' => '${CALENDAR_LABEL}', 'is_closed' => 1, 'source' => 'manual', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));
       $jour = array('entree' => 'Salade verte', 'plat' => 'Gratin de pâtes', 'dessert' => 'Compote de pommes');
       Psc_Menus::save(0, '${WEEK_CLOSED}', array('lundi' => $jour, 'mardi' => $jour, 'jeudi' => $jour, 'vendredi' => $jour));
       // Libellés très longs dans les cinq catégories des quatre jours.
-      $long = array('entree' => '${LONG}', 'plat' => '${LONG}*', 'accompagnement' => '${LONG}', 'fromage' => 'Fromage blanc fermier au coulis de fruits rouges', 'dessert' => "${LONG}\\nBiscuit sablé pur beurre");
+      $long = array('entree' => '${LONG}', 'plat' => '${LONG}* #durable #local #maison #cru #vege #porc', 'accompagnement' => '${LONG}', 'fromage' => 'Fromage blanc fermier au coulis de fruits rouges', 'dessert' => "${LONG}\\nBiscuit sablé pur beurre");
       Psc_Menus::save(0, '${WEEK_LONG}', array('lundi' => $long, 'mardi' => $long, 'jeudi' => $long, 'vendredi' => $long));
       echo 'ok';`);
   });
@@ -182,6 +182,16 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
     await expect(cell(page, 'entree', 'lundi').locator('.bio')).toHaveText('BIO');
     await expect(cell(page, 'entree', 'mardi').locator('.bio')).toHaveCount(0);
     expect(await page.getByTestId('affiche-feuille').innerText()).not.toContain('*');
+    // Autres mentions : une icône par mention, nommée par son texte alternatif ; les mots-clés ne s'affichent pas.
+    await expect(cell(page, 'plat', 'mardi').locator('.nom')).toHaveText('Poisson pané');
+    await expect(cell(page, 'plat', 'mardi').getByRole('img', { name: 'Produit durable et de qualité' })).toBeVisible();
+    const cumul = cell(page, 'accompagnement', 'vendredi').locator('img.picto');
+    await expect(cumul).toHaveCount(2);
+    await expect(cumul.nth(0)).toHaveAttribute('alt', 'Fournisseur local');
+    await expect(cumul.nth(1)).toHaveAttribute('alt', 'Élaboré en cuisine');
+    expect(await cumul.nth(0).evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(cell(page, 'plat', 'jeudi').locator('img')).toHaveCount(0);
+    expect(await page.getByTestId('affiche-feuille').innerText()).not.toContain('#');
 
     // Plat complet : pas d'accompagnement ce jour-là.
     await expect(cell(page, 'accompagnement', 'lundi')).toHaveText('Plat complet');
@@ -190,10 +200,14 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
     await expect(cell(page, 'fromage', 'mardi').locator('[aria-hidden="true"]')).toHaveText('—');
     await expect(cell(page, 'fromage', 'mardi').locator('.sr-only')).toHaveText('Aucun plat');
 
-    // Légende : le bio y figure, pas le Label Rouge.
+    // Légende : les mentions de la semaine, dans l'ordre, et elles seules.
     const pied = page.locator('.foot');
     await expect(pied.locator('[data-legende="bio"]')).toHaveText(/BIO\s*Produit issu de l’agriculture biologique/);
-    await expect(pied.locator('[data-legende="label_rouge"]')).toHaveCount(0);
+    expect(await pied.locator('[data-legende]').evaluateAll((items) => items.map((item) => item.getAttribute('data-legende')))).toEqual(['bio', 'durable', 'local', 'maison']);
+    await expect(pied.locator('[data-legende="local"]')).toHaveText('Fournisseur local');
+    // Dans la légende l'icône est décorative : son texte la suit.
+    await expect(pied.locator('[data-legende="local"] img')).toHaveAttribute('alt', '');
+    await expect(pied.locator('[data-legende="porc"]')).toHaveCount(0);
     await expect(pied).toContainText('Bon appétit !');
   });
 
@@ -206,7 +220,7 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
     await expect(page.getByRole('cell')).toHaveCount(9);
     expect(await page.locator('.grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(4);
 
-    await expect(page.locator('.bio, .label-rouge')).toHaveCount(0);
+    await expect(page.locator('.bio, .picto')).toHaveCount(0);
     await expect(page.locator('.foot [data-legende]')).toHaveCount(0);
     await expect(page.locator('.foot')).toHaveText(/^\s*Bon appétit !\s*$/);
     expect(await feuilles(page)).toEqual([{ dish: 23, tient: true }]);

@@ -28,7 +28,7 @@ $psc_pages = ($semaines !== null) ? $semaines['pages'] : array();
     </div>
     <div>
         <label for="psc-print-fin"><?php esc_html_e('Fin de la période', 'periscolaire-registration'); ?></label>
-        <input type="date" id="psc-print-fin" name="fin" value="<?php echo esc_attr($periode['fin']); ?>" required<?php echo $periode['erreur'] !== '' ? ' aria-describedby="psc-print-erreur"' : ''; ?>>
+        <input type="date" id="psc-print-fin" name="fin" value="<?php echo esc_attr($periode['fin']); ?>"<?php echo $periode['debut'] !== '' ? ' min="' . esc_attr($periode['debut']) . '"' : ''; ?> required<?php echo $periode['erreur'] !== '' ? ' aria-describedby="psc-print-erreur"' : ''; ?>>
     </div>
     <button type="submit" class="button<?php echo $psc_pages ? '' : ' button-primary'; ?>" data-testid="print-preparer"><?php esc_html_e('Préparer les affiches', 'periscolaire-registration'); ?></button>
 </form>
