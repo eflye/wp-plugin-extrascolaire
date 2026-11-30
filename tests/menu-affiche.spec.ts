@@ -227,6 +227,20 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
 
     const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(results.violations.map((v) => v.id), 'Affiche du menu (libellés longs)').toEqual([]);
+
+    // Tant que la feuille tient, aucune alerte. Un menu qu'aucun palier ne
+    // rattrape est signalé à l'écran au moment d'imprimer, pas coupé en silence.
+    const alerte = page.getByTestId('affiche-alerte');
+    await expect(alerte).toBeHidden();
+    await page.evaluate(() => {
+      document.querySelectorAll('.plat').forEach((el) => { el.textContent = 'Très long libellé de plat répété '.repeat(8); });
+      window.dispatchEvent(new Event('beforeprint'));
+    });
+    await expect(alerte).toBeVisible();
+    await expect(alerte).toContainText('trop long pour tenir sur une page');
+    await page.emulateMedia({ media: 'print' });
+    await expect(alerte).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
   });
 
   test('deux semaines : deux pages A4 paysage, une feuille par page', async ({ page }) => {

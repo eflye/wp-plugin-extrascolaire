@@ -373,6 +373,27 @@ body {
     z-index: 10;
 }
 
+.alerte {
+    max-width: 260px;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border: 2px solid #8A1F11;
+    border-radius: 10px;
+    background: #fff;
+    color: #8A1F11;
+    font: 600 14px/1.35 'Public Sans', Helvetica, Arial, sans-serif;
+}
+
+.alerte[hidden] {
+    display: none;
+}
+
+.outils {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
 .imprimer {
     padding: 8px 16px;
     border: 2px solid #2F7D3B;
@@ -404,7 +425,11 @@ body {
         display: none;
     }
 
+    /* 297 × 210 mm, soit 793,7 px de haut : à 794 px, Firefox reporte le
+       reste sur une page blanche après chaque feuille. */
     .sheet {
+        width: 297mm;
+        height: 210mm;
         margin: 0;
         box-shadow: none;
         break-inside: avoid;

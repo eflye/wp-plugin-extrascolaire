@@ -67,6 +67,7 @@ if ($affiches) {
 <body>
 <div class="outils">
     <button type="button" class="imprimer" data-affiche-imprimer data-testid="affiche-imprimer"><?php esc_html_e('Imprimer', 'periscolaire-registration'); ?></button>
+    <p class="alerte" role="alert" data-affiche-alerte data-testid="affiche-alerte" hidden><?php esc_html_e('Ce menu est trop long pour tenir sur une page : le bas de l’affiche est coupé. Raccourcissez les libellés des plats, puis rouvrez l’affiche.', 'periscolaire-registration'); ?></p>
 </div>
 <main>
 <?php foreach ($affiches as $i => $affiche) :
@@ -166,7 +167,7 @@ if ($affiches) {
     // Bouton « Imprimer » (masqué à l'impression par la feuille de styles).
     var bouton = document.querySelector('[data-affiche-imprimer]');
     if (bouton) {
-        bouton.addEventListener('click', function () { window.print(); });
+        bouton.addEventListener('click', function () { ajuster(); window.print(); });
     }
 
     // Tenue sur une page : si le contenu d'une feuille dépasse, la taille des
@@ -183,6 +184,7 @@ if ($affiches) {
     }
 
     function ajuster() {
+        var coupee = false;
         Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (feuille) {
             var taille = parseFloat(getComputedStyle(feuille).getPropertyValue('--dish')) || 23;
             while (taille > MIN && deborde(feuille)) {
@@ -192,8 +194,21 @@ if ($affiches) {
             if (deborde(feuille)) {
                 feuille.classList.add('sheet--dense');
             }
+            // Au-delà, rien ne rattrape le débordement : on le dit à l'écran
+            // plutôt que de laisser imprimer une affiche coupée sans le savoir.
+            if (deborde(feuille)) {
+                coupee = true;
+            }
         });
+        var alerte = document.querySelector('[data-affiche-alerte]');
+        if (alerte) {
+            alerte.hidden = !coupee;
+        }
     }
+
+    // Impression lancée avant la fin du chargement (Ctrl/Cmd + P) : on ajuste
+    // d'abord, avec les polices déjà disponibles.
+    window.addEventListener('beforeprint', ajuster);
 
     // Les mesures n'ont de sens qu'une fois les polices de l'affiche chargées.
     function attendrePolices() {
