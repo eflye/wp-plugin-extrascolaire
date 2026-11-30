@@ -439,6 +439,50 @@ class Psc_Menu_Xlsx {
         return '';
     }
 
+    /**
+     * Mots génériques par lesquels le fournisseur signale une mention dans
+     * le libellé même du plat : ce ne sont pas des noms de plat. Les sigles
+     * ne sont reconnus qu'en capitales ; « local » aussi en fin de libellé.
+     */
+    const MOTS_MENTIONS = array(
+        'bio'     => array('/\bbio\b/iu'),
+        'durable' => array(
+            '/\b(?:HVE|MSC|AOP|AOC|IGP)\b/u',
+            '/\bnouvelle\s+agriculture\b/iu',
+            '/\bcommerce\s+[ée]quitable\b(?:\s*\(\s*agri[\s-]*[ée]thique\s*\))?/iu',
+            '/\(\s*agri[\s-]*[ée]thique\s*\)/iu',
+            '/\blabel\s+rouge\b/iu',
+            '/\bp[êe]che\s+durable\b/iu',
+        ),
+        'vbf'     => array('/\bVBF\b/u', '/\bviande\s+bovine\s+fran[çc]aise\b/iu'),
+        'local'   => array('/\bLOCAL(?:E|ES|AUX)?\b/u', '/\blocal(?:e|es|aux)?\s*$/iu'),
+    );
+
+    /**
+     * Mentions annoncées par le libellé d'un plat, et le libellé sans ces
+     * mots (« Jambon blanc HVE » → durable, « Jambon blanc »). Le porc
+     * est une mention mais reste dans le nom : c'est le plat lui-même.
+     *
+     * @return array array('labels' => mentions (cf. Psc_Menus::LABELS), 'texte' => libellé nettoyé)
+     */
+    public static function text_mentions($text) {
+        $texte  = self::clean($text);
+        $labels = array();
+        foreach (self::MOTS_MENTIONS as $label => $patterns) {
+            foreach ($patterns as $pattern) {
+                $sans = preg_replace($pattern, ' ', $texte);
+                if ($sans === null || $sans === $texte) continue;
+                $labels[$label] = true;
+                $texte = $sans;
+            }
+        }
+        $key = self::key($texte);
+        if (preg_match('/\bporc\b/', $key) && !preg_match('/\bsans porc\b/', $key)) $labels['porc'] = true;
+        // Espaces laissés par les mots retirés, y compris avant une ponctuation.
+        $texte = self::clean((string) preg_replace('/\s+([,)])/u', '$1', (string) preg_replace('/\(\s+/u', '(', $texte)));
+        return array('labels' => array_keys($labels), 'texte' => $texte);
+    }
+
     /** Chemin d'une cible de relation, résolu depuis le dossier de la partie qui la cite ; '' s'il sort de l'archive. */
     private static function resolve($from_part, $target) {
         $target = (string) $target;
@@ -601,7 +645,9 @@ class Psc_Menu_Xlsx {
      * L'image de chaque mention est apprise dans la légende des feuilles
      * (un pictogramme posé sur un intitulé, ou juste à sa droite), puis
      * reconnue sur les plats. Rien n'est supposé du nom des images. Le
-     * plat de la ligne « Végétarien » est végétarien d'office.
+     * plat de la ligne « Végétarien » est végétarien d'office, et les mots
+     * génériques du libellé (« HVE », « LOCAL »… cf. text_mentions())
+     * valent mention quand le pictogramme a été oublié.
      */
     private static function mentions(array $semaines) {
         // Image de chaque mention, apprise sur l'ensemble des légendes.
@@ -643,9 +689,7 @@ class Psc_Menu_Xlsx {
             foreach ($semaine['jours'] as $jour => $info) {
                 foreach ($info['plats'] as $plats) {
                     foreach ($plats as $plat) {
-                        $key = self::key($plat['t']);
-                        if (preg_match('/\bbio\b/', $key)) $found[$jour][$plat['r']]['bio'] = true;
-                        if (preg_match('/\bporc\b/', $key) && !preg_match('/\bsans porc\b/', $key)) $found[$jour][$plat['r']]['porc'] = true;
+                        foreach (self::text_mentions($plat['t'])['labels'] as $label) $found[$jour][$plat['r']][$label] = true;
                     }
                 }
             }

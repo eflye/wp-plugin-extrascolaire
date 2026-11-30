@@ -14,6 +14,7 @@
  {"raw":"#cru Fruit frais #bio","expected":[{"name":"Fruit frais","labels":["bio","cru"]}]},
  {"raw":"Pommes de terre #local #local #saison","expected":[{"name":"Pommes de terre","labels":["local","cru"]}]},
  {"raw":"Riz #porc #durable #local #maison #cru #vege #bio","expected":[{"name":"Riz","labels":["bio","durable","local","maison","cru","vege","porc"]}]},
+ {"raw":"Steak haché #VBF #durable","expected":[{"name":"Steak haché","labels":["durable","vbf"]}]},
  {"raw":"Gratin #inconnu #porc","expected":[{"name":"Gratin #inconnu","labels":["porc"]}]},
  {"raw":"Recette n°3 du chef#porc\n#porc","expected":[{"name":"Recette n°3 du chef#porc","labels":[]}]},
  {"raw":"Poulet #qualité**","expected":[{"name":"Poulet","labels":["durable"]}]}

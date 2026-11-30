@@ -418,21 +418,23 @@ class Psc_Menu_Propositions {
     /* ------------------------------------------------------------------ */
 
     /**
-     * Ligne de menu d'un plat du fournisseur : la mention « BIO » devient
-     * l'étoile du logo AB, les autres mentions (pictogrammes du classeur)
-     * leurs mots-clés (cf. Psc_Menus::label_rules()) ; « Plat complet »
-     * en accompagnement n'est pas un plat.
+     * Ligne de menu d'un plat du fournisseur. Les mots génériques du
+     * libellé (« BIO », « HVE », « COMMERCE EQUITABLE », « LOCAL »… cf.
+     * Psc_Menu_Xlsx::text_mentions()) en sont retirés et deviennent des
+     * mentions, avec celles des pictogrammes du classeur : l'étoile du logo
+     * AB pour le bio, un mot-clé pour les autres (cf.
+     * Psc_Menus::label_rules()). « Plat complet » en accompagnement n'est
+     * pas un plat.
      *
      * @param array $mentions Mentions du plat (cf. Psc_Menus::LABELS).
      */
     public static function menu_line($text, array $mentions = array()) {
-        $name = str_replace('*', '', (string) $text);
-        $bio  = (bool) preg_match('/\bbio\b/iu', $name) || in_array('bio', $mentions, true);
-        $name = (string) preg_replace('/\bbio\b/iu', ' ', $name);
-        $name = Psc_Menu_Xlsx::clean($name);
+        $lu   = Psc_Menu_Xlsx::text_mentions(str_replace('*', '', (string) $text));
+        $name = $lu['texte'];
         if ($name === '' || Psc_Menu_Xlsx::key($name) === 'plat complet') return '';
+        $mentions = array_merge($mentions, $lu['labels']);
         $tags = Psc_Menus::tags(array_diff($mentions, array('bio')));
-        return $name . ($bio ? '*' : '') . ($tags !== '' ? ' ' . $tags : '');
+        return $name . (in_array('bio', $mentions, true) ? '*' : '') . ($tags !== '' ? ' ' . $tags : '');
     }
 
     /**
