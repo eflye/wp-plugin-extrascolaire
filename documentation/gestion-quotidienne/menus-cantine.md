@@ -34,14 +34,32 @@ Connectez-vous avec un rôle autorisé à gérer la cantine. Préparez les plats
 
 ## Imprimer les menus
 
-Pour afficher les menus à l'école ou à la cantine :
+Pour afficher les menus à l'école ou à la cantine, le site prépare une **affiche** par semaine, au format A4 paysage : un tableau avec les jours de cantine en colonnes et les types de plat (entrée, plat, accompagnement, fromage ou laitage, dessert) en lignes.
+
+Pour une seule semaine :
+
+1. Ouvrez **Périscolaire › Menus**, onglet **Menus de la semaine**.
+2. Dans **Menus enregistrés**, cliquez sur **Imprimer l'affiche** sur la ligne de la semaine. Le même bouton figure sous le choix de la semaine quand son menu est enregistré.
+3. L'affiche s'ouvre dans un nouvel onglet, sans le menu de l'administration. Lancez l'impression depuis le navigateur en gardant l'orientation **Paysage** ; vous pouvez aussi choisir **Enregistrer au format PDF**.
+
+Pour plusieurs semaines d'un coup :
 
 1. Ouvrez **Périscolaire › Menus**, onglet **Imprimer**.
 2. Indiquez le **Début** et la **Fin de la période**. Toute semaine entamée par la période est prise en compte ; la période ne peut pas dépasser une année.
-3. Cliquez sur **Préparer et imprimer**. La fenêtre d'impression du navigateur s'ouvre : chaque semaine dont le menu est enregistré occupe une page, au format A4 paysage, avec le type devant chaque plat, les logos Bio et Label Rouge et l'origine de la viande.
-4. Dans la fenêtre d'impression, gardez l'orientation **Paysage** et cochez **Graphiques d'arrière-plan** pour conserver les couleurs des jours. Vous pouvez aussi choisir **Enregistrer au format PDF**.
+3. Cliquez sur **Préparer les affiches**. La page indique le nombre d'affiches, puis nomme les semaines sans menu enregistré et les semaines sans cantine (vacances, fermeture), qui ne s'impriment pas.
+4. Cliquez sur **Ouvrir les affiches** : elles s'ouvrent ensemble dans un nouvel onglet, une semaine par page. Pour n'en imprimer qu'une, utilisez le lien **affiche seule** de sa semaine.
 
-Les semaines sans menu enregistré et les semaines sans cantine (vacances, fermeture) sont nommées à l'écran et ne s'impriment pas. Un jour fermé porte la mention « Pas de cantine ». Le bouton **Imprimer** rouvre la fenêtre d'impression sans changer la période. Rien n'est envoyé aux familles depuis cet onglet.
+Sur l'affiche :
+
+- un jour sans cantine (férié, fermeture) n'a pas de colonne ;
+- un type de plat qui n'est servi aucun jour de la semaine n'a pas de ligne ;
+- une case sans plat porte un tiret, sauf l'accompagnement d'un plat complet : indiquez « plat complet » dans le nom du plat, par exemple `Lasagnes (plat complet)`, et la case le signale ;
+- les plats Bio et Label Rouge gardent leur logo.
+
+L'affiche reprend le menu **enregistré** : enregistrez vos modifications avant de l'imprimer. Rien n'est envoyé aux familles depuis ces boutons.
+
+!!! note
+    Un menu enregistré avant l'arrivée des types n'a pas de type par plat : sur l'affiche, ses lignes sont réparties dans l'ordre (la première en entrée, la deuxième en plat, et ainsi de suite). Rouvrez-le, corrigez la répartition et enregistrez avant d'imprimer.
 
 ## Résultat attendu
 
