@@ -122,6 +122,49 @@ test.describe('Messages aux familles', () => {
     expect(seen).toBe('0');
   });
 
+  test('exemplaire de la mairie : un seul par envoi, sans lien de famille, selon le réglage', async ({ page }) => {
+    const familyId = seedFamily();
+    // Réglage : deux cases, décochées d'office, enregistrées avec les autres réglages.
+    wpEval("delete_option('psc_copie_mairie_menu'); delete_option('psc_copie_mairie_messages'); echo 'ok';");
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_settings`);
+    const caseMessages = page.getByLabel('Recevoir un exemplaire des messages envoyés aux familles par e-mail (Communication)');
+    const caseMenu = page.getByLabel('Recevoir un exemplaire du menu de la semaine envoyé aux familles');
+    await expect(caseMessages).not.toBeChecked();
+    await expect(caseMenu).not.toBeChecked();
+    await caseMessages.check();
+    await caseMessages.press('Enter');
+    await page.waitForLoadState('load');
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_settings`);
+    await expect(page.getByLabel('Recevoir un exemplaire des messages envoyés aux familles par e-mail (Communication)')).toBeChecked();
+    await expect(page.getByLabel('Recevoir un exemplaire du menu de la semaine envoyé aux familles')).not.toBeChecked();
+    expect(wpEval("echo (int) get_option('psc_copie_mairie_messages').'/'.(int) get_option('psc_copie_mairie_menu');")).toBe('1/0');
+
+    const envoi = (canalEmail: boolean) => JSON.parse(wpEval(`$mails=array();
+      add_filter('pre_wp_mail', function($n,$a) use (&$mails){ $mails[]=array('to'=>is_array($a['to'])?implode(',',$a['to']):$a['to'],'message'=>$a['message']); return true; }, 10, 2);
+      $old=get_option('psc_mairie_email',''); update_option('psc_mairie_email','messages-mairie.e2e@example.test');
+      $id=Psc_Messages::save(array('titre'=>'MessagesFrontE2E Copie','corps'=>'<p>Texte de la copie</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles',
+        'cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>${canalEmail ? 'true' : 'false'}),'auteur_id'=>1));
+      Psc_Messages::send($id); $again=Psc_Messages::send($id);
+      if (${canalEmail ? 'true' : 'false'}) { Psc_Messages::process_email_batch($id); Psc_Messages::resend_unread($id); Psc_Messages::process_email_batch($id); }
+      update_option('psc_mairie_email',$old); global $wpdb;
+      $token=(string)$wpdb->get_var($wpdb->prepare("SELECT token FROM {$wpdb->prefix}psc_message_destinataires WHERE message_id=%d",$id));
+      $copies=array_values(array_filter($mails,function($m){ return $m['to']==='messages-mairie.e2e@example.test'; }));
+      echo wp_json_encode(array('copies'=>count($copies),'familles'=>count($mails)-count($copies),'again'=>is_wp_error($again),
+        'note'=>$copies && strpos($copies[0]['message'],'Exemplaire de la mairie')!==false && strpos($copies[0]['message'],'1 famille')!==false,
+        'texte'=>$copies && strpos($copies[0]['message'],'Texte de la copie')!==false,
+        'jeton'=>$copies && $token!=='' && strpos($copies[0]['message'],$token)!==false));`));
+
+    // Réglage actif : un exemplaire, même après un second envoi refusé et une relance aux familles.
+    expect(envoi(true)).toEqual({ copies: 1, familles: 2, again: true, note: true, texte: true, jeton: false });
+    // Message diffusé au portail seulement : aucun e-mail, donc aucun exemplaire.
+    expect(envoi(false)).toMatchObject({ copies: 0, familles: 0 });
+    // Réglage coupé : les familles reçoivent leur mail, pas la mairie.
+    wpEval("update_option('psc_copie_mairie_messages', 0); echo 'ok';");
+    expect(envoi(true)).toMatchObject({ copies: 0, familles: 2 });
+    wpEval("delete_option('psc_copie_mairie_messages'); delete_option('psc_copie_mairie_menu'); wp_clear_scheduled_hook('psc_send_message_emails'); echo 'ok';");
+  });
+
   test('ne relance pas par e-mail un message diffusé uniquement au portail', () => {
     const familyId = seedFamily();
     const count = wpEval(`$id=Psc_Messages::save(array('titre'=>'Portail seul','corps'=>'<p>Info</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles','cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>false,'push'=>false),'auteur_id'=>1)); Psc_Messages::send($id); echo Psc_Messages::resend_unread($id);`);

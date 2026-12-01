@@ -256,6 +256,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         $bilans     = Psc_Envois::bilans(Psc_Menu_Propositions::ENVOI, array((int) $proposition->id));
         $bilan      = isset($bilans[(int) $proposition->id]) ? $bilans[(int) $proposition->id] : null;
         $supplier_email = (string) get_option('psc_supplier_email', '');
+        $supplier_cc    = Psc_Menu_Propositions::copie();
         // Rendu de l'e-mail qui partira : visualisé avant tout envoi.
         $email_preview = $etape === 'envoi' ? Psc_Mailer::build_menu_choices($proposition) : null;
 

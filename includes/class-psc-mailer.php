@@ -3,13 +3,39 @@ if (!defined('ABSPATH')) exit;
 
 class Psc_Mailer {
 
-    public static function send_family_message($message, $recipient, $test = false) {
+    /**
+     * Exemplaire de la mairie d'un message envoyé aux familles par e-mail :
+     * un seul par envoi, sans lien personnel de famille.
+     *
+     * @param int $familles Nombre de familles destinataires.
+     */
+    public static function send_family_message_copy($message, $familles) {
+        $mairie = psc_mairie_email();
+        if (!is_email($mairie)) return false;
+        return self::send_family_message($message, (object) array('email' => $mairie, 'token' => ''), true, self::copy_note((int) $familles));
+    }
+
+    /** Encart qui ouvre l'exemplaire de la mairie d'un envoi général aux familles. */
+    private static function copy_note($familles) {
+        return self::info_box(esc_html(sprintf(
+            /* translators: %d: nombre de familles destinataires. */
+            _n('Exemplaire de la mairie : cet e-mail vient d’être envoyé à %d famille.', 'Exemplaire de la mairie : cet e-mail vient d’être envoyé à %d familles.', $familles, 'periscolaire-registration'),
+            $familles
+        )));
+    }
+
+    /**
+     * @param bool   $test Sans lien personnel (essai, exemplaire de la mairie).
+     * @param string $note HTML placé en tête du message (exemplaire de la mairie).
+     */
+    public static function send_family_message($message, $recipient, $test = false, $note = '') {
         $categories = Psc_Messages::get_categories();
         $category = isset($categories[$message->categorie]) ? $categories[$message->categorie] : $categories['information'];
         $plain = wp_strip_all_tags($message->corps, true);
         $excerpt = mb_strlen($plain) > 600 ? mb_substr($plain, 0, 597) . '…' : $plain;
         $url = $test ? Psc_Mailer::form_page_url() : add_query_arg(array('psc_msg' => (int) $message->id, 't' => $recipient->token), home_url('/'));
         $body = '<p style="display:inline-block;margin:0 0 18px;padding:4px 9px;background:' . esc_attr($category['bg']) . ';color:' . esc_attr($category['fg']) . ';font-size:11px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase">' . esc_html($category['label']) . '</p>';
+        $body = $note . $body;
         $body .= self::p($excerpt) . self::btn($url, __('Lire dans mon espace famille', 'periscolaire-registration'));
         if (!empty($message->piece_jointe_id)) {
             $attachment = wp_get_attachment_url((int) $message->piece_jointe_id);
@@ -495,6 +521,43 @@ class Psc_Mailer {
      * sans_porc/vegan ne changent pas ce message — cf. Psc_Menus::send()).
      */
     public static function send_weekly_menu($parent, $menu) {
+        $built = self::weekly_menu_parts($menu);
+        $subject = $built['subject'];
+        $body    = $built['body'];
+
+        // Désinscription en un clic (RFC 8058) pour les messageries qui la
+        // proposent, et lien visible en pied de message pour les autres.
+        $unsubscribe = Psc_Menus::unsubscribe_url($parent);
+        $body .= '<p style="color:#665F58;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:24px 0 0;">'
+            . esc_html__('Vous recevez ce menu parce que votre enfant est inscrit au service périscolaire. Il reste consultable à tout moment dans l’onglet « Menu » de votre espace famille.', 'periscolaire-registration')
+            . ' <a href="' . esc_url($unsubscribe) . '" style="color:#24405C;">' . esc_html__('Ne plus recevoir les menus par e-mail', 'periscolaire-registration') . '</a></p>';
+
+        return self::send($parent->email, $subject, self::layout($body, $subject), array(), array(
+            'List-Unsubscribe: <' . esc_url_raw($unsubscribe) . '>',
+            'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
+        ));
+    }
+
+    /**
+     * Exemplaire de la mairie du menu de la semaine : le même menu, sans
+     * lien de désinscription (il est propre à chaque famille).
+     *
+     * @param int $familles Nombre de familles destinataires.
+     */
+    public static function send_weekly_menu_copy($menu, $familles) {
+        $mairie = psc_mairie_email();
+        if (!is_email($mairie)) return false;
+        $built = self::weekly_menu_parts($menu);
+        return (bool) self::send($mairie, $built['subject'], self::layout(self::copy_note((int) $familles) . $built['body'], $built['subject']));
+    }
+
+    /**
+     * Sujet et corps du menu de la semaine, communs aux familles et à
+     * l'exemplaire de la mairie.
+     *
+     * @return array array('subject' => string, 'body' => HTML avant mise en page)
+     */
+    private static function weekly_menu_parts($menu) {
         $site          = self::site_name();
         $semaine_label = date_i18n('d/m/Y', strtotime($menu->semaine_debut));
 
@@ -530,17 +593,7 @@ class Psc_Mailer {
             $body .= '<p style="color:#8B8279;font-size:14px;font-style:italic;">' . __('Menu non encore renseigné pour cette semaine.', 'periscolaire-registration') . '</p>';
         }
 
-        // Désinscription en un clic (RFC 8058) pour les messageries qui la
-        // proposent, et lien visible en pied de message pour les autres.
-        $unsubscribe = Psc_Menus::unsubscribe_url($parent);
-        $body .= '<p style="color:#665F58;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:24px 0 0;">'
-            . esc_html__('Vous recevez ce menu parce que votre enfant est inscrit au service périscolaire. Il reste consultable à tout moment dans l’onglet « Menu » de votre espace famille.', 'periscolaire-registration')
-            . ' <a href="' . esc_url($unsubscribe) . '" style="color:#24405C;">' . esc_html__('Ne plus recevoir les menus par e-mail', 'periscolaire-registration') . '</a></p>';
-
-        return self::send($parent->email, $subject, self::layout($body, $subject), array(), array(
-            'List-Unsubscribe: <' . esc_url_raw($unsubscribe) . '>',
-            'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
-        ));
+        return array('subject' => $subject, 'body' => $body);
     }
 
     /* ------------------------------------------------------------------ */
@@ -552,8 +605,8 @@ class Psc_Mailer {
      * enregistrée avant son envoi, cf. Psc_Supplier_Orders::deliver() ; réponse
      * au fournisseur avec son fichier joint, cf. Psc_Menu_Propositions::deliver()).
      */
-    public static function send_raw($to, $subject, $html, $attachments = array()) {
-        return (bool) self::send($to, $subject, $html, $attachments);
+    public static function send_raw($to, $subject, $html, $attachments = array(), $extra_headers = array()) {
+        return (bool) self::send($to, $subject, $html, $attachments, $extra_headers);
     }
 
     /**

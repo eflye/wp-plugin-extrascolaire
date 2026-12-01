@@ -169,6 +169,11 @@ class Psc_Messages {
         $wpdb->query('COMMIT');
         $channels = json_decode((string) $message->canaux, true);
         if (!empty($channels['email']) && $targets) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
+        // Exemplaire de la mairie (Réglages › Notifications) : un seul, au
+        // moment où le message passe à « envoyé » — jamais à une relance.
+        if (!empty($channels['email']) && $targets && psc_copie_mairie_enabled('messages')) {
+            Psc_Mailer::send_family_message_copy($message, count($targets));
+        }
         self::log_action('envoi', (int) $message->id, array('destinataires' => count($targets)));
         return array('destinataires' => count($targets), 'emails' => 0, 'echecs' => 0);
     }

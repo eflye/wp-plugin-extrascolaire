@@ -52,6 +52,15 @@ class Psc_Menu_Propositions {
         return trim((string) get_option('psc_supplier_etablissement', self::ETABLISSEMENT_DEFAUT));
     }
 
+    /**
+     * Adresse de la mairie mise en copie de la réponse au fournisseur
+     * (Commande fournisseur › Réglages) ; '' si aucune.
+     */
+    public static function copie() {
+        $email = trim((string) get_option('psc_supplier_cc_email', ''));
+        return is_email($email) ? $email : '';
+    }
+
     public static function get($id) {
         global $wpdb;
         $id = absint($id);
@@ -652,7 +661,11 @@ class Psc_Menu_Propositions {
         $file = self::build_file($row);
         if (is_wp_error($file)) return new WP_Error('fichier_indisponible', 'Fichier indisponible');
 
-        $sent = Psc_Mailer::send_raw($row->supplier_email, (string) $row->email_subject, (string) $row->email_body, array($file));
+        // La copie suit le réglage en vigueur à l'envoi (relance comprise),
+        // jamais deux fois la même adresse.
+        $copie   = self::copie();
+        $headers = ($copie !== '' && strcasecmp($copie, (string) $row->supplier_email) !== 0) ? array('Cc: ' . $copie) : array();
+        $sent = Psc_Mailer::send_raw($row->supplier_email, (string) $row->email_subject, (string) $row->email_body, array($file), $headers);
         self::discard_file($file);
         if (!$sent) return new WP_Error('mail_refuse', 'Envoi refusé');
 

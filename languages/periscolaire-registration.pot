@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T16:23:35+00:00\n"
+"POT-Creation-Date: 2026-12-01T10:04:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -37,12 +37,12 @@ msgstr ""
 #: includes/class-psc-admin-assurances.php:30
 #: includes/class-psc-admin-audit.php:26
 #: includes/class-psc-admin-calendar-v2.php:81
-#: includes/class-psc-admin-cantine.php:125
-#: includes/class-psc-admin-cantine.php:288
-#: includes/class-psc-admin-config.php:338
-#: includes/class-psc-admin-config.php:358
-#: includes/class-psc-admin-config.php:374
-#: includes/class-psc-admin-config.php:387
+#: includes/class-psc-admin-cantine.php:131
+#: includes/class-psc-admin-cantine.php:294
+#: includes/class-psc-admin-config.php:340
+#: includes/class-psc-admin-config.php:360
+#: includes/class-psc-admin-config.php:376
+#: includes/class-psc-admin-config.php:389
 #: includes/class-psc-admin-familles.php:317
 #: includes/class-psc-admin-familles.php:339
 #: includes/class-psc-admin-familles.php:356
@@ -199,8 +199,8 @@ msgid "Famille"
 msgstr ""
 
 #: includes/class-psc-admin-audit.php:209
-#: includes/class-psc-mailer.php:458
-#: includes/class-psc-mailer.php:662
+#: includes/class-psc-mailer.php:484
+#: includes/class-psc-mailer.php:715
 #: includes/class-psc-sidscm.php:190
 #: templates/admin-assurances.php:30
 #: templates/admin-passage-annee.php:22
@@ -367,38 +367,38 @@ msgstr ""
 msgid "Fermeture exceptionnelle"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:131
+#: includes/class-psc-admin-cantine.php:137
 #: includes/class-psc-admin.php:177
 msgid "Menus"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:133
+#: includes/class-psc-admin-cantine.php:139
 msgid "Menus de la semaine"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:134
+#: includes/class-psc-admin-cantine.php:140
 msgid "Choix fournisseur"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:135
+#: includes/class-psc-admin-cantine.php:141
 msgid "Notes du fournisseur"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:136
+#: includes/class-psc-admin-cantine.php:142
 #: templates/affiche-menu.php:71
 msgid "Imprimer"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:293
+#: includes/class-psc-admin-cantine.php:299
 #: includes/class-psc-admin.php:178
 msgid "Commande fournisseur"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:295
+#: includes/class-psc-admin-cantine.php:301
 msgid "Commande"
 msgstr ""
 
-#: includes/class-psc-admin-cantine.php:296
+#: includes/class-psc-admin-cantine.php:302
 #: includes/class-psc-admin.php:229
 #: templates/admin-settings.php:3
 #: templates/partials/import-school-calendar.php:48
@@ -419,16 +419,16 @@ msgstr ""
 msgid "Coordonnées du créancier invalides : vérifiez l’IBAN, le BIC et l’ICS. Aucun réglage n’a été modifié."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:351
+#: includes/class-psc-admin-config.php:353
 msgid "Modèles d’e-mails modifiés."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:366
+#: includes/class-psc-admin-config.php:368
 #, php-format
 msgid "Modèle d’e-mail « %s » réinitialisé."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:380
+#: includes/class-psc-admin-config.php:382
 msgid "Tous les modèles d’e-mails réinitialisés."
 msgstr ""
 
@@ -546,7 +546,7 @@ msgstr ""
 #: templates/admin-parents.php:199
 #: templates/admin-pickup-persons.php:18
 #: templates/admin-requests.php:95
-#: templates/admin-settings.php:580
+#: templates/admin-settings.php:592
 #: templates/guest-request.php:59
 #: templates/guest-request.php:103
 #: templates/partials/guest-child-row.php:29
@@ -611,8 +611,8 @@ msgid "Contact parent"
 msgstr ""
 
 #: includes/class-psc-admin-inscriptions.php:237
-#: includes/class-psc-mailer.php:298
-#: includes/class-psc-mailer.php:457
+#: includes/class-psc-mailer.php:324
+#: includes/class-psc-mailer.php:483
 #: templates/admin-annees.php:119
 #: templates/admin-messages-list.php:19
 #: templates/admin-pickup-persons.php:49
@@ -622,8 +622,8 @@ msgid "Date"
 msgstr ""
 
 #: includes/class-psc-admin-inscriptions.php:238
-#: includes/class-psc-mailer.php:275
-#: includes/class-psc-mailer.php:661
+#: includes/class-psc-mailer.php:301
+#: includes/class-psc-mailer.php:714
 #: templates/admin-inscriptions.php:79
 #: templates/admin-supplier-orders.php:51
 #: templates/admin-supplier-orders.php:196
@@ -866,13 +866,13 @@ msgid "Aucune semaine de menus n’a été reconnue dans ce fichier. Vérifiez q
 msgstr ""
 
 #: includes/class-psc-admin-menu-propositions.php:179
-#: includes/class-psc-menu-propositions.php:602
+#: includes/class-psc-menu-propositions.php:611
 msgid "Aucun plat n’est retenu : il n’y a rien à répondre au fournisseur."
 msgstr ""
 
 #: includes/class-psc-admin-menu-propositions.php:180
-#: includes/class-psc-menu-propositions.php:390
-#: includes/class-psc-menu-propositions.php:606
+#: includes/class-psc-menu-propositions.php:399
+#: includes/class-psc-menu-propositions.php:615
 msgid "Le fichier du fournisseur est introuvable : déposez-le de nouveau."
 msgstr ""
 
@@ -881,8 +881,8 @@ msgid "L'envoi du mail a échoué. Vos choix sont conservés : relancez l'envoi 
 msgstr ""
 
 #: includes/class-psc-admin-menu-propositions.php:182
-#: includes/class-psc-menu-propositions.php:255
-#: includes/class-psc-menu-propositions.php:590
+#: includes/class-psc-menu-propositions.php:264
+#: includes/class-psc-menu-propositions.php:599
 msgid "La réponse est déjà partie : les choix ne sont plus modifiables."
 msgstr ""
 
@@ -978,7 +978,7 @@ msgstr ""
 
 #: includes/class-psc-admin.php:192
 #: includes/class-psc-conversations-frontend.php:261
-#: templates/admin-settings.php:280
+#: templates/admin-settings.php:292
 msgid "Facturation"
 msgstr ""
 
@@ -999,7 +999,7 @@ msgstr ""
 
 #: includes/class-psc-admin.php:198
 #: templates/admin-requests.php:3
-#: templates/admin-settings.php:215
+#: templates/admin-settings.php:227
 msgid "Demandes d'inscription"
 msgstr ""
 
@@ -1579,7 +1579,7 @@ msgid "version n° %1$d du %2$s"
 msgstr ""
 
 #: includes/class-psc-email-templates.php:23
-#: templates/admin-settings.php:231
+#: templates/admin-settings.php:243
 msgid "Lien de connexion"
 msgstr ""
 
@@ -1671,7 +1671,7 @@ msgid "Le bouton de confirmation et la durée de validité du lien sont ajoutés
 msgstr ""
 
 #: includes/class-psc-email-templates.php:58
-#: includes/class-psc-mailer.php:831
+#: includes/class-psc-mailer.php:884
 msgid "Prélèvement automatique activé"
 msgstr ""
 
@@ -2099,7 +2099,7 @@ msgid "Vous ne recevrez plus le menu de la cantine par e-mail chaque semaine. Il
 msgstr ""
 
 #: includes/class-psc-frontend-menus.php:59
-#: includes/class-psc-mailer.php:538
+#: includes/class-psc-mailer.php:533
 msgid "Ne plus recevoir les menus par e-mail"
 msgstr ""
 
@@ -2204,7 +2204,7 @@ msgid "Aucun jour déclaré"
 msgstr ""
 
 #: includes/class-psc-frontend.php:167
-#: includes/class-psc-mailer.php:310
+#: includes/class-psc-mailer.php:336
 #: templates/portal-planning-1.php:79
 #: templates/portal-planning-1.php:100
 #: templates/portal-planning-2.php:246
@@ -2217,7 +2217,7 @@ msgstr[1] ""
 #: templates/admin-audit.php:97
 #: templates/admin-audit.php:104
 #: templates/admin-audit.php:111
-#: templates/admin-settings.php:244
+#: templates/admin-settings.php:256
 msgid "jours"
 msgstr ""
 
@@ -2253,7 +2253,7 @@ msgstr ""
 #: includes/class-psc-sidscm.php:860
 #: templates/admin-pickup-persons.php:18
 #: templates/admin-requests.php:44
-#: templates/admin-settings.php:308
+#: templates/admin-settings.php:320
 #: templates/guest-request.php:63
 #: templates/guest-request.php:111
 #: templates/portal-habilitations.php:23
@@ -2377,7 +2377,7 @@ msgid "Dimanche"
 msgstr ""
 
 #: includes/class-psc-frontend.php:203
-#: includes/class-psc-mailer.php:243
+#: includes/class-psc-mailer.php:269
 #: includes/class-psc-menus.php:302
 #: includes/class-psc-supplier-orders.php:21
 #: templates/portal-planning-2.php:198
@@ -2385,7 +2385,7 @@ msgid "Lundi"
 msgstr ""
 
 #: includes/class-psc-frontend.php:204
-#: includes/class-psc-mailer.php:243
+#: includes/class-psc-mailer.php:269
 #: includes/class-psc-menus.php:303
 #: includes/class-psc-supplier-orders.php:22
 #: templates/portal-planning-2.php:198
@@ -2393,7 +2393,7 @@ msgid "Mardi"
 msgstr ""
 
 #: includes/class-psc-frontend.php:206
-#: includes/class-psc-mailer.php:243
+#: includes/class-psc-mailer.php:269
 #: includes/class-psc-menus.php:304
 #: includes/class-psc-supplier-orders.php:23
 #: templates/portal-planning-2.php:198
@@ -2401,7 +2401,7 @@ msgid "Jeudi"
 msgstr ""
 
 #: includes/class-psc-frontend.php:207
-#: includes/class-psc-mailer.php:243
+#: includes/class-psc-mailer.php:269
 #: includes/class-psc-menus.php:305
 #: includes/class-psc-supplier-orders.php:24
 #: templates/portal-planning-2.php:198
@@ -2458,14 +2458,14 @@ msgid "Verrouillé (délai de modification dépassé)"
 msgstr ""
 
 #: includes/class-psc-frontend.php:222
-#: includes/class-psc-mailer.php:271
+#: includes/class-psc-mailer.php:297
 #: templates/portal-planning-2.php:318
 #: templates/portal-planning-2.php:335
 msgid "Rythme habituel"
 msgstr ""
 
 #: includes/class-psc-frontend.php:223
-#: includes/class-psc-mailer.php:289
+#: includes/class-psc-mailer.php:315
 #: templates/portal-planning-2.php:319
 #: templates/portal-planning-2.php:336
 msgid "Ajout exceptionnel"
@@ -2557,7 +2557,7 @@ msgid "Mon profil"
 msgstr ""
 
 #: includes/class-psc-frontend.php:335
-#: templates/admin-settings.php:463
+#: templates/admin-settings.php:475
 #: templates/portal-documents.php:3
 msgid "Documents"
 msgstr ""
@@ -2843,7 +2843,7 @@ msgstr ""
 
 #: includes/class-psc-invoices.php:969
 #: includes/class-psc-invoices.php:1032
-#: includes/class-psc-menu-propositions.php:639
+#: includes/class-psc-menu-propositions.php:648
 #: includes/class-psc-supplier-orders.php:221
 msgid "L'envoi du mail a échoué."
 msgstr ""
@@ -3028,223 +3028,235 @@ msgstr ""
 msgid "Jeton expiré."
 msgstr ""
 
-#: includes/class-psc-mailer.php:13
+#. translators: %d: nombre de familles destinataires.
+#: includes/class-psc-mailer.php:22
+#, php-format
+msgid "Exemplaire de la mairie : cet e-mail vient d’être envoyé à %d famille."
+msgid_plural "Exemplaire de la mairie : cet e-mail vient d’être envoyé à %d familles."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-psc-mailer.php:39
 msgid "Lire dans mon espace famille"
 msgstr ""
 
 #. translators: 1: éléments séparés par des virgules, 2: dernier élément.
-#: includes/class-psc-mailer.php:85
+#: includes/class-psc-mailer.php:111
 #, php-format
 msgid "%1$s et %2$s"
 msgstr ""
 
 #. translators: %d: nombre de jours de validité du lien.
-#: includes/class-psc-mailer.php:98
+#: includes/class-psc-mailer.php:124
 #, php-format
 msgid "⏱ Ce lien est valable %d jour."
 msgid_plural "⏱ Ce lien est valable %d jours."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:155
+#: includes/class-psc-mailer.php:181
 msgid "Accéder à mon espace"
 msgstr ""
 
-#: includes/class-psc-mailer.php:155
+#: includes/class-psc-mailer.php:181
 msgid "Me connecter"
 msgstr ""
 
-#: includes/class-psc-mailer.php:156
+#: includes/class-psc-mailer.php:182
 msgid "Votre compte est activé ✓"
 msgstr ""
 
-#: includes/class-psc-mailer.php:156
+#: includes/class-psc-mailer.php:182
 msgid "Votre lien de connexion"
 msgstr ""
 
-#: includes/class-psc-mailer.php:165
+#: includes/class-psc-mailer.php:191
 msgid "⏱ Durée de validité :"
 msgstr ""
 
 #. translators: %d: durée de validité du lien, en minutes.
-#: includes/class-psc-mailer.php:167
+#: includes/class-psc-mailer.php:193
 #, php-format
 msgid "ce lien expire dans %d minute."
 msgid_plural "ce lien expire dans %d minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:171
+#: includes/class-psc-mailer.php:197
 msgid "Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer ce message en toute sécurité."
 msgstr ""
 
-#: includes/class-psc-mailer.php:187
+#: includes/class-psc-mailer.php:213
 msgid "Confirmez votre nouvelle adresse e-mail"
 msgstr ""
 
-#: includes/class-psc-mailer.php:189
+#: includes/class-psc-mailer.php:215
 msgid "Confirmer cette adresse"
 msgstr ""
 
-#: includes/class-psc-mailer.php:216
+#: includes/class-psc-mailer.php:242
 msgid "Changement d'adresse de connexion demandé"
 msgstr ""
 
-#: includes/class-psc-mailer.php:218
+#: includes/class-psc-mailer.php:244
 msgid "Annuler cette demande"
 msgstr ""
 
 #. translators: %s: année scolaire, ex. « 2026-2027 »
-#: includes/class-psc-mailer.php:240
+#: includes/class-psc-mailer.php:266
 #, php-format
 msgid "Votre planning — année scolaire %s"
 msgstr ""
 
-#: includes/class-psc-mailer.php:276
+#: includes/class-psc-mailer.php:302
 #: templates/portal-dashboard.php:60
 msgid "Prestations"
 msgstr ""
 
-#: includes/class-psc-mailer.php:279
+#: includes/class-psc-mailer.php:305
 msgid "Aucun rythme habituel déclaré : chaque jour est déclaré à l'unité."
 msgstr ""
 
-#: includes/class-psc-mailer.php:284
+#: includes/class-psc-mailer.php:310
 msgid "Écarts à venir"
 msgstr ""
 
-#: includes/class-psc-mailer.php:289
+#: includes/class-psc-mailer.php:315
 msgid "Retrait exceptionnel"
 msgstr ""
 
-#: includes/class-psc-mailer.php:299
-#: includes/class-psc-mailer.php:459
-#: includes/class-psc-mailer.php:663
+#: includes/class-psc-mailer.php:325
+#: includes/class-psc-mailer.php:485
+#: includes/class-psc-mailer.php:716
 #: templates/admin-settings.php:35
 #: templates/admin-settings.php:79
 msgid "Prestation"
 msgstr ""
 
-#: includes/class-psc-mailer.php:300
+#: includes/class-psc-mailer.php:326
 msgid "Type"
 msgstr ""
 
-#: includes/class-psc-mailer.php:303
+#: includes/class-psc-mailer.php:329
 msgid "Aucun écart à venir : les mois à venir suivent le rythme habituel."
 msgstr ""
 
-#: includes/class-psc-mailer.php:310
+#: includes/class-psc-mailer.php:336
 msgid "Estimation annuelle"
 msgstr ""
 
 #. translators: %s: montant en euros
-#: includes/class-psc-mailer.php:320
+#: includes/class-psc-mailer.php:346
 #, php-format
 msgid "Estimation annuelle de la famille : %s €"
 msgstr ""
 
-#: includes/class-psc-mailer.php:324
+#: includes/class-psc-mailer.php:350
 msgid "Ce montant est donné à titre indicatif. La facturation définitive est établie par la mairie, mois par mois, d'après les déclarations effectives."
 msgstr ""
 
 #. translators: %d: délai de modification, en heures.
-#: includes/class-psc-mailer.php:330
+#: includes/class-psc-mailer.php:356
 #, php-format
 msgid "Vous pouvez modifier votre planning jusqu'à %d heure avant chaque jour concerné."
 msgid_plural "Vous pouvez modifier votre planning jusqu'à %d heures avant chaque jour concerné."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:335
+#: includes/class-psc-mailer.php:361
 msgid "Modifier mon planning"
 msgstr ""
 
-#: includes/class-psc-mailer.php:345
+#: includes/class-psc-mailer.php:371
 msgid "Planning validé"
 msgstr ""
 
-#: includes/class-psc-mailer.php:348
-#: includes/class-psc-mailer.php:401
-#: includes/class-psc-mailer.php:429
-#: includes/class-psc-mailer.php:791
-#: includes/class-psc-mailer.php:848
+#: includes/class-psc-mailer.php:374
+#: includes/class-psc-mailer.php:427
+#: includes/class-psc-mailer.php:455
+#: includes/class-psc-mailer.php:844
+#: includes/class-psc-mailer.php:901
 #: templates/admin-inscriptions.php:16
 #: templates/admin-pickup-persons.php:6
 msgid "Famille :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:349
-#: includes/class-psc-mailer.php:400
-#: includes/class-psc-mailer.php:792
+#: includes/class-psc-mailer.php:375
+#: includes/class-psc-mailer.php:426
+#: includes/class-psc-mailer.php:845
 msgid "Enfant :"
 msgid_plural "Enfants :"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:370
+#: includes/class-psc-mailer.php:396
 msgid "Modifications apportées par la mairie"
 msgstr ""
 
-#: includes/class-psc-mailer.php:373
-#: includes/class-psc-mailer.php:665
-#: includes/class-psc-mailer.php:695
-#: includes/class-psc-mailer.php:726
-#: includes/class-psc-mailer.php:764
+#: includes/class-psc-mailer.php:399
+#: includes/class-psc-mailer.php:718
+#: includes/class-psc-mailer.php:748
+#: includes/class-psc-mailer.php:779
+#: includes/class-psc-mailer.php:817
 msgid "Consulter mon planning"
 msgstr ""
 
-#: includes/class-psc-mailer.php:397
+#: includes/class-psc-mailer.php:423
 msgid "Échange à prévoir sur l’alimentation"
 msgstr ""
 
-#: includes/class-psc-mailer.php:402
+#: includes/class-psc-mailer.php:428
 msgid "Classe :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:403
+#: includes/class-psc-mailer.php:429
 msgid "Une information de santé a été ajoutée ou modifiée. Consultez la fiche enfant dans le backoffice pour lire le détail après authentification."
 msgstr ""
 
-#: includes/class-psc-mailer.php:406
+#: includes/class-psc-mailer.php:432
 msgid "Rappel de la promesse de service : la mairie prend l'initiative du contact, et aucun menu différencié n'est proposé — l'enfant déjeune à la cantine avec son propre repas fourni par la famille."
 msgstr ""
 
-#: includes/class-psc-mailer.php:408
+#: includes/class-psc-mailer.php:434
 msgid "Ouvrir la fiche enfant"
 msgstr ""
 
-#: includes/class-psc-mailer.php:426
+#: includes/class-psc-mailer.php:452
 msgid "Réinscription retirée"
 msgstr ""
 
-#: includes/class-psc-mailer.php:431
+#: includes/class-psc-mailer.php:457
 msgid "Voir les enfants non inscrits"
 msgstr ""
 
-#: includes/class-psc-mailer.php:442
+#: includes/class-psc-mailer.php:468
 msgid "Aucune modification."
 msgstr ""
 
-#: includes/class-psc-mailer.php:460
+#: includes/class-psc-mailer.php:486
 #: templates/admin-pickup-persons.php:52
 msgid "Modification"
 msgstr ""
 
-#: includes/class-psc-mailer.php:471
+#: includes/class-psc-mailer.php:497
 msgid "+ Ajout"
 msgstr ""
 
-#: includes/class-psc-mailer.php:474
+#: includes/class-psc-mailer.php:500
 msgid "− Suppression"
 msgstr ""
 
+#: includes/class-psc-mailer.php:532
+msgid "Vous recevez ce menu parce que votre enfant est inscrit au service périscolaire. Il reste consultable à tout moment dans l’onglet « Menu » de votre espace famille."
+msgstr ""
+
 #. translators: %s: date du lundi de la semaine (jj/mm/aaaa)
-#: includes/class-psc-mailer.php:505
+#: includes/class-psc-mailer.php:568
 #, php-format
 msgid "Menu de la semaine du %s"
 msgstr ""
 
-#: includes/class-psc-mailer.php:526
+#: includes/class-psc-mailer.php:589
 #: templates/admin-menus.php:92
 #: templates/guest-menu.php:29
 #: templates/portal-dashboard.php:97
@@ -3252,26 +3264,22 @@ msgstr ""
 msgid "Origine de la viande"
 msgstr ""
 
-#: includes/class-psc-mailer.php:530
+#: includes/class-psc-mailer.php:593
 #: templates/guest-menu.php:36
 #: templates/portal-dashboard.php:89
 #: templates/portal-menu-block.php:35
 msgid "Menu non encore renseigné pour cette semaine."
 msgstr ""
 
-#: includes/class-psc-mailer.php:537
-msgid "Vous recevez ce menu parce que votre enfant est inscrit au service périscolaire. Il reste consultable à tout moment dans l’onglet « Menu » de votre espace famille."
-msgstr ""
-
 #. translators: %s: nom du fichier joint.
-#: includes/class-psc-mailer.php:573
+#: includes/class-psc-mailer.php:626
 #, php-format
 msgid "Pièce jointe : %s"
 msgstr ""
 
 #. translators: %s: jour, ex. « lundi 05/01/2026 »
 #. translators: %s: date
-#: includes/class-psc-mailer.php:636
+#: includes/class-psc-mailer.php:689
 #: templates/admin-children.php:134
 #, php-format
 msgid "le %s"
@@ -3279,7 +3287,7 @@ msgstr ""
 
 #. translators: 1: premier jour fermé, 2: dernier jour fermé
 #. translators: 1: date de début, 2: date de fin
-#: includes/class-psc-mailer.php:638
+#: includes/class-psc-mailer.php:691
 #: includes/class-psc-privacy.php:827
 #: templates/admin-children.php:105
 #: templates/admin-settings.php:53
@@ -3287,171 +3295,171 @@ msgstr ""
 msgid "du %1$s au %2$s"
 msgstr ""
 
-#: includes/class-psc-mailer.php:656
+#: includes/class-psc-mailer.php:709
 msgid "Fermeture du service périscolaire"
 msgstr ""
 
-#: includes/class-psc-mailer.php:658
+#: includes/class-psc-mailer.php:711
 msgid "Inscriptions retirées :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:682
+#: includes/class-psc-mailer.php:735
 msgid "Cantine annulée"
 msgstr ""
 
-#: includes/class-psc-mailer.php:692
-#: includes/class-psc-mailer.php:723
+#: includes/class-psc-mailer.php:745
+#: includes/class-psc-mailer.php:776
 msgid "Enfant concerné :"
 msgid_plural "Enfants concernés :"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:694
-#: includes/class-psc-mailer.php:725
-#: includes/class-psc-mailer.php:796
+#: includes/class-psc-mailer.php:747
+#: includes/class-psc-mailer.php:778
+#: includes/class-psc-mailer.php:849
 msgid "Cette prestation ne sera pas facturée."
 msgid_plural "Ces prestations ne seront pas facturées."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: nom de la prestation, ex. « Garderie du soir »
-#: includes/class-psc-mailer.php:713
+#: includes/class-psc-mailer.php:766
 #, php-format
 msgid "%s fermée"
 msgstr ""
 
-#: includes/class-psc-mailer.php:746
+#: includes/class-psc-mailer.php:799
 msgid "Forfait journée modifié"
 msgstr ""
 
-#: includes/class-psc-mailer.php:757
+#: includes/class-psc-mailer.php:810
 msgid "aucune prestation restante"
 msgstr ""
 
-#: includes/class-psc-mailer.php:762
+#: includes/class-psc-mailer.php:815
 msgid "Prestations maintenues ce jour-là :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:788
+#: includes/class-psc-mailer.php:841
 msgid "Absence signalée par une famille"
 msgstr ""
 
-#: includes/class-psc-mailer.php:793
+#: includes/class-psc-mailer.php:846
 msgid "Jour :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:794
+#: includes/class-psc-mailer.php:847
 msgid "Prestation annulée :"
 msgid_plural "Prestations annulées :"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:797
+#: includes/class-psc-mailer.php:850
 msgid "Voir les enfants"
 msgstr ""
 
-#: includes/class-psc-mailer.php:812
+#: includes/class-psc-mailer.php:865
 msgid "Confirmez votre demande d'inscription"
 msgstr ""
 
-#: includes/class-psc-mailer.php:814
+#: includes/class-psc-mailer.php:867
 msgid "Confirmer ma demande"
 msgstr ""
 
-#: includes/class-psc-mailer.php:815
+#: includes/class-psc-mailer.php:868
 msgid "Votre demande sera ensuite examinée par la mairie, qui vous contactera par e-mail."
 msgstr ""
 
-#: includes/class-psc-mailer.php:817
-#: includes/class-psc-mailer.php:834
+#: includes/class-psc-mailer.php:870
+#: includes/class-psc-mailer.php:887
 msgid "📎 Mandat de prélèvement SEPA joint."
 msgstr ""
 
-#: includes/class-psc-mailer.php:818
+#: includes/class-psc-mailer.php:871
 msgid "Merci de l'imprimer, de le signer, puis de l'adresser à votre banque."
 msgstr ""
 
-#: includes/class-psc-mailer.php:821
+#: includes/class-psc-mailer.php:874
 msgid "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : aucune donnée ne sera transmise."
 msgstr ""
 
-#: includes/class-psc-mailer.php:835
+#: includes/class-psc-mailer.php:888
 msgid "Merci de l’imprimer, de le signer, puis de l’adresser à votre banque. Conservez-en une copie."
 msgstr ""
 
-#: includes/class-psc-mailer.php:847
+#: includes/class-psc-mailer.php:900
 msgid "E-mail :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:849
+#: includes/class-psc-mailer.php:902
 msgid "Téléphone :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:854
+#: includes/class-psc-mailer.php:907
 msgid "sans porc"
 msgstr ""
 
-#: includes/class-psc-mailer.php:855
+#: includes/class-psc-mailer.php:908
 msgid "sans viande"
 msgstr ""
 
-#: includes/class-psc-mailer.php:860
+#: includes/class-psc-mailer.php:913
 msgid "échange alimentation à prévoir"
 msgstr ""
 
-#: includes/class-psc-mailer.php:869
+#: includes/class-psc-mailer.php:922
 msgid "Nouvelle demande d'inscription"
 msgstr ""
 
-#: includes/class-psc-mailer.php:872
+#: includes/class-psc-mailer.php:925
 msgid "Enfant déclaré :"
 msgid_plural "Enfants déclarés :"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-mailer.php:876
+#: includes/class-psc-mailer.php:929
 msgid "Message du parent :"
 msgstr ""
 
-#: includes/class-psc-mailer.php:884
+#: includes/class-psc-mailer.php:937
 msgid "Les informations ci-dessus sont déclaratives et doivent être vérifiées avant validation."
 msgstr ""
 
-#: includes/class-psc-mailer.php:886
+#: includes/class-psc-mailer.php:939
 msgid "Traiter la demande"
 msgstr ""
 
-#: includes/class-psc-mailer.php:911
+#: includes/class-psc-mailer.php:964
 #, php-format
 msgid "Pièce jointe : %s (à ouvrir dans l’espace)"
 msgstr ""
 
-#: includes/class-psc-mailer.php:950
+#: includes/class-psc-mailer.php:1003
 #: includes/class-psc-messages-frontend.php:37
 msgid "Nouveau message de la mairie"
 msgstr ""
 
-#: includes/class-psc-mailer.php:953
+#: includes/class-psc-mailer.php:1006
 msgid "Répondre dans mon espace famille"
 msgstr ""
 
-#: includes/class-psc-mailer.php:955
+#: includes/class-psc-mailer.php:1008
 msgid "Ce bouton vous connecte directement pendant 72 heures. Ne transférez pas cet e-mail."
 msgstr ""
 
-#: includes/class-psc-mailer.php:969
+#: includes/class-psc-mailer.php:1022
 msgid "Nouveau message d’une famille"
 msgstr ""
 
-#: includes/class-psc-mailer.php:972
+#: includes/class-psc-mailer.php:1025
 msgid "Répondre dans le backoffice"
 msgstr ""
 
-#: includes/class-psc-mailer.php:982
+#: includes/class-psc-mailer.php:1035
 msgid "Votre demande d'inscription"
 msgstr ""
 
-#: includes/class-psc-mailer.php:986
+#: includes/class-psc-mailer.php:1039
 msgid "Motif communiqué :"
 msgstr ""
 
@@ -3534,37 +3542,37 @@ msgid "Réponse envoyée, menus remplis"
 msgstr ""
 
 #. translators: 1: premier jour de la période, 2: dernier jour (jj/mm/aaaa).
-#: includes/class-psc-menu-propositions.php:75
+#: includes/class-psc-menu-propositions.php:84
 #, php-format
 msgid "%1$s au %2$s"
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:95
+#: includes/class-psc-menu-propositions.php:104
 #: includes/class-psc-menu-xlsx.php:190
 #: includes/class-psc-menu-xlsx.php:221
 msgid "Ce fichier n’est pas un classeur Excel (.xlsx)."
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:103
-#: includes/class-psc-menu-propositions.php:107
-#: includes/class-psc-menu-propositions.php:127
+#: includes/class-psc-menu-propositions.php:112
+#: includes/class-psc-menu-propositions.php:116
+#: includes/class-psc-menu-propositions.php:136
 msgid "Le fichier n’a pas pu être enregistré."
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:253
-#: includes/class-psc-menu-propositions.php:579
+#: includes/class-psc-menu-propositions.php:262
+#: includes/class-psc-menu-propositions.php:588
 msgid "Proposition introuvable."
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:279
+#: includes/class-psc-menu-propositions.php:288
 msgid "Les choix n’ont pas pu être enregistrés."
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:356
+#: includes/class-psc-menu-propositions.php:365
 msgid "Etablissement :"
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:394
+#: includes/class-psc-menu-propositions.php:403
 #: includes/class-psc-menu-xlsx.php:828
 #: includes/class-psc-menu-xlsx.php:832
 #: includes/class-psc-menu-xlsx.php:845
@@ -3573,12 +3581,12 @@ msgstr ""
 msgid "Le fichier rempli n’a pas pu être produit."
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:597
+#: includes/class-psc-menu-propositions.php:606
 #: includes/class-psc-supplier-orders.php:192
 msgid "Aucune adresse e-mail fournisseur n'est configurée (Périscolaire > Commande fournisseur > Réglages)."
 msgstr ""
 
-#: includes/class-psc-menu-propositions.php:626
+#: includes/class-psc-menu-propositions.php:635
 msgid "La réponse n’a pas pu être enregistrée : rien n’a été envoyé."
 msgstr ""
 
@@ -3910,7 +3918,7 @@ msgstr ""
 msgid "Envoi impossible."
 msgstr ""
 
-#: includes/class-psc-messages.php:193
+#: includes/class-psc-messages.php:198
 #, php-format
 msgid "%d échec(s) d’envoi sur le lot d’e-mails du message #%d."
 msgstr ""
@@ -5631,8 +5639,8 @@ msgid "Archivée"
 msgstr ""
 
 #: templates/admin-annees.php:281
-#: templates/admin-settings.php:596
-#: templates/admin-supplier-settings.php:60
+#: templates/admin-settings.php:608
+#: templates/admin-supplier-settings.php:75
 #: templates/portal-enfants.php:81
 #: templates/portal-habilitations.php:91
 #: templates/portal-profil.php:80
@@ -5669,10 +5677,10 @@ msgstr ""
 #: templates/admin-parents.php:244
 #: templates/admin-parents.php:263
 #: templates/admin-requests.php:192
-#: templates/admin-settings.php:366
-#: templates/admin-settings.php:381
-#: templates/admin-settings.php:479
-#: templates/admin-settings.php:496
+#: templates/admin-settings.php:378
+#: templates/admin-settings.php:393
+#: templates/admin-settings.php:491
+#: templates/admin-settings.php:508
 msgid "Supprimer"
 msgstr ""
 
@@ -5774,7 +5782,7 @@ msgid "Préparer le passage d'année"
 msgstr ""
 
 #: templates/admin-assurances.php:3
-#: templates/admin-settings.php:252
+#: templates/admin-settings.php:264
 msgid "Assurances scolaires"
 msgstr ""
 
@@ -7458,62 +7466,70 @@ msgid "Destinataire :"
 msgstr ""
 
 #: templates/admin-menu-choix-detail.php:208
-msgid "Établissement inscrit sur le fichier :"
+msgid "Copie à la mairie :"
 msgstr ""
 
 #: templates/admin-menu-choix-detail.php:209
-msgid "aucun (réglage vide)"
+msgid "aucune (Commande fournisseur › Réglages)"
 msgstr ""
 
 #: templates/admin-menu-choix-detail.php:211
+msgid "Établissement inscrit sur le fichier :"
+msgstr ""
+
+#: templates/admin-menu-choix-detail.php:212
+msgid "aucun (réglage vide)"
+msgstr ""
+
+#: templates/admin-menu-choix-detail.php:214
 msgid "Pièce jointe :"
 msgstr ""
 
 #. translators: 1: nombre de croix posées dans le fichier, 2: nombre de jours de cantine concernés.
-#: templates/admin-menu-choix-detail.php:216
+#: templates/admin-menu-choix-detail.php:219
 #, php-format
 msgid "%1$d plats cochés sur %2$d jours de cantine"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:227
+#: templates/admin-menu-choix-detail.php:230
 msgid "Télécharger le fichier rempli pour le relire"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:232
+#: templates/admin-menu-choix-detail.php:235
 msgid "E-mail qui sera envoyé"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:233
+#: templates/admin-menu-choix-detail.php:236
 #: templates/admin-supplier-orders.php:102
 #: templates/admin-supplier-orders.php:261
 msgid "Sujet :"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:234
+#: templates/admin-menu-choix-detail.php:237
 msgid "Aperçu de l’e-mail qui sera envoyé au fournisseur"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:240
+#: templates/admin-menu-choix-detail.php:243
 msgid "Modifier les choix"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:246
+#: templates/admin-menu-choix-detail.php:249
 msgid "Envoyer la réponse au fournisseur"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:248
+#: templates/admin-menu-choix-detail.php:251
 msgid "Les menus des semaines choisies seront remplis dès que la réponse sera partie."
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:258
+#: templates/admin-menu-choix-detail.php:261
 msgid "Télécharger le fichier envoyé"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:271
+#: templates/admin-menu-choix-detail.php:274
 msgid "Remplir les menus avec ces choix"
 msgstr ""
 
-#: templates/admin-menu-choix-detail.php:275
+#: templates/admin-menu-choix-detail.php:278
 msgid "Les menus remplis restent des brouillons : leur envoi aux familles se fait depuis l’onglet « Menus de la semaine »."
 msgstr ""
 
@@ -8041,7 +8057,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: templates/admin-menus.php:125
-#: templates/admin-settings.php:449
+#: templates/admin-settings.php:461
 msgid "Aperçu"
 msgstr ""
 
@@ -8506,8 +8522,8 @@ msgid "Terminée manuellement"
 msgstr ""
 
 #: templates/admin-parents.php:154
-#: templates/admin-settings.php:582
-#: templates/admin-settings.php:589
+#: templates/admin-settings.php:594
+#: templates/admin-settings.php:601
 msgid "Expiration"
 msgstr ""
 
@@ -8572,8 +8588,8 @@ msgid "jamais"
 msgstr ""
 
 #: templates/admin-parents.php:216
-#: templates/admin-settings.php:583
-#: templates/admin-settings.php:590
+#: templates/admin-settings.php:595
+#: templates/admin-settings.php:602
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:44
 #: templates/portal-enfants.php:46
@@ -8663,7 +8679,7 @@ msgid "Classe proposée pour"
 msgstr ""
 
 #: templates/admin-passage-annee.php:36
-#: templates/admin-settings.php:513
+#: templates/admin-settings.php:525
 msgid "Sortie (fin de cycle périscolaire)"
 msgstr ""
 
@@ -8861,7 +8877,7 @@ msgid "Reçue le"
 msgstr ""
 
 #: templates/admin-requests.php:51
-#: templates/admin-settings.php:467
+#: templates/admin-settings.php:479
 #: templates/portal-documents.php:14
 #: templates/portal-reinscription.php:47
 msgid "Règlement intérieur"
@@ -9105,457 +9121,472 @@ msgid "Notifications"
 msgstr ""
 
 #: templates/admin-settings.php:161
+#: templates/admin-settings.php:164
+#: templates/admin-supplier-settings.php:30
+#: templates/admin-supplier-settings.php:59
 msgid "Copie à la mairie"
 msgstr ""
 
-#: templates/admin-settings.php:165
+#: templates/admin-settings.php:167
 msgid "Recevoir une copie de chaque planning validé par une famille"
 msgstr ""
 
-#: templates/admin-settings.php:170
-msgid "Adresse de la mairie"
+#: templates/admin-settings.php:171
+msgid "Recevoir un exemplaire du menu de la semaine envoyé aux familles"
 msgstr ""
 
 #: templates/admin-settings.php:175
+msgid "Recevoir un exemplaire des messages envoyés aux familles par e-mail (Communication)"
+msgstr ""
+
+#: templates/admin-settings.php:177
+msgid "Un seul exemplaire par envoi, à l’adresse de la mairie ci-dessous, quel que soit le nombre de familles. Il ne contient aucun lien personnel de famille."
+msgstr ""
+
+#: templates/admin-settings.php:182
+msgid "Adresse de la mairie"
+msgstr ""
+
+#: templates/admin-settings.php:187
 msgid "Laisser vide pour utiliser l'adresse d'administration du site."
 msgstr ""
 
-#: templates/admin-settings.php:179
+#: templates/admin-settings.php:191
 msgid "Notifications des échanges familles"
 msgstr ""
 
-#: templates/admin-settings.php:184
+#: templates/admin-settings.php:196
 msgid "Adresse prévenue quand une famille écrit dans un échange. Laisser vide pour utiliser l'adresse d'administration du site."
 msgstr ""
 
-#: templates/admin-settings.php:188
+#: templates/admin-settings.php:200
 msgid "Texte des messages dans les e-mails"
 msgstr ""
 
-#: templates/admin-settings.php:192
+#: templates/admin-settings.php:204
 msgid "Inclure le texte des messages dans les e-mails de notification des échanges (familles et mairie)"
 msgstr ""
 
-#: templates/admin-settings.php:194
+#: templates/admin-settings.php:206
 msgid "Désactivé par défaut : l’e-mail annonce seulement un nouveau message. Coché, le texte est recopié dans les messageries, où il échappe aux purges et à l’effacement RGPD. Les pièces jointes ne sont jamais envoyées par e-mail : seul leur nom est indiqué."
 msgstr ""
 
-#: templates/admin-settings.php:198
+#: templates/admin-settings.php:210
 msgid "Délai de réponse annoncé"
 msgstr ""
 
-#: templates/admin-settings.php:201
+#: templates/admin-settings.php:213
 msgid "heures ouvrées"
 msgstr ""
 
-#: templates/admin-settings.php:202
+#: templates/admin-settings.php:214
 msgid "Affiché aux familles sur « Mes échanges » et sur le formulaire « Écrire à la mairie »."
 msgstr ""
 
-#: templates/admin-settings.php:206
+#: templates/admin-settings.php:218
 msgid "Téléphone d’urgence du jour"
 msgstr ""
 
-#: templates/admin-settings.php:210
+#: templates/admin-settings.php:222
 msgid "Affiché à côté du délai de réponse. Laisser vide pour ne pas afficher de numéro."
 msgstr ""
 
-#: templates/admin-settings.php:218
+#: templates/admin-settings.php:230
 msgid "Validation automatique"
 msgstr ""
 
-#: templates/admin-settings.php:222
+#: templates/admin-settings.php:234
 msgid "Donner accès à l'espace famille dès la confirmation d'adresse e-mail, sans relecture par la mairie"
 msgstr ""
 
-#: templates/admin-settings.php:225
+#: templates/admin-settings.php:237
 msgid "Désactivé par défaut : chaque demande reste soumise à la modération de la mairie (Périscolaire"
 msgstr ""
 
-#: templates/admin-settings.php:226
+#: templates/admin-settings.php:238
 msgid "Demandes) avant de créer la famille et ses enfants. Si activé, la famille est créée et le parent est connecté immédiatement à son espace dès qu'il confirme son adresse (redirection directe, sans attendre un second e-mail) — les informations saisies ne sont alors jamais relues avant l'ouverture de l'accès."
 msgstr ""
 
-#: templates/admin-settings.php:234
+#: templates/admin-settings.php:246
 msgid "minutes"
 msgstr ""
 
-#: templates/admin-settings.php:236
+#: templates/admin-settings.php:248
 msgid "Durée de validité du lien de connexion envoyé par e-mail (30 minutes par défaut). S'applique aussi au lien reçu par une famille dont la demande vient d'être validée par la mairie."
 msgstr ""
 
-#: templates/admin-settings.php:241
+#: templates/admin-settings.php:253
 msgid "Lien de confirmation par e-mail"
 msgstr ""
 
-#: templates/admin-settings.php:246
+#: templates/admin-settings.php:258
 msgid "Durée de validité des liens qui confirment une adresse e-mail — nouvelle demande d'inscription ou changement d'adresse depuis \"Mon profil\" (3 jours par défaut). Ces liens ne connectent pas directement à l'espace famille, ils valident seulement une adresse."
 msgstr ""
 
-#: templates/admin-settings.php:253
+#: templates/admin-settings.php:265
 msgid "Validation des justificatifs"
 msgstr ""
 
-#: templates/admin-settings.php:255
+#: templates/admin-settings.php:267
 msgid "Acceptation automatique après dépôt"
 msgstr ""
 
-#: templates/admin-settings.php:256
+#: templates/admin-settings.php:268
 msgid "Revue par la mairie avant accès au planning"
 msgstr ""
 
-#: templates/admin-settings.php:258
+#: templates/admin-settings.php:270
 msgid "Le planning reste bloqué tant que les assurances des enfants actifs ne sont pas acceptées. Les documents déjà acceptés restent valables pour leur année scolaire. Un document refusé doit être remplacé."
 msgstr ""
 
-#: templates/admin-settings.php:261
+#: templates/admin-settings.php:273
 msgid "Calendrier scolaire"
 msgstr ""
 
-#: templates/admin-settings.php:264
+#: templates/admin-settings.php:276
 msgid "URL du calendrier officiel"
 msgstr ""
 
-#: templates/admin-settings.php:270
+#: templates/admin-settings.php:282
 msgid "Laisser vide pour utiliser l'URL par défaut du ministère. Utilisée par le bouton « Charger le calendrier officiel » (Périscolaire"
 msgstr ""
 
-#: templates/admin-settings.php:271
+#: templates/admin-settings.php:283
 msgid "Calendrier scolaire)."
 msgstr ""
 
-#: templates/admin-settings.php:281
+#: templates/admin-settings.php:293
 msgid "Ces informations apparaissent sur les factures PDF envoyées aux familles."
 msgstr ""
 
-#: templates/admin-settings.php:284
+#: templates/admin-settings.php:296
 msgid "Ligne d'introduction"
 msgstr ""
 
-#: templates/admin-settings.php:288
+#: templates/admin-settings.php:300
 msgid "Ex : Syndicat Intercommunal d'Intérêt Scolaire de"
 msgstr ""
 
-#: templates/admin-settings.php:289
+#: templates/admin-settings.php:301
 msgid "Texte en petit au-dessus du nom (optionnel)."
 msgstr ""
 
-#: templates/admin-settings.php:293
+#: templates/admin-settings.php:305
 msgid "Nom de l'organisme"
 msgstr ""
 
-#: templates/admin-settings.php:297
+#: templates/admin-settings.php:309
 msgid "Ex : COURCELLES / MONTGEROULT"
 msgstr ""
 
-#: templates/admin-settings.php:298
+#: templates/admin-settings.php:310
 msgid "Affiché en gras et grand dans l'en-tête."
 msgstr ""
 
-#: templates/admin-settings.php:302
+#: templates/admin-settings.php:314
 msgid "Siège social / Adresse"
 msgstr ""
 
-#: templates/admin-settings.php:305
+#: templates/admin-settings.php:317
 msgid "Ex : Siège social : rue de la Vallée 95650 Montgeroult"
 msgstr ""
 
-#: templates/admin-settings.php:313
+#: templates/admin-settings.php:325
 msgid "Télécopie"
 msgstr ""
 
-#: templates/admin-settings.php:318
+#: templates/admin-settings.php:330
 msgid "E-mail de contact"
 msgstr ""
 
-#: templates/admin-settings.php:323
+#: templates/admin-settings.php:335
 msgid "Commune"
 msgstr ""
 
-#: templates/admin-settings.php:327
+#: templates/admin-settings.php:339
 msgid "Ex : Montgeroult"
 msgstr ""
 
-#: templates/admin-settings.php:328
+#: templates/admin-settings.php:340
 msgid "Utilisée dans \"Montgeroult, le 7 août 2026\" en haut de la facture."
 msgstr ""
 
-#: templates/admin-settings.php:332
+#: templates/admin-settings.php:344
 msgid "Identifiant créancier SEPA (ICS)"
 msgstr ""
 
-#: templates/admin-settings.php:336
+#: templates/admin-settings.php:348
 msgid "Ex : FR15ZZZ612780"
 msgstr ""
 
-#: templates/admin-settings.php:337
+#: templates/admin-settings.php:349
 msgid "Affiché sur le mandat de prélèvement SEPA proposé aux familles lors de l'inscription."
 msgstr ""
 
-#: templates/admin-settings.php:341
+#: templates/admin-settings.php:353
 msgid "IBAN du compte créancier"
 msgstr ""
 
-#: templates/admin-settings.php:343
+#: templates/admin-settings.php:355
 msgid "IBAN invalide : vérifiez le pays, la longueur et les clés de contrôle."
 msgstr ""
 
-#: templates/admin-settings.php:345
+#: templates/admin-settings.php:357
 msgid "Compte de la collectivité à créditer lors des prélèvements. Nécessaire pour l’export pain.008 ; enregistré chiffré."
 msgstr ""
 
-#: templates/admin-settings.php:348
+#: templates/admin-settings.php:360
 msgid "BIC de la banque du créancier"
 msgstr ""
 
-#: templates/admin-settings.php:350
+#: templates/admin-settings.php:362
 msgid "BIC invalide : 8 ou 11 caractères attendus."
 msgstr ""
 
-#: templates/admin-settings.php:352
+#: templates/admin-settings.php:364
 msgid "Facultatif pour un compte dans l’EEE, sauf exigence de votre banque. À renseigner de préférence."
 msgstr ""
 
-#: templates/admin-settings.php:356
+#: templates/admin-settings.php:368
 msgid "Logo gauche"
 msgstr ""
 
-#: templates/admin-settings.php:363
-#: templates/admin-settings.php:378
-#: templates/admin-settings.php:476
-#: templates/admin-settings.php:493
+#: templates/admin-settings.php:375
+#: templates/admin-settings.php:390
+#: templates/admin-settings.php:488
+#: templates/admin-settings.php:505
 msgid "Changer"
 msgstr ""
 
-#: templates/admin-settings.php:363
-#: templates/admin-settings.php:378
+#: templates/admin-settings.php:375
+#: templates/admin-settings.php:390
 msgid "Choisir une image"
 msgstr ""
 
-#: templates/admin-settings.php:371
+#: templates/admin-settings.php:383
 msgid "Logo droit"
 msgstr ""
 
-#: templates/admin-settings.php:386
+#: templates/admin-settings.php:398
 msgid "Texte pied de page"
 msgstr ""
 
-#: templates/admin-settings.php:390
+#: templates/admin-settings.php:402
 msgid "Ex : Cette somme sera prélevée le 15 du mois suivant."
 msgstr ""
 
-#: templates/admin-settings.php:391
+#: templates/admin-settings.php:403
 msgid "Affiché en bas de chaque facture PDF."
 msgstr ""
 
-#: templates/admin-settings.php:396
+#: templates/admin-settings.php:408
 msgid "Confidentialité"
 msgstr ""
 
-#: templates/admin-settings.php:397
+#: templates/admin-settings.php:409
 msgid "Notice affichée aux familles au formulaire d’inscription et dans « Mes enfants ». À faire valider par le délégué à la protection des données (DPO) de la collectivité."
 msgstr ""
 
-#: templates/admin-settings.php:400
+#: templates/admin-settings.php:412
 msgid "Responsable du traitement"
 msgstr ""
 
-#: templates/admin-settings.php:404
+#: templates/admin-settings.php:416
 msgid "Ex. : Commune de Montgeroult"
 msgstr ""
 
-#: templates/admin-settings.php:405
+#: templates/admin-settings.php:417
 msgid "Nom de la collectivité qui traite les données. Laissé vide, la notice affiche « Collectivité (à adapter) »."
 msgstr ""
 
-#: templates/admin-settings.php:409
+#: templates/admin-settings.php:421
 msgid "E-mail du DPO"
 msgstr ""
 
-#: templates/admin-settings.php:413
+#: templates/admin-settings.php:425
 msgid "Laissé vide : l’adresse d’administration du site est utilisée."
 msgstr ""
 
-#: templates/admin-settings.php:417
+#: templates/admin-settings.php:429
 msgid "E-mail pour exercer ses droits"
 msgstr ""
 
-#: templates/admin-settings.php:421
+#: templates/admin-settings.php:433
 msgid "Adresse affichée aux familles après « Pour exercer vos droits : ». Laissé vide : l’e-mail du DPO."
 msgstr ""
 
-#: templates/admin-settings.php:425
+#: templates/admin-settings.php:437
 msgid "Adresse de la notice complète"
 msgstr ""
 
-#: templates/admin-settings.php:430
+#: templates/admin-settings.php:442
 msgid "Page de la politique de confidentialité du site (http ou https). Renseignée, elle ajoute le lien « Lire la notice de confidentialité »."
 msgstr ""
 
-#: templates/admin-settings.php:434
+#: templates/admin-settings.php:446
 msgid "Conservation des factures"
 msgstr ""
 
-#: templates/admin-settings.php:438
+#: templates/admin-settings.php:450
 msgid "Supprimer les factures arrivées au terme de leur conservation"
 msgstr ""
 
-#: templates/admin-settings.php:441
+#: templates/admin-settings.php:453
 msgid "Durée de conservation (années révolues)"
 msgstr ""
 
-#: templates/admin-settings.php:445
+#: templates/admin-settings.php:457
 msgid "10 ans au minimum (pièces comptables). Une facture est supprimée en entier, versions et PDF compris, une fois ce nombre d’années révolu après la fin de son année de facturation ; elle n’est jamais modifiée avant. Désactivé : aucune facture n’est jamais supprimée."
 msgstr ""
 
-#: templates/admin-settings.php:451
+#: templates/admin-settings.php:463
 msgid "Aperçu de la notice telle que les familles la voient"
 msgstr ""
 
-#: templates/admin-settings.php:454
+#: templates/admin-settings.php:466
 msgid "Telle que les familles la voient, avec les valeurs enregistrées : enregistrez pour mettre l’aperçu à jour."
 msgstr ""
 
-#: templates/admin-settings.php:464
+#: templates/admin-settings.php:476
 msgid "Mis à disposition des familles au format PDF dans leur espace connecté (onglet « Documents »), en complément du texte affiché lors de l'inscription."
 msgstr ""
 
-#: templates/admin-settings.php:476
-#: templates/admin-settings.php:493
+#: templates/admin-settings.php:488
+#: templates/admin-settings.php:505
 msgid "Choisir un fichier PDF"
 msgstr ""
 
-#: templates/admin-settings.php:484
+#: templates/admin-settings.php:496
 msgid "Règlement prélèvement automatique"
 msgstr ""
 
-#: templates/admin-settings.php:502
+#: templates/admin-settings.php:514
 msgid "Passage d'année : progression des classes"
 msgstr ""
 
-#: templates/admin-settings.php:503
+#: templates/admin-settings.php:515
 msgid "Classe suivante proposée pour chaque classe lors d'un passage d'année (Périscolaire"
 msgstr ""
 
-#: templates/admin-settings.php:503
+#: templates/admin-settings.php:515
 msgid "Années scolaires). Modifiable ligne par ligne au moment du passage d'année lui-même — cette table ne sert que de proposition par défaut. Utile si l'école a des classes à plusieurs niveaux."
 msgstr ""
 
-#: templates/admin-settings.php:520
+#: templates/admin-settings.php:532
 msgid "Fenêtre de réinscription"
 msgstr ""
 
-#: templates/admin-settings.php:521
+#: templates/admin-settings.php:533
 msgid "Pendant cette période, un onglet « Réinscription » apparaît dans l'espace connecté des familles pour confirmer chaque enfant pour l'année scolaire en préparation. Laisser vide pour ne jamais afficher cet onglet."
 msgstr ""
 
-#: templates/admin-settings.php:524
+#: templates/admin-settings.php:536
 msgid "Ouverture"
 msgstr ""
 
-#: templates/admin-settings.php:528
+#: templates/admin-settings.php:540
 msgid "Fermeture"
 msgstr ""
 
-#: templates/admin-settings.php:533
+#: templates/admin-settings.php:545
 msgid "Listes intervenantes SIDSCM"
 msgstr ""
 
-#: templates/admin-settings.php:535
+#: templates/admin-settings.php:547
 msgid "Page publique dédiée pour les intervenants sur le terrain (garderie/cantine), protégée par un simple code d'accès — pas de compte à créer. Insérez le shortcode"
 msgstr ""
 
-#: templates/admin-settings.php:537
+#: templates/admin-settings.php:549
 msgid "sur une page WordPress dédiée pour l'activer."
 msgstr ""
 
-#: templates/admin-settings.php:541
+#: templates/admin-settings.php:553
 msgid "Page \"Accès intervenants\""
 msgstr ""
 
-#: templates/admin-settings.php:548
+#: templates/admin-settings.php:560
 msgid "Détection automatique (page contenant [periscolaire_sidscm])"
 msgstr ""
 
-#: templates/admin-settings.php:553
+#: templates/admin-settings.php:565
 msgid "Page WordPress contenant le shortcode"
 msgstr ""
 
-#: templates/admin-settings.php:554
+#: templates/admin-settings.php:566
 msgid ", vers laquelle pointe le lien \"Espace intervenants\" affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode."
 msgstr ""
 
-#: templates/admin-settings.php:559
+#: templates/admin-settings.php:571
 msgid "Code d'accès intervenantes SIDSCM"
 msgstr ""
 
-#: templates/admin-settings.php:563
+#: templates/admin-settings.php:575
 msgid "ex : SIDSCM2026"
 msgstr ""
 
-#: templates/admin-settings.php:565
+#: templates/admin-settings.php:577
 msgid "Laisser vide désactive complètement l'accès à cette page (personne ne peut la déverrouiller). La comparaison ignore la casse. Ce code n'est pas un mot de passe individuel : communiquez-le directement aux intervenants concernés."
 msgstr ""
 
-#: templates/admin-settings.php:570
+#: templates/admin-settings.php:582
 msgid "Identités intervenantes"
 msgstr ""
 
-#: templates/admin-settings.php:572
+#: templates/admin-settings.php:584
 msgid "Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant ; décocher désactive l’accès. Dès qu’une identité est enregistrée, l’ancien code partagé n’est plus accepté."
 msgstr ""
 
 #. translators: %d: longueur minimale d'un code intervenant.
-#: templates/admin-settings.php:575
+#: templates/admin-settings.php:587
 #, php-format
 msgid "Code individuel : %d caractères minimum."
 msgstr ""
 
-#: templates/admin-settings.php:580
+#: templates/admin-settings.php:592
 msgid "Nom de l’intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:581
+#: templates/admin-settings.php:593
 msgid "Nouveau code (facultatif)"
 msgstr ""
 
-#: templates/admin-settings.php:587
+#: templates/admin-settings.php:599
 msgid "Nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:587
+#: templates/admin-settings.php:599
 msgid "Nom du nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:588
+#: templates/admin-settings.php:600
 msgid "Code individuel"
 msgstr ""
 
-#: templates/admin-settings.php:588
+#: templates/admin-settings.php:600
 msgid "Code individuel du nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:606
+#: templates/admin-settings.php:618
 msgid "Choisir un logo"
 msgstr ""
 
-#: templates/admin-settings.php:620
+#: templates/admin-settings.php:632
 msgid "Choisir un document PDF"
 msgstr ""
 
-#: templates/admin-settings.php:640
+#: templates/admin-settings.php:652
 msgid "Envoi des e-mails"
 msgstr ""
 
-#: templates/admin-settings.php:642
+#: templates/admin-settings.php:654
 msgid "Ce plugin utilise la fonction d'envoi standard de WordPress. Sur beaucoup d'hébergements, les messages partent en indésirables ou ne partent pas du tout sans configuration SMTP. Comme les familles reçoivent leur lien de connexion par e-mail, cette configuration est"
 msgstr ""
 
-#: templates/admin-settings.php:643
+#: templates/admin-settings.php:655
 msgid "indispensable au bon fonctionnement"
 msgstr ""
 
-#: templates/admin-settings.php:644
+#: templates/admin-settings.php:656
 msgid " : faites installer une extension SMTP par l'administrateur du site et testez un envoi réel."
 msgstr ""
 
@@ -9775,7 +9806,7 @@ msgid "Fournisseur de repas"
 msgstr ""
 
 #: templates/admin-supplier-settings.php:22
-#: templates/admin-supplier-settings.php:43
+#: templates/admin-supplier-settings.php:50
 msgid "Adresse du fournisseur"
 msgstr ""
 
@@ -9787,20 +9818,28 @@ msgstr ""
 msgid "Seule une personne habilitée aux réglages peut modifier cette adresse."
 msgstr ""
 
-#: templates/admin-supplier-settings.php:30
-#: templates/admin-supplier-settings.php:52
+#: templates/admin-supplier-settings.php:33
+msgid "Aucune."
+msgstr ""
+
+#: templates/admin-supplier-settings.php:37
+#: templates/admin-supplier-settings.php:67
 msgid "Nom de l’établissement"
 msgstr ""
 
-#: templates/admin-supplier-settings.php:33
+#: templates/admin-supplier-settings.php:40
 msgid "Non renseigné."
 msgstr ""
 
-#: templates/admin-supplier-settings.php:48
+#: templates/admin-supplier-settings.php:55
 msgid "Destinataire de la commande hebdomadaire (onglet Commande ci-dessus) et de la réponse aux choix de menus (Menus › Choix fournisseur)."
 msgstr ""
 
-#: templates/admin-supplier-settings.php:56
+#: templates/admin-supplier-settings.php:63
+msgid "Adresse de la mairie mise en copie (Cc) de la réponse aux choix de menus envoyée au fournisseur. Laissez vide pour ne mettre personne en copie."
+msgstr ""
+
+#: templates/admin-supplier-settings.php:71
 msgid "Inscrit en face d'« Etablissement » sur chaque feuille du fichier de choix des menus renvoyé au fournisseur. Laissez vide pour ne rien inscrire."
 msgstr ""
 

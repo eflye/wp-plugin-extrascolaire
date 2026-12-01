@@ -54,6 +54,18 @@ function psc_notify_mairie_enabled() {
 }
 
 /**
+ * La mairie reçoit-elle son exemplaire d'un envoi général aux familles ?
+ * Un seul exemplaire par envoi, à psc_mairie_email(), jamais une copie par
+ * famille (Réglages › Notifications).
+ *
+ * @param string $envoi 'menu' (menu de la semaine) | 'messages' (messages aux familles).
+ */
+function psc_copie_mairie_enabled($envoi) {
+    $options = array('menu' => 'psc_copie_mairie_menu', 'messages' => 'psc_copie_mairie_messages');
+    return isset($options[$envoi]) && (bool) get_option($options[$envoi], 0);
+}
+
+/**
  * Auto-validation des demandes d'inscription : dès que la famille
  * confirme son adresse e-mail, elle accède directement à son espace,
  * sans relecture de la mairie. Désactivé par défaut — la modération

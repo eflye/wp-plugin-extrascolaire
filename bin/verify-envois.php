@@ -94,17 +94,27 @@ WP_CLI::add_command('verify-envois', function () {
 
     // Serveur d'envoi simulé : refuse les adresses listées, ou tout en cas de coupure.
     $sent = array();
+    $contenus = array();
     $refuse = array();
     $coupure = false;
-    add_filter('pre_wp_mail', function ($null, $atts) use (&$sent, &$refuse, &$coupure) {
+    add_filter('pre_wp_mail', function ($null, $atts) use (&$sent, &$contenus, &$refuse, &$coupure) {
         $to = is_array($atts['to']) ? implode(',', $atts['to']) : (string) $atts['to'];
         if ($coupure || in_array($to, $refuse, true)) return false;
         $sent[] = $to;
+        $contenus[$to] = implode("\n", (array) $atts['headers']) . "\n" . (string) $atts['message'];
         return true;
     }, 99, 2);
     $count = function ($to) use (&$sent) {
         return count(array_filter($sent, function ($s) use ($to) { return $s === $to; }));
     };
+
+    // Exemplaire de la mairie des envois généraux : adresse propre au
+    // script, réglage coupé sauf dans sa section.
+    $mairie = 'verify-envois-mairie@example.test';
+    $old_mairie = get_option('psc_mairie_email', null);
+    $old_copie  = get_option('psc_copie_mairie_menu', null);
+    update_option('psc_mairie_email', $mairie);
+    update_option('psc_copie_mairie_menu', 0);
 
     $year_id = Psc_School_Years::create('2089-09-01', '2090-07-03');
     if (is_wp_error($year_id)) WP_CLI::error('Année de test : ' . $year_id->get_error_message());
@@ -190,6 +200,25 @@ WP_CLI::add_command('verify-envois', function () {
         $check((bool) $wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_menu WHERE id = %d", $menu->id)), 'désinscription : menu non marqué envoyé alors que tous les abonnés sont servis');
         $wpdb->update($t_parent, array('menu_emails' => 1), array('id' => $pids[$e2]));
 
+        // 7. Exemplaire de la mairie : un seul par envoi, sans lien de famille.
+        $check($count($mairie) === 0, 'copie mairie : exemplaire envoyé alors que le réglage est coupé');
+        update_option('psc_copie_mairie_menu', 1);
+        Psc_Menus::send($menu, 'verif-menu-d');
+        $drain('menu', 'verif-menu-d');
+        $check($count($mairie) === 1, 'copie mairie : la mairie n’a pas reçu un exemplaire, et un seul, du menu envoyé');
+        $copie = isset($contenus[$mairie]) ? $contenus[$mairie] : '';
+        $check(strpos($copie, 'Exemplaire de la mairie') !== false && strpos($copie, 'Soupe') !== false, 'copie mairie : mention ou menu absents de l’exemplaire');
+        $check(stripos($copie, 'List-Unsubscribe') === false && strpos($copie, 'Ne plus recevoir') === false, 'copie mairie : lien de désinscription d’une famille dans l’exemplaire');
+        $check(isset($contenus[$e1]) && stripos($contenus[$e1], 'List-Unsubscribe') !== false && strpos($contenus[$e1], 'Exemplaire de la mairie') === false, 'copie mairie : le mail des familles a changé');
+        Psc_Menus::send($menu, 'verif-menu-d');
+        $drain('menu', 'verif-menu-d');
+        Psc_Menus::relancer($menu);
+        $check($count($mairie) === 1, 'copie mairie : double soumission ou relance, second exemplaire envoyé');
+        update_option('psc_copie_mairie_menu', 0);
+        Psc_Menus::send($menu, 'verif-menu-e');
+        $drain('menu', 'verif-menu-e');
+        $check($count($mairie) === 1, 'copie mairie : exemplaire envoyé après la coupure du réglage');
+
         // ---------------- Factures ----------------
         require_once PSC_PATH . 'includes/fpdf/fpdf.php';
         $pdf = new FPDF(); $pdf->AddPage();
@@ -266,6 +295,8 @@ WP_CLI::add_command('verify-envois', function () {
         $leak = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t_env WHERE erreur LIKE '%@%'");
         $check($leak === 0, 'causes d’échec : une adresse e-mail est enregistrée');
     } finally {
+        if ($old_mairie === null) delete_option('psc_mairie_email'); else update_option('psc_mairie_email', $old_mairie);
+        if ($old_copie === null) delete_option('psc_copie_mairie_menu'); else update_option('psc_copie_mairie_menu', $old_copie);
         $purge();
     }
 

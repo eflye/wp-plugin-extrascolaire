@@ -529,8 +529,20 @@ class Psc_Menus {
      * @return array Bilan du lot (cf. Psc_Envois::bilan()).
      */
     public static function send($menu, $lot = '') {
+        global $wpdb;
         $famille_ids = array_map('intval', wp_list_pluck(self::recipients(), 'id'));
-        $bilan = Psc_Envois::lancer('menu', (int) $menu->id, Psc_Envois::lot($lot), $famille_ids);
+        $lot = Psc_Envois::lot($lot);
+        // Exemplaire de la mairie (Réglages › Notifications) : un seul par
+        // envoi. Le même formulaire soumis deux fois (même lot) n'en envoie
+        // pas un second ; une relance des échecs non plus.
+        $nouveau = !$wpdb->get_var($wpdb->prepare(
+            'SELECT id FROM ' . psc_table('envois') . ' WHERE objet_type = %s AND objet_id = %d AND lot = %s LIMIT 1',
+            'menu', (int) $menu->id, $lot
+        ));
+        $bilan = Psc_Envois::lancer('menu', (int) $menu->id, $lot, $famille_ids);
+        if ($nouveau && $famille_ids && psc_copie_mairie_enabled('menu')) {
+            Psc_Mailer::send_weekly_menu_copy($menu, count($famille_ids));
+        }
         self::sync_sent_at((int) $menu->id, $bilan['lot']);
         return $bilan;
     }

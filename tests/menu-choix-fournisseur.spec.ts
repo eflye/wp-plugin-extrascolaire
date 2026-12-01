@@ -27,6 +27,7 @@ const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 const FIXTURE = path.join(__dirname, 'fixtures', 'menus-fournisseur.xlsx');
 const FICHIER = 'menus-fournisseur.xlsx';
 const SUPPLIER_EMAIL = 'e2e-choix-menus@example.test';
+const CC_EMAIL = 'e2e-choix-menus-mairie@example.test';
 const ETABLISSEMENT = 'École E2E / 95';
 const AGENT_LOGIN = 'psc-e2e-choix-facturation';
 const AGENT_PASSWORD = 'Choix-Facturation-E2E-2026';
@@ -90,11 +91,14 @@ function propositionId(): number {
 test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
   let oldSupplier = '';
   let oldEtablissement = '';
+  let oldCopie = '';
 
   test.beforeAll(() => {
     cleanup();
     oldSupplier = wpCliEval("echo get_option('psc_supplier_email', '');");
     oldEtablissement = wpCliEval("echo get_option('psc_supplier_etablissement', '__absent__');");
+    oldCopie = wpCliEval("echo get_option('psc_supplier_cc_email', '');");
+    wpCliEval("delete_option('psc_supplier_cc_email'); echo 'ok';");
     // Troisième semaine du classeur fermée au calendrier scolaire (vacances).
     wpCliEval(`global $wpdb; update_option('psc_supplier_email', '${SUPPLIER_EMAIL}'); update_option('psc_supplier_etablissement', '${ETABLISSEMENT}');
       foreach (array('2090-01-23', '2090-01-24', '2090-01-26', '2090-01-27') as $d) {
@@ -106,12 +110,30 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
 
   test.afterAll(() => {
     cleanup();
-    wpCliEval(`update_option('psc_supplier_email', '${oldSupplier}');
+    wpCliEval(`update_option('psc_supplier_email', '${oldSupplier}'); update_option('psc_supplier_cc_email', '${oldCopie}');
       ${oldEtablissement === '__absent__' ? "delete_option('psc_supplier_etablissement');" : `update_option('psc_supplier_etablissement', '${oldEtablissement}');`} echo 'ok';`);
   });
 
   test('dépôt du classeur, choix, vérification, envoi puis remplissage des menus', async ({ page }) => {
     await login(page, 'admin', 'admin');
+
+    /* ---------------- 0. Réglage : copie à la mairie ---------------- */
+    await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&tab=reglages`);
+    const copie = page.getByLabel('Copie à la mairie');
+    await expect(copie).toHaveValue('');
+    await expect(copie).toHaveAccessibleDescription(/mise en copie \(Cc\) de la réponse aux choix de menus/);
+    // Une adresse invalide n'est pas retenue (contrôle du serveur, champ forgé en texte libre).
+    await copie.evaluate((input: HTMLInputElement) => { input.type = 'text'; });
+    await copie.fill('pas une adresse');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.locator('.notice-success')).toBeVisible();
+    await expect(page.getByLabel('Copie à la mairie')).toHaveValue('');
+    await page.getByLabel('Copie à la mairie').fill(CC_EMAIL);
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByLabel('Copie à la mairie')).toHaveValue(CC_EMAIL);
+    // Les autres réglages du fournisseur sont conservés.
+    await expect(page.locator('#psc-supplier-mail')).toHaveValue(SUPPLIER_EMAIL);
+    await expectAccessible(page);
 
     /* ---------------- 1. Dépôt ---------------- */
     await page.goto(CHOIX_URL);
@@ -169,6 +191,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await page.getByTestId('choix-verifier').click();
     await expect(detail).toHaveAttribute('data-etape', 'envoi');
     await expect(page.getByTestId('choix-destinataire')).toHaveText(SUPPLIER_EMAIL);
+    await expect(page.getByTestId('choix-copie')).toHaveText(CC_EMAIL);
     // 2 semaines ouvertes × 4 jours × 5 catégories, moins l'accompagnement écarté.
     await expect(page.getByTestId('choix-total')).toHaveText('39 plats cochés sur 8 jours de cantine');
     await expect(page.getByTestId(`choix-recap-${S1}-lundi-entree`)).toHaveText('Velouté de légumes (chaud)');
@@ -199,7 +222,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
 
     // Le fournisseur reçoit le classeur rempli en pièce jointe.
     const query = `to:${SUPPLIER_EMAIL} subject:"Choix des menus"`;
-    type Reponse = { Subject: string; Attachments: Array<{ FileName: string; Size: number }> };
+    type Reponse = { Subject: string; Cc: Array<{ Address: string }> | null; Attachments: Array<{ FileName: string; Size: number }> };
     let message = null as Reponse | null;
     await expect.poll(async () => {
       const res = await fetch(`${MAILPIT_API}/search?${new URLSearchParams({ query, limit: '5' })}`);
@@ -210,6 +233,8 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
       return message.Attachments.length;
     }, { timeout: 10_000 }).toBe(1);
     expect(message!.Subject).toContain('09/01/2090 au 27/01/2090');
+    // La mairie est en copie, à l'adresse réglée.
+    expect((message!.Cc ?? []).map((cc) => cc.Address)).toEqual([CC_EMAIL]);
     expect(message!.Attachments[0].FileName).toBe('menus-fournisseur-reponse.xlsx');
     expect(message!.Attachments[0].Size).toBeGreaterThan(1000);
 

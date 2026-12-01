@@ -27,6 +27,13 @@ psc_admin_notice_map($psc_notices, $psc_msg);
 </td>
 </tr>
 <tr>
+<th scope="row"><?php esc_html_e('Copie à la mairie', 'periscolaire-registration'); ?></th>
+<td>
+  <?php $psc_supplier_cc = Psc_Menu_Propositions::copie(); ?>
+  <p data-testid="supplier-cc-readonly"><?php echo $psc_supplier_cc !== '' ? esc_html($psc_supplier_cc) : esc_html__('Aucune.', 'periscolaire-registration'); ?></p>
+</td>
+</tr>
+<tr>
 <th scope="row"><?php esc_html_e('Nom de l’établissement', 'periscolaire-registration'); ?></th>
 <td>
   <?php $psc_supplier_etab = Psc_Menu_Propositions::etablissement(); ?>
@@ -46,6 +53,14 @@ psc_admin_notice_map($psc_notices, $psc_msg);
          value="<?php echo esc_attr(get_option('psc_supplier_email', '')); ?>"
          placeholder="cuisine@prestataire.example">
   <p class="description"><?php esc_html_e("Destinataire de la commande hebdomadaire (onglet Commande ci-dessus) et de la réponse aux choix de menus (Menus › Choix fournisseur).", 'periscolaire-registration'); ?></p>
+</td>
+</tr>
+<tr>
+<th scope="row"><label for="psc-supplier-cc"><?php esc_html_e('Copie à la mairie', 'periscolaire-registration'); ?></label></th>
+<td>
+  <input id="psc-supplier-cc" type="email" name="supplier_cc_email" class="regular-text" autocomplete="off"
+         value="<?php echo esc_attr(Psc_Menu_Propositions::copie()); ?>" aria-describedby="psc-supplier-cc-aide">
+  <p class="description" id="psc-supplier-cc-aide"><?php esc_html_e("Adresse de la mairie mise en copie (Cc) de la réponse aux choix de menus envoyée au fournisseur. Laissez vide pour ne mettre personne en copie.", 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 <tr>
