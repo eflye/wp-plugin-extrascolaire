@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.45.0
+Stable tag: 5.46.0
 License: GPLv2 or later
 
 == Description ==
@@ -352,6 +352,14 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.46.0 =
+Aucun changement de schéma (4.25.0) ni de données. Les trois copies sont désactivées tant que vous ne les réglez pas.
+
+* **Copie à la mairie de la réponse au fournisseur :** dans Périscolaire › Commande fournisseur, onglet Réglages, indiquez une adresse dans « Copie à la mairie ». Elle est mise en copie du mail de choix des menus envoyé au fournisseur, et rappelée sur la page de vérification avant l'envoi.
+* **Exemplaire du menu de la semaine :** dans Périscolaire › Réglages, rubrique Notifications, cochez « Recevoir un exemplaire du menu de la semaine envoyé aux familles ». La mairie reçoit un seul exemplaire par envoi, à l'adresse de la mairie, quel que soit le nombre de familles.
+* **Exemplaire des messages aux familles :** au même endroit, cochez « Recevoir un exemplaire des messages envoyés aux familles par e-mail (Communication) ». Un message diffusé au portail seulement n'en produit pas.
+* **Contenu de l'exemplaire :** le même mail que les familles, précédé d'un encart qui indique le nombre de familles destinataires, sans lien personnel de famille. Une relance des échecs n'envoie pas de second exemplaire.
 
 = 5.45.0 =
 Aucun changement de schéma (4.25.0) ni de données.
