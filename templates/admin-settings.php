@@ -160,10 +160,22 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
 <tr>
 <th scope="row"><?php esc_html_e('Copie à la mairie', 'periscolaire-registration'); ?></th>
 <td>
+  <fieldset>
+  <legend class="screen-reader-text"><?php esc_html_e('Copie à la mairie', 'periscolaire-registration'); ?></legend>
   <label>
     <input type="checkbox" name="notify_mairie" value="1" <?php checked(psc_notify_mairie_enabled()); ?>>
     <?php esc_html_e('Recevoir une copie de chaque planning validé par une famille', 'periscolaire-registration'); ?>
+  </label><br>
+  <label>
+    <input type="checkbox" name="copie_mairie_menu" value="1" data-testid="copie-mairie-menu" <?php checked(psc_copie_mairie_enabled('menu')); ?>>
+    <?php esc_html_e('Recevoir un exemplaire du menu de la semaine envoyé aux familles', 'periscolaire-registration'); ?>
+  </label><br>
+  <label>
+    <input type="checkbox" name="copie_mairie_messages" value="1" data-testid="copie-mairie-messages" <?php checked(psc_copie_mairie_enabled('messages')); ?>>
+    <?php esc_html_e('Recevoir un exemplaire des messages envoyés aux familles par e-mail (Communication)', 'periscolaire-registration'); ?>
   </label>
+  <p class="description"><?php esc_html_e('Un seul exemplaire par envoi, à l’adresse de la mairie ci-dessous, quel que soit le nombre de familles. Il ne contient aucun lien personnel de famille.', 'periscolaire-registration'); ?></p>
+  </fieldset>
 </td>
 </tr>
 <tr>
