@@ -33,6 +33,12 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         self::guard('psc_save_supplier_settings');
         $supplier_mail = isset($_POST['supplier_email']) ? sanitize_email(wp_unslash($_POST['supplier_email'])) : '';
         update_option('psc_supplier_email', is_email($supplier_mail) ? $supplier_mail : '');
+        // Adresse de la mairie en copie de la réponse aux choix de menus
+        // (cf. Psc_Menu_Propositions::copie()) ; vide = pas de copie.
+        if (isset($_POST['supplier_cc_email'])) {
+            $cc_mail = sanitize_email(wp_unslash($_POST['supplier_cc_email']));
+            update_option('psc_supplier_cc_email', is_email($cc_mail) ? $cc_mail : '');
+        }
         // Nom porté en face d'« Etablissement » dans le fichier de choix
         // des menus renvoyé au fournisseur (cf. Psc_Menu_Propositions::marks()).
         if (isset($_POST['supplier_etablissement'])) {

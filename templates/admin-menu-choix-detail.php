@@ -205,6 +205,9 @@ echo esc_html(sprintf(__('Choix des plats pour la semaine du %s', 'periscolaire-
             <strong class="psc-choix-alerte" data-testid="choix-destinataire-absent"><?php echo esc_html($psc_notices['psc_no_supplier_email'][1]); ?></strong>
         <?php endif; ?>
     </li>
+    <li><strong><?php esc_html_e('Copie à la mairie :', 'periscolaire-registration'); ?></strong>
+        <span data-testid="choix-copie"><?php echo $supplier_cc !== '' ? esc_html($supplier_cc) : esc_html__('aucune (Commande fournisseur › Réglages)', 'periscolaire-registration'); ?></span>
+    </li>
     <li><strong><?php esc_html_e('Établissement inscrit sur le fichier :', 'periscolaire-registration'); ?></strong>
         <?php echo Psc_Menu_Propositions::etablissement() !== '' ? esc_html(Psc_Menu_Propositions::etablissement()) : esc_html__('aucun (réglage vide)', 'periscolaire-registration'); ?>
     </li>

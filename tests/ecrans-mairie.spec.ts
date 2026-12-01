@@ -64,6 +64,8 @@ test.describe('Écrans de la mairie', () => {
       const resp = await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_supplier_orders&tab=reglages`);
       expect(resp?.status()).toBe(200);
       await expect(page.getByTestId('supplier-email-readonly')).toBeVisible();
+      await expect(page.getByTestId('supplier-cc-readonly')).toBeVisible();
+      await expect(page.locator('#psc-supplier-cc')).toHaveCount(0);
       await expect(page.locator('input[name="action"][value="psc_save_supplier_settings"]')).toHaveCount(0);
       await expect(page.locator('#psc-supplier-mail')).toHaveCount(0);
       const axe = await new AxeBuilder({ page }).include('.psc-box').analyze();
@@ -71,7 +73,7 @@ test.describe('Écrans de la mairie', () => {
 
       // Contrôle serveur inchangé : un POST forgé reste refusé.
       const post = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
-        form: { action: 'psc_save_supplier_settings', supplier_email: 'pirate@example.test', _wpnonce: 'x' },
+        form: { action: 'psc_save_supplier_settings', supplier_email: 'pirate@example.test', supplier_cc_email: 'pirate-cc@example.test', _wpnonce: 'x' },
         maxRedirects: 0,
       });
       expect(post.status()).toBeGreaterThanOrEqual(400);

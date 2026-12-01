@@ -85,6 +85,8 @@ WP_CLI::add_command('verify-menu-choix', function () {
 
     $old_supplier = get_option('psc_supplier_email', null);
     $old_etab     = get_option('psc_supplier_etablissement', null);
+    $old_cc       = get_option('psc_supplier_cc_email', null);
+    delete_option('psc_supplier_cc_email');
 
     // Serveur d'envoi simulé : chaque tentative est relevée ; $refuse la fait échouer.
     $mails  = array();
@@ -100,7 +102,7 @@ WP_CLI::add_command('verify-menu-choix', function () {
                 'path'   => (string) $path,
             );
         }
-        $mails[] = array('subject' => (string) $atts['subject'], 'message' => (string) $atts['message'], 'attachments' => $attachments);
+        $mails[] = array('to' => $atts['to'], 'headers' => implode("\n", (array) $atts['headers']), 'subject' => (string) $atts['subject'], 'message' => (string) $atts['message'], 'attachments' => $attachments);
         return !$refuse;
     };
     add_filter('pre_wp_mail', $capture, 10, 2);
@@ -342,6 +344,12 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($row->statut === Psc_Menu_Propositions::BROUILLON && empty($row->sent_at), 'envoi : réponse marquée envoyée malgré le refus');
         $check(Psc_Menus::get($draft_id)->lundi === 'Ancien menu du lundi', 'envoi : menu rempli alors que la réponse n’est pas partie');
         $check(count($mails) === 1, 'envoi : nombre de tentatives inattendu');
+        $check(stripos($mails[0]['headers'], 'cc:') === false, 'copie : en-tête Cc présent sans adresse réglée');
+        // Copie à la mairie : réglage lu à l'envoi, relance comprise.
+        update_option('psc_supplier_cc_email', 'pas une adresse');
+        $check(Psc_Menu_Propositions::copie() === '', 'copie : adresse invalide retenue');
+        update_option('psc_supplier_cc_email', 'verify-menu-choix-mairie@example.test');
+        $check(Psc_Menu_Propositions::copie() === 'verify-menu-choix-mairie@example.test', 'copie : adresse réglée non lue');
         $refuse = false;
         Psc_Menu_Propositions::send($id, 'verif-choix-b');
         $check(count($mails) === 1, 'envoi : double soumission, le mail est retenté');
@@ -349,6 +357,7 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check(Psc_Menu_Propositions::relancer($id) === $id, 'envoi : relance en échec');
         $check(count($mails) === 2, 'envoi : la relance n’a pas renvoyé le mail une seule fois');
         $mail = end($mails);
+        $check($mail['to'] === $supplier && preg_match('/^Cc: verify-menu-choix-mairie@example\.test$/m', $mail['headers']) === 1, 'copie : la mairie n’est pas en copie de la réponse, ou le destinataire a changé');
         $check(strpos($mail['subject'], '09/01/2090 au 27/01/2090') !== false, 'envoi : la période manque au sujet');
         $check(count($mail['attachments']) === 1 && $mail['attachments'][0]['name'] === 'verify-menu-choix-reponse.xlsx' && $mail['attachments'][0]['exists'] && $mail['attachments'][0]['zip'], 'envoi : pièce jointe absente ou invalide');
         $check(!file_exists($mail['attachments'][0]['path'] ?? ''), 'envoi : pièce jointe temporaire non supprimée');
@@ -403,6 +412,7 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $purge();
         if ($old_supplier === null) delete_option('psc_supplier_email'); else update_option('psc_supplier_email', $old_supplier);
         if ($old_etab === null) delete_option('psc_supplier_etablissement'); else update_option('psc_supplier_etablissement', $old_etab);
+        if ($old_cc === null) delete_option('psc_supplier_cc_email'); else update_option('psc_supplier_cc_email', $old_cc);
     }
 
     if ($failures) {
