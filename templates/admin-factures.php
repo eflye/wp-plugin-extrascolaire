@@ -181,6 +181,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
 <caption class="screen-reader-text"><?php esc_html_e('Factures du mois sélectionné, par famille', 'periscolaire-registration'); ?></caption>
 <thead>
 <tr>
+    <th scope="col"><?php esc_html_e('N° facture', 'periscolaire-registration'); ?></th>
     <th scope="col"><?php esc_html_e('Famille', 'periscolaire-registration'); ?></th>
     <th scope="col"><?php esc_html_e('Email', 'periscolaire-registration'); ?></th>
     <th scope="col" style="text-align:right"><?php esc_html_e('Total', 'periscolaire-registration'); ?></th>
@@ -193,6 +194,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
 <tbody>
 <?php foreach ($invoices as $inv): ?>
 <tr>
+    <td><?php echo esc_html(Psc_Invoices::number((int) $inv->id, $inv->mois, (int) ($inv->version ?? 1))); ?></td>
     <td><?php echo esc_html($inv->parent_nom ?: '—'); ?></td>
     <td><?php echo esc_html($inv->parent_email); ?></td>
     <td style="text-align:right"><strong><?php echo esc_html(number_format((float) $inv->total, 2, ',', ' ')); ?> €</strong></td>
@@ -255,7 +257,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
 </tbody>
 <tfoot>
 <tr>
-    <th scope="row" colspan="2"><?php esc_html_e('Total du mois', 'periscolaire-registration'); ?></th>
+    <th scope="row" colspan="3"><?php esc_html_e('Total du mois', 'periscolaire-registration'); ?></th>
     <td style="text-align:right">
         <?php echo esc_html(number_format(array_sum(array_column($invoices, 'total')), 2, ',', ' ')); ?> €
     </td>

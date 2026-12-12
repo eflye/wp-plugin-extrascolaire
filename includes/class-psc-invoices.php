@@ -830,7 +830,7 @@ class Psc_Invoices {
         }
 
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT i.id AS invoice_id, i.total, i.created_at,
+            "SELECT i.id AS invoice_id, i.total, i.version,
                     p.nom, p.prenom, p.email, p.sepa_iban, p.sepa_bic,
                     p.sepa_titulaire, p.sepa_adresse, p.sepa_code_postal,
                     p.sepa_ville, p.sepa_mandate_ref, p.sepa_reglement_accepted_at, p.sepa_country
@@ -862,7 +862,7 @@ class Psc_Invoices {
                 'mandate_accepted_at' => (string) $r->sepa_reglement_accepted_at,
                 'country'      => (string) $r->sepa_country,
                 'montant_decimal' => (string) $r->total,
-                'invoice_ref'  => 'FC-' . str_replace('-', '', $mois) . '-' . (int) $r->invoice_id,
+                'invoice_ref'  => self::number((int) $r->invoice_id, $mois, (int) $r->version),
                 'mois_label'   => self::month_label($mois),
                 'montant'      => (float) $r->total,
             );
@@ -1165,6 +1165,20 @@ class Psc_Invoices {
     }
 
     /**
+     * Numéro d'une facture, le même partout : PDF, liste du backoffice,
+     * exports et référence du prélèvement (AA-MM-NNN, puis -Rn pour une
+     * rectification). Deux documents de montants différents ne circulent
+     * jamais sous la même référence, ni chez la famille, ni à la banque,
+     * ni à la comptabilité.
+     */
+    public static function number($invoice_id, $mois, $version = 1) {
+        list($year, $month_num) = array_pad(explode('-', (string) $mois), 2, '00');
+        $num = substr($year, 2) . '-' . $month_num . '-' . str_pad((string) (int) $invoice_id, 3, '0', STR_PAD_LEFT);
+        if ((int) $version > 1) $num .= '-R' . (int) $version;
+        return $num;
+    }
+
+    /**
      * Libellé français d'un mois au format YYYY-MM.
      */
     public static function month_label($mois) {
@@ -1288,12 +1302,7 @@ class Psc_Invoices {
 
         $org = self::pdf_org_settings();
 
-        list($year, $month_num) = explode('-', $mois);
-        $invoice_num  = substr($year, 2) . '-' . $month_num . '-' . str_pad((string) $invoice_id, 3, '0', STR_PAD_LEFT);
-        // Une rectification porte un numéro distinct : deux documents de
-        // montants différents ne doivent jamais circuler sous la même
-        // référence, ni chez la famille ni à la comptabilité.
-        if ((int) $version > 1) $invoice_num .= '-R' . (int) $version;
+        $invoice_num  = self::number($invoice_id, $mois, $version);
         $month_label  = self::month_label($mois);
         // Horodatage réel : french_full_date() applique lui-même le fuseau du site.
         $date_fr      = self::french_full_date(time());
