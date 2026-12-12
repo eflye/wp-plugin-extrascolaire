@@ -60,7 +60,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     public static function handle_archive_school_year() {
         self::guard('psc_archive_school_year');
-        if (!Psc_School_Years::archive(psc_post_int('id'))) self::redirect_years('invalid');
+        $result = Psc_School_Years::archive(psc_post_int('id'));
+        if (is_wp_error($result)) self::redirect_years($result->get_error_code());
         self::redirect_years('archived');
     }
 
@@ -90,7 +91,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         $from_year_id = psc_post_int('from_year_id');
         $to_year_id   = psc_post_int('to_year_id');
-        if (!$from_year_id || !$to_year_id || $from_year_id === $to_year_id) {
+        if (!$from_year_id || !$to_year_id || $from_year_id === $to_year_id
+            || !Psc_School_Years::get($from_year_id) || !Psc_School_Years::get($to_year_id)) {
             self::redirect_years('invalid');
         }
 
@@ -115,12 +117,21 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $staged = Psc_School_Years::staged_promotion();
         if (!$staged) self::redirect_years('invalid');
 
+        // Même liste que la création d'un enfant par la mairie, plus la
+        // sortie : une valeur inconnue renvoie au récapitulatif, resté en
+        // attente, sans rien écrire.
+        $allowed = array_merge(array_diff(array_keys(Psc_School_Years::classe_options()), array('')), array('sortie'));
         $overrides = array();
+        $corrections = 0;
         foreach ($staged['plan'] as $row) {
             $key = 'classe_' . $row['child_id'];
-            if (isset($_POST[$key])) {
-                $overrides[$row['child_id']] = sanitize_text_field(wp_unslash($_POST[$key]));
+            if (!isset($_POST[$key])) continue;
+            $classe = sanitize_text_field(wp_unslash($_POST[$key]));
+            if (!in_array($classe, $allowed, true)) {
+                self::redirect_years('promotion_invalid_classe');
             }
+            $overrides[$row['child_id']] = $classe;
+            if ($classe !== $row['classe_proposee']) $corrections++;
         }
 
         $applied = Psc_School_Years::apply_promotion($staged['to_year_id'], $staged['plan'], $overrides, $staged['from_year_id'] ?? null);
@@ -132,7 +143,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         Psc_Audit::log('annee.passage', array(
             'objet_type' => 'annee', 'objet_id' => (int) $staged['to_year_id'],
-            'meta' => array('enfants' => count($staged['plan']), 'corrections_manuelles' => count($overrides)),
+            'meta' => array('enfants' => count($staged['plan']), 'corrections_manuelles' => $corrections),
             'resume' => sprintf(__('Passage d’année appliqué à %d enfant(s).', 'periscolaire-registration'), count($staged['plan'])),
         ));
 
@@ -151,9 +162,10 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     /**
      * Enregistre la configuration de l'année scolaire courante : bornes
-     * (date_start / date_end), plages de vacances (6 lignes de paires
-     * date, les vides ignorées) et délai de modification propre à l'année.
-     * Les plages vides = repli sur le calendrier scolaire officiel importé.
+     * (date_start / date_end, via Psc_School_Years::update()), plages de
+     * vacances (6 lignes de paires date, les vides ignorées) et délai de
+     * modification propre à l'année. Les plages vides = repli sur le
+     * calendrier scolaire officiel importé.
      */
     public static function handle_save_school_year_config() {
         self::guard('psc_save_school_year_config');
@@ -181,9 +193,16 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
             }
         }
 
-        $result = Psc_School_Year::save($year->year_key, $start, $end, wp_json_encode($ranges), $lock);
+        // Les dates passent par la même écriture que « Années existantes »
+        // (mêmes contrôles, la clé suit la rentrée) ; save() n'enregistre
+        // ensuite que plages et préavis sur les dates déjà validées.
+        $updated = Psc_School_Years::update((int) $year->id, $start, $end);
+        if (is_wp_error($updated)) {
+            self::redirect_years($updated->get_error_code() === 'invalid' ? 'year_config_invalid' : $updated->get_error_code());
+        }
+        $result = Psc_School_Year::save(Psc_School_Years::key_for_start($start), $start, $end, wp_json_encode($ranges), $lock);
         if (is_wp_error($result)) {
-            self::redirect_years('year_config_invalid');
+            self::redirect_years($result->get_error_code() === 'psc_year_save' ? 'year_config_failed' : 'year_config_invalid');
         }
 
         // Les vacances peuvent couvrir des jours déclarés : la résolution
@@ -204,9 +223,12 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         $date = isset($_POST['jour_date']) ? sanitize_text_field(wp_unslash($_POST['jour_date'])) : '';
         $label = isset($_POST['label']) ? sanitize_text_field(wp_unslash($_POST['label'])) : '';
-        if (!psc_valid_date($date)) self::redirect_years('year_config_invalid');
+        if (!psc_valid_date($date)) self::redirect_years('invalid_date');
+        // Les fériés sont lus sous la clé de l'année qui couvre la date :
+        // hors des bornes, le jour serait listé ici sans jamais fermer.
+        if ($date < $year->date_start || $date > $year->date_end) self::redirect_years('holiday_out_of_year');
 
-        Psc_School_Year::add_holiday($year->year_key, $date, $label);
+        if (!Psc_School_Year::add_holiday($year->year_key, $date, $label)) self::redirect_years('year_config_failed');
         Psc_Planning::flush_cache();
         self::redirect_years('year_config_saved');
     }
@@ -227,13 +249,15 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
     public static function page_school_years() {        if (!current_user_can('psc_manage_config')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         $years = Psc_School_Years::all();
 
-        $existing_ranges = array();
+        // Une seule année par rentrée : une candidate est « déjà créée » dès
+        // que sa rentrée a une année, même aux dates légèrement différentes.
+        $existing_keys = array();
         foreach ($years as $y) {
-            $existing_ranges[$y->date_debut . '|' . $y->date_fin] = true;
+            $existing_keys[$y->year_key] = true;
         }
         $candidates = Psc_School_Calendar::candidate_school_years();
         foreach ($candidates as &$c) {
-            $c['exists'] = isset($existing_ranges[$c['date_debut'] . '|' . $c['date_fin']]);
+            $c['exists'] = isset($existing_keys[Psc_School_Years::key_for_start($c['date_debut'])]);
         }
         unset($c);
 
@@ -243,6 +267,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $imported_at = get_option('psc_school_calendar_imported_at', '');
         $imported_n  = psc_get_int('n');
         $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $import_error = in_array($psc_msg, array('import_failed', 'upload_failed', 'import_rejected'), true) ? self::pull_import_error() : '';
 
         // "Jours fermés" n'a de valeur qu'en sortie immédiate d'un import
         // (log de ce qui vient d'être chargé) : afficher en permanence la
@@ -280,12 +305,36 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         return 'psc_pending_close_' . get_current_user_id();
     }
 
+    protected static function import_error_key() {
+        return 'psc_ics_error_' . get_current_user_id();
+    }
+
+    /**
+     * Motif précis d'un import refusé (adresse, réponse du serveur, dates
+     * aberrantes…), affiché une fois au retour sur l'écran. Les messages
+     * de Psc_School_Calendar ne contiennent aucune donnée personnelle.
+     */
+    protected static function remember_import_error(WP_Error $error) {
+        set_transient(self::import_error_key(), $error->get_error_message(), 5 * MINUTE_IN_SECONDS);
+    }
+
+    /** Motif mémorisé par remember_import_error(), lu une seule fois ('' sinon). */
+    protected static function pull_import_error() {
+        $message = get_transient(self::import_error_key());
+        if ($message === false) return '';
+        delete_transient(self::import_error_key());
+        return (string) $message;
+    }
+
     public static function handle_import_school_calendar() {
         self::guard('psc_import_school_calendar');
 
         $result = Psc_School_Calendar::import();
         if (is_wp_error($result)) {
-            self::redirect_years('import_failed');
+            self::remember_import_error($result);
+            // Téléchargement refusé ou en échec : réessayer plus tard ou
+            // charger le fichier. Calendrier reçu puis refusé : le motif suffit.
+            self::redirect_years(in_array($result->get_error_code(), array('psc_ics_aberrant', 'psc_ics_parse', 'psc_ics_db'), true) ? 'import_rejected' : 'import_failed');
         }
         self::redirect_years('imported', array('n' => (int) $result));
     }
@@ -306,14 +355,15 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         if ($filetype['ext'] !== 'ics') {
             self::redirect_years('upload_invalid_type');
         }
-        if ($file['size'] > 2 * MB_IN_BYTES) {
+        if ($file['size'] > Psc_School_Calendar::ICS_MAX_BYTES) {
             self::redirect_years('upload_too_large');
         }
 
         $body = file_get_contents($file['tmp_name']);
         $result = Psc_School_Calendar::import_from_upload($body);
         if (is_wp_error($result)) {
-            self::redirect_years('upload_failed');
+            self::remember_import_error($result);
+            self::redirect_years(in_array($result->get_error_code(), array('psc_ics_aberrant', 'psc_ics_parse', 'psc_ics_db', 'psc_ics_too_large'), true) ? 'import_rejected' : 'upload_failed');
         }
 
         self::redirect_years('uploaded', array('n' => (int) $result));
@@ -322,11 +372,11 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
     /**
      * Fermeture manuelle d'un jour ou d'une plage de dates (formation des
      * enseignants, vacances scolaires, fermeture exceptionnelle...). Si des
-     * inscriptions existent déjà sur la période, on n'exécute rien au
+     * déclarations existent déjà sur la période, on n'exécute rien au
      * premier passage : on stocke la demande et on redirige vers un écran
      * d'avertissement. Ce n'est qu'après confirmation explicite (confirm=1)
-     * que la fermeture, la suppression des inscriptions et l'e-mail aux
-     * familles ont lieu.
+     * que la fermeture et l'e-mail aux familles ont lieu (rien n'est
+     * supprimé : le planning est calculé, le jour fermé n'est plus déclaré).
      */
     public static function handle_close_school_day() {
         self::guard('psc_close_school_day');
@@ -379,7 +429,10 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
             self::redirect_years('invalid_date');
         }
 
-        Psc_School_Calendar::open_day($date);
+        $result = Psc_School_Calendar::open_day($date);
+        if (is_wp_error($result)) {
+            self::redirect_years($result->get_error_code() === 'db_error' ? 'open_failed' : $result->get_error_code());
+        }
         self::redirect_years('opened');
     }
 

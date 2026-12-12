@@ -367,11 +367,13 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         // potentiellement des dizaines de jours — une seule ligne d'audit,
         // avec le compte des jours réellement modifiés (verrouillés et
         // fermés exclus), jamais une par jour (cf. cahier des charges).
-        Psc_Audit::log('planning.exception_modifiee', array(
-            'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
-            'meta' => array('jours' => count($applied), 'jours_demandes' => count($dates), 'service' => $service, 'mois' => substr($first, 0, 7), 'statut' => $checked ? 'ajout' : 'retrait'),
-            'resume' => sprintf(__('%d jour(s) modifié(s) en bloc pour le service %s.', 'periscolaire-registration'), count($applied), $service),
-        ));
+        if ($applied) {
+            Psc_Audit::log('planning.exception_modifiee', array(
+                'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
+                'meta' => array('jours' => count($applied), 'jours_demandes' => count($dates), 'service' => $service, 'mois' => substr($first, 0, 7), 'statut' => $checked ? 'ajout' : 'retrait'),
+                'resume' => sprintf(__('%d jour(s) modifié(s) en bloc pour le service %s.', 'periscolaire-registration'), count($applied), $service),
+            ));
+        }
 
         wp_send_json_success(array(
             'applied' => $applied,

@@ -162,12 +162,6 @@ class Psc_Admin_Calendar_V2 {
     }
 
     /**
-     * Catégorisation intégrée à build_days() : week-end > mercredi >
-     * vacances (configurées ou importées) > férié > fermeture manuelle —
-     * cf. Psc_School_Year::day_status(), qui porte maintenant la règle.
-     */
-
-    /**
      * Construit les données de chaque jour de la grille : statut du jour
      * (hors année scolaire / fermé avec sa catégorie / ouvert), et pour un
      * jour ouvert, le statut de chacune des prestations (fermée ou non,
@@ -204,9 +198,11 @@ class Psc_Admin_Calendar_V2 {
         }
 
         // Effectifs déclarés de la période : un seul lot de résolution.
+        // Familles actives seulement, comme l'aperçu de fermeture et l'export.
         $children = $wpdb->get_results(
-            'SELECT c.id FROM ' . psc_table('children') . ' c WHERE ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($start))
-            . ' OR ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($end))
+            'SELECT c.id FROM ' . psc_table('children') . ' c JOIN ' . psc_table('parents') . ' p ON p.id = c.parent_id'
+            . ' WHERE p.active = 1 AND (' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($start))
+            . ' OR ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($end)) . ')'
         );
         $child_ids = $children ? array_map(function ($c) { return (int) $c->id; }, $children) : array();
         $sans_repas = Psc_Sans_Repas::periods($child_ids);
@@ -231,23 +227,22 @@ class Psc_Admin_Calendar_V2 {
         $days = array();
 
         foreach ($dates as $date) {
+            $status = Psc_School_Year::day_status($date);
             // Hors année scolaire (été, années non configurées) : aucune
             // déclaration possible, affiché comme tel.
-            $in_year = false;
-            foreach (Psc_School_Year::all() as $y) {
-                if ($date >= $y->date_start && $date <= $y->date_end) { $in_year = true; break; }
-            }
-            if (!$in_year) {
+            if ($status === 'out_of_term') {
                 $days[$date] = array('date' => $date, 'status' => 'out_of_term');
                 continue;
             }
 
             // Week-end, mercredi, vacances (configurées ou importées), jour
             // férié ou fermeture manuelle : affiché comme tel.
-            $status = Psc_School_Year::day_status($date);
             if ($status !== 'school') {
                 $label = '';
                 $category = $status;
+                // Libellé de la ligne du calendrier (motif d'une fermeture
+                // manuelle, nom des vacances importées), s'il y en a un.
+                $row = isset($school_calendar[$date]) && $school_calendar[$date]->is_closed ? $school_calendar[$date] : null;
                 if ($status === 'weekend') {
                     $label = __('Week-end', 'periscolaire-registration');
                 } elseif ($status === 'wednesday') {
@@ -255,17 +250,16 @@ class Psc_Admin_Calendar_V2 {
                 } elseif ($status === 'holiday') {
                     $label = __('Férié', 'periscolaire-registration');
                 } elseif ($status === 'vacation') {
-                    $label = __('Vacances', 'periscolaire-registration');
+                    $label = $row && $row->label ? $row->label : __('Vacances', 'periscolaire-registration');
                 } elseif ($status === 'closed') {
-                    // Libellé de la fermeture manuelle, si elle en porte un.
-                    $row = isset($school_calendar[$date]) ? $school_calendar[$date] : null;
                     $label = $row && $row->label ? $row->label : __('Fermeture exceptionnelle', 'periscolaire-registration');
                 }
                 $days[$date] = array(
-                    'date'     => $date,
-                    'status'   => 'closed_day',
-                    'category' => $category,
-                    'label'    => $label,
+                    'date'       => $date,
+                    'status'     => 'closed_day',
+                    'category'   => $category,
+                    'label'      => $label,
+                    'reopenable' => Psc_School_Year::is_reopenable($date),
                 );
                 continue;
             }
@@ -330,7 +324,10 @@ class Psc_Admin_Calendar_V2 {
         $date = psc_valid_date(psc_post('date'));
         if (!$date) wp_send_json_error(array('code' => 'invalid_date'), 400);
 
-        Psc_School_Calendar::open_day($date);
+        $result = Psc_School_Calendar::open_day($date);
+        if (is_wp_error($result)) {
+            wp_send_json_error(array('code' => $result->get_error_code(), 'message' => $result->get_error_message()), 400);
+        }
         wp_send_json_success();
     }
 
@@ -374,7 +371,8 @@ class Psc_Admin_Calendar_V2 {
             wp_send_json_error(array('code' => 'invalid'), 400);
         }
 
-        Psc_School_Calendar::open_service($date, $service);
+        $result = Psc_School_Calendar::open_service($date, $service);
+        if (is_wp_error($result)) wp_send_json_error(array('code' => $result->get_error_code()), 400);
         wp_send_json_success();
     }
 }

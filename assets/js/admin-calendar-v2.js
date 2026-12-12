@@ -36,7 +36,12 @@
 
     function reload() { window.location.reload(); }
 
-    function showAjaxError() { window.alert(t('ajax_error')); }
+    // Message du serveur quand il en fournit un (refus motivé), sinon le
+    // message générique.
+    function showAjaxError(e) {
+        var msg = e && e.data && e.data.data && e.data.data.message;
+        window.alert(msg || t('ajax_error'));
+    }
 
     /* ---------------- Menu contextuel (clic sur un jour) ---------------- */
 
@@ -61,7 +66,10 @@
         var status = cell.getAttribute('data-status');
         var items = [];
 
-        if (status === 'closed_day') {
+        // Seuls une fermeture manuelle et des vacances importées se
+        // rouvrent ici : fériés, plages de l'année, mercredis et week-ends
+        // se corrigent ailleurs (Psc_School_Year::is_reopenable()).
+        if (status === 'closed_day' && cell.getAttribute('data-reopenable') === '1') {
             addMenuItem(items, t('reopen_day'), function () {
                 confirmSimple(t('reopen_date', formatDDMMYYYY(date)), function () {
                     return ajax('psc_cal_v2_open_day', { date: date });

@@ -215,14 +215,15 @@ class Psc_School_Years {
     /**
      * Corrige les dates d'une année existante — mêmes règles que create().
      * Si la rentrée change, la clé suit, et avec elle rythmes et fériés
-     * (clés étrangères ON UPDATE CASCADE).
+     * (clés étrangères ON UPDATE CASCADE). Les fériés des dates gagnées
+     * sont pré-remplis, comme dans Psc_School_Year::save().
      */
     public static function update($id, $date_debut, $date_fin) {
         global $wpdb;
         $id = absint($id);
         $t_years = psc_table('school_years');
-        $exists = $id ? $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_years WHERE id = %d", $id)) : null;
-        if (!$exists) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        $before = $id ? $wpdb->get_row($wpdb->prepare("SELECT date_debut, date_fin FROM $t_years WHERE id = %d", $id)) : null;
+        if (!$before) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
 
         $key = self::checked_key($date_debut, $date_fin, $id);
         if (is_wp_error($key)) return $key;
@@ -237,6 +238,7 @@ class Psc_School_Years {
         if (false === $updated) {
             return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
         }
+        Psc_School_Year::seed_holidays_extension($key, $before->date_debut, $before->date_fin, psc_valid_date($date_debut), psc_valid_date($date_fin));
         return true;
     }
 
@@ -323,14 +325,29 @@ class Psc_School_Years {
         return true;
     }
 
+    /**
+     * Archive une année. Jamais l'année active, comme delete() : le site
+     * resterait sans année active (portail des familles vide, assurances
+     * manquantes). L'archivage retire l'année des années ouvertes aux
+     * familles (inscrit_ouvert_sql()) ; il ne la met pas en lecture seule.
+     *
+     * @return true|WP_Error
+     */
     public static function archive($id) {
         global $wpdb;
         $id = absint($id);
         $t_years = psc_table('school_years');
-        $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_years WHERE id = %d", $id));
-        if (!$exists) return false;
+        $statut = $id ? $wpdb->get_var($wpdb->prepare("SELECT statut FROM $t_years WHERE id = %d", $id)) : null;
+        if (!$statut) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        if ($statut === 'active') {
+            return new WP_Error('active_year_archive', __('Impossible d’archiver l’année active : activez-en une autre au préalable.', 'periscolaire-registration'));
+        }
 
-        $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => $id), array('%s'), array('%d'));
+        $updated = $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => $id), array('%s'), array('%d'));
+        Psc_School_Year::flush_cache();
+        if (false === $updated) {
+            return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
+        }
         return true;
     }
 
@@ -754,6 +771,17 @@ class Psc_School_Years {
     public static function classe_superieure($classe) {
         $progression = self::classe_progression();
         return $progression[$classe] ?? null;
+    }
+
+    /**
+     * Classe proposée à la réinscription d'un enfant, d'après sa classe de
+     * l'année active : un code de classe, 'sortie' en fin de cycle, ou null
+     * si cette classe est inconnue. Seul un code de classe donne une case à
+     * cocher à la famille (écran et traitement lisent cette même méthode).
+     */
+    public static function classe_reinscription($child_id) {
+        $classe_actuelle = self::classe_for($child_id);
+        return $classe_actuelle !== '' ? self::classe_superieure($classe_actuelle) : null;
     }
 
 }

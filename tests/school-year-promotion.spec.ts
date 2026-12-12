@@ -247,6 +247,29 @@ test('réinscription — famille confirme un enfant pour l\'année suivante', as
   const mairie = wpCliEval('echo psc_mairie_email();');
   const mail = await findLatestMessage(mairie, 'Réinscription retirée');
   expect(mail.Subject).toContain(data.year_b_label);
+
+  /* ---------------- ANN-02 : enfant sans case, jamais retiré ---------------- */
+  // Classe inconnue dans l'année en cours, inscription à l'année suivante
+  // faite par la mairie : la famille n'a pas de case pour cet enfant, et
+  // l'envoi du formulaire ne touche pas à son inscription.
+  wpCliEval(
+    `global $wpdb; $wpdb->update($wpdb->prefix . 'psc_child_school_years', array('classe' => null), array('child_id' => ${data.lea_id}, 'school_year_id' => ${data.year_a_id}));
+     Psc_School_Years::enroll(${data.lea_id}, ${data.year_b_id}, null, 'inscrit');`
+  );
+  await page.getByTestId('portal-nav-reinscription').click();
+  const section4 = page.getByTestId('portal-section-reinscription');
+  await expect(section4.getByTestId(`reinscription-classe-inconnue-${data.lea_id}`)).toBeVisible();
+  await expect(section4.getByTestId(`reinscription-confirm-${data.lea_id}`)).toHaveCount(0);
+  await section4.getByTestId('reinscription-reglement').check();
+  await section4.getByTestId('reinscription-submit').click();
+  await expect(page.getByTestId('notice-reinscription_none')).toBeVisible();
+  const kept = wpCliEval(
+    `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+      "SELECT COUNT(*) FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d",
+      ${data.lea_id}, ${data.year_b_id}
+    ));`
+  );
+  expect(kept, "l'inscription faite par la mairie reste en place").toBe('1');
 });
 
 test('passage d\'année — admin prépare, corrige et confirme', async ({ page }) => {

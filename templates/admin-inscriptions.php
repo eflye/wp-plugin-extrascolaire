@@ -29,8 +29,15 @@ psc_admin_notice_map(array(
 &nbsp;
 <label><?php esc_html_e('Mois :', 'periscolaire-registration'); ?>
 <select name="mois" onchange="this.form.submit()">
-<?php foreach ($months as $m): ?>
+<?php foreach ($months_by_year as $psc_year_key => $psc_year_months): ?>
+<optgroup label="<?php
+    /* translators: %s: clé d'année scolaire, ex. 2026-2027 */
+    echo esc_attr(sprintf(__('Année scolaire %s', 'periscolaire-registration'), $psc_year_key));
+?>">
+<?php foreach ($psc_year_months as $m): ?>
 <option value="<?php echo esc_attr($m['key']); ?>" <?php selected($mois, $m['key']); ?>><?php echo esc_html($m['label']); ?></option>
+<?php endforeach; ?>
+</optgroup>
 <?php endforeach; ?>
 </select>
 </label>

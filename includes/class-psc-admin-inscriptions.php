@@ -23,13 +23,25 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         global $wpdb;
 
         Psc_School_Year::ensure_default();
-        $annee = Psc_School_Year::active();
 
-        // Navigation mois par mois sur l'année scolaire.
-        $months = Psc_School_Year::months();
-        $month_keys = wp_list_pluck($months, 'key');
+        // Navigation mois par mois sur toutes les années enregistrées : les
+        // présences de juin et juillet se corrigent encore quand l'année
+        // suivante couvre déjà la date du jour. L'année affichée (classes
+        // comprises) est celle du mois demandé, sinon l'année courante.
+        $months_by_year = array();
+        foreach (array_reverse(Psc_School_Year::all()) as $row) {
+            $months_by_year[$row->year_key] = Psc_School_Year::months($row->year_key);
+        }
         $mois = isset($_GET['mois']) ? sanitize_text_field(wp_unslash($_GET['mois'])) : '';
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois) || !in_array($mois, $month_keys, true)) {
+        $annee = null;
+        if (preg_match('/^\d{4}-\d{2}$/', $mois)) {
+            foreach (Psc_School_Year::all() as $row) {
+                if (in_array($mois, wp_list_pluck($months_by_year[$row->year_key], 'key'), true)) { $annee = $row; break; }
+            }
+        }
+        if (!$annee) {
+            $annee = Psc_School_Year::active();
+            $month_keys = $annee ? wp_list_pluck($months_by_year[$annee->year_key], 'key') : array();
             $today = current_time('Y-m');
             $mois = in_array($today, $month_keys, true) ? $today : ($month_keys ? $month_keys[0] : '');
         }
@@ -47,7 +59,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         if ($selected_parent && $mois && $annee) {
             $t_child  = psc_table('children');
             $t_cy     = psc_table('child_school_years');
-            $year_id  = Psc_School_Years::active_id();
+            $year_id  = (int) $annee->id;
             $children = $wpdb->get_results($wpdb->prepare(
                 "SELECT c.*, cy.classe AS classe
                  FROM $t_child c

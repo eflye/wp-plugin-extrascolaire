@@ -57,6 +57,7 @@
 ?>
     <div class="psc-cal2-day psc-cal2-day--<?php echo esc_attr($d['status']); ?><?php echo $in_month ? '' : ' psc-cal2-day--dimmed'; ?>"
          <?php if ($d['status'] !== 'out_of_term'): ?>data-date="<?php echo esc_attr($date); ?>" data-status="<?php echo esc_attr($d['status']); ?>"<?php endif; ?>
+         <?php if ($d['status'] === 'closed_day'): ?>data-category="<?php echo esc_attr($d['category']); ?>" data-reopenable="<?php echo $d['reopenable'] ? '1' : '0'; ?>"<?php endif; ?>
          <?php if ($d['status'] === 'open'): foreach ($d['services'] as $code => $svc): ?>
          data-closed-<?php echo esc_attr(strtolower($code)); ?>="<?php echo $svc['closed'] ? '1' : '0'; ?>"
          <?php endforeach; endif; ?>>
