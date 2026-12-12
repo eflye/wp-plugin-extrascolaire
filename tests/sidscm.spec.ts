@@ -165,6 +165,30 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await expect(page.getByTestId('sidscm-lock')).toBeHidden();
 });
 
+test('déverrouillage — chaque refus du serveur a son message (INT-02)', async ({ page }) => {
+  const data = seed();
+  await page.goto(data.page_url);
+
+  // Réponses simulées : aucun appel réel, le débit de l'écran n'est pas entamé.
+  const answer = async (status: number, body: string) => {
+    await page.unroute('**/admin-ajax.php');
+    await page.route('**/admin-ajax.php', (route) => route.fulfill({ status, contentType: 'application/json', body }));
+    await page.getByTestId('sidscm-code-input').fill('CODE-QUELCONQUE');
+    await page.getByTestId('sidscm-code-submit').click();
+  };
+  const error = page.getByTestId('sidscm-code-error');
+
+  await answer(403, JSON.stringify({ success: false, data: { code: 'bad_code' } }));
+  await expect(error).toHaveText('Code incorrect. Réessayez.');
+  await answer(429, JSON.stringify({ success: false, data: { code: 'rate' } }));
+  await expect(error).toContainText('Trop de tentatives');
+  // Nonce expiré : check_ajax_referer() répond « -1 ».
+  await answer(403, '-1');
+  await expect(error).toContainText('La page a expiré');
+  await page.unroute('**/admin-ajax.php');
+  await expect(page.getByTestId('sidscm-app')).toBeHidden();
+});
+
 test('pointage GM — à pointer par défaut, Présent puis annulation au second appui, sans doublon', async ({ page }) => {
   const data = seed();
   await openDay(page, data, 'GM');
@@ -304,6 +328,7 @@ test('échec d\'enregistrement — l\'état revient, la notice s\'affiche puis d
   await expect(notice).toBeVisible();
   await expect(notice).toHaveAttribute('role', 'alert');
   await expect(notice).toContainText('Nina SidscmTest');
+  await expect(notice).toContainText('Vérifiez la connexion');
   await expect(page.getByTestId(`sidscm-row-${data.enfant_a_id}`)).toHaveClass(/\bis-todo\b/);
   await expect(page.getByTestId(`sidscm-present-${data.enfant_a_id}`)).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId(`sidscm-arrival-${data.enfant_a_id}`)).toHaveCount(0);
@@ -317,6 +342,20 @@ test('échec d\'enregistrement — l\'état revient, la notice s\'affiche puis d
   await expect(page.getByTestId('sidscm-all-present')).toBeEnabled();
   await expect(page.getByTestId(`sidscm-row-${data.enfant_a_id}`)).toHaveClass(/\bis-todo\b/);
   expect(attendanceRow(data.enfant_a_id, data.first_date, 'GM')).toBeNull();
+
+  // Refus métier (jour fermé entre-temps) : réessayer ne servirait à
+  // rien, la notice demande de recharger la liste (INT-02).
+  await page.unroute('**/admin-ajax.php');
+  await page.route('**/admin-ajax.php', async (route) => {
+    if ((route.request().postData() ?? '').includes('action=psc_sidscm_toggle')) {
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ success: false, data: { code: 'not_open' } }) });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByTestId(`sidscm-present-${data.enfant_a_id}`).click();
+  await expect(notice).toContainText('n’est plus à jour');
+  await expect(notice).not.toContainText('Vérifiez la connexion');
 
   // Retour du réseau : le pointage passe et la notice disparaît.
   await page.unroute('**/admin-ajax.php');

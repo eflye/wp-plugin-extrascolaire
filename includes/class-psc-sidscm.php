@@ -174,11 +174,20 @@ class Psc_Sidscm {
                 'service_done'  => __('pointage terminé', 'periscolaire-registration'),
                 /* translators: 1: nombre de présents (« 2 présents »), 2: nombre d'absents (« 0 absent ») */
                 'day_done'      => __('Pointage terminé : %1$s, %2$s.', 'periscolaire-registration'),
+                // Échecs : constat, puis cause selon le code renvoyé par le
+                // serveur (sidscm.js, failureReason()).
                 /* translators: %s: prénom et nom de l'enfant */
-                'save_error'    => __('Enregistrement impossible : le pointage de %s n’a pas été modifié. Vérifiez la connexion et réessayez.', 'periscolaire-registration'),
+                'save_error'    => __('Enregistrement impossible : le pointage de %s n’a pas été modifié.', 'periscolaire-registration'),
                 /* translators: %s: prénom et nom de l'enfant */
-                'time_error'    => __('Enregistrement impossible : l’heure de %s n’a pas été modifiée. Vérifiez la connexion et réessayez.', 'periscolaire-registration'),
-                'all_error'     => __('Enregistrement impossible : la liste n’a pas été modifiée. Vérifiez la connexion et réessayez.', 'periscolaire-registration'),
+                'time_error'    => __('Enregistrement impossible : l’heure de %s n’a pas été modifiée.', 'periscolaire-registration'),
+                'all_error'     => __('Enregistrement impossible : la liste n’a pas été modifiée.', 'periscolaire-registration'),
+                'err_network'   => __('Vérifiez la connexion et réessayez.', 'periscolaire-registration'),
+                'err_rate'      => __('Trop de demandes depuis cette connexion : réessayez dans une heure ou prévenez la mairie.', 'periscolaire-registration'),
+                'err_expired'   => __('La page a expiré : rechargez-la puis saisissez à nouveau votre code.', 'periscolaire-registration'),
+                'err_stale'     => __('La liste n’est plus à jour (jour fermé ou inscription modifiée) : verrouillez l’écran puis rouvrez-le pour la recharger.', 'periscolaire-registration'),
+                'code_bad'      => __('Code incorrect. Réessayez.', 'periscolaire-registration'),
+                'code_rate'     => __('Trop de tentatives : l’accès est bloqué pendant une heure. Prévenez la mairie si besoin.', 'periscolaire-registration'),
+                'code_load_error' => __('Code accepté, mais la liste n’a pas pu être chargée. Réessayez.', 'periscolaire-registration'),
                 'authorised'    => __('Autorisés', 'periscolaire-registration'),
                 'arrival'       => __('Arrivée', 'periscolaire-registration'),
                 'departure'     => __('Départ', 'periscolaire-registration'),
@@ -538,7 +547,10 @@ class Psc_Sidscm {
     public static function ajax_unlock() {
         check_ajax_referer('psc_sidscm_front', 'nonce');
 
-        if (!psc_rate_limit_by_ip('sidscm_unlock_', 20, HOUR_IN_SECONDS)) {
+        // Volume global, réussites comprises : même plafond que ajax_data(),
+        // pour qu'une équipe derrière l'adresse IP de l'école ne s'y bloque
+        // pas. Les échecs ont leur propre seau (count_bad_code()).
+        if (!psc_rate_limit_by_ip('sidscm_unlock_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
 

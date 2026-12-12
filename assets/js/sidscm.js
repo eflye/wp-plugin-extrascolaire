@@ -96,6 +96,27 @@
         });
     }
 
+    /** Code d'erreur renvoyé par le serveur ou par PscAjax (network, expired, generic). */
+    function errorCode(err) {
+        return (err && err.data && err.data.data && err.data.data.code) || 'generic';
+    }
+
+    // Cause d'un échec d'enregistrement : « réessayez » n'a de sens que
+    // pour une panne passagère ; un refus du serveur demande autre chose.
+    function failureReason(err) {
+        switch (errorCode(err)) {
+            case 'rate': return t('err_rate');
+            case 'expired': return t('err_expired');
+            case 'not_open':
+            case 'not_expected':
+            case 'not_present':
+            case 'invalid':
+            case 'invalid_week':
+                return t('err_stale');
+            default: return t('err_network');
+        }
+    }
+
     /* ---------------- Déverrouillage ---------------- */
 
     function showApp() {
@@ -108,15 +129,28 @@
         els.lock.hidden = false;
     }
 
+    function unlockError(err, unlocked) {
+        if (unlocked) return t('code_load_error');
+        switch (errorCode(err)) {
+            case 'bad_code': return t('code_bad');
+            case 'rate': return t('code_rate');
+            case 'expired': return t('err_expired');
+            default: return t('err_network');
+        }
+    }
+
     function unlock(code, silent) {
+        var unlocked = false;
         return ajax('psc_sidscm_unlock', { code: code, intervenant_id: els.intervenantId ? els.intervenantId.value : '' }).then(function (data) {
+            unlocked = true;
             state.code = '';
             state.sessionToken = data.session_token || '';
             state.intervenantId = data.intervenant ? data.intervenant.id : '';
             els.codeError.hidden = true;
             return fetchData().then(showApp);
-        }).catch(function () {
+        }).catch(function (err) {
             if (!silent) {
+                els.codeError.textContent = unlockError(err, unlocked);
                 els.codeError.hidden = false;
             }
         });
@@ -284,11 +318,11 @@
                     : null;
                 if (input) input.value = data.time;
             }
-        }).catch(function () {
+        }).catch(function (err) {
             if (pending[key] !== seq) return;
             if (hadKey) state.attendance[key] = prevValue; else delete state.attendance[key];
             if (times) times[key] = prevTime;
-            raiseNotice(t('save_error', childName(childId)));
+            raiseNotice(t('save_error', childName(childId)) + ' ' + failureReason(err));
             rerenderDay(testid);
         });
     }
@@ -304,10 +338,10 @@
             return ajax(field.action, params);
         }).then(function () {
             clearNotice();
-        }).catch(function () {
+        }).catch(function (err) {
             if (state[field.map][key] !== value) return; // modifiée depuis : rien à rétablir
             state[field.map][key] = previous;
-            raiseNotice(t('time_error', childName(childId)));
+            raiseNotice(t('time_error', childName(childId)) + ' ' + failureReason(err));
             rerenderDay(field.testid + childId);
         });
     }
@@ -332,8 +366,8 @@
             });
             // Bouton désactivé une fois la liste complète : le focus va au titre.
             rerenderDay('sidscm-all-present', '#psc-sidscm-at-title');
-        }).catch(function () {
-            raiseNotice(t('all_error'));
+        }).catch(function (err) {
+            raiseNotice(t('all_error') + ' ' + failureReason(err));
             rerenderDay('sidscm-all-present');
         });
     }
