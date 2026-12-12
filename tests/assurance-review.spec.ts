@@ -66,7 +66,11 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     // Une famille ne peut pas emprunter l'URL de téléchargement réservée à la mairie.
     expect([400, 403]).toContain((await page.request.get(docUrl!)).status());
     await ap.screenshot({ path: testInfo.outputPath('assurance-mairie.png'), fullPage: true });
-    const axe = await new AxeBuilder({ page: ap }).include('.wrap').analyze();
+    // Le contenu de l'aperçu est le PDF déposé, rendu par le navigateur
+    // (document sans titre ni repère) : hors du balisage de l'extension.
+    // Le cadre lui-même doit rester nommé.
+    await expect(ap.locator('iframe.psc-assurance-preview')).toHaveAttribute('title', /\S/);
+    const axe = await new AxeBuilder({ page: ap }).include('.wrap').exclude('iframe.psc-assurance-preview').analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
     // Droits : la famille ne peut pas rendre la décision elle-même.
     const forged = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
