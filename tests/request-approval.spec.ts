@@ -232,9 +232,15 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await page.locator('#psc-profile-sepa-bic').fill('AGRIFRPP882');
     await page.locator('#psc-profile-sepa-same-address').check();
     await page.getByTestId('profil-sepa-accept').check();
+    // Copie du formulaire, pour le renvoyer une fois le prélèvement actif (FAM-19).
+    const sepaForm = await page.getByTestId('profil-sepa-form').evaluate((form: HTMLFormElement) =>
+      Object.fromEntries(Array.from(new FormData(form).entries()).map(([k, v]) => [k, String(v)])));
     await page.getByTestId('profil-sepa-submit').click();
 
     await expect(page.getByTestId('notice-profil_sepa_enabled')).toBeVisible();
+    const resubmitted = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: sepaForm });
+    expect(resubmitted.url()).toContain('psc_msg=profil_sepa_already');
+    expect(await resubmitted.text()).toContain('était déjà activé');
     await expect(page.getByTestId('profil-payment-prelevement-active')).toBeVisible();
     const stored = JSON.parse(wpCliEval(
       `global $wpdb;

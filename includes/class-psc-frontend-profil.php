@@ -105,7 +105,7 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_enable_sepa');
         if (!$parent) self::parent_form_redirect('auth');
         if (($parent->payment_mode ?? 'autre') === 'prelevement') {
-            self::parent_form_redirect('profil_sepa_enabled');
+            self::parent_form_redirect('profil_sepa_already');
         }
 
         if (empty($_POST['sepa_reglement_accepted'])) {

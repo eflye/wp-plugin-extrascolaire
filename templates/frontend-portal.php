@@ -133,6 +133,7 @@
         'profil_error'                 => array('err', __("Certaines informations n'ont pas pu être enregistrées. Vérifiez votre saisie.", 'periscolaire-registration')),
         'profil_invalid'               => array('err', __("Certaines informations sont invalides : vérifiez les numéros de téléphone et le code postal.", 'periscolaire-registration')),
         'profil_sepa_enabled'          => array('ok',  __('Le prélèvement automatique SEPA est activé. Un e-mail de confirmation vous a été envoyé.', 'periscolaire-registration')),
+        'profil_sepa_already'          => array('ok',  __('Le prélèvement automatique SEPA était déjà activé : rien n’a été modifié. Pour changer vos coordonnées bancaires, contactez la mairie.', 'periscolaire-registration')),
         'profil_sepa_reglement_required' => array('err', __('Vous devez accepter le règlement du prélèvement automatique.', 'periscolaire-registration')),
         'profil_sepa_missing'          => array('err', __('Le titulaire du compte est obligatoire.', 'periscolaire-registration')),
         'profil_sepa_bad_iban'         => array('err', __('L’IBAN renseigné n’est pas valide ou n’appartient pas à la zone SEPA (prélèvement impossible).', 'periscolaire-registration')),

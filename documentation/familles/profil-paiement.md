@@ -16,6 +16,7 @@ Dans **Second parent (facultatif)**, cliquez sur **+ Ajouter un second parent**,
 ## Mode de paiement
 
 - Si vous réglez par **Chèque ou espèces**, vous pouvez activer le **Prélèvement automatique** depuis cette page. Il est gratuit et prélevé le 5 du mois suivant ; renseignez le titulaire, l'IBAN (d'un compte de la zone SEPA) et le BIC, tous trois obligatoires, puis acceptez le règlement du prélèvement : c'est le même texte qu'à l'inscription, et la mairie conserve la version que vous avez approuvée. Le mandat de prélèvement vous est envoyé en pièce jointe de l'e-mail de confirmation : conservez-le, il n'est pas téléchargeable depuis votre espace.
+- Une fois le prélèvement activé, le formulaire disparaît ; s'il est renvoyé (double clic, page restée ouverte), rien n'est modifié et un message l'indique.
 - Pour modifier vos coordonnées bancaires ou mettre fin au prélèvement, contactez la mairie.
 
 ## Menus de la cantine par e-mail
@@ -26,7 +27,7 @@ Vous pouvez aussi cliquer sur **Ne plus recevoir les menus par e-mail**, en bas 
 
 ## Consultations de votre espace par la mairie
 
-En bas de page, **Consultations de votre espace par la mairie** liste, pour les 12 derniers mois, chaque fois qu'un agent a ouvert votre espace pour vous aider, avec la date et le motif.
+Juste sous vos coordonnées, le bloc **Consultations de votre espace par la mairie** liste, pour les 12 derniers mois, chaque fois qu'un agent a ouvert votre espace pour vous aider, avec la date et le motif.
 
 ## Pour aller plus loin
 
