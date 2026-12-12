@@ -39,15 +39,19 @@ test('réglages : les champs invalides sont refusés et énumérés, le reste es
 
     // Adresse sans point : acceptée par le navigateur, refusée par is_email().
     await page.locator('#psc-mairie-mail').fill('mairie@serveur');
-    await page.locator('#psc-org-iban').fill('FR00 0000 0000 0000');
     await page.locator('#psc-org-city').fill('Ville-E2E');
     await page.locator('#psc-reins-debut').fill('2027-06-30');
     await page.locator('#psc-reins-fin').fill('2027-06-01');
+    // IBAN saisi en dernier : banking.js signale un IBAN invalide dès que
+    // le champ perd le focus (reportValidity), ce qui l'y ramène ; la
+    // saisie suivante y atterrirait.
+    await page.locator('#psc-org-iban').fill('FR00 0000 0000 0000');
     // form.submit() contourne les contrôles du navigateur (IBAN) pour
-    // éprouver ceux du serveur.
+    // éprouver ceux du serveur. Appelé par le prototype : le bouton
+    // name="submit" de submit_button() masque la méthode sur le formulaire.
     await Promise.all([
       page.waitForURL(/psc_msg=refused/),
-      page.locator('#psc-org-iban').evaluate((el) => (el as HTMLInputElement).form!.submit()),
+      page.locator('#psc-org-iban').evaluate((el) => HTMLFormElement.prototype.submit.call((el as HTMLInputElement).form!)),
     ]);
 
     const notice = page.getByTestId('notice-settings-refused');
