@@ -24,6 +24,11 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         self::redirect('psc_school_calendar_v2', $msg, array_merge(array('tab' => 'historique'), $extra));
     }
 
+    /** Retour au récapitulatif du passage d'année, resté en attente. */
+    protected static function redirect_passage($msg) {
+        self::redirect('psc_passage_annee', $msg);
+    }
+
     public static function init() {
         add_action('admin_post_psc_add_school_year', array(__CLASS__, 'handle_add_school_year'));
         add_action('admin_post_psc_activate_school_year', array(__CLASS__, 'handle_activate_school_year'));
@@ -118,15 +123,18 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         if (!$staged) self::redirect_years('invalid');
 
         // Même liste que la création d'un enfant par la mairie, plus la
-        // sortie : une valeur inconnue renvoie au récapitulatif, resté en
-        // attente, sans rien écrire.
-        $allowed = array_merge(array_diff(array_keys(Psc_School_Years::classe_options()), array('')), array('sortie'));
+        // sortie et « ne pas inscrire » : une valeur inconnue renvoie au
+        // récapitulatif, resté en attente, sans rien écrire. Un enfant sans
+        // réponse doit être tranché par la mairie.
+        $allowed = array_merge(array_diff(array_keys(Psc_School_Years::classe_options()), array('')), Psc_School_Years::PROMOTION_SANS_INSCRIPTION);
         $overrides = array();
         $corrections = 0;
         foreach ($staged['plan'] as $row) {
             $key = 'classe_' . $row['child_id'];
-            if (!isset($_POST[$key])) continue;
-            $classe = sanitize_text_field(wp_unslash($_POST[$key]));
+            $classe = isset($_POST[$key]) ? sanitize_text_field(wp_unslash($_POST[$key])) : $row['classe_proposee'];
+            if ($classe === '') {
+                self::redirect_passage('promotion_choix_requis');
+            }
             if (!in_array($classe, $allowed, true)) {
                 self::redirect_years('promotion_invalid_classe');
             }
@@ -134,7 +142,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
             if ($classe !== $row['classe_proposee']) $corrections++;
         }
 
-        $applied = Psc_School_Years::apply_promotion($staged['to_year_id'], $staged['plan'], $overrides, $staged['from_year_id'] ?? null);
+        $applied = Psc_School_Years::apply_promotion($staged['to_year_id'], $staged['plan'], $overrides);
         if (is_wp_error($applied)) {
             // Rien n'a été écrit : le plan reste en attente pour être rejoué.
             self::redirect_years('promotion_failed');
@@ -143,8 +151,12 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         Psc_Audit::log('annee.passage', array(
             'objet_type' => 'annee', 'objet_id' => (int) $staged['to_year_id'],
-            'meta' => array('enfants' => count($staged['plan']), 'corrections_manuelles' => $corrections),
-            'resume' => sprintf(__('Passage d’année appliqué à %d enfant(s).', 'periscolaire-registration'), count($staged['plan'])),
+            'meta' => array('enfants' => count($staged['plan']), 'inscrits' => (int) $applied, 'corrections_manuelles' => $corrections),
+            'resume' => sprintf(
+                /* translators: 1: enfants du récapitulatif, 2: enfants inscrits à l'année cible */
+                __('Passage d’année appliqué à %1$d enfant(s), dont %2$d inscrit(s) à l’année cible.', 'periscolaire-registration'),
+                count($staged['plan']), (int) $applied
+            ),
         ));
 
         self::redirect_years('promoted');
@@ -298,6 +310,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $to_year   = $staged ? Psc_School_Years::get($staged['to_year_id']) : null;
         $plan      = $staged ? $staged['plan'] : array();
         $classe_options = Psc_School_Years::classe_options();
+        $choix_requis   = isset($_GET['psc_msg']) && sanitize_key(wp_unslash($_GET['psc_msg'])) === 'promotion_choix_requis'; // phpcs:ignore WordPress.Security.NonceVerification
         include PSC_PATH . 'templates/admin-passage-annee.php';
     }
 

@@ -28,10 +28,13 @@
  *
  * Deux parents distincts pour isoler proprement les deux moitiés du
  * parcours :
- *   - "promo" (Camille en CP, Hugo en CM2) : jamais connecté en famille,
- *     sert uniquement au test admin (passage d'année). Camille sert à
- *     vérifier la correction manuelle d'une ligne du récapitulatif ; Hugo
- *     à vérifier la sortie de fin de cycle (CM2 -> sortie).
+ *   - "promo" (Camille en CP, Hugo en CM2, Nina en CE1, Tom en CE2) :
+ *     jamais connecté en famille, sert uniquement au test admin (passage
+ *     d'année). Camille, confirmée pendant la campagne, sert à vérifier
+ *     la correction manuelle d'une ligne du récapitulatif ; Hugo la sortie
+ *     de fin de cycle (CM2 -> sortie) ; Nina, retirée par sa famille, le
+ *     choix « Ne pas inscrire » ; Tom, sans réponse, la décision imposée
+ *     à la mairie.
  *   - "reins" (Léa en CE1) : connecté via lien magique, sert uniquement au
  *     test famille (réinscription). Séparé de "promo" pour qu'un enfant
  *     de test n'apparaisse jamais dans le mauvais formulaire (le portail
@@ -151,7 +154,18 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
 
     $camille_id = $make_child($promo_parent_id, 'Camille', 'Promo', 'CP');
     $hugo_id    = $make_child($promo_parent_id, 'Hugo', 'Promo', 'CM2');
+    $nina_id    = $make_child($promo_parent_id, 'Nina', 'Promo', 'CE1');
+    $tom_id     = $make_child($promo_parent_id, 'Tom', 'Promo', 'CE2');
     $lea_id     = $make_child($reins_parent_id, 'Léa', 'Reinscription', 'CE1');
+
+    // Réponses à la campagne de réinscription (ANN-06) : Camille confirmée
+    // par sa famille, Nina retirée, Tom sans réponse.
+    Psc_School_Years::enroll($camille_id, $year_b_id, 'CE1', 'inscrit', current_time('mysql'));
+    Psc_Audit::log('enfant.reinscription_retiree', array(
+        'objet_type' => 'enfant', 'objet_id' => $nina_id, 'enfant_id' => $nina_id,
+        'famille_id' => (int) $promo_parent_id, 'meta' => array('annee' => $config['year_b_label']),
+        'resume' => 'seed-school-year-promotion',
+    ));
 
     // Fenêtre de réinscription toujours ouverte au moment du run (large
     // marge, comme les fenêtres de trimestre des autres seeds).
@@ -166,8 +180,10 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
     WP_CLI::log("Année A (active) ....... {$config['year_a_label']} (id $year_a_id)");
     WP_CLI::log("Année B (préparation) .. {$config['year_b_label']} (id $year_b_id)");
     WP_CLI::log("Parent promo ............ {$config['promo_parent_email']} (id $promo_parent_id)");
-    WP_CLI::log("  Camille Promo (CP, id $camille_id) — attend CE1, testera un override vers CE2");
+    WP_CLI::log("  Camille Promo (CP, id $camille_id) — confirmée en CE1, testera un override vers CE2");
     WP_CLI::log("  Hugo Promo (CM2, id $hugo_id) — attend la sortie de fin de cycle");
+    WP_CLI::log("  Nina Promo (CE1, id $nina_id) — retirée par sa famille");
+    WP_CLI::log("  Tom Promo (CE2, id $tom_id) — sans réponse");
     WP_CLI::log("Parent réinscription .... {$config['reins_parent_email']} (id $reins_parent_id)");
     WP_CLI::log("  Léa Reinscription (CE1, id $lea_id) — attend CE2 en réinscription");
 
@@ -181,6 +197,8 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
         'promo_parent_id'    => $promo_parent_id,
         'camille_id'         => $camille_id,
         'hugo_id'            => $hugo_id,
+        'nina_id'            => $nina_id,
+        'tom_id'             => $tom_id,
         'reins_parent_email' => $config['reins_parent_email'],
         'reins_parent_id'    => $reins_parent_id,
         'lea_id'             => $lea_id,

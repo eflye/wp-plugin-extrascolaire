@@ -139,6 +139,12 @@ WP_CLI::add_command('verify-school-year-model', function () {
         $check($r === 'retire', 'retrait seul : résultat ' . $r);
         $check(count($retires) === 2 && !Psc_School_Years::enrollment($a, $y2) && !Psc_School_Years::enrollment($b, $y2), 'retrait : lignes de l’année cible conservées');
         $check(Psc_School_Years::enrollment($a, $y1) !== null, 'retrait : année en cours touchée');
+        // ANN-06 : décochés sans inscription à l'année cible, la réponse
+        // de la famille est renvoyée pour être journalisée.
+        $declines = array();
+        $upload_error = null;
+        $r = Psc_Frontend_Reinscription::apply_reinscription($kids, array(), $y2, current_time('mysql'), $retires, $upload_error, $declines);
+        $check($r === 'retire' && !$retires && count($declines) === 2, 'refus sans inscription : résultat ' . $r . ', ' . count($declines) . ' refus');
         // ANN-02 : un enfant sans case (aucune classe dans l'année active)
         // inscrit à l'année cible par la mairie n'est jamais retiré.
         Psc_School_Years::enroll($c, $y2, null, 'inscrit');

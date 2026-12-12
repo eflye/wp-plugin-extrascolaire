@@ -61,16 +61,23 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
         }
 
         $retires = array();
+        $declines = array();
         $upload_error = null;
-        $result = self::apply_reinscription($children, $files, $target_year->id, current_time('mysql'), $retires, $upload_error);
+        $result = self::apply_reinscription($children, $files, $target_year->id, current_time('mysql'), $retires, $upload_error, $declines);
 
-        // Enfant décoché après une réinscription déjà envoyée : il perd son
-        // inscription à l'année cible (décision de la mairie), c'est tracé
+        // Enfant décoché : la réponse de la famille est tracée pour le
+        // récapitulatif du passage d'année (« retiré », proposé « Ne pas
+        // inscrire »). Décoché après une réinscription déjà envoyée, il perd
+        // en plus son inscription à l'année cible (décision de la mairie)
         // et la mairie en est informée.
-        if ($retires) {
-            $names = array();
-            foreach ($retires as $child) {
-                $names[] = trim($child->prenom . ' ' . $child->nom);
+        if (!in_array($result, array('ok', 'retire'), true)) $declines = array();
+        $deja = $declines ? Psc_School_Years::reinscription_retraits($target_year->id, array_map(function ($c) { return (int) $c->id; }, $declines)) : array();
+        $a_tracer = $retires;
+        foreach ($declines as $child) {
+            if (!isset($deja[(int) $child->id])) $a_tracer[] = $child;
+        }
+        if ($a_tracer) {
+            foreach ($a_tracer as $child) {
                 Psc_Audit::log('enfant.reinscription_retiree', array(
                     'objet_type' => 'enfant', 'objet_id' => (int) $child->id, 'enfant_id' => (int) $child->id,
                     'famille_id' => (int) $parent->id, 'meta' => array('annee' => $target_year->year_key),
@@ -81,6 +88,10 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
                     ),
                 ));
             }
+        }
+        if ($retires) {
+            $names = array();
+            foreach ($retires as $child) $names[] = trim($child->prenom . ' ' . $child->nom);
             Psc_Mailer::notify_reinscription_retrait($parent, $names, $target_year->year_key);
         }
 
@@ -108,18 +119,22 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
      *
      * Un enfant décoché qui était déjà réinscrit à l'année cible perd
      * cette inscription (ligne et justificatif de l'année), une fois tous
-     * les fichiers contrôlés ; il est renvoyé dans $retires. Un enfant sans
+     * les fichiers contrôlés ; il est renvoyé dans $retires. Un enfant
+     * décoché qui n'était pas inscrit est renvoyé dans $declines : la
+     * réponse de la famille est journalisée pour le récapitulatif du
+     * passage d'année (Psc_School_Years::reinscription_retraits()). Un enfant sans
      * case à cocher (fin de cycle, classe inconnue) n'est jamais touché :
      * son inscription éventuelle à l'année cible vient de la mairie.
      *
      * Un justificatif refusé donne 'required' ; le code précis de
      * Psc_Assurances::validate_upload() est rendu dans $upload_error.
      *
-     * @return string 'ok' | 'retire' (seulement des retraits) | 'none' (rien
+     * @return string 'ok' | 'retire' (seulement des retraits ou des refus) | 'none' (rien
      *                à enregistrer) | 'required' | 'failed'
      */
-    public static function apply_reinscription(array $children, array $files, $target_year_id, $reglement_accepted_at, &$retires = array(), &$upload_error = null) {
+    public static function apply_reinscription(array $children, array $files, $target_year_id, $reglement_accepted_at, &$retires = array(), &$upload_error = null, &$declines = array()) {
         $retires = array();
+        $declines = array();
         $upload_error = null;
         $plan = array();
         $to_remove = array();
@@ -128,7 +143,11 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
             if (!$classe_proposee || $classe_proposee === 'sortie') continue; // aucune case proposée
 
             if (!array_key_exists((int) $child->id, $files)) {
-                if (Psc_School_Years::enrollment($child->id, $target_year_id)) $to_remove[] = $child;
+                if (Psc_School_Years::enrollment($child->id, $target_year_id)) {
+                    $to_remove[] = $child;
+                } else {
+                    $declines[] = $child;
+                }
                 continue;
             }
 
@@ -140,7 +159,7 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
             }
             $plan[] = array((int) $child->id, $classe_proposee, $file);
         }
-        if (!$plan && !$to_remove) return 'none';
+        if (!$plan && !$to_remove && !$declines) return 'none';
 
         foreach ($to_remove as $child) {
             if (!Psc_School_Years::unenroll($child->id, $target_year_id)) return 'failed';
