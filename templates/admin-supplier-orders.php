@@ -29,7 +29,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 
 <div class="psc-box">
 <p>
-    <?php esc_html_e("Nombre de repas de cantine et de goûters (garderie du soir) par classe, pour la semaine choisie. L'envoi au fournisseur est toujours manuel — aucun envoi automatique ni planifié.", 'periscolaire-registration'); ?>
+    <?php esc_html_e("Nombre de repas de cantine et de goûters (garderie du soir) par jour et par régime, pour la semaine choisie. L'envoi au fournisseur est toujours manuel — aucun envoi automatique ni planifié.", 'periscolaire-registration'); ?>
 </p>
 <form method="get" style="display:flex;align-items:center;gap:10px;">
     <input type="hidden" name="page" value="psc_supplier_orders">
@@ -87,7 +87,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 </tr>
 </tfoot>
 </table>
-<p class="description"><?php esc_html_e("Goûters servis à la garderie du soir. Les enfants porteurs d'une allergie alimentaire apportent le leur : ils ne sont pas comptés.", 'periscolaire-registration'); ?></p>
+<p class="description"><?php esc_html_e("Goûters servis à la garderie du soir. Les enfants au statut « cantine sans repas » apportent le leur : ils ne sont pas comptés.", 'periscolaire-registration'); ?></p>
 
 <button type="button" class="button button-primary" data-testid="supplier-send-button" id="psc-sup-send-open">
     &#9993; <?php esc_html_e('Envoyer au fournisseur (', 'periscolaire-registration'); ?><?php echo (int) $preview['total']; ?> <?php esc_html_e('repas +', 'periscolaire-registration'); ?> <?php echo (int) $preview['total_gouters']; ?> <?php esc_html_e('goûters)', 'periscolaire-registration'); ?>
