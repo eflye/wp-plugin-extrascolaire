@@ -67,6 +67,8 @@ test.describe('Sessions et demandes', () => {
 
     test('session du second parent : champ verrouillé, et un envoi forcé est refusé sans rien enregistrer', async ({ page }) => {
       await openProfile(page, '2');
+      // FAM-10 : « Connecté avec » montre l'adresse du second parent.
+      await expect(page.getByTestId('account-email')).toHaveText(SECOND);
       const email = page.getByTestId('profil-email');
       await expect(email).toHaveAttribute('readonly', '');
       await expect(page.getByTestId('profil-email-locked')).toContainText('seul le titulaire');
