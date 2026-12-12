@@ -38,6 +38,8 @@ if (!defined('WP_CLI') || !WP_CLI) {
     return;
 }
 
+require_once __DIR__ . '/lib-annee-test.php';
+
 WP_CLI::add_command('verify-menu-choix', function () {
 
     if (!class_exists('Psc_Menu_Propositions') || !class_exists('Psc_Menu_Xlsx')) {
@@ -76,12 +78,14 @@ WP_CLI::add_command('verify-menu-choix', function () {
         }
         foreach ($closed as $date) $wpdb->delete($t_cal, array('jour_date' => $date, 'label' => 'verify-menu-choix'));
         Psc_School_Calendar::flush_closed_cache();
+        psc_verify_purge_annee_de_test($weeks[0]);
         foreach ($tmp as $file) {
             if (is_file($file)) unlink($file);
         }
         $tmp = array();
     };
     $purge();
+    psc_verify_annee_de_test($weeks[0]);
 
     $old_supplier = get_option('psc_supplier_email', null);
     $old_etab     = get_option('psc_supplier_etablissement', null);

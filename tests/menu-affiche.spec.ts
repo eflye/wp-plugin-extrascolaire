@@ -23,6 +23,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
@@ -49,6 +50,7 @@ function cleanup(): void {
       $wpdb->delete(psc_table('menus'), array('id' => (int) $id));
     }
     $wpdb->delete(psc_table('school_calendar'), array('label' => '${CALENDAR_LABEL}'));
+    ${purgeAnneeDeTestPhp(WEEK)}
     echo 'ok';`);
 }
 
@@ -107,6 +109,7 @@ test.describe.serial('Affiche A4 du menu de la cantine', () => {
   test.beforeAll(() => {
     cleanup();
     php(`global $wpdb;
+      ${anneeDeTestPhp(WEEK)}
       // Semaine complète : entrée bio, plat complet le lundi, pas de fromage le mardi, aucun dessert.
       Psc_Menus::save(0, '${WEEK}', array(
         'lundi'    => array('entree' => 'Carottes râpées*', 'plat' => 'Lasagnes bolognaises (plat complet)', 'fromage' => 'Mimolette'),

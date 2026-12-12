@@ -137,7 +137,7 @@ WP_CLI::add_command('seed-sidscm', function () {
     $monday = psc_week_start(current_time('Y-m-d'));
     $open_days = psc_open_days($monday);
     if (empty($open_days)) {
-        WP_CLI::error("Semaine sans jour ouvert (vacances, calendrier non chargé ?) — le scénario SIDSCM n'a pas de terrain.");
+        WP_CLI::error("Semaine sans jour ouvert (vacances, hors des dates de l'année ?) — le scénario SIDSCM n'a pas de terrain.");
     }
 
     // Déclarations explicites de la semaine courante — l'ancien seed
@@ -148,15 +148,9 @@ WP_CLI::add_command('seed-sidscm', function () {
     // leur état d'avant (non déclaré) — le pointage perdrait deux jours.
     // La seed écrit donc des exceptions AJOUT par jour ouvert, en passant
     // le verrou (elle agit pour la mairie, qui n'y est jamais soumise).
-    // Jours couverts par une année scolaire seulement (ANN-04) : hors des
-    // bornes de l'année, un jour n'est ni déclarable ni attendu. L'écran
-    // le liste encore (psc_open_days() ignore les bornes, cf. RES-06), mais
-    // sans enfant : le scénario part du premier jour réellement attendu.
-    $declared_days = array_filter($open_days, array('Psc_School_Year', 'is_school_day'));
-    if (empty($declared_days)) {
-        WP_CLI::error("Aucun jour de la semaine dans les dates de l'année scolaire — le scénario SIDSCM n'a pas de terrain.");
-    }
-    foreach ($declared_days as $date) {
+    // psc_open_days() est bornée aux dates de l'année (RES-06) : un jour
+    // hors année n'est ni listé à l'écran ni déclarable.
+    foreach ($open_days as $date) {
         foreach (array('GM', 'CANT', 'GS') as $service) {
             Psc_Planning::toggle_exception($enfant_a_id, $date, $service, true, true);
         }
@@ -175,7 +169,6 @@ WP_CLI::add_command('seed-sidscm', function () {
     WP_CLI::log("Année scolaire .......... {$year->year_key}");
     WP_CLI::log("Enfants ................. {$config['enfant_a_prenom']} (id $enfant_a_id), {$config['enfant_b_prenom']} (id $enfant_b_id)");
     WP_CLI::log('Jours ouverts ...........' . wp_json_encode($open_days));
-    WP_CLI::log('Jours déclarés ..........' . wp_json_encode($declared_days));
 
     WP_CLI::log('');
     WP_CLI::log(wp_json_encode(array(
@@ -185,8 +178,8 @@ WP_CLI::add_command('seed-sidscm', function () {
         'enfant_a_prenom' => $config['enfant_a_prenom'],
         'enfant_b_id'     => $enfant_b_id,
         'enfant_b_prenom' => $config['enfant_b_prenom'],
-        'first_jour'      => array_key_first($declared_days),
-        'first_date'      => reset($declared_days),
+        'first_jour'      => array_key_first($open_days),
+        'first_date'      => reset($open_days),
     )));
 
     WP_CLI::success('Seed SIDSCM prêt.');

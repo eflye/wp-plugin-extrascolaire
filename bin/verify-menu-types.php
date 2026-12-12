@@ -28,6 +28,8 @@ if (!defined('WP_CLI') || !WP_CLI) {
     return;
 }
 
+require_once __DIR__ . '/lib-annee-test.php';
+
 WP_CLI::add_command('verify-menu-types', function () {
 
     if (!class_exists('Psc_Menus') || !class_exists('Psc_Menu_Notes')) {
@@ -54,6 +56,7 @@ WP_CLI::add_command('verify-menu-types', function () {
             $wpdb->delete($t_env, array('objet_type' => 'menu', 'objet_id' => (int) $id));
             $wpdb->delete($t_menu, array('id' => (int) $id));
         }
+        psc_verify_purge_annee_de_test($week);
     };
 
     $mails   = 0;
@@ -95,7 +98,8 @@ WP_CLI::add_command('verify-menu-types', function () {
         $check(Psc_Menus::par_type('', '') === array_fill_keys(Psc_Menus::TYPES, ''), 'champs : les cinq types ne sont pas toujours présents');
 
         /* ---------------- 3. Enregistrement ---------------- */
-        $open = Psc_Menus::open_days($week);
+        psc_verify_annee_de_test($week);
+        $open =Psc_Menus::open_days($week);
         $check(count($open) === 4, 'préparation : la semaine de test n’a pas ses quatre jours de cantine');
         $menu_id = Psc_Menus::save(0, $week, array(
             'lundi' => array('entree' => 'Velouté <b>de légumes</b>', 'plat' => 'Lasagnes (plat complet)', 'fromage' => 'Mimolette', 'dessert' => "Compote*\nBiscuit"),

@@ -15,6 +15,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const FIRST_WEEK = '2092-01-07'; // lundi
@@ -32,7 +33,7 @@ const CLOSED_DAY = '2092-01-10'; // jeudi de FIRST_WEEK
 const CALENDAR_LABEL = 'e2e-menus-admin-liste';
 
 function cleanup(): void {
-  php(`global $wpdb; $wpdb->query("DELETE FROM " . psc_table('menus') . " WHERE semaine_debut BETWEEN '2092-01-01' AND '2092-12-31'"); $wpdb->delete(psc_table('school_calendar'), array('label' => '${CALENDAR_LABEL}')); Psc_School_Calendar::flush_closed_cache(); echo 'ok';`);
+  php(`global $wpdb; $wpdb->query("DELETE FROM " . psc_table('menus') . " WHERE semaine_debut BETWEEN '2092-01-01' AND '2092-12-31'"); $wpdb->delete(psc_table('school_calendar'), array('label' => '${CALENDAR_LABEL}')); Psc_School_Calendar::flush_closed_cache(); ${purgeAnneeDeTestPhp(FIRST_WEEK)} echo 'ok';`);
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {
@@ -49,6 +50,7 @@ test.describe.serial('Menus enregistrés (backoffice)', () => {
     // Quatorze semaines consécutives : la première sort des douze plus lointaines.
     php(`
       global $wpdb;
+      ${anneeDeTestPhp(FIRST_WEEK)}
       for ($i = 0; $i < 14; $i++) {
         $w = gmdate('Y-m-d', strtotime('${FIRST_WEEK} +' . (7 * $i) . ' days'));
         $wpdb->insert(psc_table('menus'), array('semaine_debut' => $w, 'lundi' => 'Plat e2e', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));

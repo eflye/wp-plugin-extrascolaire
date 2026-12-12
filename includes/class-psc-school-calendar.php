@@ -91,8 +91,35 @@ class Psc_School_Calendar {
             }
         }
         foreach ($missing as $d) {
-            if (!isset($found[$d])) self::$manual_cache[$d] = false;
+            if (!isset($found[$d])) self::$manual_cache[$d] = null;
         }
+    }
+
+    /**
+     * Correction manuelle d'un jour : true (fermé), false (réouvert),
+     * null (aucune correction).
+     *
+     * @return bool|null
+     */
+    private static function manual_state($date_str) {
+        if (!array_key_exists($date_str, self::$manual_cache)) {
+            global $wpdb;
+            $row = $wpdb->get_row($wpdb->prepare(
+                "SELECT is_closed FROM " . psc_table('school_calendar') . " WHERE jour_date = %s AND source = 'manual'",
+                $date_str
+            ));
+            self::$manual_cache[$date_str] = $row ? (bool) $row->is_closed : null;
+        }
+        return self::$manual_cache[$date_str];
+    }
+
+    /**
+     * Réouverture MANUELLE (source 'manual', is_closed = 0) : prioritaire
+     * sur les vacances, importées ou saisies en plages par la mairie
+     * (règle métier 7).
+     */
+    public static function is_manually_opened($date_str) {
+        return self::manual_state($date_str) === false;
     }
 
     /**
@@ -104,15 +131,7 @@ class Psc_School_Calendar {
      * psc_is_declared() : hors jour d'école, toujours false.
      */
     public static function is_manually_closed($date_str) {
-        if (!array_key_exists($date_str, self::$manual_cache)) {
-            global $wpdb;
-            $row = $wpdb->get_row($wpdb->prepare(
-                "SELECT is_closed FROM " . psc_table('school_calendar') . " WHERE jour_date = %s AND source = 'manual'",
-                $date_str
-            ));
-            self::$manual_cache[$date_str] = $row ? (bool) $row->is_closed : false;
-        }
-        return self::$manual_cache[$date_str];
+        return self::manual_state($date_str) === true;
     }
 
     /**
@@ -888,7 +907,8 @@ class Psc_School_Calendar {
      * sans rien écrire, pour un jour qu'une correction du calendrier ne
      * peut pas rouvrir (cf. Psc_School_Year::is_reopenable()) ; signalé
      * quand le jour reste fermé après l'écriture (fermeture manuelle levée
-     * sur une plage de vacances de l'année).
+     * sur un jour férié de l'année). La réouverture l'emporte sur les
+     * vacances, importées ou saisies en plages (règle métier 7).
      *
      * @return true|WP_Error
      */
@@ -917,7 +937,7 @@ class Psc_School_Calendar {
             return new WP_Error('db_error', __('La réouverture n’a pas pu être enregistrée.', 'periscolaire-registration'));
         }
         if (!Psc_School_Year::is_school_day($date_str)) {
-            return new WP_Error('still_closed', __('La fermeture manuelle est levée, mais le jour reste fermé : il fait partie des plages de vacances de l’année.', 'periscolaire-registration'));
+            return new WP_Error('still_closed', __('La fermeture manuelle est levée, mais le jour reste fermé : c’est un jour férié de l’année.', 'periscolaire-registration'));
         }
         return true;
     }
@@ -927,8 +947,6 @@ class Psc_School_Calendar {
         switch ($status) {
             case 'holiday':
                 return new WP_Error('reopen_holiday', __('Ce jour est un jour férié de l’année : retirez-le de la liste « Jours fériés à exclure » pour le rouvrir.', 'periscolaire-registration'));
-            case 'vacation':
-                return new WP_Error('reopen_vacation_range', __('Ce jour fait partie des plages de vacances de l’année : modifiez les plages pour le rouvrir.', 'periscolaire-registration'));
             case 'out_of_term':
                 return new WP_Error('reopen_out_of_term', __('Ce jour est en dehors des dates de toute année scolaire.', 'periscolaire-registration'));
             default:

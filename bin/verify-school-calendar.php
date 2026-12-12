@@ -22,7 +22,9 @@
  *    prioritaires sur l'import ;
  *  - ANN-04, 08, 11, 12, 22 (audit du 11/12/2026) : jours hors année,
  *    fériés retirés conservés, réouvertures refusées sans écriture,
- *    fermeture manuelle avant les vacances, cache des fermetures manuelles.
+ *    fermeture manuelle avant les vacances, cache des fermetures manuelles ;
+ *    RES-06 : réouverture manuelle prioritaire sur une plage de vacances
+ *    (l'équivalence des domaines est dans bin/verify-open-day.php).
  *
  * Usage :
  *   wp --require=bin/verify-school-calendar.php verify-school-calendar
@@ -266,7 +268,7 @@ WP_CLI::add_command('verify-school-calendar', function () {
 
             // ANN-11 : réouvertures refusées sans écriture, réouverture d'une
             // fermeture manuelle effective.
-            $refus = array('2081-10-08' => 'reopen_not_service_day', '2081-11-11' => 'reopen_holiday', '2081-10-21' => 'reopen_vacation_range', '2082-07-07' => 'reopen_out_of_term');
+            $refus = array('2081-10-08' => 'reopen_not_service_day', '2081-11-11' => 'reopen_holiday', '2082-07-07' => 'reopen_out_of_term');
             foreach ($refus as $date => $code) {
                 $r = Psc_School_Calendar::open_day($date);
                 $check(is_wp_error($r) && $r->get_error_code() === $code, "ANN-11 : réouverture du $date : " . (is_wp_error($r) ? $r->get_error_code() : 'acceptée'));
@@ -274,6 +276,11 @@ WP_CLI::add_command('verify-school-calendar', function () {
             }
             $r = Psc_School_Calendar::open_day('2081-10-06');
             $check($r === true && Psc_School_Year::is_school_day('2081-10-06'), 'ANN-11 : fermeture manuelle non réouverte');
+            // RES-06 : la réouverture manuelle l'emporte sur une plage de
+            // vacances de l'année (règle métier 7).
+            $r = Psc_School_Calendar::open_day('2081-10-21');
+            $check($r === true && Psc_School_Year::is_school_day('2081-10-21'), 'RES-06 : jour de plage non réouvert (' . (is_wp_error($r) ? $r->get_error_code() : '') . ')');
+            $check(Psc_School_Year::day_status('2081-10-23') === 'vacation', 'RES-06 : la réouverture d’un jour a rouvert toute la plage');
 
             // ANN-08 : un férié retiré ne revient pas à l'enregistrement de
             // l'année ; les fériés des dates gagnées sont pré-remplis.

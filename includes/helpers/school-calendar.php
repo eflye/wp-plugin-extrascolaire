@@ -1,7 +1,7 @@
 <?php
 /**
  * Calendrier scolaire : vacances, jours d'école, semaines de service.
- * Dépend des données importées (wp_psc_school_calendar).
+ * Le jour d'école est celui de Psc_School_Year (une seule définition).
  *
  * Chargé par includes/helpers.php.
  */
@@ -14,13 +14,12 @@ function psc_is_school_vacation($date_str) {
 
 /**
  * Un jour est-il un jour d'école (donc de service périscolaire/cantine
- * potentiel) ? Ne dépend d'aucune configuration en base (ex : widget menu public).
+ * potentiel) ? Même règle que le planning et la facturation
+ * (Psc_School_Year::day_status()) : bornée aux dates d'une année, plages
+ * de vacances et fériés de l'année, corrections manuelles prioritaires.
  */
 function psc_is_school_day($date_str) {
-    if (psc_is_weekend($date_str) || psc_is_wednesday($date_str)) return false;
-    if (psc_is_school_vacation($date_str)) return false;
-    if (psc_is_holiday($date_str)) return false;
-    return true;
+    return Psc_School_Year::is_school_day($date_str);
 }
 
 /**
@@ -42,12 +41,13 @@ function psc_service_jour_offsets() {
 function psc_open_days($monday) {
     $monday = psc_week_start($monday);
     if (!$monday) return array();
-    $open = array();
+    $dates = array();
     foreach (psc_service_jour_offsets() as $jour => $offset) {
-        $date = gmdate('Y-m-d', strtotime($monday . " +{$offset} days"));
-        if (psc_is_school_day($date)) $open[$jour] = $date;
+        $dates[$jour] = gmdate('Y-m-d', strtotime($monday . " +{$offset} days"));
     }
-    return $open;
+    Psc_School_Calendar::preload_closed(array_values($dates));
+    Psc_School_Calendar::preload_manual_closed(array_values($dates));
+    return array_filter($dates, 'psc_is_school_day');
 }
 
 /**

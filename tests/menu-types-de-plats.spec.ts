@@ -21,6 +21,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
@@ -53,6 +54,7 @@ function cleanup(): void {
     }
     require_once ABSPATH.'wp-admin/includes/user.php';
     $u = get_user_by('login', '${AGENT_LOGIN}'); if ($u) wp_delete_user((int) $u->ID);
+    ${purgeAnneeDeTestPhp(WEEK)}
     echo 'ok';`);
 }
 
@@ -84,7 +86,8 @@ test.describe.serial('Types de plat des menus', () => {
   test.beforeAll(() => {
     cleanup();
     family = seedFamily();
-    php(`Psc_Menus::save(0, '${WEEK_LEGACY}', array('lundi' => "Salade verte\\nGratin de pâtes\\nFruit"));
+    php(`${anneeDeTestPhp(WEEK)}
+      Psc_Menus::save(0, '${WEEK_LEGACY}', array('lundi' => "Salade verte\\nGratin de pâtes\\nFruit"));
       $u = wp_insert_user(array('user_login' => '${AGENT_LOGIN}', 'user_pass' => '${AGENT_PASSWORD}', 'user_email' => '${AGENT_LOGIN}@example.test', 'role' => 'subscriber'));
       get_user_by('id', $u)->add_cap('psc_manage_billing'); echo 'ok';`);
   });
