@@ -461,11 +461,14 @@ html[data-psc-theme="light"] .psc-panel-step {
 }
 html[data-psc-theme="light"] .psc-panel-title { font-weight: 600; }
 html[data-psc-theme="light"] .psc-apply-siblings:hover { background: var(--psc-cream); }
-html[data-psc-theme="light"] .psc-month-nav-btn { border-color: var(--psc-rule); }
-html[data-psc-theme="light"] .psc-month-nav-btn:hover:not(:disabled) { background: var(--psc-cream); }
+html[data-psc-theme="light"] .psc-month-nav-btn,
+html[data-psc-theme="light"] .psc-planning-nav-btn { border-color: var(--psc-rule); }
+html[data-psc-theme="light"] .psc-month-nav-btn:hover:not(:disabled),
+html[data-psc-theme="light"] .psc-planning-nav-btn:hover:not(.is-disabled) { background: var(--psc-cream); }
 /* Bande de synthèse de l'enfant : crème plutôt que papier, pour rester
    distincte du fond de page. */
-html[data-psc-theme="light"] .psc-exc-bar { background: var(--psc-cream); }
+html[data-psc-theme="light"] .psc-exc-bar,
+html[data-psc-theme="light"] .psc-sibling-banner { background: var(--psc-cream); }
 html[data-psc-theme="light"] .psc-exc-tout { border-color: var(--psc-rule); }
 html[data-psc-theme="light"] .psc-exc-tout:hover:not(:disabled) {
     border-color: var(--psc-rule);

@@ -222,7 +222,7 @@ if ($psc_active_year) {
       </div>
       <div style="grid-column: 1 / -1;">
         <label><input type="checkbox" name="new_food_signal" value="1"> <strong style="font-weight:600;"><?php esc_html_e('La mairie doit échanger avec nous au sujet de l’alimentation de cet enfant', 'periscolaire-registration'); ?></strong></label>
-        <p class="psc-portal-field-help" style="font-size:11px;color:#665F58;margin:6px 0 0;"><?php esc_html_e('Ne renseignez aucun détail médical ici. La mairie décidera ensuite, si nécessaire, du statut « cantine sans repas ».', 'periscolaire-registration'); ?></p>
+        <p class="psc-portal-field-help"><?php esc_html_e('Ne renseignez aucun détail médical ici. La mairie décidera ensuite, si nécessaire, du statut « cantine sans repas ».', 'periscolaire-registration'); ?></p>
       </div>
     </div>
     <button type="submit" class="psc-portal-btn-gold"><?php esc_html_e('Ajouter', 'periscolaire-registration'); ?></button>

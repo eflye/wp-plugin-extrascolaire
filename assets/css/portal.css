@@ -446,6 +446,7 @@ a.psc-portal-switch-link:focus-visible {
     font-size: 26px;
     color: var(--psc-forest);
 }
+.psc-portal-card-value--empty { font-size: 17px; color: var(--psc-stone); }
 .psc-portal-card-sub {
     font-size: 13px;
     color: var(--psc-moss);
@@ -1081,6 +1082,7 @@ a.psc-portal-switch-link:focus-visible {
     border-radius: 0;
 }
 .psc-portal-field-underline:focus { outline: none; border-bottom-color: var(--psc-gold); }
+.psc-portal-field-help { font-size: 12px; color: var(--psc-stone); margin: 6px 0 0; }
 /* Indicateur de focus porté par un contour, pas par la seule couleur d'un
    filet de 1 px (que le thème du site repose d'ailleurs en encre) :
    l'or assombri tient plus de 3:1 sur blanc et sur crème. */
@@ -2022,8 +2024,10 @@ a.psc-portal-switch-link:focus-visible {
     padding: 14px 18px;
     border-bottom: 1px solid rgba(36, 64, 92, 0.15);
 }
-.psc-month-nav { display: flex; align-items: center; gap: 6px; }
-.psc-month-nav-btn {
+.psc-month-nav,
+.psc-planning-nav { display: flex; align-items: center; gap: 6px; }
+.psc-month-nav-btn,
+.psc-planning-nav-btn {
     background: none;
     border: 1px solid #24405C;
     color: #24405C;
@@ -2034,12 +2038,25 @@ a.psc-portal-switch-link:focus-visible {
     padding: 0;
     line-height: 1;
 }
-.psc-month-nav-btn:hover:not(:disabled) { background: rgba(224, 138, 95, 0.12); }
-.psc-month-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.psc-month-nav-btn:hover:not(:disabled),
+.psc-planning-nav-btn:hover:not(.is-disabled) { background: rgba(224, 138, 95, 0.12); }
+.psc-month-nav-btn:disabled,
+.psc-planning-nav-btn.is-disabled { opacity: 0.35; cursor: default; }
+/* Planning - 1 : mêmes boutons, mais des liens (navigation par URL). */
+.psc-planning-nav { margin: 0 0 14px; }
+.psc-planning-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+.psc-planning-nav-label { padding: 0 8px; font-weight: 700; color: #24405C; }
 
 /* Barre récap de l'enfant (fond sable) : jours + montant du mois, lien
    « N exception(s) ce mois-ci — revenir au rythme ». */
-.psc-exc-bar {
+.psc-exc-bar,
+.psc-sibling-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2050,6 +2067,9 @@ a.psc-portal-switch-link:focus-visible {
     color: #4E6C8D;
 }
 .psc-exc-bar strong { color: #24405C; }
+/* Planning - 1 : total de la fratrie, au-dessus des cartes enfants. */
+.psc-sibling-banner { flex-wrap: wrap; margin: 0 0 16px; }
+.psc-sibling-banner-value { font-weight: 700; color: #24405C; }
 .psc-exc-reset {
     background: none;
     border: none;

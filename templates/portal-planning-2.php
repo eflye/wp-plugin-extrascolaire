@@ -178,7 +178,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
   <div class="psc-planning-panels">
     <?php /* c. Étape 1 — rythme habituel (panneau gauche) */ ?>
     <div class="psc-planning-panel" data-testid="panel-rythme">
-      <div class="psc-panel-step psc-panel-step--gold"><?php esc_html_e('Étape 1 — toute l\'année', 'periscolaire-registration'); ?></div>
+      <div class="psc-panel-step"><?php esc_html_e('Étape 1 — toute l\'année', 'periscolaire-registration'); ?></div>
       <div class="psc-panel-title"><?php /* translators: %s : prénom de l'enfant */ echo esc_html(sprintf(__('Rythme habituel — %s', 'periscolaire-registration'), $psc_active_name)); ?></div>
       <p class="psc-panel-sub">
         <?php /* translators: %s : mois et année de fin de l'année scolaire */ echo esc_html(sprintf(__('S\'applique à chaque semaine d\'école jusqu\'en %s, vacances exclues.', 'periscolaire-registration'), $psc_year ? date_i18n('F Y', strtotime($psc_year->date_end)) : '')); ?>
@@ -232,7 +232,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
     <div class="psc-planning-panel psc-planning-panel--flush" data-testid="panel-exceptions">
       <div class="psc-exc-head">
         <div>
-          <div class="psc-panel-step psc-panel-step--gold"><?php esc_html_e('Étape 2 — Ajuster le planning', 'periscolaire-registration'); ?></div>
+          <div class="psc-panel-step"><?php esc_html_e('Étape 2 — Ajuster le planning', 'periscolaire-registration'); ?></div>
           <div class="psc-panel-title psc-exc-month" data-exc-month><?php echo esc_html($psc_month_label); ?></div>
           <p class="psc-portal-intro-sub"><?php esc_html_e('Ajustez votre planning jusqu’à', 'periscolaire-registration'); ?> <strong><?php /* translators: %s : nombre d'heures du délai de modification */ echo esc_html(sprintf(__('%s heures avant le jour concerné', 'periscolaire-registration'), psc_lock_hours())); ?></strong>. <?php esc_html_e('Ensuite, contactez la mairie.', 'periscolaire-registration'); ?></p>
         </div>
