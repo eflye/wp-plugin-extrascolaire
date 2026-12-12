@@ -378,6 +378,14 @@ test.describe('Échanges familles ↔ mairie', () => {
     const lastMessageId = wpEval(`global $wpdb; echo (string)$wpdb->get_var($wpdb->prepare("SELECT MAX(id) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${conversationId}));`);
     expect(pointerAfter).not.toBe(lastMessageId);
 
+    // Brouillon de réponse laissé par la famille après un refus : la
+    // consultation ne l'affiche pas et ne le consomme pas (SAC-06).
+    wpEval(`set_transient('psc_conv_reply_draft_${familyIdA}_${conversationId}', 'Brouillon de la famille', 300); echo 'ok';`);
+    await page.reload();
+    await expect(page.locator('body')).not.toContainText('Brouillon de la famille');
+    expect(wpEval(`echo (string) get_transient('psc_conv_reply_draft_${familyIdA}_${conversationId}');`)).toBe('Brouillon de la famille');
+    wpEval(`delete_transient('psc_conv_reply_draft_${familyIdA}_${conversationId}'); echo 'ok';`);
+
     const response = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
       form: { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: 'Écriture pendant consultation' },
       maxRedirects: 0,

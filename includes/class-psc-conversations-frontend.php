@@ -35,7 +35,11 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $reply_target = null;
         $reply_draft = null;
         $filtre = self::current_filter();
-        $draft = get_transient('psc_conv_draft_' . $family_id);
+        // Une consultation par la mairie est en lecture seule (SEC-09) : les
+        // brouillons de la famille ne sont ni affichés ni consommés, et
+        // l'échange ouvert n'est pas marqué lu.
+        $impersonated = Psc_Parents::is_impersonated();
+        $draft = $impersonated ? null : get_transient('psc_conv_draft_' . $family_id);
         if ($draft) delete_transient('psc_conv_draft_' . $family_id);
 
         $children_map = self::children_label_map($family_id);
@@ -50,12 +54,12 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
                 }
                 $messages = Psc_Conversations::messages($requested);
                 self::prepare_thread($selected, $messages, $children_map);
-                // Une consultation par la mairie est en lecture seule : elle
-                // ne marque jamais l'échange lu pour la famille (SEC-09).
-                if (!Psc_Parents::is_impersonated()) Psc_Conversations::mark_read($requested, 'famille');
-                $reply_draft_key = 'psc_conv_reply_draft_' . $family_id . '_' . $requested;
-                $reply_draft = get_transient($reply_draft_key);
-                if ($reply_draft) delete_transient($reply_draft_key);
+                if (!$impersonated) {
+                    Psc_Conversations::mark_read($requested, 'famille');
+                    $reply_draft_key = 'psc_conv_reply_draft_' . $family_id . '_' . $requested;
+                    $reply_draft = get_transient($reply_draft_key);
+                    if ($reply_draft) delete_transient($reply_draft_key);
+                }
             } else {
                 $reply_message_id = isset($_GET['reply_message_id']) ? absint($_GET['reply_message_id']) : 0;
                 if ($reply_message_id) {
