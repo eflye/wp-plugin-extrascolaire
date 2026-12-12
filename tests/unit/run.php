@@ -775,6 +775,28 @@ if (psc_pdf_declares_active_content($pdf_doc(array($catalog, $pdf_obj(3, ' /Filt
 }
 
 /* ---------------------------------------------------------------- */
+/* Situation de paiement d'une facture (FAC-03, FAC-07, CPT-05)        */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/class-psc-invoices.php';
+$pay = function (array $row) {
+    return Psc_Invoices::payment_status((object) array_merge(array(
+        'mode_paiement' => 'autre', 'total' => '50.00', 'payment_received_at' => null,
+        'payment_received_amount' => null, 'sepa_exported_at' => null,
+    ), $row));
+};
+$assert('paiement : chèque non pointé, tout est dû', $pay(array()), array('cents' => 5000, 'paid' => 0, 'due' => 5000, 'received' => null, 'ecart' => 0));
+$assert('paiement : chèque pointé au total, soldé', $pay(array('payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => 5000, 'ecart' => 0));
+$assert('paiement : pointé à 50 €, rectifié à 80 €, 30 € dus', $pay(array('total' => '80.00', 'payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 8000, 'paid' => 5000, 'due' => 3000, 'received' => 5000, 'ecart' => 3000));
+$assert('paiement : pointé à 50 €, rectifié à 0 €, trop-perçu', $pay(array('total' => '0.00', 'payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => 5000, 'ecart' => -5000));
+$assert('paiement : pointé à 50 €, rectifié à 20 €, trop-perçu de 30 €', $pay(array('total' => '20.00', 'payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 2000, 'paid' => 2000, 'due' => 0, 'received' => 5000, 'ecart' => -3000));
+$assert('paiement : pointage sans montant (avant 4.26.0), total reçu', $pay(array('payment_received_at' => '2026-10-05 10:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => 5000, 'ecart' => 0));
+$assert('paiement : prélèvement non exporté, dû', $pay(array('mode_paiement' => 'prelevement')), array('cents' => 5000, 'paid' => 0, 'due' => 5000, 'received' => null, 'ecart' => 0));
+$assert('paiement : prélèvement à 0 €, soldé sans export', $pay(array('mode_paiement' => 'prelevement', 'total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+$assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' => 'prelevement', 'sepa_exported_at' => '2026-11-01 09:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => null, 'ecart' => 0));
+$assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+
+/* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */
 

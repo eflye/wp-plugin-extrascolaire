@@ -76,7 +76,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
                 substr($month, 0, 4), substr($month, 5, 2),
                 Psc_Invoices::number((int) $row->id, $month, (int) ($row->version ?? 1)),
                 $row->parent_nom,
-                $row->payment_mode === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : __('chèque ou espèces', 'periscolaire-registration'),
+                $row->mode_paiement === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : __('chèque ou espèces', 'periscolaire-registration'),
                 str_replace('.', ',', $row->total),
             )), ';', '"', '');
         }
@@ -170,8 +170,10 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
     }
 
     /**
-     * Téléchargement XML privé, sans envoi à la banque ni modification des
-     * factures. Les erreurs bloquantes reviennent sur l'écran Factures, au
+     * Téléchargement XML privé, sans envoi à la banque ni modification du
+     * montant des factures : seule la date d'export des factures transmises
+     * est notée (l'état des comptes les compte alors payées). Les erreurs
+     * bloquantes reviennent sur l'écran Factures, au
      * mois exporté : leur liste est confiée un court instant à un
      * transitoire propre à l'utilisateur (références de facture et de
      * réglage seulement, aucune donnée bancaire).
@@ -191,6 +193,11 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             self::back_to_month($month, 'pain008_invalid');
         }
         $filename = 'prelevements-' . $month . '-' . $date . '-pain008.xml';
+        $exported = array();
+        foreach ($rows as $row) {
+            if ((float) $row['montant'] > 0) $exported[] = (int) $row['invoice_id'];
+        }
+        Psc_Invoices::mark_sepa_exported($exported);
         psc_log_download('prelevements', 'periscolaire/factures/' . $month . '/' . $filename);
         nocache_headers();
         header('Cache-Control: private, no-store, no-cache, must-revalidate');

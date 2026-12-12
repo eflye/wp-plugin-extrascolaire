@@ -1038,28 +1038,74 @@ class Psc_Invoices {
     }
 
     /**
-     * Retourne la liste des factures pour un mois (avec nom et email famille).
+     * Pointe (ou dépointe) le paiement d'une facture chèque ou espèces, en
+     * retenant le montant reçu : le total de la facture à cet instant. Une
+     * facture déjà pointée puis rectifiée garde ce montant, et l'écart
+     * apparaît dans l'état des comptes ; la pointer de nouveau enregistre
+     * le nouveau total comme reçu.
+     *
+     * @return string|WP_Error Mois de la facture.
      */
     public static function set_payment_received($invoice_id, $received) {
         global $wpdb;
-        $table = psc_table('invoices');
-        $parents = psc_table('parents');
-        $invoice = $wpdb->get_row($wpdb->prepare("SELECT i.*, p.payment_mode FROM $table i JOIN $parents p ON p.id=i.parent_id WHERE i.id=%d", $invoice_id));
-        if (!$invoice || $invoice->payment_mode !== 'autre') {
+        $invoice = self::get($invoice_id);
+        if (!$invoice || $invoice->mode_paiement !== 'autre') {
             return new WP_Error('invalid', __('Seules les factures chèque ou espèces peuvent être pointées.', 'periscolaire-registration'));
         }
-        $result = $wpdb->update($table, array('payment_received_at' => $received ? ($invoice->payment_received_at ?: current_time('mysql')) : null), array('id' => $invoice_id));
+        $data = $received
+            ? array('payment_received_at' => current_time('mysql'), 'payment_received_amount' => (float) $invoice->total)
+            : array('payment_received_at' => null, 'payment_received_amount' => null);
+        $result = $wpdb->update(psc_table('invoices'), $data, array('id' => (int) $invoice_id));
         return $result === false ? new WP_Error('payment_failed', __('Enregistrement du paiement impossible.', 'periscolaire-registration')) : $invoice->mois;
     }
 
-    /** Comptes cumulés jusqu'au mois inclus, y compris les familles inactives. */
+    /**
+     * Situation de paiement d'une facture, en centimes : un prélèvement
+     * n'est payé qu'une fois transmis à la banque par l'export pain.008,
+     * un chèque ou des espèces à hauteur du montant pointé ; une facture
+     * à 0 € est soldée.
+     *
+     * @param object $row mode_paiement (mode de la facture, à défaut celui du
+     *                    foyer), total, payment_received_at,
+     *                    payment_received_amount, sepa_exported_at.
+     * @return array{cents: int, paid: int, due: int, received: int|null, ecart: int}
+     *         ecart : total moins montant reçu (négatif : trop-perçu), 0
+     *         hors pointage.
+     */
+    public static function payment_status($row) {
+        $cents = (int) round((float) $row->total * 100);
+        $out = array('cents' => $cents, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0);
+        if (($row->mode_paiement ?? 'autre') === 'prelevement') {
+            if ($cents > 0) $out[!empty($row->sepa_exported_at) ? 'paid' : 'due'] = $cents;
+            return $out;
+        }
+        if (!empty($row->payment_received_at)) {
+            // Pointage antérieur au schéma 4.26.0 sans montant : le total.
+            $received = isset($row->payment_received_amount) ? (int) round((float) $row->payment_received_amount * 100) : $cents;
+            $out['received'] = $received;
+            $out['ecart']    = $cents - $received;
+            $out['paid']     = max(0, min($received, $cents));
+            $out['due']      = $cents - $out['paid'];
+            return $out;
+        }
+        $out['due'] = $cents;
+        return $out;
+    }
+
+    /**
+     * Comptes cumulés jusqu'au mois inclus, y compris les familles
+     * inactives. Le mode de paiement est celui de la facture, figé à son
+     * envoi (à défaut, celui du foyer) : changer le mode d'une famille ne
+     * réécrit pas son historique.
+     */
     public static function family_accounts($month) {
         global $wpdb;
         $parents = psc_table('parents');
         $invoices = psc_table('invoices');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT p.id AS family_id, p.nom, p.email, p.payment_mode,
-                    i.id AS invoice_id, i.mois, i.total, i.payment_received_at
+            "SELECT p.id AS family_id, p.nom, p.email,
+                    i.id AS invoice_id, i.mois, i.total, i.payment_received_at, i.payment_received_amount, i.sepa_exported_at,
+                    COALESCE(i.payment_mode, p.payment_mode) AS mode_paiement
              FROM $parents p LEFT JOIN $invoices i ON i.parent_id=p.id AND i.mois <= %s
              ORDER BY p.nom, p.email, p.id, i.mois DESC", $month
         ));
@@ -1070,13 +1116,39 @@ class Psc_Invoices {
                 $accounts[$id] = array('name' => $row->nom, 'email' => $row->email, 'paid' => 0, 'due' => 0, 'invoices' => array());
             }
             if (!$row->invoice_id) continue;
-            $cents = (int) round((float) $row->total * 100);
-            $paid = $row->payment_mode === 'prelevement' || !empty($row->payment_received_at) || $cents === 0;
-            $accounts[$id][$paid ? 'paid' : 'due'] += $cents;
-            $accounts[$id]['invoices'][] = array('month' => $row->mois, 'cents' => $cents, 'paid' => $paid,
-                'direct_debit' => $row->payment_mode === 'prelevement', 'received_at' => $row->payment_received_at);
+            $status = self::payment_status($row);
+            $accounts[$id]['paid'] += $status['paid'];
+            $accounts[$id]['due']  += $status['due'];
+            $accounts[$id]['invoices'][] = array(
+                'month'        => $row->mois,
+                'cents'        => $status['cents'],
+                'paid'         => $status['due'] === 0,
+                'direct_debit' => $row->mode_paiement === 'prelevement',
+                'exported_at'  => $row->sepa_exported_at,
+                'received_at'  => $row->payment_received_at,
+                'received'     => $status['received'],
+                'ecart'        => $status['ecart'],
+            );
         }
         return $accounts;
+    }
+
+    /**
+     * Date l'export pain.008 des factures transmises à la banque : un
+     * prélèvement n'est compté payé qu'à partir de là.
+     *
+     * @param int[] $invoice_ids
+     * @return bool
+     */
+    public static function mark_sepa_exported(array $invoice_ids) {
+        global $wpdb;
+        $ids = array_values(array_filter(array_map('intval', $invoice_ids)));
+        if (!$ids) return true;
+        $ph = implode(',', array_fill(0, count($ids), '%d'));
+        return false !== $wpdb->query($wpdb->prepare(
+            'UPDATE ' . psc_table('invoices') . " SET sepa_exported_at = %s WHERE id IN ($ph)",
+            array_merge(array(current_time('mysql')), $ids)
+        ));
     }
 
     public static function get_for_month($mois) {
@@ -1084,7 +1156,8 @@ class Psc_Invoices {
         $t_inv = psc_table('invoices');
         $t_par = psc_table('parents');
         return $wpdb->get_results($wpdb->prepare(
-            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode, p.active AS parent_active
+            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode AS famille_payment_mode,
+                    COALESCE(i.payment_mode, p.payment_mode) AS mode_paiement, p.active AS parent_active
              FROM $t_inv i
              JOIN $t_par p ON p.id = i.parent_id
              WHERE i.mois = %s
@@ -1109,13 +1182,15 @@ class Psc_Invoices {
 
     /**
      * Retourne une facture par son ID (avec nom et email famille).
+     * mode_paiement : mode figé à l'envoi, à défaut celui du foyer.
      */
     public static function get($invoice_id) {
         global $wpdb;
         $t_inv = psc_table('invoices');
         $t_par = psc_table('parents');
         return $wpdb->get_row($wpdb->prepare(
-            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode, p.active AS parent_active
+            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode AS famille_payment_mode,
+                    COALESCE(i.payment_mode, p.payment_mode) AS mode_paiement, p.active AS parent_active
              FROM $t_inv i
              JOIN $t_par p ON p.id = i.parent_id
              WHERE i.id = %d",
@@ -1210,11 +1285,13 @@ class Psc_Invoices {
 
         if ($ok) {
             global $wpdb;
+            // Le mode de paiement du foyer est figé avec l'envoi : c'est lui
+            // que l'état des comptes lira, même si le foyer en change.
             $wpdb->update(
                 psc_table('invoices'),
-                array('sent_at' => current_time('mysql')),
+                array('sent_at' => current_time('mysql'), 'payment_mode' => $invoice->famille_payment_mode === 'prelevement' ? 'prelevement' : 'autre'),
                 array('id' => $invoice_id),
-                array('%s'),
+                array('%s', '%s'),
                 array('%d')
             );
         }

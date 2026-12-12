@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { APP_BASE as base, ENGINE as engine, CONTAINER as container } from '../helpers/env';
@@ -54,6 +55,11 @@ test.describe('Export bancaire pain.008', () => {
     expect(xml).toContain('<SeqTp>RCUR</SeqTp>');
     const state = wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;echo $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM ".psc_table("invoices")." WHERE parent_id=%d AND sent_at IS NOT NULL",$b["parent_id"]));']);
     expect(state.trim()).toBe('0');
+    // CPT-05 : l'export date la transmission des factures prélevées.
+    const exported = wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;echo $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM ".psc_table("invoices")." WHERE parent_id=%d AND mois=%s AND sepa_exported_at IS NOT NULL",$b["parent_id"],"2099-11"));']);
+    expect(exported.trim()).toBe('1');
+    await page.goto(base + '/wp-admin/admin.php?page=psc_factures&mois=2099-11');
+    await expect(page.locator('tr:has-text("TestExport")')).toContainText('Transmis à la banque le');
     wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("parents"),array("sepa_reglement_accepted_at"=>null),array("id"=>$b["parent_id"]));']);
     const rejected = await page.request.post(base + '/wp-admin/admin-post.php', { form: { action: 'psc_download_pain008', mois: '2099-11', collection_date: '2099-12-05', _wpnonce: nonce } });
     expect(rejected.url()).toContain('psc_msg=pain008_invalid');
@@ -93,6 +99,22 @@ test.describe('Export bancaire pain.008', () => {
     expect(forbidden.status()).toBe(403);
     await page.getByRole('button', { name: 'Marquer reçu', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Marquer non reçu', exact: true })).toBeVisible();
+    // FAC-03 : le pointage retient le montant reçu ; une rectification
+    // ultérieure laisse un écart au lieu d'être comptée payée.
+    const received = () => wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;echo $wpdb->get_var($wpdb->prepare("SELECT payment_received_amount FROM ".psc_table("invoices")." WHERE parent_id=%d AND mois=%s",$b["parent_id"],"2099-11"));']).trim();
+    expect(received()).toBe('12.34');
+    wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("invoices"),array("total"=>"20.00","version"=>2),array("parent_id"=>$b["parent_id"],"mois"=>"2099-11"));']);
+    try {
+      await page.reload();
+      const row = page.locator('tr:has-text("TestExport")');
+      await expect(row.locator('[data-testid^="facture-ecart-"]')).toHaveText('12,34 € reçus avant rectification : reste dû 7,66 €.');
+      await row.getByRole('button', { name: 'Marquer le nouveau total reçu', exact: true }).click();
+      await expect(page.locator('tr:has-text("TestExport") [data-testid^="facture-ecart-"]')).toHaveCount(0);
+      expect(received()).toBe('20.00');
+    } finally {
+      wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("invoices"),array("total"=>"12.34","version"=>1,"payment_received_amount"=>"12.34"),array("parent_id"=>$b["parent_id"],"mois"=>"2099-11"));']);
+    }
+    await page.reload();
     await page.locator('#psc-export-month').selectOption('2099-10');
     await expect(page.getByRole('button', { name: 'Marquer reçu', exact: true })).toBeVisible();
     await page.locator('#psc-export-month').selectOption('2099-11');
@@ -115,10 +137,27 @@ test.describe('Export bancaire pain.008', () => {
     await row.locator('summary').click();
     await expect(row).toContainText('Non payée');
     await expect(row).not.toContainText('2099');
-    wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("parents"),array("payment_mode"=>"prelevement"),array("id"=>$b["parent_id"]));$a=Psc_Invoices::family_accounts("2026-09")[$b["parent_id"]];if($a["due"]!==0||$a["paid"]!==3075)throw new Exception("Prélèvement non soldé");']);
+
+    // FAC-07 : envoyées en chèque, les factures gardent ce mode quand la
+    // famille passe au prélèvement — ses impayés ne sont pas effacés.
+    wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$t=psc_table("invoices");$wpdb->query($wpdb->prepare("UPDATE $t SET payment_mode=%s, sent_at=%s WHERE parent_id=%d AND mois IN (%s,%s)","autre",current_time("mysql"),$b["parent_id"],"2026-08","2026-09"));$wpdb->update(psc_table("parents"),array("payment_mode"=>"prelevement"),array("id"=>$b["parent_id"]));$a=Psc_Invoices::family_accounts("2026-09")[$b["parent_id"]];if($a["due"]!==2050||$a["paid"]!==1025)throw new Exception("Historique réécrit par le changement de mode");']);
+    // CPT-05 : une facture en prélèvement n'est payée qu'une fois exportée.
+    wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->insert(psc_table("invoices"),array("parent_id"=>$b["parent_id"],"mois"=>"2026-07","total"=>"5.00","payment_mode"=>"prelevement","sent_at"=>current_time("mysql"),"created_at"=>current_time("mysql")));$a=Psc_Invoices::family_accounts("2026-09")[$b["parent_id"]];if($a["due"]!==2550)throw new Exception("Prélèvement non exporté compté payé");']);
     await page.reload();
-    await expect(row).toContainText('2 payée(s), 0 non payée(s)');
-    await expect(row.locator('td').last()).toHaveText('0,00 €');
+    await expect(row).toContainText('1 payée(s), 2 non payée(s)');
+    await row.locator('summary').click();
+    await expect(row).toContainText('prélèvement pas encore transmis à la banque');
+    wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("invoices"),array("sepa_exported_at"=>"2026-08-05 09:00:00"),array("parent_id"=>$b["parent_id"],"mois"=>"2026-07"));']);
+    // FAC-03 : la facture d'août, pointée à 10,25 €, est rectifiée à 15,25 €.
+    wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("invoices"),array("total"=>"15.25","version"=>2,"payment_received_amount"=>"10.25"),array("parent_id"=>$b["parent_id"],"mois"=>"2026-08"));$a=Psc_Invoices::family_accounts("2026-09")[$b["parent_id"]];if($a["paid"]!==1525||$a["due"]!==2550)throw new Exception("Écart de rectification mal compté");']);
+    await page.reload();
+    await row.locator('summary').click();
+    await expect(row).toContainText('prélèvement transmis à la banque le 05/08/2026');
+    await expect(row).toContainText('10,25 € reçus le');
+    await expect(row).toContainText('écart après rectification : 5,00 € restent dus');
+    await expect(row.locator('td').last()).toHaveText('25,50 €');
+    const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
   });
 
 });

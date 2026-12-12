@@ -30,7 +30,14 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Vérifiez que l
 
    ![Bloc « Exports par mois » avec les boutons Export général et Export prélèvements aux formats CSV et ODS](../assets/screenshots/factures-exports.png)
 
-5. Pour supprimer les factures du mois qui n'ont pas encore été envoyées, par exemple après une erreur de génération, cliquez sur **Supprimer les factures non envoyées du mois** et confirmez.
+5. Suivez les règlements dans la colonne **Paiement**. Chaque facture garde le mode de paiement de la famille au moment de son envoi : changer ensuite le mode d'une famille ne modifie pas ses factures déjà envoyées.
+
+   - **Chèque ou espèces** : cliquez sur **Marquer reçu** à réception du règlement ; le montant de la facture à cet instant est enregistré comme reçu. Si la facture est ensuite rectifiée, la ligne indique l'écart (« reste dû » ou « trop-perçu ») ; à réception du complément, cliquez sur **Marquer le nouveau total reçu**.
+   - **Prélèvement** : la facture est indiquée **Transmis à la banque le …** une fois comprise dans un export pain.008 (voir [Mandats SEPA](mandats-sepa.md)), et **Pas encore transmis à la banque** avant.
+
+   L'écran **Périscolaire › État des comptes** reprend ces règles pour chaque famille : un prélèvement n'y est compté payé qu'après l'export pain.008, un chèque ou des espèces à hauteur du montant marqué reçu, et l'écart d'une facture rectifiée après pointage reste dû.
+
+6. Pour supprimer les factures du mois qui n'ont pas encore été envoyées, par exemple après une erreur de génération, cliquez sur **Supprimer les factures non envoyées du mois** et confirmez.
 
    Une facture **déjà envoyée** à une famille est une pièce qu'elle a reçue : elle n'est jamais supprimée, pas plus qu'une facture rectifiée après envoi ou les versions archivées. Le message indique combien de factures ont été supprimées et combien ont été conservées.
 

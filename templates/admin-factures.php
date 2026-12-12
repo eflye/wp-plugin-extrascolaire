@@ -270,10 +270,22 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
             <?php endforeach; ?>
         <?php endif; ?>
     </td>
-    <td>
-        <?php if ($inv->payment_mode === 'autre'): ?>
+    <td data-testid="facture-paiement-<?php echo esc_attr($inv->id); ?>">
+        <?php $psc_pay = Psc_Invoices::payment_status($inv); ?>
+        <?php if ($inv->mode_paiement === 'autre'): ?>
         <strong><?php echo $inv->payment_received_at ? esc_html__('Reçu', 'periscolaire-registration') : esc_html__('Non reçu', 'periscolaire-registration'); ?></strong><br>
         <small><?php esc_html_e('Chèque ou espèces', 'periscolaire-registration'); ?><?php if ($inv->payment_received_at) echo ' — ' . esc_html(date_i18n('d/m/Y', strtotime($inv->payment_received_at))); ?></small>
+        <?php if ($psc_pay['ecart'] !== 0 && $psc_pay['received'] !== null): ?>
+        <br><span style="color:#9E4A4A" data-testid="facture-ecart-<?php echo esc_attr($inv->id); ?>"><?php echo esc_html(sprintf(
+            $psc_pay['ecart'] > 0
+                /* translators: 1: montant pointé reçu, 2: reste dû après rectification. */
+                ? __('%1$s € reçus avant rectification : reste dû %2$s €.', 'periscolaire-registration')
+                /* translators: 1: montant pointé reçu, 2: trop-perçu après rectification. */
+                : __('%1$s € reçus avant rectification : trop-perçu de %2$s €.', 'periscolaire-registration'),
+            number_format($psc_pay['received'] / 100, 2, ',', ' '),
+            number_format(abs($psc_pay['ecart']) / 100, 2, ',', ' ')
+        )); ?></span>
+        <?php endif; ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <input type="hidden" name="action" value="psc_payment_received">
             <input type="hidden" name="invoice_id" value="<?php echo esc_attr($inv->id); ?>">
@@ -282,8 +294,22 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
             <?php wp_nonce_field('psc_payment_received'); ?>
             <button class="button button-small"><?php echo $inv->payment_received_at ? esc_html__('Marquer non reçu', 'periscolaire-registration') : esc_html__('Marquer reçu', 'periscolaire-registration'); ?></button>
         </form>
+        <?php if ($psc_pay['ecart'] > 0 && $psc_pay['received'] !== null): ?>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <input type="hidden" name="action" value="psc_payment_received">
+            <input type="hidden" name="invoice_id" value="<?php echo esc_attr($inv->id); ?>">
+            <input type="hidden" name="mois" value="<?php echo esc_attr($selected_mois); ?>">
+            <input type="hidden" name="received" value="1">
+            <?php wp_nonce_field('psc_payment_received'); ?>
+            <button class="button button-small"><?php esc_html_e('Marquer le nouveau total reçu', 'periscolaire-registration'); ?></button>
+        </form>
+        <?php endif; ?>
         <?php else: ?>
-        <?php esc_html_e('Prélèvement', 'periscolaire-registration'); ?>
+        <?php esc_html_e('Prélèvement', 'periscolaire-registration'); ?><br>
+        <small><?php echo $inv->sepa_exported_at
+            /* translators: %s: date de l'export pain.008 (jj/mm/aaaa). */
+            ? esc_html(sprintf(__('Transmis à la banque le %s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($inv->sepa_exported_at))))
+            : esc_html__('Pas encore transmis à la banque', 'periscolaire-registration'); ?></small>
         <?php endif; ?>
     </td>
     <td style="white-space:nowrap">

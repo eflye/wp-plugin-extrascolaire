@@ -24,7 +24,7 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Demandez à la 
 
 ## Résultat attendu
 
-Le fichier pain.008 contient les factures positives de tous les foyers en prélèvement, y compris les familles désactivées (la désactivation ne coupe que la connexion et les e-mails), avec la date de prélèvement choisie, sans modifier les montants des factures ni leur statut d'envoi.
+Le fichier pain.008 contient les factures positives de tous les foyers en prélèvement, y compris les familles désactivées (la désactivation ne coupe que la connexion et les e-mails), avec la date de prélèvement choisie, sans modifier les montants des factures ni leur statut d'envoi. Chaque facture du fichier est notée **Transmis à la banque le …** sur l'écran **Factures** : c'est à partir de cet export qu'elle est comptée payée dans l'**État des comptes**. Les exports prélèvements .csv et .ods, eux, ne notent rien.
 
 !!! warning
     Il n'y a jamais de fichier partiel : si un seul foyer en prélèvement n'a pas d'IBAN de la zone SEPA, de référence de mandat ou de date d'acceptation, aucun fichier n'est produit. L'écran **Factures** liste alors chaque facture à régulariser. Les formulaires refusent dès la saisie un IBAN hors zone SEPA.
