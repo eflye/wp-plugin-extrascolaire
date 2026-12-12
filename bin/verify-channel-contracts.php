@@ -175,8 +175,9 @@ WP_CLI::add_command('verify-channel-contracts', function () {
         $total_avant = (float) $wpdb->get_var($wpdb->prepare("SELECT total FROM $t_inv WHERE id = %d", $avant));
         $wpdb->delete($t_inv, array('id' => (int) $avant));
 
-        $n = Psc_Supplier_Orders::cancel_class_meals($lundi, 'CE1', 'Sortie scolaire');
-        $check($n === 2, "annulation de classe : $n enfant(s) au lieu de 2");
+        $annulation = Psc_Supplier_Orders::cancel_class_meals($lundi, 'CE1', 'Sortie scolaire');
+        $n = is_array($annulation) ? $annulation['annules'] : -1;
+        $check($n === 2 && $annulation['refus'] === 0, "annulation de classe : $n enfant(s) au lieu de 2");
         $check($day_of($kids['allergie']['cid'], $lundi) === array('FORF' => false, 'GM' => false, 'CANT' => false, 'GS' => false, 'MSR' => false), 'annulation de classe : le midi sans repas de l’enfant « cantine sans repas » reste déclaré');
         $check(psc_billing_services($day_of($kids['allergie']['cid'], $lundi), true) === array(), 'annulation de classe : le midi sans repas reste facturé');
         $check($day_of($kids['forfait']['cid'], $lundi) === $contrats['forfait, cantine retirée (famille ou annulation de classe)']['jour'], 'annulation de classe : le forfait garde sa cantine');

@@ -18,6 +18,11 @@ $psc_notices = array(
     'cantine_confirm_needed'  => array('warning',  __('Confirmation nécessaire : des familles ont déjà déclaré cette cantine.', 'periscolaire-registration')),
     'cantine_dismissed'       => array('updated',  __("Annulation abandonnée, rien n'a été modifié.", 'periscolaire-registration')),
     'cantine_cancelled'       => array('updated',  __('Cantine annulée pour la classe :', 'periscolaire-registration') . ' ' . $cantine_n . ' ' . __('enfant(s) sans cantine ce jour-là, famille(s) prévenue(s) par e-mail.', 'periscolaire-registration')),
+    'cantine_cancelled_partial' => array('error', sprintf(
+        /* translators: 1: enfants dont la cantine est annulée, 2: retraits non enregistrés, 3: e-mails non envoyés. */
+        __('Annulation incomplète : %1$d enfant(s) sans cantine ce jour-là ; %2$d retrait(s) n’ont pas pu être enregistrés (ces enfants restent inscrits, leurs familles n’ont pas été prévenues) ; %3$d e-mail(s) aux familles n’ont pas pu être envoyés. Relancez l’annulation pour les enfants restants, ou prévenez les familles concernées.', 'periscolaire-registration'),
+        $cantine_n, $cantine_refus, $cantine_mails
+    )),
 );
 psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 ?>

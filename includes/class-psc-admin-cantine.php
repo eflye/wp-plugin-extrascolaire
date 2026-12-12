@@ -278,8 +278,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
             self::redirect('psc_supplier_orders', 'cantine_invalid');
         }
 
+        $msg = ($result['refus'] > 0 || $result['mails_echoues'] > 0) ? 'cantine_cancelled_partial' : 'cantine_cancelled';
         wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_supplier_orders', 'psc_msg' => 'cantine_cancelled', 'n' => (int) $result),
+            array('page' => 'psc_supplier_orders', 'psc_msg' => $msg, 'n' => (int) $result['annules'], 'refus' => (int) $result['refus'], 'mails' => (int) $result['mails_echoues']),
             admin_url('admin.php')
         ));
         exit;
@@ -335,7 +336,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $recent  = Psc_Supplier_Orders::recent(20);
         $supplier_bilans = Psc_Envois::bilans('commande_fournisseur', wp_list_pluck((array) $recent, 'id'));
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
-        $cantine_n = psc_get_int('n');
+        $cantine_n     = psc_get_int('n');
+        $cantine_refus = psc_get_int('refus');
+        $cantine_mails = psc_get_int('mails');
 
         $pending_cantine = get_transient(self::pending_cantine_key());
         $pending_cantine_affected = $pending_cantine
