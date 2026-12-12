@@ -74,7 +74,9 @@ function seedFamilyWithChild(email: string): { familyId: number; childId: number
       'email'=>'${email}','nom'=>'AuditE2E','prenom'=>'Famille','active'=>1,
       'onboarding_seen_at'=>current_time('mysql'),'created_at'=>current_time('mysql')));
     $pid=(int)$wpdb->insert_id;
-    $wpdb->insert($wpdb->prefix.'psc_children',array('parent_id'=>$pid,'nom'=>'AuditE2E','prenom'=>'Lou','created_at'=>current_time('mysql')));
+    // Date de naissance renseignée : la correction depuis « Mes enfants »
+    // l'exige depuis FAM-05, comme la demande d'inscription.
+    $wpdb->insert($wpdb->prefix.'psc_children',array('parent_id'=>$pid,'nom'=>'AuditE2E','prenom'=>'Lou','date_naissance'=>gmdate('Y-m-d', strtotime('-8 years')),'created_at'=>current_time('mysql')));
     $cid=(int)$wpdb->insert_id;
     Psc_School_Years::enroll($cid,Psc_School_Years::active_id(),'CE2','inscrit',current_time('mysql'));
     Psc_Assurances::upsert_row($cid,'test/assurance.pdf','assurance.pdf');
