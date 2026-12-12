@@ -16,8 +16,8 @@ $recurring = array(
     'psc_cleanup_impersonations', 'psc_cleanup_message_receipts', 'psc_send_scheduled_messages', 'psc_envois_reprise',
 );
 $policies = psc_retention_policies();
-if (count($policies) !== 12) exit("Nombre de catégories inattendu\n");
-foreach (array('requests_pending', 'childless_families', 'departed_children', 'conversations', 'audit_log') as $key) {
+if (count($policies) !== 16) exit("Nombre de catégories inattendu\n");
+foreach (array('requests_pending', 'childless_families', 'departed_children', 'conversations', 'audit_log', 'impersonations', 'message_receipts', 'envois', 'login_tokens') as $key) {
     if (empty($policies[$key]['enabled'])) exit("Catégorie active attendue : $key\n");
 }
 foreach ($policies as $key => $policy) {

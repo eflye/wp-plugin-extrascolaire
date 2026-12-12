@@ -64,6 +64,29 @@ function psc_retention_policies() {
                 ? sprintf(__('Par niveau : critique %1$d jours, normal %2$d jours, volumineux %3$d jours.', 'periscolaire-registration'), psc_audit_retention_days('critique'), psc_audit_retention_days('normal'), psc_audit_retention_days('volumineux'))
                 : __('Par niveau (critique, normal, volumineux).', 'periscolaire-registration'),
         ),
+        'impersonations' => array(
+            'label' => __('Consultations de l’espace famille par la mairie', 'periscolaire-registration'),
+            'enabled' => true, 'days' => max(1, (int) apply_filters('psc_impersonation_retention_days', 365)), 'hook' => 'psc_cleanup_impersonations',
+            'reason' => __('À compter du début de la consultation.', 'periscolaire-registration'),
+        ),
+        'message_receipts' => array(
+            'label' => __('Accusés de lecture des messages de la mairie', 'periscolaire-registration'),
+            'enabled' => true, 'days' => 365, 'hook' => 'psc_cleanup_message_receipts',
+            'reason' => __('Effacés un an après la fin de l’année scolaire de l’envoi.', 'periscolaire-registration'),
+        ),
+        'envois' => array(
+            'label' => __('Suivi des envois d’e-mails (identifiants et codes d’erreur)', 'periscolaire-registration'),
+            'enabled' => true,
+            'days' => (int) round((class_exists('Psc_Envois') ? Psc_Envois::CONSERVATION_MOIS : 13) * 365 / 12),
+            'hook' => 'psc_envois_reprise',
+            /* translators: %d: nombre de mois */
+            'reason' => sprintf(__('%d mois à compter de la mise en file.', 'periscolaire-registration'), class_exists('Psc_Envois') ? Psc_Envois::CONSERVATION_MOIS : 13),
+        ),
+        'login_tokens' => array(
+            'label' => __('Liens de connexion des e-mails de notification', 'periscolaire-registration'),
+            'enabled' => true, 'days' => 1, 'hook' => 'psc_cleanup_requests',
+            'reason' => __('Supprimés à leur expiration (72 heures), ou plus tôt à la révocation des accès du foyer.', 'periscolaire-registration'),
+        ),
         'planning_attendance' => array('label' => __('Planning et présences', 'periscolaire-registration'), 'enabled' => false, 'days' => null, 'hook' => null, 'reason' => $with_child),
         'pickup_persons'      => array('label' => __('Personnes autorisées et historique', 'periscolaire-registration'), 'enabled' => false, 'days' => null, 'hook' => null, 'reason' => $with_child),
         'allergies'           => array('label' => __('Allergies et régimes', 'periscolaire-registration'), 'enabled' => false, 'days' => null, 'hook' => null, 'reason' => $with_child),
