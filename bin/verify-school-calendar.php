@@ -19,7 +19,10 @@
  *  - SEC-11 : l'adresse validée est épinglée pour la connexion (pas de
  *    seconde résolution DNS) ;
  *  - PERF-11 : import ICS en requêtes groupées, corrections manuelles
- *    prioritaires sur l'import.
+ *    prioritaires sur l'import ;
+ *  - ANN-04, 08, 11, 12, 22 (audit du 11/12/2026) : jours hors année,
+ *    fériés retirés conservés, réouvertures refusées sans écriture,
+ *    fermeture manuelle avant les vacances, cache des fermetures manuelles.
  *
  * Usage :
  *   wp --require=bin/verify-school-calendar.php verify-school-calendar
@@ -216,6 +219,70 @@ WP_CLI::add_command('verify-school-calendar', function () {
             $r = $row("$year-02-22");
             $check($r && $r->source === 'import' && strpos((string) $r->label, $label) === 0, 'PERF-11 : jour importé non mis à jour');
             $check(Psc_School_Calendar::is_closed("$year-02-16") && !Psc_School_Calendar::is_closed("$year-02-20"), 'PERF-11 : fermetures lues incohérentes');
+        } finally {
+            $cleanup();
+        }
+    };
+
+    /* ANN : règle du jour d'école, réouvertures, fériés retirés (audit du 11/12/2026). */
+    $sections['ANN'] = function () use ($check) {
+        global $wpdb;
+        $t_cal = psc_table('school_calendar');
+        $year_key = '2081-2082';
+        $cleanup = function () use ($wpdb, $t_cal, $year_key) {
+            $wpdb->query("DELETE FROM $t_cal WHERE jour_date BETWEEN '2081-08-01' AND '2082-08-31'");
+            $year = Psc_School_Years::get_by_key($year_key);
+            if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+            $wpdb->delete(psc_table('holidays'), array('year_key' => $year_key));
+            Psc_School_Calendar::flush_closed_cache();
+            Psc_School_Year::flush_cache();
+            Psc_Planning::flush_cache();
+        };
+        $cleanup();
+        try {
+            $y = Psc_School_Years::ensure('2081-09-01', '2082-07-03');
+            $check(!is_wp_error($y), 'ANN : année de test non créée');
+            $ranges = wp_json_encode(array(array('2081-10-20', '2081-11-02')));
+            Psc_School_Year::save($year_key, '2081-09-01', '2082-07-03', $ranges, 48);
+
+            // ANN-04 : hors des bornes de toute année, jamais un jour d'école,
+            // même avec des plages de vacances saisies.
+            $check(Psc_School_Year::day_status('2082-07-07') === 'out_of_term', 'ANN-04 : un mardi après la fin d’année n’est pas « hors année » (' . Psc_School_Year::day_status('2082-07-07') . ')');
+            $july = Psc_School_Year::school_days_in_month('2082-07');
+            $check($july && max($july) <= '2082-07-03', 'ANN-04 : jours d’école après la fin d’année ' . wp_json_encode($july));
+            $check(Psc_School_Year::is_school_day('2081-10-06'), 'ANN-04 : jour d’école dans l’année refusé');
+
+            // ANN-22 : une fermeture se lit dans la même requête.
+            $check(!Psc_School_Calendar::is_manually_closed('2081-10-06'), 'ANN-22 : jour vu fermé avant la fermeture');
+            Psc_School_Calendar::close_range('2081-10-06', '2081-10-06', 'Formation verify');
+            $check(Psc_School_Calendar::is_manually_closed('2081-10-06'), 'ANN-22 : cache des fermetures manuelles périmé après fermeture');
+
+            // ANN-12 : la fermeture manuelle prime sur les vacances, plages
+            // saisies ou non (sans plages, le calendrier importé la contient).
+            $check(Psc_School_Year::day_status('2081-10-06') === 'closed', 'ANN-12 : fermeture manuelle non reconnue (plages saisies)');
+            Psc_School_Year::save($year_key, '2081-09-01', '2082-07-03', '[]', 48);
+            $check(Psc_School_Year::day_status('2081-10-06') === 'closed', 'ANN-12 : fermeture manuelle lue « ' . Psc_School_Year::day_status('2081-10-06') . ' » sans plages');
+            Psc_School_Year::save($year_key, '2081-09-01', '2082-07-03', $ranges, 48);
+
+            // ANN-11 : réouvertures refusées sans écriture, réouverture d'une
+            // fermeture manuelle effective.
+            $refus = array('2081-10-08' => 'reopen_not_service_day', '2081-11-11' => 'reopen_holiday', '2081-10-21' => 'reopen_vacation_range', '2082-07-07' => 'reopen_out_of_term');
+            foreach ($refus as $date => $code) {
+                $r = Psc_School_Calendar::open_day($date);
+                $check(is_wp_error($r) && $r->get_error_code() === $code, "ANN-11 : réouverture du $date : " . (is_wp_error($r) ? $r->get_error_code() : 'acceptée'));
+                $check(!$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_cal WHERE jour_date = %s", $date)), "ANN-11 : ligne écrite pour le $date refusé");
+            }
+            $r = Psc_School_Calendar::open_day('2081-10-06');
+            $check($r === true && Psc_School_Year::is_school_day('2081-10-06'), 'ANN-11 : fermeture manuelle non réouverte');
+
+            // ANN-08 : un férié retiré ne revient pas à l'enregistrement de
+            // l'année ; les fériés des dates gagnées sont pré-remplis.
+            Psc_School_Year::remove_holiday($year_key, '2081-11-11');
+            Psc_School_Year::save($year_key, '2081-09-01', '2082-07-03', $ranges, 24);
+            $check(!in_array('2081-11-11', Psc_School_Year::holidays($year_key), true), 'ANN-08 : férié retiré réinséré par l’enregistrement');
+            Psc_School_Year::save($year_key, '2081-09-01', '2082-07-17', $ranges, 24);
+            $holidays = Psc_School_Year::holidays($year_key);
+            $check(in_array('2082-07-14', $holidays, true) && !in_array('2081-11-11', $holidays, true), 'ANN-08 : fériés après élargissement ' . wp_json_encode($holidays));
         } finally {
             $cleanup();
         }
