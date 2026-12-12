@@ -2,7 +2,7 @@
 
 **Rôle de ce fichier :** la seule liste vivante de ce qui reste à faire sur le plugin. Elle reprend fidèlement les points restés ouverts, partiels, mis de côté ou en risque accepté des campagnes d'audit archivées dans [`docs/audits/`](audits/), plus les points de l'audit du 27/10/2026 et le backlog de l'audit du 11/12/2026.
 
-**Date :** 12/12/2026 (plugin 5.46.1, schéma 4.25.0).
+**Date :** 13/12/2026 (plugin 5.46.1, schéma 4.26.0 sur la branche des incohérences).
 
 **Règle :** on met à jour **ici**, jamais dans les archives. Un point traité est retiré de ce fichier (ou déplacé dans « Décisions à ne pas rouvrir » si c'est un arbitrage) ; les archives gardent leur état figé et ne sont pas réécrites.
 
@@ -126,15 +126,12 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 
 **Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Qui débloque : exploitation, mairie.
 
-**Incohérences traitées le 12/12/2026** : sur les 143 constats de catégorie incohérence, 120 sont corrigés et retirés d'ici, ainsi que OUT-13 (P3-02, section 3). Les 22 autres demandent une décision de la mairie (17) ou un schéma à valider (5) ; ceux qui ont reçu une correction partielle sont marqués « partiel ». Les autres catégories (sécurité, redondances, code mort, commentaires) restent entières.
+**Incohérences traitées les 12 et 13/12/2026** : les 143 constats de catégorie incohérence sont traités et retirés d'ici — 120 corrigés directement, OUT-13 (P3-02, section 3), et les 22 qui demandaient un arbitrage, implémentés selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0). Les autres catégories (sécurité, redondances, code mort, commentaires) restent entières.
 
 ### 6.2 Défauts de gravité haute
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [FAC-01](audits/2026-12-11/fac.md#fac-01) | La régénération ne corrige jamais une facture dont les déclarations sont retombées à zéro | M | confirmé | mairie (facture retombée à zéro : rectification à 0 € ou avoir), puis développement | partiel, décision en attente |
-| [ANN-03](audits/2026-12-11/ann.md#ann-03) | Enfant « sorti » : retiré des commandes et des listes, mais toujours facturé selon son rythme ; le passage d'année sort les fins de cycle tout de suite *(vu aussi en [COH-01](audits/2026-12-11/coh.md#coh-01))* | M | confirmé | mairie (jusqu'à quelle date facturer un enfant sorti), puis développement | ouvert |
-| [CPT-01](audits/2026-12-11/cpt.md#cpt-01) | « Désactiver l'accès » retire aussi la famille de la facturation et de la commande de repas, mais pas de la liste des intervenants | M | confirmé | mairie (ce que « désactiver » doit couper), puis développement | partiel, décision en attente |
 | [SAC-01](audits/2026-12-11/sac.md#sac-01) | Écran intervenants : les limites anti-force brute du code ne bloquent rien hors du déverrouillage *(vu aussi en [INT-01](audits/2026-12-11/int.md#int-01), [SAU-01](audits/2026-12-11/sau.md#sau-01))* | S | confirmé | développement | ouvert |
 
 ### 6.3 Sécurité et données personnelles, gravité moyenne
@@ -150,24 +147,15 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | [SAC-04](audits/2026-12-11/sac.md#sac-04) | La validation d'une demande réécrit un foyer existant retrouvé par l'adresse de son second parent | M | confirmé | mairie, puis développement | ouvert |
 | [SIN-01](audits/2026-12-11/sin.md#sin-01) | XSS stocké : esc_js() dans un attribut onclick avec le nom d'une personne autorisée | S | confirmé | développement | ouvert |
 | [SAU-02](audits/2026-12-11/sau.md#sau-02) | Énumération des adresses e-mail des familles par le formulaire public et par le profil | M | confirmé | développement | ouvert |
-| [SAU-05](audits/2026-12-11/sau.md#sau-05) | Deux liens de confirmation à usage unique agissent dès le GET | M | confirmé | développement | partiel, décision en attente |
 | [SDO-01](audits/2026-12-11/sdo.md#sdo-01) | Pièces jointes des diffusions stockées dans la médiathèque publique, y compris pour un envoi ciblé sur des familles *(vu aussi en [SFI-04](audits/2026-12-11/sfi.md#sfi-04))* | M | confirmé | DPO, puis développement | ouvert |
 | [SDO-02](audits/2026-12-11/sdo.md#sdo-02) | Accès de la mairie aux données d'enfants non journalisés : écrans de lecture et export CSV du planning | M | confirmé | DPO, puis développement | ouvert |
 
 ### 6.4 Incohérences fonctionnelles et dette, gravité moyenne
 
-**Facturation**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| [FAC-03](audits/2026-12-11/fac.md#fac-03) | Le pointage « paiement reçu » survit à une rectification : le nouveau montant est compté comme payé | M | confirmé | développement (changement de schéma : point d'arrêt AGENTS §3.1) | ouvert |
-| [FAC-07](audits/2026-12-11/fac.md#fac-07) | État des comptes : « payé » dépend du mode de paiement du jour, modifiable sans habilitation Facturation | M | confirmé | développement | partiel, schéma à valider |
-
 **Réservations et planning**
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [RES-06](audits/2026-12-11/res.md#res-06) | Deux définitions du « jour ouvert » : planning et facturation d'un côté, menus, commande fournisseur et pointage de l'autre *(vu aussi en [ANN-07](audits/2026-12-11/ann.md#ann-07), [COH-04](audits/2026-12-11/coh.md#coh-04), [RED-01](audits/2026-12-11/red.md#red-01))* | M | confirmé | développement | ouvert |
 | [RES-15](audits/2026-12-11/res.md#res-15) | Règle de résolution du planning recopiée dans six fonctions et deux lectures du calendrier d'ouverture | L | confirmé | développement | ouvert |
 
 **Espace familles**
@@ -175,35 +163,19 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
 | Piste | Champ IBAN (portail, inscription, réglages) : `reportValidity()` à la perte du focus ramène le focus sur un IBAN invalide, l'utilisateur au clavier ne peut plus quitter le champ (piège clavier, RGAA 12.13 / WCAG 2.1.2). Relevé le 12/12/2026 en corrigeant les tests, préexistant | S | constaté | développement | ouvert |
-| [FAM-07](audits/2026-12-11/fam.md#fam-07) | Personnes autorisées : ajout « pour tous vos enfants » non tenu dans le temps, succès annoncé sur échec partiel | M | confirmé | développement | partiel, décision en attente |
-| [FAM-09](audits/2026-12-11/fam.md#fam-09) | Assurance : un justificatif en attente ou refusé est annoncé « manquant », libellés et formats divergents, refus sans notification | M | confirmé | développement | partiel, décision en attente |
 | [FAM-14](audits/2026-12-11/fam.md#fam-14) | Vestiges du dépôt d'assurance et des personnes autorisées dans le formulaire public (retirés le 10/09/2026) *(vu aussi en [RES-17](audits/2026-12-11/res.md#res-17), [SFI-11](audits/2026-12-11/sfi.md#sfi-11))* | M | non contre-vérifié | développement | ouvert |
-
-**Comptes et gestion des familles**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| [CPT-03](audits/2026-12-11/cpt.md#cpt-03) | Mode de paiement d'une famille : le backoffice passe en prélèvement sans IBAN, sans mandat et sans l'habilitation Facturation | M | confirmé | développement | partiel, décision en attente |
-
-**Années et calendrier**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| [ANN-06](audits/2026-12-11/ann.md#ann-06) | Passage d'année : réinscrit les enfants que la famille a décochés, sans croisement avec la campagne | M | confirmé | mairie, puis développement | ouvert |
-| [ANN-13](audits/2026-12-11/ann.md#ann-13) | Effectifs de l'onglet Calendrier : les enfants en journée complète ne sont comptés dans aucune prestation | S | confirmé | développement | partiel, décision en attente |
 
 **E-mails, diffusions, échanges**
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [COM-02](audits/2026-12-11/com.md#com-02) | Le nettoyage des accusés de lecture remet les anciennes diffusions en « non lu » (badge et alerte « Urgent ») ; les diffusions ne sont jamais purgées | M | confirmé | développement | ouvert |
-| [COM-09](audits/2026-12-11/com.md#com-09) | Destinataires des e-mails aux familles : le second parent ne reçoit que les notifications d'échange | M | confirmé | mairie (le second parent reçoit-il tout ?), puis développement | ouvert |
 | [COM-10](audits/2026-12-11/com.md#com-10) | Deux files d'envoi : les diffusions restent hors Psc_Envois, sans reprise ni relance des seuls échecs | L | confirmé | développement | ouvert |
 
 **Outillage et dépôt**
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
+| Piste | Banc local : des specs lancent WP-CLI en root (`podman exec … --allow-root`) et créent des dossiers de `uploads/psc-private/` que www-data ne peut plus écrire ; les scripts `bin/verify` lancés ensuite échouent (`Permission denied`). Passer `-u www-data` dans leurs helpers. Relevé le 13/12/2026 | S | constaté | développement | ouvert |
 | [OUT-01](audits/2026-12-11/out.md#out-01) | Quatorze scripts de test ne sont lancés par aucun workflow ni aucune spec | M | confirmé | développement | ouvert |
 
 ### 6.5 Nettoyage, gravité basse
@@ -215,22 +187,17 @@ Un lot par domaine et par nature. Chaque référence renvoie au détail (emplace
 | Facturation | redondances | 1 | 0 / 1 / 0 | [FAC-15](audits/2026-12-11/fac.md#fac-15) |
 | Facturation | code mort | 1 | 1 / 0 / 0 | [FAC-16](audits/2026-12-11/fac.md#fac-16) |
 | Réservations et planning | code mort | 2 | 1 / 1 / 0 | [RES-16](audits/2026-12-11/res.md#res-16), [RES-18](audits/2026-12-11/res.md#res-18) |
-| Espace familles | incohérences mineures, libellés et documentation | 2 | 1 / 1 / 0 | [FAM-03](audits/2026-12-11/fam.md#fam-03), [FAM-06](audits/2026-12-11/fam.md#fam-06) |
 | Espace familles | redondances | 1 | 0 / 1 / 0 | [FAM-18](audits/2026-12-11/fam.md#fam-18) |
 | Espace familles | code mort | 1 | 1 / 0 / 0 | [FAM-17](audits/2026-12-11/fam.md#fam-17) |
-| Comptes et gestion des familles | incohérences mineures, libellés et documentation | 1 | 0 / 1 / 0 | [CPT-05](audits/2026-12-11/cpt.md#cpt-05) |
 | Comptes et gestion des familles | redondances | 2 | 1 / 1 / 0 | [CPT-11](audits/2026-12-11/cpt.md#cpt-11), [CPT-12](audits/2026-12-11/cpt.md#cpt-12) |
 | Comptes et gestion des familles | code mort | 1 | 1 / 0 / 0 | [CPT-13](audits/2026-12-11/cpt.md#cpt-13) |
 | Années et calendrier | redondances | 2 | 0 / 1 / 1 | [ANN-17](audits/2026-12-11/ann.md#ann-17), [ANN-24](audits/2026-12-11/ann.md#ann-24) |
 | Années et calendrier | code mort | 1 | 1 / 0 / 0 | [ANN-23](audits/2026-12-11/ann.md#ann-23) |
-| Cantine et menus | incohérences mineures, libellés et documentation | 1 | 0 / 1 / 0 | [MEN-06](audits/2026-12-11/men.md#men-06) |
 | Cantine et menus | redondances | 5 | 2 / 3 / 0 | [MEN-07](audits/2026-12-11/men.md#men-07), [MEN-08](audits/2026-12-11/men.md#men-08), [MEN-12](audits/2026-12-11/men.md#men-12), [MEN-13](audits/2026-12-11/men.md#men-13), [MEN-14](audits/2026-12-11/men.md#men-14) |
-| E-mails, diffusions, échanges | incohérences mineures, libellés et documentation | 2 | 2 / 0 / 0 | [COM-13](audits/2026-12-11/com.md#com-13), [COM-18](audits/2026-12-11/com.md#com-18) |
 | E-mails, diffusions, échanges | redondances | 1 | 0 / 1 / 0 | [COM-15](audits/2026-12-11/com.md#com-15) |
 | E-mails, diffusions, échanges | code mort | 1 | 1 / 0 / 0 | [COM-16](audits/2026-12-11/com.md#com-16) |
 | Socle et réglages | redondances | 1 | 1 / 0 / 0 | [ADM-10](audits/2026-12-11/adm.md#adm-10) |
 | Socle et réglages | code mort | 1 | 1 / 0 / 0 | [ADM-12](audits/2026-12-11/adm.md#adm-12) |
-| RGPD et journal | incohérences mineures, libellés et documentation | 1 | 0 / 1 / 0 | [RGP-05](audits/2026-12-11/rgp.md#rgp-05) |
 | RGPD et journal | redondances | 1 | 1 / 0 / 0 | [RGP-15](audits/2026-12-11/rgp.md#rgp-15) |
 | RGPD et journal | code mort | 1 | 1 / 0 / 0 | [RGP-14](audits/2026-12-11/rgp.md#rgp-14) |
 | RGPD et journal | données personnelles | 1 | 1 / 0 / 0 | [RGP-13](audits/2026-12-11/rgp.md#rgp-13) |
