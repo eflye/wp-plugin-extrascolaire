@@ -143,7 +143,7 @@ test.describe('Menus de la cantine par e-mail', () => {
   test('e-mail du menu : lien et en-têtes de désinscription', async ({ request }) => {
     setMenuEmails(familyA, 1);
     const email = php(`echo Psc_Parents::get_by_id(${familyA})->email;`);
-    php(`global $wpdb; $wpdb->insert(psc_table('menus'), array('semaine_debut'=>'${WEEK}','lundi'=>'Soupe de potiron','created_at'=>current_time('mysql'),'updated_at'=>current_time('mysql')));
+    php(`global $wpdb; $wpdb->insert(psc_table('menus'), array('semaine_debut'=>'${WEEK}','mardi'=>'Soupe de potiron','created_at'=>current_time('mysql'),'updated_at'=>current_time('mysql')));
       Psc_Mailer::send_weekly_menu(Psc_Parents::get_by_id(${familyA}), Psc_Menus::get((int) $wpdb->insert_id)); echo 'ok';`);
     const message = await findLatestMessage(email, '01/01/2091');
     const expected = unsubscribeUrl(familyA);

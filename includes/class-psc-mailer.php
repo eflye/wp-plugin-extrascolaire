@@ -571,9 +571,10 @@ class Psc_Mailer {
         $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;margin:16px 0;">';
         $has_content = false;
         $menu_days = array();
+        $served = Psc_Menus::served_days($menu);
         foreach (Psc_Menus::jour_labels() as $key => $label) {
-            $content = trim((string) $menu->$key);
-            if ($content === '') continue;
+            if (!isset($served[$key])) continue;
+            $content = $served[$key];
             $has_content = true;
             $menu_days[] = array('dish' => $content);
             $body .= '<tr>'

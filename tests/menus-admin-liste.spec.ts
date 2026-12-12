@@ -4,6 +4,8 @@
  *  - la semaine affichée dans le formulaire figure toujours dans la liste,
  *    donc reste envoyable, même quand plus de douze menus plus lointains
  *    ont été saisis d'avance (MEN-02) ;
+ *  - un jour fermé après l'enregistrement du menu disparaît de l'aperçu de
+ *    la liste et de l'e-mail aux familles, comme du portail (MEN-03) ;
  *  - axe sans violation sur l'écran.
  *
  * Les menus sont posés directement en base, sur des semaines de 2092 qu'aucun
@@ -26,8 +28,11 @@ function php(code: string): string {
   return out.trim().split('\n').pop() ?? '';
 }
 
+const CLOSED_DAY = '2092-01-10'; // jeudi de FIRST_WEEK
+const CALENDAR_LABEL = 'e2e-menus-admin-liste';
+
 function cleanup(): void {
-  php(`global $wpdb; $wpdb->query("DELETE FROM " . psc_table('menus') . " WHERE semaine_debut BETWEEN '2092-01-01' AND '2092-12-31'"); echo 'ok';`);
+  php(`global $wpdb; $wpdb->query("DELETE FROM " . psc_table('menus') . " WHERE semaine_debut BETWEEN '2092-01-01' AND '2092-12-31'"); $wpdb->delete(psc_table('school_calendar'), array('label' => '${CALENDAR_LABEL}')); Psc_School_Calendar::flush_closed_cache(); echo 'ok';`);
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {
@@ -67,5 +72,26 @@ test.describe.serial('Menus enregistrés (backoffice)', () => {
 
     const results = await new AxeBuilder({ page }).withTags(TAGS).exclude('#wpadminbar').include('.wrap').analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+  test('un jour fermé après l’enregistrement n’est plus annoncé (MEN-03)', async ({ page }) => {
+    php(`global $wpdb; $wpdb->update(psc_table('menus'), array('jeudi' => 'Gratin fermé e2e'), array('semaine_debut' => '${FIRST_WEEK}')); echo 'ok';`);
+
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_menus&semaine_debut=${FIRST_WEEK}`);
+    await expect(page.getByTestId(`menu-apercu-${FIRST_WEEK}`)).toContainText('Lundi, Jeudi');
+
+    php(`global $wpdb; $wpdb->insert(psc_table('school_calendar'), array('jour_date' => '${CLOSED_DAY}', 'label' => '${CALENDAR_LABEL}', 'is_closed' => 1, 'source' => 'manual', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql'))); echo 'ok';`);
+
+    await page.reload();
+    await expect(page.getByTestId(`menu-apercu-${FIRST_WEEK}`)).toHaveText(/^\s*Lundi renseigné\(s\)\s*$/);
+
+    // E-mail aux familles : capté avant envoi, le jour fermé n'y figure plus.
+    const body = php(`
+      $body = '';
+      add_filter('wp_mail', function ($args) use (&$body) { $body = (string) $args['message']; return $args; });
+      Psc_Mailer::send_weekly_menu((object) array('id' => 0, 'email' => 'menus-admin-liste@example.invalid', 'prenom' => 'Test', 'nom' => 'Test'), Psc_Menus::get_by_week('${FIRST_WEEK}'));
+      echo (strpos($body, 'Plat e2e') !== false ? 'lundi' : '') . '|' . (strpos($body, 'Gratin fermé e2e') !== false ? 'jeudi' : '');
+    `);
+    expect(body).toBe('lundi|');
   });
 });

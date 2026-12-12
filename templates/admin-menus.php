@@ -133,12 +133,9 @@ if ($psc_menu_opted_out > 0) {
 <?php else: foreach ($recent as $m): ?>
 <tr>
     <td><strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($m->semaine_debut))); ?></strong></td>
-    <td>
+    <td data-testid="menu-apercu-<?php echo esc_attr($m->semaine_debut); ?>">
         <?php
-        $preview = array();
-        foreach (Psc_Menus::jour_labels() as $key => $label) {
-            if (trim((string) $m->$key) !== '') $preview[] = $label;
-        }
+        $preview = array_values(array_intersect_key(Psc_Menus::jour_labels(), Psc_Menus::served_days($m)));
         echo $preview ? esc_html(implode(', ', $preview) . ' ' . __('renseigné(s)', 'periscolaire-registration')) : '<em>' . esc_html__('vide', 'periscolaire-registration') . '</em>';
         ?>
     </td>

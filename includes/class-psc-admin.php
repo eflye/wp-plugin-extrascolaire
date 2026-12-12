@@ -833,12 +833,7 @@ class Psc_Admin extends Psc_Admin_Base {
         $next_week_label = date_i18n('d/m', strtotime($next_week));
 
         $menu = Psc_Menus::get_by_week($next_week);
-        $menu_has_content = false;
-        if ($menu) {
-            foreach (Psc_Menus::JOURS as $jour) {
-                if (trim((string) $menu->$jour) !== '') { $menu_has_content = true; break; }
-            }
-        }
+        $menu_has_content = !empty(Psc_Menus::served_days($menu));
         $menu_sent = $menu && $menu->sent_at;
         $todos[] = array(
             'label' => sprintf(

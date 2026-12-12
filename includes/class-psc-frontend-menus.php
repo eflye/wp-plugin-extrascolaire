@@ -103,14 +103,11 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
         $menu = Psc_Menus::get_by_week($monday);
         if (!$menu) return array();
 
+        $served   = Psc_Menus::served_days($menu);
         $days_out = array();
         foreach (Psc_Menus::jour_labels() as $key => $label) {
-            $d_offset = Psc_Menus::JOUR_OFFSETS[$key];
-            $d_date = gmdate('Y-m-d', strtotime($monday . " +{$d_offset} days"));
-            if (!psc_is_school_day($d_date)) continue;
-            $content = trim((string) $menu->$key);
-            if ($content === '') continue;
-            $days_out[] = array('day' => $label, 'dish' => $content, 'types' => isset($menu->{$key . '_types'}) ? (string) $menu->{$key . '_types'} : '');
+            if (!isset($served[$key])) continue;
+            $days_out[] = array('day' => $label, 'dish' => $served[$key], 'types' => isset($menu->{$key . '_types'}) ? (string) $menu->{$key . '_types'} : '');
         }
         return $days_out;
     }

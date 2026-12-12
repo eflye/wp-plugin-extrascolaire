@@ -343,6 +343,24 @@ class Psc_Menus {
         return psc_open_days($monday);
     }
 
+    /**
+     * Jours servis d'un menu : array(jour => texte), jours ouverts au
+     * calendrier du moment et renseignés seulement. Une fermeture posée
+     * après l'enregistrement laisse le texte en base : seul ce lecteur
+     * l'écarte de l'e-mail, du portail et des aperçus du backoffice.
+     */
+    public static function served_days($menu) {
+        if (!$menu) return array();
+        $open = self::open_days($menu->semaine_debut);
+        $days = array();
+        foreach (self::JOURS as $jour) {
+            if (!isset($open[$jour])) continue;
+            $content = trim((string) $menu->$jour);
+            if ($content !== '') $days[$jour] = $content;
+        }
+        return $days;
+    }
+
     /** Voir psc_next_open_week(). */
     public static function next_open_week($from_date) {
         return psc_next_open_week($from_date);
