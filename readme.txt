@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.46.0
+Stable tag: 5.46.1
 License: GPLv2 or later
 
 == Description ==
@@ -352,6 +352,12 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.46.1 =
+Aucun changement de schéma (4.25.0), aucun réglage à faire. Version corrective.
+
+* **Correction des présences par la mairie :** enregistrer l'écran Périscolaire › Présences déclarées retirait la garderie du matin, la cantine et la garderie du soir de chaque journée au forfait du mois affiché, même sans aucune modification (défaut présent de la 5.39.0 à la 5.46.0). Seules les cases réellement changées sont désormais enregistrées, et l'e-mail à la famille décrit ce qui a réellement changé.
+* **À vérifier après la mise à jour :** si cet écran a été enregistré depuis la 5.39.0 pour une famille qui a des journées au forfait, contrôlez ces journées dans le même écran : sur une journée au forfait dont la garderie du matin, la cantine et la garderie du soir sont décochées, cochez-les et enregistrez ; elles redeviennent couvertes par le forfait. Ne le faites que si la famille n'avait pas réellement retiré ces prestations.
 
 = 5.46.0 =
 Aucun changement de schéma (4.25.0) ni de données. Les trois copies sont désactivées tant que vous ne les réglez pas.

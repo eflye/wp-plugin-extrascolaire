@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Périscolaire - Inscriptions 5.46.0\n"
+"Project-Id-Version: Périscolaire - Inscriptions 5.46.1\n"
 "Report-Msgid-Bugs-To: https://github.com/eflye/wp-plugin-extrascolaire/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Mairie de Montgeroult\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T10:04:10+00:00\n"
+"POT-Creation-Date: 2026-12-12T09:57:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -51,7 +51,7 @@ msgstr ""
 #: includes/class-psc-admin-familles.php:591
 #: includes/class-psc-admin-familles.php:613
 #: includes/class-psc-admin-inscriptions.php:22
-#: includes/class-psc-admin-inscriptions.php:187
+#: includes/class-psc-admin-inscriptions.php:192
 #: includes/class-psc-admin-invoices.php:290
 #: includes/class-psc-admin-invoices.php:298
 #: includes/class-psc-admin-invoices.php:305
@@ -519,25 +519,25 @@ msgstr ""
 msgid "Aucun document pour cette année."
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:162
+#: includes/class-psc-admin-inscriptions.php:150
 #, php-format
 msgid "Correction du planning de %s pour %s (%d ajout(s), %d retrait(s))."
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:193
+#: includes/class-psc-admin-inscriptions.php:198
 msgid "Mois invalide."
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:199
+#: includes/class-psc-admin-inscriptions.php:204
 msgid "Aucun jour d'école ce mois-ci."
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:216
+#: includes/class-psc-admin-inscriptions.php:221
 #: templates/admin-assurances.php:36
 msgid "Aucun enfant actif."
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:233
+#: includes/class-psc-admin-inscriptions.php:238
 #: includes/class-psc-privacy.php:483
 #: includes/class-psc-privacy.php:781
 #: includes/class-psc-privacy.php:834
@@ -566,7 +566,7 @@ msgstr ""
 msgid "Nom"
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:234
+#: includes/class-psc-admin-inscriptions.php:239
 #: includes/class-psc-privacy.php:484
 #: includes/class-psc-privacy.php:782
 #: includes/class-psc-privacy.php:833
@@ -593,7 +593,7 @@ msgstr ""
 msgid "Prénom"
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:235
+#: includes/class-psc-admin-inscriptions.php:240
 #: includes/class-psc-privacy.php:713
 #: templates/admin-children.php:40
 #: templates/admin-children.php:78
@@ -606,11 +606,11 @@ msgstr ""
 msgid "Classe"
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:236
+#: includes/class-psc-admin-inscriptions.php:241
 msgid "Contact parent"
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:237
+#: includes/class-psc-admin-inscriptions.php:242
 #: includes/class-psc-mailer.php:324
 #: includes/class-psc-mailer.php:483
 #: templates/admin-annees.php:119
@@ -621,7 +621,7 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:238
+#: includes/class-psc-admin-inscriptions.php:243
 #: includes/class-psc-mailer.php:301
 #: includes/class-psc-mailer.php:714
 #: templates/admin-inscriptions.php:79
@@ -635,7 +635,7 @@ msgstr ""
 msgid "Jour"
 msgstr ""
 
-#: includes/class-psc-admin-inscriptions.php:239
+#: includes/class-psc-admin-inscriptions.php:244
 #: templates/admin-messages-edit.php:27
 msgid "Service"
 msgstr ""
