@@ -231,6 +231,15 @@ $assert('naissance enfant : dans le futur -> false', psc_valid_child_birthdate(d
 $assert('naissance enfant : format invalide -> false', psc_valid_child_birthdate('10/03/2019'), false);
 $assert('naissance enfant : mois impossible -> false', psc_valid_child_birthdate('2019-13-45'), false);
 
+// FAM-05 : complétude commune de la fiche enfant (sans classe ici : la
+// liste des classes demande WordPress).
+$psc_kid_date = (date('Y') - 7) . '-03-15';
+$assert('fiche enfant : complète', psc_validate_child_identity(' Léa ', 'Martin', $psc_kid_date), array('prenom' => 'Léa', 'nom' => 'Martin', 'date_naissance' => $psc_kid_date, 'classe' => null));
+$assert('fiche enfant : prénom manquant', psc_validate_child_identity('', 'Martin', $psc_kid_date), 'child_incomplete');
+$assert('fiche enfant : date absente (jamais effacée en silence)', psc_validate_child_identity('Léa', 'Martin', ''), 'child_incomplete');
+$assert('fiche enfant : date mal formée', psc_validate_child_identity('Léa', 'Martin', '15/03/2019'), 'child_incomplete');
+$assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa', 'Martin', date('Y-m-d', strtotime('+1 year'))), 'child_bad_birthdate');
+
 $ref_18ans = new DateTime(date('Y-m-d'));
 $ref_18ans->modify('-18 years');
 $a18 = $ref_18ans->format('Y-m-d');

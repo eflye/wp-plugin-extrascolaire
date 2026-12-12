@@ -29,16 +29,16 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         if (!$parent) self::parent_form_redirect('auth');
 
         $child_id  = psc_post_int('child_id');
-        $prenom    = psc_post('prenom');
-        $nom       = psc_post('nom');
-        $naissance = psc_valid_date(psc_post('naissance'));
 
-        if ($prenom === '' || $nom === '') self::parent_form_redirect('child_invalid');
-        // Date bien formée mais incohérente (futur, moins de 3 ans au
-        // 1er septembre) : refusée, cf. psc_valid_child_birthdate().
-        if ($naissance && !psc_valid_child_birthdate($naissance)) {
-            self::parent_form_redirect('child_bad_birthdate');
+        // Mêmes règles que la demande publique (psc_validate_child_identity()) :
+        // une date absente ou invalide est refusée, jamais effacée en silence.
+        $identity = psc_validate_child_identity(psc_post('prenom'), psc_post('nom'), psc_post('naissance'));
+        if (!is_array($identity)) {
+            self::parent_form_redirect($identity === 'child_bad_birthdate' ? 'child_bad_birthdate' : 'child_invalid');
         }
+        $prenom    = $identity['prenom'];
+        $nom       = $identity['nom'];
+        $naissance = $identity['date_naissance'];
 
         global $wpdb;
         $t_child = psc_table('children');
@@ -104,17 +104,14 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_add_child');
         if (!$parent) self::parent_form_redirect('auth');
 
-        $prenom    = psc_post('new_prenom');
-        $nom       = psc_post('new_nom');
-        $classe    = psc_post('new_classe');
-        $naissance = psc_valid_date(psc_post('new_naissance'));
+        $identity = psc_validate_child_identity(psc_post('new_prenom'), psc_post('new_nom'), psc_post('new_naissance'), psc_post('new_classe'));
+        if (!is_array($identity)) self::parent_form_redirect($identity);
+        $prenom    = $identity['prenom'];
+        $nom       = $identity['nom'];
+        $classe    = $identity['classe'];
+        $naissance = $identity['date_naissance'];
         $sans_porc = isset($_POST['new_sans_porc']) ? 1 : 0;
         $vegan     = isset($_POST['new_vegan']) ? 1 : 0;
-
-        if ($prenom === '' || $nom === '') self::parent_form_redirect('child_invalid');
-        if ($naissance && !psc_valid_child_birthdate($naissance)) {
-            self::parent_form_redirect('child_bad_birthdate');
-        }
 
         $food_signal = !empty($_POST['new_food_signal']) ? 1 : 0;
 
@@ -128,8 +125,6 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
             self::parent_form_redirect(Psc_Assurances::upload_error_notice($file_check));
         }
 
-        $classe = Psc_School_Years::valid_classe($classe);
-
         $year_id = Psc_School_Years::active_id();
         if (!$year_id) self::parent_form_redirect('child_no_year');
 
@@ -141,9 +136,9 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         if ($count >= psc_max_children_per_user()) self::parent_form_redirect('child_limit');
 
         $child_id = self::create_child_with_document((int) $parent->id, array(
-            'nom'                 => mb_substr($nom, 0, 190),
-            'prenom'              => mb_substr($prenom, 0, 190),
-            'date_naissance'      => $naissance ?: null,
+            'nom'                 => $nom,
+            'prenom'              => $prenom,
+            'date_naissance'      => $naissance,
             'sans_porc'           => $sans_porc,
             'vegan'               => $vegan,
             'food_allergy_signal' => $food_signal,

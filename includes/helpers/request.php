@@ -95,6 +95,35 @@ function psc_valid_postcode($cp) {
 }
 
 /**
+ * Fiche d'un enfant saisie par une famille (demande publique, ajout ou
+ * correction depuis le portail) : seule règle de complétude. Prénom, nom
+ * et date de naissance cohérente sont obligatoires, la classe aussi quand
+ * le formulaire la propose ($classe non null), contrôlée contre
+ * Psc_School_Years::classe_options().
+ *
+ * @return array|string Champs assainis (prenom, nom, date_naissance, classe),
+ *                      ou 'child_incomplete' / 'child_bad_birthdate'.
+ */
+function psc_validate_child_identity($prenom, $nom, $naissance, $classe = null) {
+    $prenom = trim((string) $prenom);
+    $nom    = trim((string) $nom);
+    $date   = psc_valid_date((string) $naissance);
+    $valid_classe = $classe === null ? null : Psc_School_Years::valid_classe($classe);
+    if ($prenom === '' || $nom === '' || !$date || $valid_classe === '') {
+        return 'child_incomplete';
+    }
+    if (!psc_valid_child_birthdate($date)) {
+        return 'child_bad_birthdate';
+    }
+    return array(
+        'prenom'         => mb_substr($prenom, 0, 190),
+        'nom'            => mb_substr($nom, 0, 190),
+        'date_naissance' => $date,
+        'classe'         => $valid_classe,
+    );
+}
+
+/**
  * Motif natif HTML5 (attribut pattern) des téléphones français : accepte
  * exactement ce qu'accepte psc_valid_phone() (espaces, points, tirets et
  * parenthèses n'importe où ; 0, +33 ou 0033 en tête). Les navigateurs

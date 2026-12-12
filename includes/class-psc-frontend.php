@@ -372,7 +372,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         if (in_array($psc_msg, array(
             'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
-            'child_add_failed', 'child_not_found', 'child_no_year',
+            'child_add_failed', 'child_not_found', 'child_no_year', 'child_incomplete',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
             'assurance_too_large', 'assurance_invalid_type', 'assurance_required', 'assurance_partial',
         ), true)) {

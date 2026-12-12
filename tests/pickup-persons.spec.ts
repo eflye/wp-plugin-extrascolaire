@@ -239,6 +239,8 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   await page.locator('input[name="new_prenom"]').fill('Jules');
   await page.locator('input[name="new_nom"]').fill(data.living_child_nom);
   await page.locator('select[name="new_classe"]').selectOption('CP');
+  // FAM-05 : classe et date de naissance obligatoires, comme à l'inscription.
+  await page.locator('input[name="new_naissance"]').fill('2019-03-01');
   await page.locator('input[name="new_assurance_file"]').setInputFiles({
     name: 'assurance-jules.pdf',
     mimeType: 'application/pdf',

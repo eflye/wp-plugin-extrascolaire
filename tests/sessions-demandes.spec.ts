@@ -85,6 +85,22 @@ test.describe('Sessions et demandes', () => {
       expect(pendingEmail()).toBe('');
     });
 
+    test('FAM-05 : ajout d\'un enfant sans classe ni date de naissance refusé côté serveur', async ({ page }) => {
+      await openProfile(page, '1');
+      const base = readFormPageUrl();
+      await page.goto(base + (base.includes('?') ? '&' : '?') + 'psc_tab=enfants');
+      const form = page.locator('.psc-add-child-form');
+      await expect(form.locator('select[name="new_classe"]')).toHaveAttribute('required', '');
+      await expect(form.locator('input[name="new_naissance"]')).toHaveAttribute('required', '');
+      // Contrôle serveur : les attributs du navigateur retirés.
+      await form.evaluate((f) => { (f as HTMLFormElement).noValidate = true; });
+      await form.locator('input[name="new_prenom"]').fill('Sans');
+      await form.locator('input[name="new_nom"]').fill('Classe');
+      await form.getByRole('button', { name: 'Ajouter' }).click();
+      await expect(page.getByTestId('notice-child_incomplete')).toBeVisible();
+      expect(wpCliEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('children') . ' WHERE parent_id = %d', ${familyId}));`)).toBe('0');
+    });
+
     test('FAM-06 : téléphones du titulaire enregistrés sous forme normalisée', async ({ page }) => {
       await openProfile(page, '1');
       await page.locator('#psc-profil-tel-mobile').fill('06 12 34 56 78');

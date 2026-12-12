@@ -72,7 +72,7 @@
       <input type="text" id="psc-child-edit-nom" name="nom" maxlength="190" required class="psc-portal-field-underline">
 
       <label class="psc-portal-field-label" for="psc-child-edit-naissance" style="margin-top:16px;"><?php esc_html_e('Date de naissance', 'periscolaire-registration'); ?></label>
-      <input type="date" id="psc-child-edit-naissance" name="naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" class="psc-portal-field-underline">
+      <input type="date" id="psc-child-edit-naissance" name="naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" required class="psc-portal-field-underline">
 
       <label class="psc-wizard-check-line" style="margin-top:16px;"><input type="checkbox" id="psc-child-edit-food-signal" name="food_allergy_signal" value="1" data-testid="child-edit-food-signal"> <?php esc_html_e('La mairie doit échanger avec nous au sujet de l’alimentation de cet enfant', 'periscolaire-registration'); ?></label>
 
@@ -199,7 +199,7 @@ if ($psc_active_year) {
       </div>
       <div>
         <label class="psc-portal-field-label" for="psc-new-classe"><?php esc_html_e('Classe', 'periscolaire-registration'); ?></label>
-        <select id="psc-new-classe" name="new_classe" class="psc-portal-field-underline">
+        <select id="psc-new-classe" name="new_classe" required class="psc-portal-field-underline">
           <?php foreach (Psc_School_Years::classe_options() as $v => $l): ?>
           <option value="<?php echo esc_attr($v); ?>"><?php echo esc_html($l); ?></option>
           <?php endforeach; ?>
@@ -207,7 +207,7 @@ if ($psc_active_year) {
       </div>
       <div>
         <label class="psc-portal-field-label" for="psc-new-naissance"><?php esc_html_e('Date de naissance', 'periscolaire-registration'); ?></label>
-        <input id="psc-new-naissance" type="date" name="new_naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" class="psc-portal-field-underline">
+        <input id="psc-new-naissance" type="date" name="new_naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" required class="psc-portal-field-underline">
       </div>
       <div>
         <label class="psc-portal-field-label" for="psc-new-assurance-file"><?php esc_html_e("Justificatif d'assurance scolaire (PDF)", 'periscolaire-registration'); ?></label>

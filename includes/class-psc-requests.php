@@ -468,18 +468,13 @@ class Psc_Requests {
             $cn = psc_post('child_nom_' . $i);
             $cp = psc_post('child_prenom_' . $i);
             $cc_raw = psc_post('child_classe_' . $i);
-            $cc = Psc_School_Years::valid_classe($cc_raw);
             $cb_raw = psc_post('child_naissance_' . $i);
-            $cb = psc_valid_date($cb_raw);
             if ($cn === '' && $cp === '' && $cc_raw === '' && $cb_raw === '') continue;
-            if ($cn === '' || $cp === '' || $cc === '' || !$cb) {
-                return new WP_Error('child_incomplete');
-            }
-            // Date bien formée mais incohérente (dans le futur, moins de
-            // 3 ans au 1er septembre de l'année en cours) : message dédié,
-            // distinct du simple champ manquant ci-dessus.
-            if (!psc_valid_child_birthdate($cb)) {
-                return new WP_Error('child_bad_birthdate');
+            // Même règle que l'ajout depuis le portail ; une date incohérente
+            // (futur, moins de 3 ans au 1er septembre) a son propre message.
+            $identity = psc_validate_child_identity($cp, $cn, $cb_raw, $cc_raw);
+            if (!is_array($identity)) {
+                return new WP_Error($identity);
             }
 
             // Signalement minimal : aucun détail médical n'est collecté.
@@ -488,10 +483,10 @@ class Psc_Requests {
             $food_signal = !empty($_POST['child_food_signal_' . $i]) ? 1 : 0;
 
             $children[] = array(
-                'nom'                     => mb_substr($cn, 0, 190),
-                'prenom'                  => mb_substr($cp, 0, 190),
-                'classe'                  => $cc,
-                'date_naissance'          => $cb ?: '',
+                'nom'                     => $identity['nom'],
+                'prenom'                  => $identity['prenom'],
+                'classe'                  => $identity['classe'],
+                'date_naissance'          => $identity['date_naissance'],
                 'sans_porc'               => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                   => isset($_POST['child_vegan_' . $i]) ? 1 : 0,
                 'food_allergy_signal'     => $food_signal,
