@@ -150,9 +150,13 @@ class Psc_Admin_Config extends Psc_Admin_Base {
 
     /** Délai de prévenance (borné) et interrupteurs généraux. */
     private static function save_delays_and_switches() {
-        // Délai de prévenance, borné pour éviter une valeur absurde.
-        $hours = psc_post_int('lock_hours', 48);
-        update_option('psc_lock_hours', max(0, min(720, $hours)));
+        // Délai de prévenance, borné pour éviter une valeur absurde. Il vit
+        // dans l'année active (Psc_School_Year::lock_hours()) : l'option ne
+        // sert que de repli, l'écrire seule restait sans effet.
+        $hours = max(0, min(720, psc_post_int('lock_hours', psc_lock_hours())));
+        update_option('psc_lock_hours', $hours);
+        $year = Psc_School_Year::active();
+        if ($year) Psc_School_Year::set_lock_hours($year->year_key, $hours);
 
         update_option('psc_notify_mairie', isset($_POST['notify_mairie']) ? 1 : 0);
         update_option('psc_copie_mairie_menu', isset($_POST['copie_mairie_menu']) ? 1 : 0);

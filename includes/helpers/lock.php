@@ -32,29 +32,21 @@ function psc_now_ts() {
 /**
  * Délai minimal, en heures, avant le jour concerné, en deçà duquel un
  * parent ne peut plus modifier son planning. La valeur vit dans la
- * configuration de l'année scolaire (psc_school_year.lock_hours) — 48 h
- * par défaut, repli sur l'option historique psc_lock_hours si aucune
- * année n'est configurée.
+ * configuration de l'année scolaire active (Psc_School_Year::lock_hours()),
+ * repli sur l'option psc_lock_hours (48 h par défaut) si l'année n'en
+ * porte pas.
  *
- * Le verrou s'applique aux DEUX écritures du modèle : une exception à
- * moins de 48 h est refusée côté serveur, et un changement de pattern ne
+ * Le verrou s'applique aux DEUX écritures du modèle : une exception en
+ * deçà du délai est refusée côté serveur, et un changement de pattern ne
  * repropage jamais sur les jours déjà verrouillés (ils sont matérialisés
  * en exceptions figées à la sauvegarde du pattern).
  */
 function psc_lock_hours() {
     static $cache = null;
     if ($cache === null) {
-        $h = null;
-        $year = class_exists('Psc_School_Year') ? Psc_School_Year::active() : null;
-        if ($year && $year->lock_hours !== null) {
-            $h = (int) $year->lock_hours;
-        }
-        if ($h === null) {
-            $h = (int) get_option('psc_lock_hours', 48);
-        }
-        if ($h < 0) $h = 0;
-        if ($h > 720) $h = 720; // 30 jours max
-        $cache = $h;
+        $cache = class_exists('Psc_School_Year')
+            ? Psc_School_Year::lock_hours()
+            : max(0, min(720, (int) get_option('psc_lock_hours', 48)));
     }
     // Filtrable comme psc_now_ts(), à chaque appel et non une seule fois :
     // bin/verify-lock-clock.php fait varier le délai dans un même processus.

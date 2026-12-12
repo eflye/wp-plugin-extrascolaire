@@ -321,7 +321,11 @@ class Psc_School_Year {
         return $months;
     }
 
-    /** Délai de modification configuré pour l'année (heures), repli sur l'option historique. */
+    /**
+     * Délai de modification d'une année (heures, 0 à 720) — l'année active
+     * par défaut —, repli sur l'option psc_lock_hours (48 h) quand l'année
+     * n'en porte pas. Seule lecture du réglage : psc_lock_hours() s'y fie.
+     */
     public static function lock_hours($year_key = null) {
         $row = $year_key !== null ? self::get($year_key) : self::active();
         if ($row && $row->lock_hours !== null && (int) $row->lock_hours >= 0) {
@@ -329,6 +333,20 @@ class Psc_School_Year {
         }
         $h = (int) get_option('psc_lock_hours', 48);
         return max(0, min(720, $h));
+    }
+
+    /** Écrit le délai de modification d'une année existante (borné à 0-720 h). */
+    public static function set_lock_hours($year_key, $hours) {
+        global $wpdb;
+        $year_key = self::sanitize_key($year_key);
+        if ($year_key === '') return false;
+        $written = $wpdb->update(psc_table('school_years'),
+            array('lock_hours' => max(0, min(720, (int) $hours)), 'updated_at' => current_time('mysql')),
+            array('year_key' => $year_key),
+            array('%d', '%s'), array('%s')
+        );
+        self::flush_cache();
+        return $written !== false;
     }
 
     public static function flush_cache() {

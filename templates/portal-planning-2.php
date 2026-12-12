@@ -334,7 +334,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
         <span><span class="psc-exc-swatch psc-exc-pattern" aria-hidden="true"></span> <?php esc_html_e('Rythme habituel', 'periscolaire-registration'); ?></span>
         <span><span class="psc-exc-swatch psc-exc-add" aria-hidden="true"></span> <?php esc_html_e('Ajout exceptionnel', 'periscolaire-registration'); ?></span>
         <span><span class="psc-exc-swatch psc-exc-remove" aria-hidden="true"></span> <?php esc_html_e('Retiré ce jour-là', 'periscolaire-registration'); ?></span>
-        <span><span class="psc-exc-swatch psc-exc-locked" aria-hidden="true"></span> <?php esc_html_e('Verrouillé (48 h)', 'periscolaire-registration'); ?></span>
+        <span><span class="psc-exc-swatch psc-exc-locked" aria-hidden="true"></span> <?php esc_html_e('Verrouillé (délai dépassé)', 'periscolaire-registration'); ?></span>
       </div>
     </div>
   </div>

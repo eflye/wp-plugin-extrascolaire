@@ -181,9 +181,13 @@ class Psc_School_Years {
             'date_debut' => psc_valid_date($date_debut),
             'date_fin'   => psc_valid_date($date_fin),
             'statut'     => 'preparation',
+            // Délai en vigueur (année active, sinon réglage général) : une
+            // valeur nulle s'affichait « 0 » et l'enregistrement du
+            // calendrier désactivait alors le verrou.
+            'lock_hours' => psc_lock_hours(),
             'created_at' => $now,
             'updated_at' => $now,
-        ), array('%s', '%s', '%s', '%s', '%s', '%s'));
+        ), array('%s', '%s', '%s', '%s', '%d', '%s', '%s'));
         if (false === $inserted) {
             return new WP_Error('psc_year_create', __('L’année scolaire n’a pas pu être créée.', 'periscolaire-registration'));
         }
