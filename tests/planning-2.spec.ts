@@ -272,6 +272,16 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     expect(legacyUsage.planning_v1_url.first_seen).toMatch(/^\d{4}-\d{2}-\d{2} /);
     expect(legacyUsage.planning_v1_url.last_seen).toBe(legacyUsage.planning_v1_url.first_seen);
 
+    // Le raccourci « Annuler un repas » de la messagerie mène au même écran
+    // que le tableau de bord, sans gonfler le compteur de Planning - 1 (RES-10).
+    await page.goto(`${APP_BASE}/?psc_tab=messages&psc_vue=echanges&psc_new=1`);
+    const shortcut = page.getByTestId('conversation-shortcut-planning');
+    await expect(shortcut).toHaveAttribute('href', /psc_tab=cantine2/);
+    await shortcut.click();
+    await expect(page.getByTestId('cantine2-title')).toBeVisible();
+    const afterShortcut = JSON.parse(wpCliEval("echo wp_json_encode(get_option('psc_legacy_usage_counts', array()));"));
+    expect(afterShortcut.planning_v1_url.count).toBe(1);
+
     // Et Planning ne propose plus de bascule : plus de référence à
     // « Planning - 2 » nulle part sur l'écran.
     await page.goto(`${APP_BASE}/?psc_tab=cantine2`);

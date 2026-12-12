@@ -26,7 +26,6 @@ $psc_active_child_id = isset($psc_v2['active_child']) ? (int) $psc_v2['active_ch
 $psc_cells = isset($psc_v2['cells']['cells']) ? $psc_v2['cells']['cells'] : array();
 $psc_all_patterns = isset($psc_v2['patterns']) ? $psc_v2['patterns'] : array();
 $psc_year_key   = $psc_year ? $psc_year->year_key : '';
-$psc_show_both  = !empty($psc_portal_tabs['cantine']);
 $psc_services   = $services;
 $psc_short      = psc_service_short_labels();
 

@@ -24,8 +24,9 @@ $errors = array(
 $error_message = isset($errors[$psc_msg]) ? $errors[$psc_msg] : '';
 $base_url = Psc_Mailer::form_page_url();
 $list_url = add_query_arg(array('psc_tab' => 'messages', 'psc_vue' => 'echanges'), $base_url);
-$planning_variants = psc_planning_variants();
-$planning_tab = $planning_variants ? $planning_variants[0] : 'cantine';
+// Même écran que « Déclarer un jour » du tableau de bord : Planning - 2
+// dès qu'il est exposé.
+$planning_tab = in_array('cantine2', psc_planning_variants(), true) ? 'cantine2' : 'cantine';
 ?>
 <div class="psc-conversations">
 
@@ -287,9 +288,14 @@ $planning_tab = $planning_variants ? $planning_variants[0] : 'cantine';
         <div class="psc-conv-side-card psc-conv-side-shortcuts">
           <div><?php esc_html_e('Plus rapide sans écrire', 'periscolaire-registration'); ?></div>
           <div class="psc-conv-shortcut-list">
-            <a href="<?php echo esc_url(add_query_arg(array('psc_tab' => $planning_tab), $base_url)); ?>">
+            <a href="<?php echo esc_url(add_query_arg(array('psc_tab' => $planning_tab), $base_url)); ?>" data-testid="conversation-shortcut-planning">
               <span>&rarr;</span>
-              <span><strong><?php esc_html_e('Annuler un repas', 'periscolaire-registration'); ?></strong> — <?php esc_html_e('modifiable jusqu’à la veille 9 h dans Planning', 'periscolaire-registration'); ?></span>
+              <span><strong><?php esc_html_e('Annuler un repas', 'periscolaire-registration'); ?></strong> — <?php if (psc_lock_hours() > 0) {
+                  /* translators: %d: délai de modification, en heures. */
+                  echo esc_html(sprintf(_n('modifiable jusqu’à %d heure avant le jour dans Planning', 'modifiable jusqu’à %d heures avant le jour dans Planning', psc_lock_hours(), 'periscolaire-registration'), psc_lock_hours()));
+              } else {
+                  esc_html_e('modifiable dans Planning', 'periscolaire-registration');
+              } ?></span>
             </a>
             <a href="<?php echo esc_url(add_query_arg(array('psc_tab' => 'enfants'), $base_url)); ?>">
               <span>&rarr;</span>
