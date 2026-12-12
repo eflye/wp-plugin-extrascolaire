@@ -376,7 +376,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
 
         if (in_array($psc_msg, array(
-            'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
+            'child_updated', 'child_added', 'child_added_with_pickups', 'child_invalid', 'child_limit', 'child_bad_birthdate',
             'child_add_failed', 'child_not_found', 'child_no_year', 'child_incomplete',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
             'assurance_too_large', 'assurance_invalid_type', 'assurance_required', 'assurance_partial',
@@ -389,12 +389,12 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'pickup_updated', 'pickup_removed', 'pickup_invalid',
             'household_pickup_added', 'household_pickup_invalid', 'household_pickup_no_child',
             'household_pickup_exists', 'household_pickup_partial', 'household_pickup_limit',
-            'household_pickup_failed', 'pickup_failed',
+            'household_pickup_failed', 'pickup_failed', 'child_added_pickups_partial',
         ), true)) {
             $tab = 'habilitations';
         }
         if (in_array($psc_msg, array(
-            'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid',
+            'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid', 'profil_incomplete',
             'profil_sepa_enabled', 'profil_sepa_already', 'profil_sepa_reglement_required', 'profil_sepa_missing',
             'profil_sepa_bad_iban', 'profil_sepa_bad_bic', 'profil_sepa_bad_postcode', 'profil_sepa_error',
             'email_taken', 'email_change_cancelled',

@@ -207,6 +207,24 @@ foreach (array('valid' => true, 'invalid' => false) as $psc_kind => $psc_expecte
     }
 }
 
+// FAM-06 : coordonnées du titulaire obligatoires à l'enregistrement du profil.
+$assert('profil : complet', psc_profile_missing_fields(array(
+    'prenom' => 'Anne', 'nom' => 'Roy', 'adresse' => '1 rue Haute', 'code_postal' => '95000', 'ville' => 'Montgeroult',
+)), array());
+$assert('profil : espaces seuls = vide, ordre du formulaire', psc_profile_missing_fields(array(
+    'prenom' => 'Anne', 'nom' => '  ', 'adresse' => '1 rue Haute', 'ville' => '',
+)), array('nom', 'code_postal', 'ville'));
+$assert('profil : téléphone non exigé', in_array('telephone_mobile', psc_profile_missing_fields(array()), true), false);
+
+// FAM-07 : même personne autorisée quelle que soit la saisie (casse,
+// espaces de bord, séparateurs du téléphone).
+$assert('personne autorisée : casse et séparateurs ignorés',
+    psc_pickup_person_key(' Sophie ', 'MARTIN', '06 00 00 00 02') === psc_pickup_person_key('sophie', 'Martin', '0600000002'), true);
+$assert('personne autorisée : autre téléphone = autre personne',
+    psc_pickup_person_key('Sophie', 'Martin', '0600000002') === psc_pickup_person_key('Sophie', 'Martin', '0600000003'), false);
+$assert('personne autorisée : prénom accentué sans casse',
+    psc_pickup_person_key('ÉLODIE', 'Roy', '0600000004'), 'élodie|roy|0600000004');
+
 $assert('code postal : 95000', psc_valid_postcode('95000'), true);
 $assert('code postal : Monaco 98000', psc_valid_postcode('98000'), true);
 $assert('code postal : espace -> false', psc_valid_postcode('95 000'), false);

@@ -54,7 +54,8 @@ test.describe('Sessions et demandes', () => {
 
     test.beforeAll(() => {
       cleanup();
-      familyId = Number(wpCliEval(`$id = Psc_Parents::create('${TITULAIRE}', 'Sessions', array('second_parent_email' => '${SECOND}', 'second_parent_prenom' => 'Second', 'onboarding_seen_at' => current_time('mysql'))); echo is_wp_error($id) ? 0 : (int) $id;`));
+      // FAM-06 : coordonnées complètes, sans quoi « Mon profil » ne s'enregistre pas.
+      familyId = Number(wpCliEval(`$id = Psc_Parents::create('${TITULAIRE}', 'Sessions', array('prenom' => 'Titulaire', 'adresse' => '1 rue de la Mairie', 'code_postal' => '95650', 'ville' => 'Montgeroult', 'second_parent_email' => '${SECOND}', 'second_parent_prenom' => 'Second', 'onboarding_seen_at' => current_time('mysql'))); echo is_wp_error($id) ? 0 : (int) $id;`));
       expect(familyId).toBeGreaterThan(0);
     });
     test.afterAll(() => { cleanup(); });
@@ -107,6 +108,40 @@ test.describe('Sessions et demandes', () => {
       await page.getByTestId('profil-submit').click();
       await expect(page.getByTestId('notice-profil_updated')).toBeVisible();
       expect(wpCliEval(`global $wpdb; echo (string) $wpdb->get_var($wpdb->prepare('SELECT telephone_mobile FROM ' . psc_table('parents') . ' WHERE id = %d', ${familyId}));`)).toBe('0612345678');
+    });
+
+    test('FAM-06 : nom, prénom et adresse du titulaire obligatoires, erreurs reliées aux champs', async ({ page }) => {
+      await openProfile(page, '1');
+      const form = page.getByTestId('profil-form');
+      for (const id of ['prenom', 'nom', 'adresse', 'code-postal', 'ville']) {
+        await expect(form.locator(`#psc-profil-${id}`)).toHaveAttribute('required', '');
+      }
+      await expect(form.locator('#psc-profil-tel-mobile')).not.toHaveAttribute('required', '');
+
+      // Navigateur : l'envoi est bloqué sur le champ vide.
+      await form.locator('#psc-profil-nom').fill('');
+      await page.getByTestId('profil-submit').click();
+      expect(await form.locator('#psc-profil-nom').evaluate((el) => (el as HTMLInputElement).validity.valueMissing)).toBe(true);
+      await expect(page.getByTestId('notice-profil_incomplete')).toHaveCount(0);
+
+      // Serveur : la validation du navigateur retirée, rien n'est écrit.
+      await form.evaluate((f) => { (f as HTMLFormElement).noValidate = true; });
+      await form.locator('#psc-profil-ville').fill('');
+      await page.getByTestId('profil-submit').click();
+      await expect(page.getByTestId('notice-profil_incomplete')).toBeVisible();
+      for (const key of ['nom', 'ville']) {
+        await expect(page.getByTestId(`profil-error-${key}`)).toBeVisible();
+      }
+      const nom = page.locator('#psc-profil-nom');
+      await expect(nom).toHaveAttribute('aria-invalid', 'true');
+      await expect(nom).toHaveAttribute('aria-describedby', 'psc-profil-nom-error');
+      await expect(nom).toBeFocused();
+      await expect(page.locator('#psc-profil-ville')).toHaveAttribute('aria-describedby', 'psc-profil-ville-error');
+      await expect(page.locator('#psc-profil-prenom')).not.toHaveAttribute('aria-invalid', 'true');
+      expect(wpCliEval(`global $wpdb; echo (string) $wpdb->get_var($wpdb->prepare('SELECT CONCAT(nom, "|", ville) FROM ' . psc_table('parents') . ' WHERE id = %d', ${familyId}));`)).toBe('Sessions|Montgeroult');
+
+      const axe = await new AxeBuilder({ page }).include('[data-testid="portal-section-profil"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      expect(axe.violations.map((v) => `${v.id} : ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
     });
 
     test('FAM-04 : second parent à l\'adresse du titulaire refusé en mise à jour, message dédié', async ({ page }) => {

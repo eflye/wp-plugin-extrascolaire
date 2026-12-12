@@ -147,6 +147,13 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
 
         if ($food_signal) Psc_Mailer::notify_food_allergy($parent, $child_id);
 
+        if (!empty($_POST['new_copy_pickups'])) {
+            $siblings = array_map(function ($c) { return (int) $c->id; }, self::children_of($parent->id, true));
+            $copy = Psc_Pickup_Persons::copy_from_siblings($child_id, $siblings, 'parent');
+            if ($copy['skipped']) self::parent_form_redirect('child_added_pickups_partial');
+            if ($copy['added']) self::parent_form_redirect('child_added_with_pickups');
+        }
+
         self::parent_form_redirect('child_added');
     }
 
@@ -170,7 +177,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // Le fichier en dernier : store_upload() se défait seul en cas
         // d'échec, et seul un COMMIT refusé peut encore l'orpheliner.
         $ok = $child_id
-            && Psc_School_Years::enroll($child_id, $year_id, $classe, 'inscrit', current_time('mysql'))
+            && Psc_School_Years::enroll($child_id, $year_id, $classe, 'inscrit')
             && Psc_Assurances::store_upload($child_id, $file, $year_id) === true;
         if ($ok && false !== $wpdb->query('COMMIT')) {
             return $child_id;

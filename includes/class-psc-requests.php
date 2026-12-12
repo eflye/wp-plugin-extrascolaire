@@ -101,6 +101,12 @@ class Psc_Requests {
         foreach ($pending_ids as $id) {
             $wpdb->delete($t, array('id' => (int) $id, 'status' => 'pending'), array('%d', '%s'));
         }
+        // Empreinte d'un lien de confirmation déjà utilisé : gardée jusqu'à
+        // son échéance pour reconnaître un second passage (SAU-05), pas au-delà.
+        $wpdb->query($wpdb->prepare(
+            "UPDATE $t SET verify_hash = NULL, verify_expires = NULL WHERE status <> 'unverified' AND verify_expires < %s",
+            gmdate('Y-m-d H:i:s')
+        ));
 
         $total = count($unverified_ids) + count($stale_ids) + count($pending_ids);
         if ($total > 0) {
@@ -669,31 +675,41 @@ class Psc_Requests {
 
         $req = self::get($id);
 
-        if (!$req || $req->status !== 'unverified' || empty($req->verify_hash)) {
+        if (!$req || empty($req->verify_hash) || !hash_equals($req->verify_hash, psc_hash_token($token))) {
             wp_safe_redirect(add_query_arg('psc_msg', 'bad_verify', $redirect));
             exit;
         }
-        if (strtotime($req->verify_expires . ' UTC') < time()) {
+        $expired = strtotime($req->verify_expires . ' UTC') < time();
+        // Lien rejoué (SAU-05) : les passerelles de sécurité des messageries
+        // suivent les liens par un simple GET, avant le parent. L'empreinte
+        // est gardée jusqu'à l'échéance, et un second passage n'a aucun
+        // effet : il annonce la demande déjà confirmée, avec le formulaire
+        // de connexion de la page d'accueil.
+        if ($req->status !== 'unverified') {
+            wp_safe_redirect(add_query_arg('psc_msg', $expired ? 'bad_verify' : 'already_verified', $redirect));
+            exit;
+        }
+        if ($expired) {
             wp_safe_redirect(add_query_arg('psc_msg', 'expired_verify', $redirect));
             exit;
         }
-        if (!hash_equals($req->verify_hash, psc_hash_token($token))) {
-            wp_safe_redirect(add_query_arg('psc_msg', 'bad_verify', $redirect));
-            exit;
-        }
 
-        $wpdb->update(
+        // Transition conditionnelle : deux passages simultanés ne
+        // confirment (et ne valident) la demande qu'une fois.
+        $confirmed = $wpdb->update(
             psc_table('requests'),
             array(
-                'verified'       => 1,
-                'status'         => 'pending',
-                'verify_hash'    => null,
-                'verify_expires' => null,
+                'verified' => 1,
+                'status'   => 'pending',
             ),
-            array('id' => $req->id),
-            array('%d', '%s', '%s', '%s'),
-            array('%d')
+            array('id' => $req->id, 'status' => 'unverified'),
+            array('%d', '%s'),
+            array('%d', '%s')
         );
+        if (1 !== $confirmed) {
+            wp_safe_redirect(add_query_arg('psc_msg', false === $confirmed ? 'bad_verify' : 'already_verified', $redirect));
+            exit;
+        }
 
         // L'adresse est désormais prouvée : les autres demandes non
         // confirmées de la même adresse (soumissions précédentes, ou d'un
@@ -703,15 +719,11 @@ class Psc_Requests {
 
         // Validation automatique (Réglages) : la famille accède directement
         // à son espace, sans relecture par la mairie — mêmes écritures que
-        // handle_approve(), déclenchées ici au lieu d'un clic mairie. On est
-        // déjà dans le navigateur du parent (c'est lui qui vient de cliquer
-        // le lien de confirmation) : on ouvre donc sa session tout de suite
-        // et on le redirige directement dans son espace connecté, plutôt
-        // que de lui faire attendre un second e-mail avec un lien d'accès
-        // qu'il devrait encore aller chercher. Le mail "compte activé" est
-        // donc inutile ici (send_login_email=false) : la session vient
-        // d'être ouverte via le lien qu'il vient de prouver, pas besoin
-        // d'un second lien d'accès dans sa boîte mail. Un échec (aucun
+        // handle_approve(), déclenchées ici au lieu d'un clic mairie. La
+        // session s'ouvre dans le navigateur qui a suivi le lien, et l'e-mail
+        // « compte activé » part aussi (SAU-05) : si ce passage était celui
+        // d'une passerelle de messagerie, la famille apprend quand même que
+        // son compte existe et reçoit son lien d'accès. Un échec (aucun
         // enfant valide, essentiellement) retombe simplement sur le
         // parcours normal : la demande reste "pending" pour la mairie,
         // rien n'est perdu.
@@ -719,7 +731,7 @@ class Psc_Requests {
             $req = self::get($req->id);
             $children = self::children_of($req);
             if (!empty($children)) {
-                $result = self::approve_request($req, $children, false, array(
+                $result = self::approve_request($req, $children, true, array(
                     'type' => 'systeme', 'id' => null, 'libelle' => 'validation-automatique', 'pour_le_compte_de' => null,
                 ));
                 if (!is_wp_error($result)) {
@@ -879,12 +891,10 @@ class Psc_Requests {
      * jamais $_POST elle-même. Renvoie l'id du parent créé/retrouvé, ou
      * WP_Error.
      *
-     * $send_login_email : à false quand l'appelant vient d'ouvrir la
-     * session du parent lui-même dans la même requête (validation
-     * automatique juste après confirmation d'adresse) — un e-mail "compte
-     * activé" serait alors garanti inutile, le parent étant déjà connecté.
-     * Toujours true pour une validation manuelle par la mairie : c'est
-     * alors la seule façon pour le parent de recevoir son accès.
+     * $send_login_email : e-mail « compte activé » avec le lien d'accès.
+     * true pour la validation manuelle comme pour la validation
+     * automatique (SAU-05 : le navigateur qui a suivi le lien de
+     * confirmation n'est pas forcément celui du parent).
      *
      * $acteur : acteur du journal (cf. Psc_Audit::log()), imposé pour la
      * validation automatique qui s'exécute sans session ; null = détecté.

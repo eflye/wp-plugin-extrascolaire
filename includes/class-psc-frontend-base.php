@@ -42,8 +42,8 @@ abstract class Psc_Frontend_Base {
         return $parent;
     }
 
-    protected static function parent_form_redirect($msg) {
-        wp_safe_redirect(add_query_arg('psc_msg', $msg, Psc_Mailer::form_page_url()));
+    protected static function parent_form_redirect($msg, array $extra_args = array()) {
+        wp_safe_redirect(add_query_arg(array_merge($extra_args, array('psc_msg' => $msg)), Psc_Mailer::form_page_url()));
         exit;
     }
 

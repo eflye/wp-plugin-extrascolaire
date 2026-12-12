@@ -50,14 +50,25 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             if ($role !== 'titulaire') self::parent_form_redirect('email_change_forbidden');
         }
 
-        // Formats contrôlés ici et pas dans Psc_Parents::update() : la
-        // même méthode écrit les coordonnées depuis l'approbation d'une
-        // demande (données déjà validées à la source) — la rejeter là
-        // rendrait des demandes légitimes inapprovables. Champs
-        // facultatifs : seuls les valeurs renseignées sont contrôlées.
-        // Téléphones enregistrés sous la forme normalisée de psc_valid_phone(),
-        // comme celui du second parent.
-        $profil_cps = psc_post('profil_code_postal');
+        // Complétude et formats contrôlés ici et pas dans Psc_Parents::update() :
+        // la même méthode écrit les coordonnées depuis l'approbation d'une
+        // demande et depuis le backoffice (foyers créés par la mairie avec
+        // l'e-mail et le nom seuls). Les téléphones restent facultatifs : seuls
+        // ceux renseignés sont contrôlés, et enregistrés sous la forme
+        // normalisée de psc_valid_phone(), comme celui du second parent.
+        $profil_values = array(
+            'prenom'      => psc_post('profil_prenom'),
+            'nom'         => psc_post('profil_nom'),
+            'adresse'     => psc_post('profil_adresse'),
+            'code_postal' => psc_post('profil_code_postal'),
+            'ville'       => psc_post('profil_ville'),
+        );
+        $profil_missing = psc_profile_missing_fields($profil_values);
+        if ($profil_missing) {
+            self::parent_form_redirect('profil_incomplete', array('psc_champs' => implode(',', $profil_missing)));
+        }
+
+        $profil_cps = $profil_values['code_postal'];
         $profil_phones = array();
         foreach (array('mobile' => psc_post('profil_tel_mobile'), 'fixe' => psc_post('profil_tel_fixe')) as $profil_kind => $profil_tel) {
             $profil_phones[$profil_kind] = $profil_tel !== '' ? psc_valid_phone($profil_tel) : '';
@@ -70,13 +81,13 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         }
 
         $result = Psc_Parents::update($parent->id, array(
-            'nom'              => psc_post('profil_nom'),
-            'prenom'           => psc_post('profil_prenom'),
+            'nom'              => $profil_values['nom'],
+            'prenom'           => $profil_values['prenom'],
             'telephone_mobile' => $profil_phones['mobile'],
             'telephone_fixe'   => $profil_phones['fixe'],
-            'adresse'          => psc_post('profil_adresse'),
-            'code_postal'      => psc_post('profil_code_postal'),
-            'ville'            => psc_post('profil_ville'),
+            'adresse'          => $profil_values['adresse'],
+            'code_postal'      => $profil_values['code_postal'],
+            'ville'            => $profil_values['ville'],
         ));
         if (is_wp_error($result)) self::parent_form_redirect('profil_error');
 

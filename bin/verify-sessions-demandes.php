@@ -332,6 +332,17 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($wpdb->get_var($wpdb->prepare("SELECT status FROM $t_req WHERE id = %d", $first_id)) === 'pending', 'SEC-01 : demande confirmée non passée en attente');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_req WHERE id = %d", $second_id)) === 0, 'SEC-01 : demande non confirmée concurrente conservée après confirmation');
 
+        // SAU-05 : lien rejoué (passerelle de messagerie puis parent) sans effet.
+        $mails = array();
+        $r = $run(function () { Psc_Requests::maybe_verify(); });
+        $check($msg_of($r) === 'already_verified', 'SAU-05 : second passage du lien de confirmation → ' . $msg_of($r));
+        $check(count($mails) === 0, 'SAU-05 : second passage → ' . count($mails) . ' e-mail(s) envoyé(s)');
+        $check($wpdb->get_var($wpdb->prepare("SELECT status FROM $t_req WHERE id = %d", $first_id)) === 'pending', 'SAU-05 : second passage a modifié la demande');
+        $_GET = array('psc_req' => (string) $first_id, 'psc_vtoken' => str_repeat('0', 64));
+        $r = $run(function () { Psc_Requests::maybe_verify(); });
+        $check($msg_of($r) === 'bad_verify', 'SAU-05 : jeton faux sur une demande confirmée → ' . $msg_of($r));
+        $_GET = array('psc_req' => (string) $first_id, 'psc_vtoken' => $first_token);
+
         // Demande en attente de la mairie : une nouvelle soumission ne change rien.
         $before = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_req WHERE id = %d", $first_id), ARRAY_A);
         $mails = array();
@@ -374,9 +385,27 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         list($rid, $tok) = $verify_token_of($mails);
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $_GET = array('psc_req' => (string) $rid, 'psc_vtoken' => $tok);
+        $mails = array();
         $run(function () { Psc_Requests::maybe_verify(); });
         unset($_COOKIE[psc_session_cookie_name()]);
         Psc_Parents::reset_current_cache();
+        // SAU-05 : la famille reçoit « compte activé » même en validation automatique.
+        $approved_subject = Psc_Email_Templates::subject('login_approved', array('site' => wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES)));
+        $check((bool) array_filter($mails, function ($m) use ($emails, $approved_subject) {
+            return $m['to'] === $emails['sepa_ok'] && $m['subject'] === $approved_subject;
+        }), 'SAU-05 : e-mail « compte activé » absent en validation automatique');
+        $mails = array();
+        $r = $run(function () { Psc_Requests::maybe_verify(); });
+        unset($_COOKIE[psc_session_cookie_name()]);
+        Psc_Parents::reset_current_cache();
+        $check($msg_of($r) === 'already_verified' && count($mails) === 0, 'SAU-05 : lien rejoué après validation automatique → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $check((int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('parents') . ' WHERE email = %s', $emails['sepa_ok'])) === 1, 'SAU-05 : lien rejoué a créé un second foyer');
+        // Empreinte effacée à l'échéance par la purge quotidienne ; le lien n'est plus reconnu.
+        $wpdb->update($t_req, array('verify_expires' => gmdate('Y-m-d H:i:s', time() - 60)), array('id' => $rid));
+        Psc_Requests::cleanup();
+        $check($wpdb->get_var($wpdb->prepare("SELECT verify_hash FROM $t_req WHERE id = %d", $rid)) === null, 'SAU-05 : empreinte conservée après l’échéance');
+        $r = $run(function () { Psc_Requests::maybe_verify(); });
+        $check($msg_of($r) === 'bad_verify', 'SAU-05 : lien échu après confirmation → ' . $msg_of($r));
         update_option('psc_auto_approve_requests', 0);
         $check($wpdb->get_var($wpdb->prepare("SELECT status FROM $t_req WHERE id = %d", $rid)) === 'approved', 'RGPD-03/L1 données : validation non enregistrée');
         $check($sepa_left($rid) === array(), 'RGPD-03/L1 : coordonnées bancaires conservées après validation : ' . implode(', ', $sepa_left($rid)));

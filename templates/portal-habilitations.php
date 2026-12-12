@@ -5,7 +5,7 @@
 <?php if (!empty($psc_active_children)): ?>
 <div class="psc-portal-panel psc-portal-panel--wide">
   <div class="psc-portal-panel-title"><?php esc_html_e('Personnes autorisées à récupérer les enfants — garderie du soir', 'periscolaire-registration'); ?></div>
-  <p class="psc-portal-intro"><?php esc_html_e('Ces personnes peuvent venir chercher vos enfants au départ de la', 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e('— cette liste ne concerne ni la cantine ni la garderie du matin. Une personne ajoutée l’est pour tous les enfants affichés ci-dessous ; un enfant ajouté plus tard ne la reprend pas, ajoutez-la de nouveau. Toute modification est conservée dans un historique consultable par la mairie.', 'periscolaire-registration'); ?></p>
+  <p class="psc-portal-intro"><?php esc_html_e('Ces personnes peuvent venir chercher vos enfants au départ de la', 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e('— cette liste ne concerne ni la cantine ni la garderie du matin. Une personne ajoutée l’est pour tous les enfants affichés ci-dessous ; à l’ajout d’un enfant, vous pouvez reprendre la liste de ses frères et sœurs. Toute modification est conservée dans un historique consultable par la mairie.', 'periscolaire-registration'); ?></p>
 
   <button type="button" class="psc-portal-btn-sm" data-pickup-add-all-trigger data-testid="pickup-add-all" aria-label="<?php esc_attr_e('Ajouter une personne autorisée pour tous les enfants', 'periscolaire-registration'); ?>"><?php esc_html_e('+ Ajouter une personne', 'periscolaire-registration'); ?></button>
 

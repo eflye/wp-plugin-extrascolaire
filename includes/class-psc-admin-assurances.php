@@ -15,15 +15,32 @@ class Psc_Admin_Assurances {
         $note = sanitize_textarea_field(wp_unslash($_POST['review_note'] ?? ''));
         if ($status === 'rejected' && trim($note) === '') wp_die(esc_html__('Précisez le motif du refus pour la famille.', 'periscolaire-registration'), '', array('response' => 400, 'back_link' => true));
         $ok = Psc_Assurances::review($child_id, $year_id, psc_post('revision'), $status, $note);
+        $review = $ok ? 'saved' : 'stale';
         if ($ok) {
             Psc_Audit::log('assurance.validation', array(
                 'objet_type' => 'assurance', 'objet_id' => $child_id, 'enfant_id' => $child_id,
                 'apres' => array('statut' => $status),
                 'resume' => sprintf($status === 'rejected' ? __('Justificatif d’assurance refusé (enfant #%d).', 'periscolaire-registration') : __('Justificatif d’assurance validé (enfant #%d).', 'periscolaire-registration'), $child_id),
             ));
+            if ($status === 'rejected') $review = self::notify_rejection($child_id, $year_id, $note);
         }
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_assurances', 'child_id' => $child_id, 'review' => $ok ? 'saved' : 'stale'), admin_url('admin.php')));
+        wp_safe_redirect(add_query_arg(array('page' => 'psc_assurances', 'child_id' => $child_id, 'review' => $review), admin_url('admin.php')));
         exit;
+    }
+
+    /**
+     * Avis de refus à la famille (modèle « Justificatif d'assurance refusé »).
+     * Une famille désactivée ne reçoit pas d'e-mail (décision CPT-01).
+     *
+     * @return string Code de retour de l'écran : saved_mailed, saved_mail_failed ou saved_no_mail.
+     */
+    private static function notify_rejection($child_id, $year_id, $note) {
+        global $wpdb;
+        $child = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('children') . ' WHERE id = %d', $child_id));
+        $parent = $child ? Psc_Parents::get_by_id((int) $child->parent_id) : null;
+        $year = Psc_School_Years::get($year_id);
+        if (!$child || !$parent || empty($parent->active) || !is_email($parent->email)) return 'saved_no_mail';
+        return Psc_Mailer::send_assurance_rejected($parent, $child, $year ? $year->year_key : '', $note) ? 'saved_mailed' : 'saved_mail_failed';
     }
 
     public static function page() {

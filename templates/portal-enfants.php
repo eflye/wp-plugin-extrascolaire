@@ -224,6 +224,19 @@ if ($psc_active_year) {
         <label><input type="checkbox" name="new_food_signal" value="1"> <strong style="font-weight:600;"><?php esc_html_e('La mairie doit échanger avec nous au sujet de l’alimentation de cet enfant', 'periscolaire-registration'); ?></strong></label>
         <p class="psc-portal-field-help"><?php esc_html_e('Ne renseignez aucun détail médical ici. La mairie décidera ensuite, si nécessaire, du statut « cantine sans repas ».', 'periscolaire-registration'); ?></p>
       </div>
+      <?php $psc_sibling_pickups = Psc_Pickup_Persons::distinct_for_children(array_keys($psc_pickup_map ?? array())); ?>
+      <?php if ($psc_sibling_pickups): ?>
+      <div style="grid-column: 1 / -1;">
+        <label for="psc-new-copy-pickups"><input id="psc-new-copy-pickups" type="checkbox" name="new_copy_pickups" value="1" checked aria-describedby="psc-new-copy-pickups-help" data-testid="add-child-copy-pickups"> <strong style="font-weight:600;"><?php esc_html_e('Reprendre les personnes autorisées de la fratrie', 'periscolaire-registration'); ?></strong></label>
+        <p class="psc-portal-field-help" id="psc-new-copy-pickups-help"><?php
+          echo esc_html(sprintf(
+              /* translators: %s: liste des personnes autorisées (prénom nom), séparées par des virgules */
+              __('Personnes déjà autorisées à récupérer ses frères et sœurs à la garderie du soir : %s. Vous pourrez ensuite modifier sa liste dans « Habilitations ».', 'periscolaire-registration'),
+              implode(', ', array_map(function ($p) { return trim($p->prenom . ' ' . $p->nom); }, $psc_sibling_pickups))
+          ));
+        ?></p>
+      </div>
+      <?php endif; ?>
     </div>
     <button type="submit" class="psc-portal-btn-gold"><?php esc_html_e('Ajouter', 'periscolaire-registration'); ?></button>
   </form>
