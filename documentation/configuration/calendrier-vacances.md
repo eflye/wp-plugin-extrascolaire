@@ -33,7 +33,10 @@ Ouvrez **Périscolaire › Année scolaire** avec un rôle de gestion. Activez e
    !!! warning
        Si des familles ont déclaré des prestations sur la période, elles passeront à « non déclaré » : elles ne seront ni assurées ni facturées, et les familles concernées recevront un e-mail listant les prestations de leur enfant. Vérifiez la liste proposée dans **Confirmation nécessaire** avant de cliquer sur **Confirmer la fermeture**.
 
-6. Pour annuler une fermeture ponctuelle, renseignez la date dans **Réouvrir le**, puis cliquez sur **Réouvrir ce jour**. Seuls une fermeture manuelle et un jour de vacances importé se rouvrent ainsi. Un jour férié de l'année se rouvre en le retirant des **Jours fériés à exclure**, un jour compris dans les plages de vacances de l'année en modifiant ces plages ; un mercredi, un week-end ou une date hors année scolaire ne se rouvrent pas. Dans ces cas, un message explique le refus et rien n'est enregistré.
+6. Pour annuler une fermeture ponctuelle ou ouvrir un jour de vacances, renseignez la date dans **Réouvrir le**, puis cliquez sur **Réouvrir ce jour**. Une fermeture manuelle et un jour de vacances se rouvrent ainsi, que les vacances viennent du calendrier importé ou des plages de vacances de l'année : la réouverture l'emporte toujours sur les vacances. Un jour férié de l'année se rouvre en le retirant des **Jours fériés à exclure** ; un mercredi, un week-end ou une date hors année scolaire ne se rouvrent pas. Dans ces cas, un message explique le refus et rien n'est enregistré.
+
+!!! note "Un seul calendrier pour tous les écrans"
+    Le planning des familles, les factures, les menus, la commande au fournisseur et l'écran des intervenants lisent les mêmes jours ouverts : jours de service compris dans les dates de l'année scolaire, moins les vacances (plages de l'année, sinon calendrier importé), les jours fériés de l'année et les fermetures manuelles, plus les jours rouverts. Une date en dehors de l'année scolaire n'apparaît sur aucun de ces écrans.
 
 ## Résultat attendu
 
