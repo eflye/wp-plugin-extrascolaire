@@ -292,7 +292,9 @@ class Psc_Requests {
             self::submit_redirect($data->get_error_code(), $back);
         }
 
-        self::submit_store_and_notify($data, $payment, $token);
+        if (!self::submit_store_and_notify($data, $payment, $token)) {
+            self::submit_redirect('request_store_failed', $back);
+        }
 
         self::submit_redirect('request_sent', $back);
     }
@@ -315,7 +317,9 @@ class Psc_Requests {
      */
     private static function submit_email() {
         $email = isset($_POST['req_email']) ? sanitize_email(wp_unslash($_POST['req_email'])) : '';
-        if (!is_email($email)) return null;
+        // 191 : longueur de la colonne psc_requests.email, que l'insertion
+        // refuserait sinon.
+        if (!is_email($email) || strlen($email) > 191) return null;
         return strtolower($email);
     }
 
@@ -606,6 +610,9 @@ class Psc_Requests {
     /**
      * Insère la demande, puis envoie l'e-mail de confirmation — avec le
      * mandat SEPA en pièce jointe pour un prélèvement.
+     *
+     * @return bool Faux si la demande n'a pas pu être enregistrée : rien
+     *              n'est alors envoyé.
      */
     private static function submit_store_and_notify(array $data, array $payment, $token) {
         global $wpdb;
@@ -615,8 +622,11 @@ class Psc_Requests {
         // de confirmation reste valable. Les anciennes ne disparaissent
         // qu'à la confirmation de l'une d'elles (maybe_verify()), c'est-à-
         // dire une fois l'adresse prouvée.
-        $wpdb->insert(psc_table('requests'), $data);
+        $inserted = $wpdb->insert(psc_table('requests'), $data);
         $request_id = (int) $wpdb->insert_id;
+        if (false === $inserted || $request_id <= 0) {
+            return false;
+        }
 
         // Prélèvement : le mandat SEPA est généré tout de suite (la RUM ne
         // dépend que de l'id de la demande, déjà connu) et joint à l'e-mail
@@ -643,6 +653,7 @@ class Psc_Requests {
         Psc_Mailer::send_request_verification($data['email'], $url, $mandate_attachments);
 
         foreach ($mandate_attachments as $f) { @unlink($f); }
+        return true;
     }
 
     /* ---------------- Vérification de l'adresse ---------------- */
