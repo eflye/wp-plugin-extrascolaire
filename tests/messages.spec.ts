@@ -180,6 +180,29 @@ test.describe('Messages aux familles', () => {
     expect(state).toEqual({ code: 'psc_message_no_target', statut: 'brouillon', programme: 'brouillon' });
   });
 
+  test('message envoyé : options enregistrées et relance réservée à l’e-mail (COM-07)', async ({ page }) => {
+    const familyId = seedFamily();
+    const portalOnly = Number(wpEval(`$id=Psc_Messages::save(array('titre'=>'MessagesFrontE2E Portail seul','corps'=>'<p>Info</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles','cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>false,'push'=>false),'auteur_id'=>1)); Psc_Messages::send($id); echo (int)$id;`));
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_edit&id=${portalOnly}`);
+    await expect(page.locator('.notice-info')).toContainText('l’autorisation de réponse des familles');
+    await page.locator('[data-testid="message-allow-replies"]').check();
+    await page.locator('[data-message-action="pin"]').click();
+    await page.waitForURL(/psc_msg=options_saved/);
+    await expect(page.locator('.notice-success')).toContainText('Options enregistrées.');
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${portalOnly}`);
+    await expect(page.locator('input[name="action"][value="psc_resend_message"]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('E-mail délivré');
+
+    const withEmail = createAndSend(familyId, 'information', 'MessagesFrontE2E Avec e-mail');
+    wpEval(`global $wpdb; $wpdb->update($wpdb->prefix.'psc_message_destinataires',array('email_statut'=>'envoye'),array('message_id'=>${withEmail.id})); echo 'ok';`);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${withEmail.id}`);
+    await expect(page.locator('table.wp-list-table')).toContainText('E-mail accepté');
+    await page.getByRole('button', { name: /Relancer/ }).click();
+    await page.waitForURL(/psc_msg=resent/);
+    wpEval("wp_clear_scheduled_hook('psc_send_message_emails'); echo 'ok';");
+  });
+
   test('respecte l’ordre demandé dans le menu du back-office (réorganisation par sections)', () => {
     // Slug + libellé (nettoyé du markup des intitulés de section) de
     // chaque entrée du sous-menu, dans l'ordre d'enregistrement — les

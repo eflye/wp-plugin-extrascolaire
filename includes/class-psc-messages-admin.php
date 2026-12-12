@@ -91,7 +91,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
                 'epingle' => !empty($_POST['epingle']),
                 'reponses_autorisees' => !empty($_POST['reponses_autorisees']),
             ));
-            self::finish_save($result, 'saved');
+            self::finish_save($result, 'options_saved');
         }
         $status = isset($_POST['submit_action']) && $_POST['submit_action'] === 'schedule' ? 'programme' : 'brouillon';
         $data = self::posted_data($status);
@@ -144,8 +144,8 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     public static function handle_resend() {
         self::guard_messages('psc_resend_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        Psc_Messages::resend_unread($id);
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => 'resent'), admin_url('admin.php'))); exit;
+        $count = Psc_Messages::resend_unread($id);
+        wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'resent' : 'resent_none'), admin_url('admin.php'))); exit;
     }
 
     /** @param array<string, mixed>|null $data Saisie à conserver si l'enregistrement échoue. */
@@ -212,6 +212,20 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         );
     }
 
+    /** Libellés du canal de première lecture (colonne vu_canal). */
+    public static function seen_channel_labels() {
+        return array(
+            'portail' => __('Espace famille', 'periscolaire-registration'),
+            'email'   => __('Lien de l’e-mail', 'periscolaire-registration'),
+            'push'    => __('Notification navigateur', 'periscolaire-registration'),
+        );
+    }
+
+    public static function seen_channel_label($channel) {
+        $labels = self::seen_channel_labels();
+        return isset($labels[$channel]) ? $labels[$channel] : '';
+    }
+
     /** Libellés des types de ciblage. */
     public static function target_labels() {
         return array(
@@ -234,7 +248,9 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'scheduled'                 => array('success', __('Message programmé.', 'periscolaire-registration')),
             'sent'                      => array('success', __('Message envoyé.', 'periscolaire-registration')),
             'deleted'                   => array('success', __('Message supprimé.', 'periscolaire-registration')),
+            'options_saved'             => array('success', __('Options enregistrées.', 'periscolaire-registration')),
             'resent'                    => array('success', __('Relance envoyée aux familles qui n’ont pas lu le message.', 'periscolaire-registration')),
+            'resent_none'               => array('warning', __('Aucune relance envoyée : ce message n’a pas été diffusé par e-mail, ou toutes les familles l’ont déjà lu.', 'periscolaire-registration')),
             'test_sent'                 => array('success', __('Message de test envoyé à votre adresse.', 'periscolaire-registration')),
             'test_failed'               => array('error', __('L’envoi du message de test a échoué.', 'periscolaire-registration')),
             'duplicate'                 => array('warning', __('Ce formulaire a déjà été envoyé : aucun nouvel envoi n’a été fait.', 'periscolaire-registration')),
@@ -309,8 +325,8 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         $rows = Psc_Messages::get_recipients($id);
         nocache_headers(); header('Content-Type: text/csv; charset=UTF-8'); header('Content-Disposition: attachment; filename=suivi-message-' . $id . '.csv');
         $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, array('famille', 'e-mail', 'enfants', 'statut', 'date de lecture', 'canal'), ';');
-        foreach ($rows as $row) fputcsv($out, array(psc_csv_escape(trim($row->prenom . ' ' . $row->nom)), psc_csv_escape($row->email), psc_csv_escape(self::children_label($row->family_id)), $row->vu_le ? 'A vu' : 'Non lu', $row->vu_le ?: '', $row->vu_canal ?: ''), ';');
+        fputcsv($out, array(__('Famille', 'periscolaire-registration'), __('E-mail', 'periscolaire-registration'), __('Enfants', 'periscolaire-registration'), __('Statut', 'periscolaire-registration'), __('Date de lecture', 'periscolaire-registration'), __('Canal', 'periscolaire-registration')), ';');
+        foreach ($rows as $row) fputcsv($out, array(psc_csv_escape(trim($row->prenom . ' ' . $row->nom)), psc_csv_escape($row->email), psc_csv_escape(self::children_label($row->family_id)), $row->vu_le ? __('A vu', 'periscolaire-registration') : __('Non lu', 'periscolaire-registration'), $row->vu_le ?: '', self::seen_channel_label((string) $row->vu_canal)), ';');
         fclose($out); exit;
     }
 
