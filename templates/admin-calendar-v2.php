@@ -74,7 +74,14 @@
                 $lbl = isset($services_meta[$code]) ? $services_meta[$code]['label'] : $code;
             ?>
                 <span class="psc-cal2-pill <?php echo $svc['closed'] ? 'psc-cal2-pill--closed' : 'psc-cal2-pill--open'; ?>">
-                    <?php echo esc_html($lbl); ?><?php if ($svc['count']): ?> (<?php echo (int) $svc['count']; ?>)<?php endif; ?>
+                    <?php echo esc_html($lbl); ?><?php if ($svc['count']): ?> (<?php
+                        if ($svc['sans_repas']) {
+                            /* translators: 1: enfants présents au midi, 2: dont enfants sans repas fourni. */
+                            echo esc_html(sprintf(__('%1$d, dont %2$d sans repas', 'periscolaire-registration'), (int) $svc['count'], (int) $svc['sans_repas']));
+                        } else {
+                            echo (int) $svc['count'];
+                        }
+                    ?>)<?php endif; ?>
                 </span>
             <?php endforeach; ?>
             </div>

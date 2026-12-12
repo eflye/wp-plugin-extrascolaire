@@ -205,23 +205,18 @@ class Psc_Admin_Calendar_V2 {
             . ' OR ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($end)) . ')'
         );
         $child_ids = $children ? array_map(function ($c) { return (int) $c->id; }, $children) : array();
-        $sans_repas = Psc_Sans_Repas::periods($child_ids);
         $declared = $child_ids ? Psc_Planning::declared_map($child_ids, $dates) : array();
-        $forf = psc_forfait_code();
+        $msr = psc_midi_sans_repas_code();
 
+        // Présence par créneau : un enfant au forfait compte dans chaque
+        // créneau couvert ; le midi sans repas compte dans la cantine.
         $counts = array();
         foreach ($dates as $date) {
-            $counts[$date] = array('GM' => 0, 'CANT' => 0, 'GS' => 0, 'FORF' => 0);
+            $journees = array();
             foreach ($child_ids as $cid) {
-                $day = isset($declared[$cid][$date]) ? $declared[$cid][$date] : array();
-                // Même règle que la facturation, statut « sans repas » et
-                // tarifs du jour compris ; le forfait sans repas compte
-                // parmi les forfaits.
-                foreach (psc_billing_services($day, psc_period_contains($sans_repas[$cid] ?? array(), $date), null, $date) as $svc) {
-                    if ($svc === 'FSR') $svc = $forf;
-                    $counts[$date][$svc] = ($counts[$date][$svc] ?? 0) + 1;
-                }
+                $journees[] = isset($declared[$cid][$date]) ? $declared[$cid][$date] : array();
             }
+            $counts[$date] = psc_slot_counts($journees);
         }
 
         $days = array();
@@ -266,18 +261,19 @@ class Psc_Admin_Calendar_V2 {
 
             $services = array();
             foreach (psc_unit_services() as $code) {
+                $sans_repas = $code === 'CANT' ? (int) ($counts[$date][$msr] ?? 0) : 0;
                 $services[$code] = array(
-                    'closed' => isset($closures[$date][$code]),
-                    'label'  => isset($closures[$date][$code]) ? $closures[$date][$code] : null,
-                    'count'  => $counts[$date][$code],
+                    'closed'     => isset($closures[$date][$code]),
+                    'label'      => isset($closures[$date][$code]) ? $closures[$date][$code] : null,
+                    'count'      => (int) ($counts[$date][$code] ?? 0) + $sans_repas,
+                    'sans_repas' => $sans_repas,
                 );
             }
 
             $days[$date] = array(
-                'date'       => $date,
-                'status'     => 'open',
-                'services'   => $services,
-                'forf_count' => $counts[$date][$forf],
+                'date'     => $date,
+                'status'   => 'open',
+                'services' => $services,
             );
         }
 

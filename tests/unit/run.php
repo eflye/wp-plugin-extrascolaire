@@ -567,7 +567,18 @@ foreach (array('tarifs par défaut' => null, 'FSR à 6,00' => array('FSR' => 6.0
     }
     unset($GLOBALS['psc_test_options']);
 }
-$assert('contrat : la table couvre les deux forfaits', count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
+/* Effectifs du calendrier (ANN-13) : la présence par créneau, forfait compris. */
+$assert('effectifs : forfait, midi sans repas et garderies comptés par créneau',
+    psc_slot_counts(array(
+        array('FORF' => true, 'GM' => true, 'CANT' => true, 'GS' => true),
+        array('GM' => true, 'MSR' => true, 'GS' => true),
+        array('CANT' => true),
+        array(),
+    )),
+    array('GM' => 2, 'CANT' => 2, 'MSR' => 1, 'GS' => 2));
+$assert('effectifs : aucun enfant, aucun créneau', psc_slot_counts(array()), array('GM' => 0, 'CANT' => 0, 'MSR' => 0, 'GS' => 0));
+
+$assert('contrat : la table couvre les deux forfaits',count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
 
 /* ---------------------------------------------------------------- */
 /* planning.php — écritures d'une correction de la mairie (RES-01)    */

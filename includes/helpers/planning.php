@@ -290,10 +290,11 @@ function psc_is_declared($child_id, $date, $service_code) {
  *
  *  - prestation déclarée : la carte elle-même (psc_is_declared) ;
  *  - présence            : psc_day_slots() — listes des intervenants,
- *                          pointage, avis de fermeture ;
+ *                          pointage, avis de fermeture, effectifs du
+ *                          calendrier (psc_slot_counts()) ;
  *  - repas fourni        : psc_day_meal() — commande au fournisseur ;
  *  - prestation facturée : psc_billing_services() — factures, estimations
- *                          du portail, export CSV, effectifs du calendrier.
+ *                          du portail, export CSV.
  *
  * Table de décision : docs/contrats-planning.md.
  */
@@ -318,6 +319,23 @@ function psc_day_slots(array $day) {
     }
     if (!empty($day['GS'])) $out[] = 'GS';
     return $out;
+}
+
+/**
+ * Effectifs par créneau d'un ensemble de journées (une par enfant) : le
+ * contrat « présence » compté, forfait compris.
+ *
+ * @param array[] $days Cartes {code => bool}, une par enfant.
+ * @return array<string, int> {GM, CANT, MSR, GS => nombre d'enfants}.
+ */
+function psc_slot_counts(array $days) {
+    $counts = array('GM' => 0, 'CANT' => 0, psc_midi_sans_repas_code() => 0, 'GS' => 0);
+    foreach ($days as $day) {
+        foreach (psc_day_slots((array) $day) as $slot) {
+            $counts[$slot] = ($counts[$slot] ?? 0) + 1;
+        }
+    }
+    return $counts;
 }
 
 /**

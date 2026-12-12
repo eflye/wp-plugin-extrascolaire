@@ -19,7 +19,7 @@ Connectez-vous avec un rôle autorisé à gérer les réglages. Décidez des mon
    ![Écran « Tarifs des prestations » affichant les six lignes de tarifs et leurs montants en euros](../assets/screenshots/services-tarifs.png)
 
    !!! note "Comment une journée est facturée"
-        La même règle sert aux factures, aux estimations du portail, aux récapitulatifs envoyés aux familles, à l'export CSV et aux effectifs du calendrier :
+        La même règle sert aux factures, aux estimations du portail, aux récapitulatifs envoyés aux familles et à l'export CSV (les effectifs du calendrier, eux, comptent les enfants présents sur chaque créneau) :
 
         - une journée est **complète** quand l'enfant a la garderie du matin, le midi (cantine, ou cantine sans repas) et la garderie du soir, quelle que soit la façon dont la famille les a déclarés (forfait ou cases séparées) ;
         - une journée complète est facturée au prix du **forfait journée**, ou du **forfait sans repas** pour un enfant « cantine sans repas », sans jamais dépasser la somme des trois prestations au tarif unitaire ;
