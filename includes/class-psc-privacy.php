@@ -928,7 +928,10 @@ class Psc_Privacy {
             array('name' => __('Mois', 'periscolaire-registration'), 'value' => class_exists('Psc_Invoices') ? Psc_Invoices::month_label($invoice->mois) : (string) $invoice->mois),
             array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $invoice->total, 2) . ' €'),
             array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $invoice->sent_at),
+            array('name' => __('Mode de paiement', 'periscolaire-registration'), 'value' => ($invoice->payment_mode ?? '') === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : (($invoice->payment_mode ?? '') === 'autre' ? __('chèque ou espèces', 'periscolaire-registration') : '')),
             array('name' => __('Paiement reçu le', 'periscolaire-registration'), 'value' => (string) $invoice->payment_received_at),
+            array('name' => __('Montant reçu', 'periscolaire-registration'), 'value' => isset($invoice->payment_received_amount) ? number_format_i18n((float) $invoice->payment_received_amount, 2) . ' €' : ''),
+            array('name' => __('Transmise au prélèvement le', 'periscolaire-registration'), 'value' => (string) ($invoice->sepa_exported_at ?? '')),
         );
     }
 
