@@ -94,6 +94,15 @@ $psc_without_meal_columns['FORF'] = array(
 $psc_v2_boot['columns'] = $psc_columns;
 $psc_v2_boot['without_meal_columns'] = $psc_without_meal_columns;
 $psc_display_columns = $psc_active_sans_repas ? $psc_without_meal_columns : $psc_columns;
+// Grille du mois : colonnes du midi d'après le statut de chacun de ses jours
+// (même règle que monthMealColumns() dans planning-2.js).
+$psc_month_sans_repas = array_map(function ($day) { return !empty($day['sans_repas']); }, $psc_cells);
+$psc_exc_has_cant = $psc_month_sans_repas ? in_array(false, $psc_month_sans_repas, true) : !$psc_active_sans_repas;
+$psc_exc_has_msr  = $psc_month_sans_repas ? in_array(true, $psc_month_sans_repas, true) : $psc_active_sans_repas;
+$psc_exc_hidden = function ($code) use ($psc_exc_has_cant, $psc_exc_has_msr) {
+    return ($code === 'CANT' && !$psc_exc_has_cant) || ($code === 'MSR' && !$psc_exc_has_msr);
+};
+$psc_exc_columns = $psc_exc_has_msr && !$psc_exc_has_cant ? $psc_without_meal_columns : $psc_columns;
 $psc_active_classe = Psc_School_Years::classe_for($psc_active_child_id);
 $psc_active_month = $psc_year_summary['months'][$psc_month_key]['per_child'][$psc_active_child_id] ?? array('days' => 0, 'amount' => 0.0);
 $psc_active_year = $psc_year_summary['year']['per_child'][$psc_active_child_id] ?? array('days' => 0, 'amount' => 0.0);
@@ -255,8 +264,8 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
           <tr>
             <th scope="col" class="psc-exc-day-col"><?php esc_html_e('Jour', 'periscolaire-registration'); ?></th>
             <?php foreach ($psc_column_order as $code): ?>
-            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo ($psc_active_sans_repas ? $code === 'CANT' : $code === 'MSR') ? ' hidden' : ''; ?> title="<?php echo esc_attr($psc_display_columns[$code]['title']); ?>">
-              <span data-column-label><?php echo esc_html($psc_display_columns[$code]['label']); ?></span><br><span class="psc-exc-price"><?php echo esc_html(number_format_i18n($psc_display_columns[$code]['price'], 2)); ?> €</span>
+            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?> title="<?php echo esc_attr($psc_exc_columns[$code]['title']); ?>">
+              <span data-column-label><?php echo esc_html($psc_exc_columns[$code]['label']); ?></span><br><span class="psc-exc-price"><?php echo esc_html(number_format_i18n($psc_exc_columns[$code]['price'], 2)); ?> €</span>
             </th>
             <?php endforeach; ?>
           </tr>
@@ -274,7 +283,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                     return $psc_cells[$d]['services'][$code]['declared'];
                 })) === count($exc_dates);
             ?>
-            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo ($psc_active_sans_repas ? $code === 'CANT' : $code === 'MSR') ? ' hidden' : ''; ?>>
+            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?>>
               <button type="button" class="psc-exc-tout"
                       data-service="<?php echo esc_attr($code); ?>"
                       data-testid="exc-tout-<?php echo esc_attr($code); ?>"
@@ -302,7 +311,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                 elseif ($cell['exception_value'] === false) $state = 'remove';
                 elseif ($cell['origin'] === 'pattern') $state = 'pattern';
             ?>
-            <td data-service-column="<?php echo esc_attr($code); ?>"<?php echo ($psc_active_sans_repas ? $code === 'CANT' : $code === 'MSR') ? ' hidden' : ''; ?>>
+            <td data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?>>
               <button type="button"
                       class="psc-exc-cell psc-exc-<?php echo esc_attr($state); ?>"
                       data-date="<?php echo esc_attr($date); ?>"

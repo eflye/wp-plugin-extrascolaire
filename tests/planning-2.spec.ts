@@ -402,6 +402,27 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(cell).toHaveClass(/psc-exc-none/);
   });
 
+  test('statut « cantine sans repas » en cours de mois : colonnes Cantine et Cantine sans repas affichées (RES-08)', async ({ page }) => {
+    const lastDay = wpCliEval(`$d = Psc_School_Year::school_days_in_month('${data.month}'); echo end($d);`);
+    wpCliEval(`Psc_Sans_Repas::set(${data.alice_id}, true, '${lastDay}');`);
+    try {
+      await page.goto(`${APP_BASE}/?psc_tab=cantine2&psc_mois=${data.month}&psc_child=${data.alice_id}`);
+      const grid = page.getByTestId('exception-grid');
+      await expect(grid.locator('thead th[data-service-column="CANT"]').first()).toBeVisible();
+      await expect(grid.locator('thead th[data-service-column="MSR"]').first()).toBeVisible();
+      // Les repas déclarés avant la date du statut restent visibles en Cantine.
+      await expect(page.getByTestId(`exc-${data.pattern_date}-CANT`)).toBeVisible();
+
+      // Même règle après un re-rendu JS (navigation de mois aller-retour).
+      await page.getByTestId('exc-next').click();
+      await page.getByTestId('exc-prev').click();
+      await expect(grid.locator('thead th[data-service-column="CANT"]').first()).toBeVisible();
+      await expect(grid.locator('thead th[data-service-column="MSR"]').first()).toBeVisible();
+    } finally {
+      wpCliEval(`Psc_Sans_Repas::set(${data.alice_id}, false, '2000-01-01');`);
+    }
+  });
+
   test('annulation depuis le tableau de bord d’un ajout ponctuel : succès annoncé et mairie prévenue (RES-03)', async ({ page }) => {
     // Ajout ponctuel (exception value = 1) : l'annuler revient à SUPPRIMER
     // l'exception (statut « removed »), ce qui doit compter comme une annulation.

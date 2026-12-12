@@ -85,16 +85,43 @@
 
     /* ---------- Rendu ---------- */
 
-    function renderServiceColumns() {
+    // Colonnes du midi de la grille du mois : d'après le statut « cantine
+    // sans repas » de chacun de ses jours (les deux si le mois est à
+    // cheval), à défaut d'après le statut du jour.
+    function monthMealColumns(state, withoutMealToday) {
+        var cant = false;
+        var msr = false;
+        var cells = (state && state.cells) || {};
+        var dates = Object.keys(cells);
+        if (!dates.length) return { cant: !withoutMealToday, msr: withoutMealToday };
+        dates.forEach(function (date) {
+            if (cells[date].sans_repas) msr = true;
+            else cant = true;
+        });
+        return { cant: cant, msr: msr };
+    }
+
+    function renderServiceColumns(state) {
         var child = activeChildMeta();
         var withoutMeal = !!(child && child.cantine_sans_repas);
         var order = withoutMeal ? ['GM', 'MSR', 'GS', 'FORF', 'CANT'] : SERVICES;
-        var columns = withoutMeal ? boot.without_meal_columns : boot.columns;
-        document.querySelectorAll('.psc-pattern-grid tr, .psc-exception-grid tr').forEach(function (row) {
+        var month = monthMealColumns(state, withoutMeal);
+        // Grille du rythme : statut du jour, comme le serveur l'applique au
+        // rythme habituel ; grille du mois : statut de ses jours.
+        applyServiceColumns('.psc-pattern-grid tr', order,
+            function (svc) { return withoutMeal ? svc === 'CANT' : svc === 'MSR'; },
+            withoutMeal ? boot.without_meal_columns : boot.columns);
+        applyServiceColumns('.psc-exception-grid tr', order,
+            function (svc) { return (svc === 'CANT' && !month.cant) || (svc === 'MSR' && !month.msr); },
+            month.msr && !month.cant ? boot.without_meal_columns : boot.columns);
+    }
+
+    function applyServiceColumns(selector, order, isHidden, columns) {
+        document.querySelectorAll(selector).forEach(function (row) {
             order.forEach(function (svc) {
                 var cell = row.querySelector('[data-service-column="' + svc + '"]');
                 if (!cell) return;
-                cell.hidden = withoutMeal ? svc === 'CANT' : svc === 'MSR';
+                cell.hidden = isHidden(svc);
                 var label = cell.querySelector('[data-column-label]');
                 if (label) {
                     label.textContent = columns[svc].label;
@@ -334,7 +361,7 @@
         if (status) status.hidden = !(child && child.cantine_sans_repas);
         renderExceptionTable(state);
         renderPatternGrid(state.patterns || (state.all_patterns || {})[boot.active_child]);
-        renderServiceColumns();
+        renderServiceColumns(state);
         renderFrieze(state.frieze);
         renderExcBar(state);
         renderRecap(state);

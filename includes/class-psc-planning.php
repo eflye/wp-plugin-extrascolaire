@@ -445,6 +445,10 @@ class Psc_Planning {
                 // Échéance propre au jour, pour l'infobulle des cases
                 // redessinées par planning-2.js.
                 'lock_message' => $locked ? '' : psc_lock_message($date),
+                // Statut « cantine sans repas » CE jour-là : les colonnes
+                // Cantine / Cantine sans repas de la grille du mois en
+                // dépendent, pas du statut d'aujourd'hui.
+                'sans_repas' => (bool) $csr,
                 'services' => $per_service,
             );
         }
