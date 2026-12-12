@@ -31,6 +31,10 @@ if (!defined('ABSPATH')) exit;
  *
  * Aucune adresse n'est stockée : elle est relue au moment de l'envoi par
  * l'expéditeur du type d'objet (cf. sender()).
+ *
+ * Horodatages (created_at, updated_at, accepte_at) en UTC, par exception à
+ * AGENTS §4.1 : ce sont des échéances techniques, comparées à time() pour
+ * la reprise et la purge, jamais affichées.
  */
 class Psc_Envois {
 
