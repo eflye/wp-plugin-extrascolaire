@@ -319,6 +319,8 @@ WP_CLI::add_command('verify-rgpd', function () {
         $wpdb->update($t_par, array('adresse' => 'AdresseTitulaire' . $tag), array('id' => $fam_h));
         $child_h = $make_child($fam_h, 'Exp' . $tag);
         $wpdb->update($t_child, array('food_allergy_signal' => 1), array('id' => $child_h));
+        $year_h = Psc_School_Years::active_id();
+        if ($year_h) Psc_School_Years::enroll($child_h, $year_h, 'CE2', 'inscrit', current_time('mysql'));
         $wpdb->insert(psc_table('attendance'), array('child_id' => $child_h, 'jour_date' => '1990-03-05', 'service' => 'GM', 'present' => 1, 'arrival_time' => '07:45:00', 'pointed_at' => '1990-03-05 07:45:00'));
         $now_mysql = current_time('mysql');
         $wpdb->insert(psc_table('conversations'), array(
@@ -343,6 +345,11 @@ WP_CLI::add_command('verify-rgpd', function () {
         }
         $check($signal_exported, 'RGPD-05 : signalement alimentaire absent de l’export');
         $check(strpos($full, 'Corps' . $tag) !== false, 'RGPD-05 : contenu des messages absent de l’export');
+        if ($year_h) {
+            // RGP-06 : statuts restitués par leur libellé, assurance absente = « À fournir ».
+            $check(strpos($full, '|approved') === false && strpos($full, '|inscrit') === false, 'RGP-06 : statut restitué en code technique');
+            $check(strpos($full, Psc_Assurances::status_label('missing')) !== false, 'RGP-06 : assurance sans justificatif non restituée « À fournir »');
+        }
         $second_export = $flatten(Psc_Privacy::export_family_data('second' . $tag . 'h@example.test'));
         $check(strpos($second_export, 'AdresseTitulaire' . $tag) === false && strpos($second_export, $tag . 'h@example.test|') === false, 'RGPD-05 : export du second parent avec les coordonnées du titulaire');
         $check(strpos($second_export, 'Exp' . $tag) !== false && strpos($second_export, 'second' . $tag . 'h@example.test') !== false, 'RGPD-05 : export du second parent sans ses données ou sans les enfants');

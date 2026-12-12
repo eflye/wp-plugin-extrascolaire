@@ -50,7 +50,12 @@ class Psc_Assurances {
     }
 
     public static function status_label($status) {
-        $labels = array('missing' => 'À fournir', 'pending' => 'En attente de validation', 'approved' => 'Acceptée', 'rejected' => 'Refusée — à remplacer');
+        $labels = array(
+            'missing'  => __('À fournir', 'periscolaire-registration'),
+            'pending'  => __('En attente de validation', 'periscolaire-registration'),
+            'approved' => __('Acceptée', 'periscolaire-registration'),
+            'rejected' => __('Refusée — à remplacer', 'periscolaire-registration'),
+        );
         return $labels[$status] ?? $labels['missing'];
     }
 
