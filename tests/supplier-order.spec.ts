@@ -168,6 +168,8 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
 
     await expect(page.getByTestId('notice-sent')).toBeVisible();
     await expect(page.getByTestId('notice-sent')).toContainText('Commande envoyée au fournisseur');
+    // Notice de succès native de WordPress (liseré vert), pas « notice-updated » (MEN-16).
+    await expect(page.getByTestId('notice-sent')).toHaveClass(/\bnotice-success\b/);
 
     /* ---------------- Vérification e-mail — API Mailpit, jamais l'UI ---------------- */
     const mail = await findLatestMessage(SUPPLIER_EMAIL, 'Commande cantine');

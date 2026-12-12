@@ -4,11 +4,11 @@
    (cf. Psc_Admin_Cantine::page_menus()) : ni wrap ni <h1> ici, fournis
    par la page hôte. */
 $psc_notices = array(
-    'saved'     => array('updated',  __('Menu enregistré.', 'periscolaire-registration')),
-    'sent'      => array('updated',  __('Menu envoyé aux familles.', 'periscolaire-registration')),
+    'saved'     => array('success',  __('Menu enregistré.', 'periscolaire-registration')),
+    'sent'      => array('success',  __('Menu envoyé aux familles.', 'periscolaire-registration')),
     'sent_zero' => array('warning',  __("Aucune famille à notifier : vérifiez qu'il y a des enfants actifs, et que toutes les familles n'ont pas choisi de ne plus recevoir le menu par e-mail.", 'periscolaire-registration')),
     'sent_partial' => array('error', __('Le menu n’a pas pu être envoyé à toutes les familles : consultez le bilan dans la liste et relancez les échecs.', 'periscolaire-registration')),
-    'deleted'   => array('updated',  __('Menu supprimé.', 'periscolaire-registration')),
+    'deleted'   => array('success',  __('Menu supprimé.', 'periscolaire-registration')),
     'invalid'   => array('error',    __('Paramètre invalide.', 'periscolaire-registration')),
     'not_saved' => array('error',    __('Le menu n’a pas pu être enregistré : vos modifications ne sont pas prises en compte, saisissez-les de nouveau.', 'periscolaire-registration')),
 );
