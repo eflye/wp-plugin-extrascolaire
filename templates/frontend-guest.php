@@ -18,6 +18,7 @@
         'bad_token'     => array('err', __('Ce lien n\'est pas valide. Demandez-en un nouveau ci-dessous.', 'periscolaire-registration')),
         'expired_token' => array('err', __('Ce lien a expiré. Demandez-en un nouveau ci-dessous.', 'periscolaire-registration')),
         'logged_out'    => array('ok', __('Vous êtes déconnecté.', 'periscolaire-registration')),
+        'conversation_auth' => array('err', __('Votre session a expiré : votre message n’a pas été envoyé. Reconnectez-vous ci-dessous, puis renvoyez-le.', 'periscolaire-registration')),
         'request_sent'  => array('ok', __('Votre demande a bien été prise en compte. Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien qu\'il contient pour la transmettre à la mairie.', 'periscolaire-registration')),
         'verified'      => array('ok', __('Merci, votre adresse est confirmée. Votre demande a été transmise à la mairie, qui vous répondra par e-mail.', 'periscolaire-registration')),
         'verified_auto' => array('ok', __('Merci, votre adresse est confirmée. Votre espace famille est prêt : vous allez recevoir votre lien d\'accès par e-mail.', 'periscolaire-registration')),

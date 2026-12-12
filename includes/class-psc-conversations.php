@@ -54,7 +54,7 @@ class Psc_Conversations {
             }
             $existing = self::find_by_family_message($family_id, $message_id);
             if ($existing) {
-                $result = self::reply((int) $existing->id, 'famille', $corps);
+                $result = self::reply((int) $existing->id, 'famille', $corps, null, $attachment);
                 return is_wp_error($result) ? $result : (int) $existing->id;
             }
             // Le sujet d'une réponse à une diffusion n'est jamais saisi par
@@ -692,6 +692,17 @@ class Psc_Conversations {
             'nom'    => sanitize_file_name($file['name']),
             'taille' => (int) $file['size'],
         );
+    }
+
+    /**
+     * Supprime un fichier stocké par store_attachment() dont le message n'a
+     * pas été enregistré (texte refusé, doublon, erreur de base).
+     *
+     * @param array{path:string,nom:string,taille:int}|null $attachment
+     */
+    public static function discard_attachment($attachment) {
+        if (!is_array($attachment) || empty($attachment['path'])) return;
+        wp_delete_file(psc_private_path($attachment['path']));
     }
 
     /**

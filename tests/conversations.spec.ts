@@ -403,6 +403,30 @@ test.describe('Échanges familles ↔ mairie', () => {
     expect(after - before).toBe(1);
   });
 
+  test('réponse avec une pièce jointe refusée : rien n’est envoyé, l’erreur est annoncée et le texte conservé (COM-03, COM-04)', async ({ page }) => {
+    const familyIdA = seedFamily(EMAIL_A);
+    const conversationId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdA}, 'Pièce jointe', 'Bonjour.');`));
+    const count = () => Number(wpEval(`global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${conversationId}));`));
+    const before = count();
+
+    await loginAsFamily(page, EMAIL_A);
+    const base = readFormPageUrl();
+    const threadUrl = `${base}${base.includes('?') ? '&' : '?'}psc_tab=messages&psc_vue=echanges&conversation_id=${conversationId}`;
+    await page.goto(threadUrl);
+    await page.locator('#psc-conversation-reply-body').fill('Ci-joint mon attestation.');
+    await page.locator('#psc-conversation-reply-form input[name="piece_jointe"]').setInputFiles({ name: 'attestation.txt', mimeType: 'text/plain', buffer: Buffer.from('pas un PDF') });
+    await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+    await page.waitForURL(/psc_msg=conversation_attachment_invalid_type/);
+    await expect(page.locator('#psc-conversation-reply-error')).toContainText('Type de fichier non accepté');
+    await expect(page.locator('#psc-conversation-reply-body')).toHaveValue('Ci-joint mon attestation.');
+    await expect(page.getByTestId('notice-conversation_sent')).toHaveCount(0);
+    expect(count()).toBe(before);
+
+    // Limite de fréquence : le code émis par les deux formulaires a un libellé.
+    await page.goto(`${threadUrl}&psc_msg=psc_conversation_rate_limited`);
+    await expect(page.locator('#psc-conversation-reply-error')).toContainText('Trop de messages envoyés récemment');
+  });
+
   test('supprime intégralement les conversations et messages d’une famille supprimée', async ({ page }) => {
     const familyIdA = seedFamily(EMAIL_A);
     const conversationId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdA}, 'À supprimer', 'Contenu.');`));
