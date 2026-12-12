@@ -188,6 +188,7 @@ class Psc_Sidscm {
                 'code_bad'      => __('Code incorrect. Réessayez.', 'periscolaire-registration'),
                 'code_rate'     => __('Trop de tentatives : l’accès est bloqué pendant une heure. Prévenez la mairie si besoin.', 'periscolaire-registration'),
                 'code_load_error' => __('Code accepté, mais la liste n’a pas pu être chargée. Réessayez.', 'periscolaire-registration'),
+                'today'         => __('aujourd’hui', 'periscolaire-registration'),
                 'authorised'    => __('Autorisés', 'periscolaire-registration'),
                 'arrival'       => __('Arrivée', 'periscolaire-registration'),
                 'departure'     => __('Départ', 'periscolaire-registration'),
@@ -614,6 +615,7 @@ class Psc_Sidscm {
         $open_days = psc_open_days($monday);
 
         $out = array(
+            'today' => current_time('Y-m-d'),
             'week' => $monday,
             'current_week' => $current_week,
             'weeks' => $weeks,

@@ -189,6 +189,28 @@ test('déverrouillage — chaque refus du serveur a son message (INT-02)', async
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
 });
 
+test('vue Jour — s’ouvre sur aujourd’hui, sinon sur le prochain jour ouvert (INT-03)', async ({ page }) => {
+  const data = seed();
+  const expected = JSON.parse(wpCliEval(
+    `$today = current_time('Y-m-d');
+     $days = psc_open_days(psc_week_start($today));
+     $pick = null;
+     foreach ($days as $jour => $date) { if ($date >= $today) { $pick = $jour; break; } }
+     if ($pick === null) $pick = array_key_first($days);
+     echo wp_json_encode(array('jour' => $pick, 'is_today' => $pick !== null && $days[$pick] === $today));`
+  )) as { jour: string | null; is_today: boolean };
+  test.skip(!expected.jour, 'aucun jour ouvert cette semaine');
+
+  await unlock(page, data);
+  const tab = page.getByTestId(`sidscm-day-${expected.jour}`);
+  await expect(tab).toHaveClass(/\bis-active\b/);
+  if (expected.is_today) {
+    await expect(tab).toHaveAttribute('aria-current', 'date');
+    await expect(tab).toContainText('aujourd’hui');
+  }
+  await expect(page.locator('.psc-sidscm-day-btn[aria-current="date"]')).toHaveCount(expected.is_today ? 1 : 0);
+});
+
 test('pointage GM — à pointer par défaut, Présent puis annulation au second appui, sans doublon', async ({ page }) => {
   const data = seed();
   await openDay(page, data, 'GM');

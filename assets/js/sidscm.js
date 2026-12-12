@@ -28,6 +28,7 @@
         currentWeek: null,
         weeks: {},
         activeDay: null,
+        today: '',     // date du jour (Y-m-d) côté serveur
         activeService: SERVICE_ORDER[0], // première prestation de la journée
         days: {},      // jour => date (Y-m-d), ordre lundi/mardi/jeudi/vendredi
         services: {},  // code => { label, price }
@@ -185,15 +186,26 @@
             state.arrivals = data.arrivals || {};
             state.departures = data.departures || {};
 
+            state.today = data.today || '';
+
             var dayKeys = Object.keys(state.days);
             if (dayKeys.indexOf(state.activeDay) === -1) {
-                state.activeDay = dayKeys[0] || null;
+                state.activeDay = defaultDay(dayKeys);
             }
             renderAll();
         }).finally(function () {
             els.modeDay.disabled = false;
             els.modeWeek.disabled = false;
         });
+    }
+
+    /**
+     * Jour ouvert sur lequel s'ouvre la vue Jour : aujourd'hui s'il est
+     * ouvert, sinon le prochain jour ouvert de la semaine, sinon le premier.
+     */
+    function defaultDay(dayKeys) {
+        var next = dayKeys.filter(function (d) { return state.days[d] >= state.today; })[0];
+        return next || dayKeys[0] || null;
     }
 
     /* ---------------- Pointage (présent / absent / à pointer) ---------------- */
@@ -410,9 +422,10 @@
         var dayKeys = Object.keys(state.days);
         els.days.innerHTML = dayKeys.map(function (d) {
             var active = d === state.activeDay;
-            var label = capitalize(d) + ' ' + formatDDMM(state.days[d]);
+            var isToday = state.days[d] === state.today;
+            var label = capitalize(d) + ' ' + formatDDMM(state.days[d]) + (isToday ? ' (' + t('today') + ')' : '');
             return '<button type="button" class="psc-sidscm-day-btn' + (active ? ' is-active' : '') +
-                '" data-day="' + d + '" data-testid="sidscm-day-' + d + '">' + escapeHtml(label) + '</button>';
+                '" data-day="' + d + '" data-testid="sidscm-day-' + d + '"' + (isToday ? ' aria-current="date"' : '') + '>' + escapeHtml(label) + '</button>';
         }).join('');
         els.days.querySelectorAll('button').forEach(function (btn) {
             btn.addEventListener('click', function () {
