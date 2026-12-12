@@ -216,6 +216,10 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             'psc_nonce'   => psc_parent_nonce('psc_parent_update_profile', $pid),
             'profil_nom'  => 'Verifsessions',
             'profil_prenom' => 'Verification',
+            // Coordonnées exigées à l'enregistrement du profil (FAM-06).
+            'profil_adresse'     => '1 rue de la Verification',
+            'profil_code_postal' => '95000',
+            'profil_ville'       => 'Montgeroult',
             'profil_email'  => $email,
         );
         return $run(function () { do_action('admin_post_nopriv_psc_parent_update_profile'); });
