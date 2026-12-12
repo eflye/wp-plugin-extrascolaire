@@ -517,6 +517,8 @@ class Psc_Conversations {
      * destinataire a toujours du non lu et si sa dernière notification
      * date de plus de 15 minutes (filtre psc_conversation_notify_interval)
      * — ce qui regroupe plusieurs réponses rapprochées en un seul e-mail.
+     * Trop tôt, la notification est reportée à la fin de l'intervalle : un
+     * message écrit juste après un premier e-mail reste annoncé.
      * La date de dernière notification est mise à jour dans tous les cas
      * après une tentative d'envoi, pour ne jamais relancer en boucle une
      * adresse en échec (même doctrine que process_email_batch : un échec
@@ -532,7 +534,14 @@ class Psc_Conversations {
         $notified_column = $side === 'famille' ? 'famille_notifie_le' : 'mairie_notifie_le';
         $notified_at = $conversation->$notified_column;
         $interval = max(0, (int) apply_filters('psc_conversation_notify_interval', 15 * MINUTE_IN_SECONDS));
-        if ($notified_at && $notified_at > wp_date('Y-m-d H:i:s', time() - $interval)) return;
+        if ($notified_at && $notified_at > wp_date('Y-m-d H:i:s', time() - $interval)) {
+            $args = array((int) $conversation->id, $side);
+            $due = (int) get_gmt_from_date($notified_at, 'U') + $interval;
+            if (!wp_next_scheduled('psc_conversation_notify', $args)) {
+                wp_schedule_single_event(max(time() + 1, $due), 'psc_conversation_notify', $args);
+            }
+            return;
+        }
 
         Psc_Mailer::send_conversation_notification($conversation, $side);
         $wpdb->update(psc_table('conversations'), array($notified_column => current_time('mysql')), array('id' => (int) $conversation->id));

@@ -405,10 +405,19 @@ test.describe('Échanges familles ↔ mairie', () => {
     expect(firstMail).toBeTruthy();
 
     wpEval(`Psc_Conversations::reply(${conversationId}, 'mairie', 'Seconde réponse rapprochée.', 1); echo 'ok';`);
+    // Le test déclenche l'événement à la main : celui que WP-Cron aurait
+    // consommé reste planifié et doit être retiré pour observer le report.
+    wpEval(`wp_clear_scheduled_hook('psc_conversation_notify', array(${conversationId}, 'famille')); echo 'ok';`);
     notify(conversationId, 'famille'); // moins de 15 minutes après famille_notifie_le : ne doit rien renvoyer de plus.
 
     const after = await countMessages(EMAIL_A, 'Nouveau message de la mairie');
     expect(after - before).toBe(1);
+
+    // La seconde réponse n'est pas perdue : la notification est reportée à
+    // la fin de l'intervalle de regroupement (COM-06).
+    const due = Number(wpEval(`echo (int) wp_next_scheduled('psc_conversation_notify', array(${conversationId}, 'famille'));`));
+    expect(due).toBeGreaterThan(Math.floor(Date.now() / 1000) + 10 * 60);
+    wpEval(`wp_clear_scheduled_hook('psc_conversation_notify', array(${conversationId}, 'famille')); echo 'ok';`);
   });
 
   test('réponse avec une pièce jointe refusée : rien n’est envoyé, l’erreur est annoncée et le texte conservé (COM-03, COM-04)', async ({ page }) => {
