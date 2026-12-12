@@ -1004,6 +1004,10 @@ class Psc_Mailer {
             $intro = Psc_Email_Templates::body_html('conversation_famille', array('site' => $site));
             $messages = self::conversation_messages_html($conversation, 'famille');
             $hours = max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS));
+            // Statut relu à l'envoi : un échange clos ne se répond plus (COM-13).
+            $button = $conversation->statut === 'close'
+                ? __('Voir l’échange', 'periscolaire-registration')
+                : __('Répondre dans mon espace famille', 'periscolaire-registration');
 
             $sent = false;
             foreach ($emails as $email) {
@@ -1014,7 +1018,7 @@ class Psc_Mailer {
                 $body = self::h2(__('Nouveau message de la mairie', 'periscolaire-registration'))
                     . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
                     . $messages
-                    . self::btn($url, __('Répondre dans mon espace famille', 'periscolaire-registration'))
+                    . self::btn($url, $button)
                     . '<p style="color:#5A5A5A;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:12px 0 0;">'
                     . esc_html(sprintf(
                         /* translators: %d: durée de validité du bouton, en heures. */

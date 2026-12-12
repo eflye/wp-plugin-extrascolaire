@@ -388,6 +388,10 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
 
         $corps = isset($_POST['corps']) ? wp_unslash($_POST['corps']) : '';
 
+        if ($conversation->statut === 'close') {
+            self::redirect_reply_error($parent->id, $conversation_id, $corps, 'psc_conversation_closed');
+        }
+
         if (!psc_rate_limit('conv_msg_' . $parent->id, 10, HOUR_IN_SECONDS)) {
             self::redirect_reply_error($parent->id, $conversation_id, $corps, 'psc_conversation_rate_limited');
         }

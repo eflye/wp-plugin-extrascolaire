@@ -179,7 +179,7 @@ class Psc_Email_Templates {
                 'vars'    => array('{{site}}'),
                 'note'    => sprintf(
                     /* translators: %d: durée de validité du bouton, en heures. */
-                    _n('Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille », qui connecte la famille pendant %d heure.', 'Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille », qui connecte la famille pendant %d heures.', max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS)), 'periscolaire-registration'),
+                    _n('Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille » (« Voir l’échange » si l’échange est clos), qui connecte la famille pendant %d heure.', 'Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille » (« Voir l’échange » si l’échange est clos), qui connecte la famille pendant %d heures.', max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS)), 'periscolaire-registration'),
                     max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS))
                 ),
             ),

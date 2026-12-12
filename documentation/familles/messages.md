@@ -26,6 +26,8 @@ Quand la mairie vous écrit, vous recevez un e-mail **Nouveau message de la mair
 1. Cliquez sur **Répondre dans mon espace famille** : vous êtes connecté et la conversation s'ouvre directement, sans demander de lien.
 2. Écrivez **Votre réponse**, puis **Envoyer la réponse**.
 
+Si la mairie a clos l'échange en vous répondant, le bouton s'intitule **Voir l'échange** : il ouvre la conversation sans zone de réponse. Pour écrire de nouveau à la mairie, cliquez sur **Ouvrir une nouvelle demande**. Une réponse envoyée depuis une page restée ouverte avant la clôture est refusée avec le même conseil.
+
 Le bouton fonctionne **72 heures**. Passé ce délai, la page de connexion s'affiche : saisissez votre adresse e-mail, et le lien de connexion reçu vous ramène sur la conversation. Ce bouton vous connecte à votre espace : **ne transférez pas cet e-mail**. Un changement d'adresse e-mail, ou le retrait ou le remplacement du second parent, désactive les boutons des e-mails déjà reçus.
 
 Pour annuler un repas ou signaler un besoin alimentaire, inutile d'écrire : utilisez directement le [Planning](planning.md) ou la fiche de l'enfant, cf. [Mes enfants et assurance](enfants.md). N'envoyez aucune donnée de santé par message.
