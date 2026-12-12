@@ -515,6 +515,36 @@ foreach (array('tarifs par défaut' => null, 'FSR à 6,00' => array('FSR' => 6.0
 $assert('contrat : la table couvre les deux forfaits', count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
 
 /* ---------------------------------------------------------------- */
+/* planning.php — écritures d'une correction de la mairie (RES-01)    */
+/* ---------------------------------------------------------------- */
+$psc_jour = function (array $coches, array $fermes = array()) {
+    $out = array();
+    foreach (array('GM', 'CANT', 'GS', 'MSR', 'FORF') as $s) {
+        $out[$s] = array('explicit' => in_array($s, $coches, true), 'closed' => in_array($s, $fermes, true));
+    }
+    return array(7 => array('2026-12-14' => $out));
+};
+$psc_soumis = function (array $coches) {
+    $out = array();
+    foreach ($coches as $s) $out['7|2026-12-14|' . $s] = true;
+    return $out;
+};
+$assert('correction : jour au forfait enregistré sans changement, aucune écriture',
+    psc_correction_writes($psc_jour(array('FORF')), $psc_soumis(array('FORF'))), array());
+$assert('correction : unités remplacées par le forfait, forfait écrit puis unités couvertes',
+    psc_correction_writes($psc_jour(array('GM', 'CANT', 'GS')), $psc_soumis(array('FORF'))),
+    array(array(7, '2026-12-14', 'FORF', true), array(7, '2026-12-14', 'GM', true),
+          array(7, '2026-12-14', 'CANT', true), array(7, '2026-12-14', 'GS', true)));
+$assert('correction : forfait remplacé par la cantine, forfait écrit avant l’unité',
+    psc_correction_writes($psc_jour(array('FORF')), $psc_soumis(array('CANT'))),
+    array(array(7, '2026-12-14', 'FORF', false), array(7, '2026-12-14', 'CANT', true)));
+$assert('correction : unité décochée sur un jour déjà au forfait, retrait écrit',
+    psc_correction_writes($psc_jour(array('FORF', 'CANT')), $psc_soumis(array('FORF'))),
+    array(array(7, '2026-12-14', 'CANT', false)));
+$assert('correction : case fermée ignorée',
+    psc_correction_writes($psc_jour(array('GS'), array('GS')), $psc_soumis(array())), array());
+
+/* ---------------------------------------------------------------- */
 /* session.php — époques de session (révocation persistante, P1-05)   */
 /* ---------------------------------------------------------------- */
 $GLOBALS['psc_test_options'] = array();
