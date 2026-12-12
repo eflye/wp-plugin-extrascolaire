@@ -1080,6 +1080,10 @@ a.psc-portal-switch-link:focus-visible {
     border-radius: 0;
 }
 .psc-portal-field-underline:focus { outline: none; border-bottom-color: var(--psc-gold); }
+/* Indicateur de focus porté par un contour, pas par la seule couleur d'un
+   filet de 1 px (que le thème du site repose d'ailleurs en encre) :
+   l'or assombri tient plus de 3:1 sur blanc et sur crème. */
+.psc-portal-field-underline:focus-visible { outline: 2px solid var(--psc-gold-ink); outline-offset: 2px; }
 /* Autocomplétion d'adresse (wizard invité) : liste déroulante ancrée sous
    le champ de recherche, pilotée par guest.js (initAddressAutocomplete).
    Le conteneur est en position:relative et la liste en absolu — le bloc

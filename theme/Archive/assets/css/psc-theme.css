@@ -26,6 +26,8 @@
   border: none; border-bottom: 1px solid var(--forest); border-radius: 0;
   background: transparent; padding: 8px 2px;
 }
+.psc-login-form input[type="email"]:focus,
+.psc-add-child input[type="text"]:focus { border-bottom-color: var(--gold); }
 
 /* Bandeau compte connecté */
 .psc-account { background: var(--forest); color: var(--cream); border-radius: 0; }
@@ -107,6 +109,10 @@
   border: none; border-bottom: 1px solid var(--forest); border-radius: 0;
   background: transparent; padding: 7px 2px;
 }
+.psc-request-form input[type="text"]:focus,
+.psc-request-form input[type="email"]:focus,
+.psc-request-form input[type="tel"]:focus,
+.psc-request-form textarea:focus { border-bottom-color: var(--gold); }
 .psc-child-remove { color: var(--stone); }
 .psc-req { color: #b32d2e; }
 .psc-rgpd { border-left: 3px solid rgba(36,64,92,0.2); color: var(--stone); }
