@@ -12,6 +12,9 @@ $psc_notices = array(
     'csr_off'      => array('success', __('Repas rétablis à partir de la date choisie : les déclarations de cantine de cet enfant comptent à nouveau comme des repas. Les jours précédents ne changent pas.', 'periscolaire-registration')),
     'nouser'       => array('error', __("Famille introuvable. Enregistrez-la d'abord dans l'onglet « Familles ».", 'periscolaire-registration')),
     'invalid'      => array('error', __('Merci de choisir une famille et de renseigner le nom et le prénom.', 'periscolaire-registration')),
+    'child_not_found' => array('error', __('Enfant introuvable : il a peut-être été supprimé. Actualisez la liste.', 'periscolaire-registration')),
+    'year_not_found'  => array('error', __('Année scolaire introuvable. Actualisez la liste.', 'periscolaire-registration')),
+    'save_failed'  => array('error', __('Enregistrement impossible : rien n’a été modifié. Réessayez, puis prévenez l’administrateur du site si le problème persiste.', 'periscolaire-registration')),
     'child_bad_birthdate' => array('error', __('Date de naissance incohérente : jamais dans le futur, et au moins 3 ans au 1er septembre de l\'année en cours.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
