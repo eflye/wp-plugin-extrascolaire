@@ -17,8 +17,8 @@ $psc_notices = array(
     'crypto_unavailable' => array('error', __('Aucune primitive de chiffrement disponible sur le serveur : enregistrement refusé. Contactez l\'hébergeur (extension sodium ou OpenSSL requise).', 'periscolaire-registration')),
     'link_sent'   => array('success', __("Lien d'accès envoyé.", 'periscolaire-registration')),
     'mail_failed' => array('error', __("L'envoi a échoué. Vérifiez la configuration e-mail du site (une extension SMTP est souvent nécessaire).", 'periscolaire-registration')),
-    'deactivated' => array('success', __('Accès désactivé.', 'periscolaire-registration')),
-    'reactivated' => array('success', __('Accès réactivé.', 'periscolaire-registration')),
+    'deactivated' => array('success', __('Famille désactivée : elle ne peut plus se connecter et n’entre plus dans les factures, les prélèvements ni la commande de repas.', 'periscolaire-registration')),
+    'reactivated' => array('success', __('Famille réactivée.', 'periscolaire-registration')),
     'updated'     => array('success', __('Informations de la famille mises à jour.', 'periscolaire-registration')),
     'bad_country' => array('error', __('Pays du titulaire invalide : utilisez un code ISO de deux lettres.', 'periscolaire-registration')),
     'bad_iban'    => array('error', __('IBAN invalide.', 'periscolaire-registration')),
@@ -239,7 +239,7 @@ if (current_user_can('psc_manage_billing')): ?>
   </form>
   <?php endif; ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline"
-        onsubmit="return confirm('<?php echo $p->active ? esc_js(__("Désactiver l'accès de cette famille ?", 'periscolaire-registration')) : esc_js(__('Réactiver cette famille ?', 'periscolaire-registration')); ?>');">
+        onsubmit="return confirm('<?php echo $p->active ? esc_js(__("Désactiver cette famille ? Elle ne pourra plus se connecter ni recevoir les menus, et n'entrera plus dans la génération des factures, l'export des prélèvements ni la commande de repas tant qu'elle reste désactivée ; ses enfants restent sur la liste des intervenants. Générez d'abord la facture du mois en cours.", 'periscolaire-registration')) : esc_js(__('Réactiver cette famille ?', 'periscolaire-registration')); ?>');">
     <?php wp_nonce_field('psc_toggle_parent'); ?>
     <input type="hidden" name="action" value="psc_toggle_parent">
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">
