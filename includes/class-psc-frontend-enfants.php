@@ -45,7 +45,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         $existing = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM $t_child WHERE id = %d AND parent_id = %d", $child_id, $parent->id
         ));
-        if (!$existing) self::parent_form_redirect('invalid');
+        if (!$existing) self::parent_form_redirect('child_not_found');
 
         $food_signal = !empty($_POST['food_allergy_signal']) ? 1 : 0;
 
@@ -132,7 +132,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         $classe = Psc_School_Years::valid_classe($classe);
 
         $year_id = Psc_School_Years::active_id();
-        if (!$year_id) self::parent_form_redirect('invalid');
+        if (!$year_id) self::parent_form_redirect('child_no_year');
 
         global $wpdb;
         $t_child = psc_table('children');

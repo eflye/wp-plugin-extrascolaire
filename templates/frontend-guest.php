@@ -18,6 +18,15 @@
         'bad_token'     => array('err', __('Ce lien n\'est pas valide. Demandez-en un nouveau ci-dessous.', 'periscolaire-registration')),
         'expired_token' => array('err', __('Ce lien a expiré. Demandez-en un nouveau ci-dessous.', 'periscolaire-registration')),
         'logged_out'    => array('ok', __('Vous êtes déconnecté.', 'periscolaire-registration')),
+        // Session expirée au moment d'un envoi depuis l'espace famille.
+        'auth'          => array('err', __('Votre session a expiré : rien n’a été enregistré. Demandez un nouveau lien de connexion ci-dessous, puis recommencez.', 'periscolaire-registration')),
+        'conversation_auth' => array('err', __('Votre session a expiré : le message n’a pas été envoyé. Demandez un nouveau lien de connexion ci-dessous, puis recommencez.', 'periscolaire-registration')),
+        // Confirmation d'une nouvelle adresse : toutes les sessions sont
+        // fermées avant la redirection, ces retours s'affichent donc ici.
+        'email_changed'       => array('ok', __('Votre nouvelle adresse e-mail est confirmée. Toutes les sessions ont été fermées : demandez un lien de connexion avec cette adresse.', 'periscolaire-registration')),
+        'bad_email_token'     => array('err', __('Ce lien de confirmation d’adresse n’est pas valide : votre adresse de connexion n’a pas changé.', 'periscolaire-registration')),
+        'expired_email_token' => array('err', __('Ce lien de confirmation d’adresse a expiré : votre adresse de connexion n’a pas changé. Connectez-vous, puis refaites la demande depuis « Mon profil ».', 'periscolaire-registration')),
+        'email_taken'         => array('err', __('La nouvelle adresse n’a pas pu être confirmée : elle est déjà utilisée par une autre famille. Votre adresse de connexion n’a pas changé.', 'periscolaire-registration')),
         'request_sent'  => array('ok', __('Votre demande a bien été prise en compte. Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien qu\'il contient pour la transmettre à la mairie.', 'periscolaire-registration')),
         'request_store_failed' => array('err', __('Votre demande n’a pas pu être enregistrée et aucun e-mail ne vous a été envoyé. Merci de la déposer à nouveau ; si le problème persiste, contactez la mairie.', 'periscolaire-registration')),
         'verified'      => array('ok', __('Merci, votre adresse est confirmée. Votre demande a été transmise à la mairie, qui vous répondra par e-mail.', 'periscolaire-registration')),

@@ -372,6 +372,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         if (in_array($psc_msg, array(
             'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
+            'child_add_failed', 'child_not_found', 'child_no_year',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
             'assurance_too_large', 'assurance_invalid_type', 'assurance_required',
         ), true)) {
@@ -389,7 +390,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid',
             'profil_sepa_enabled', 'profil_sepa_reglement_required', 'profil_sepa_missing',
             'profil_sepa_bad_iban', 'profil_sepa_bad_bic', 'profil_sepa_bad_postcode', 'profil_sepa_error',
-            'email_taken', 'email_changed', 'email_change_cancelled',
+            'email_taken', 'email_change_cancelled',
             'email_change_forbidden', 'email_change_relogin', 'email_change_rate',
             'bad_email_token', 'expired_email_token',
             'second_parent_updated', 'second_parent_removed',
@@ -400,6 +401,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
         if (in_array($psc_msg, array(
             'reinscription_confirmee', 'reinscription_invalid', 'reinscription_required',
+            'reinscription_retiree', 'reinscription_failed',
         ), true)) {
             $tab = 'reinscription';
         }

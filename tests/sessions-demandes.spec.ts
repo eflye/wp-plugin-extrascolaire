@@ -162,6 +162,13 @@ test.describe('Sessions et demandes', () => {
       cleanup();
     }
   });
+  test('FAM-02 : retours affichés en vue invité (session expirée, confirmation d\'adresse)', async ({ page }) => {
+    const base = readFormPageUrl();
+    for (const code of ['auth', 'email_changed', 'bad_email_token', 'expired_email_token', 'email_taken']) {
+      await page.goto(base + (base.includes('?') ? '&' : '?') + 'psc_msg=' + code);
+      await expect(page.getByTestId('notice-' + code)).toBeVisible();
+    }
+  });
   test('RES-11 : après des retraits, une ligne ajoutée reprend un index lu par le serveur', async ({ page }) => {
     await page.goto(readFormPageUrl());
     await page.locator('#psc-req-email').fill('e2e-sessions-res11@example.test');

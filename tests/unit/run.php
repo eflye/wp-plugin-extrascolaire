@@ -649,6 +649,12 @@ foreach ($psc_templates as $psc_tpl) {
 }
 
 /* ---------------------------------------------------------------- */
+/* Codes de retour de l'espace famille : chacun a son message (FAM-02) */
+/* ---------------------------------------------------------------- */
+
+require __DIR__ . '/messages-portail.php';
+
+/* ---------------------------------------------------------------- */
 
 if ($failures) {
     foreach ($failures as $f) {
