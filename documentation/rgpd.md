@@ -71,7 +71,7 @@ Les e-mails de notification des échanges annoncent par défaut un nouveau messa
 
 ## Preuve des règlements approuvés
 
-Chaque acceptation du règlement intérieur ou du règlement du prélèvement enregistre la **version** approuvée : le texte exact affiché à la famille et, s'il était en ligne, une copie privée du PDF complémentaire, avec leur empreinte. Une nouvelle version se crée d'elle-même quand le texte (mise à jour de l'extension) ou le PDF (**Réglages › Documents**) change. Les acceptations passées gardent la leur, qui ne peut plus être supprimée. La version figure dans l'export des données d'une famille. Le circuit de signature et d'archivage du mandat SEPA reste à valider par la mairie.
+Chaque acceptation du règlement intérieur ou du règlement du prélèvement enregistre la **version** approuvée : le texte exact affiché à la famille et, s'il était en ligne, une copie privée du PDF complémentaire, avec leur empreinte. Une nouvelle version se crée d'elle-même quand le texte (mise à jour de l'extension) ou le PDF (**Réglages › Documents**) change. Les acceptations passées gardent la leur, qui ne peut plus être supprimée. La version figure dans l'export des données d'une famille. Un enfant ajouté depuis le portail n'enregistre aucune acceptation pour son année : celle du foyer, donnée à l'inscription, s'applique, et la réinscription suivante recueille la sienne. Le circuit de signature et d'archivage du mandat SEPA reste à valider par la mairie.
 
 ## Ce que le plugin ne décide pas
 

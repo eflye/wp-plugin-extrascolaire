@@ -170,7 +170,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // Le fichier en dernier : store_upload() se défait seul en cas
         // d'échec, et seul un COMMIT refusé peut encore l'orpheliner.
         $ok = $child_id
-            && Psc_School_Years::enroll($child_id, $year_id, $classe, 'inscrit', current_time('mysql'))
+            && Psc_School_Years::enroll($child_id, $year_id, $classe, 'inscrit')
             && Psc_Assurances::store_upload($child_id, $file, $year_id) === true;
         if ($ok && false !== $wpdb->query('COMMIT')) {
             return $child_id;
