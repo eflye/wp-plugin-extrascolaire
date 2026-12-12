@@ -7,8 +7,11 @@
  * psc_invoices ni les fichiers du répertoire privé.
  *
  * Terrain : une famille en prélèvement (IBAN chiffré, mandat), un enfant
- * au forfait le jeudi — les jeudis d'octobre 2026 produisent la facture
- * sans aucune saisie, quel que soit le jour où le seed a figé l'horloge.
+ * au forfait le jeudi — les jeudis d'école du mois choisi produisent la
+ * facture sans aucune saisie. Le mois est pris dans l'année active du
+ * seed, quel que soit le jour où celui-ci a figé l'horloge : depuis
+ * ANN-04, un jour qu'aucune année ne couvre n'est plus un jour d'école,
+ * il n'est donc ni déclaré ni facturé.
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -23,7 +26,16 @@ const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 
 const EMAIL = 'factures.e2e@example.test';
 const IBAN = 'FR7630006000011234567890189';
-const MOIS = '2026-10';
+const FORFAIT_CENTIMES = 1170;
+
+/**
+ * Mois facturé, clé de l'année active et nombre de jeudis d'école du mois
+ * (fixés par beforeAll) : le mois de l'année active qui compte le plus de
+ * jeudis d'école et au moins un mardi (le scénario FAC-02 en ajoute un).
+ */
+let MOIS = '';
+let YEAR_KEY = '';
+let JEUDIS = 0;
 
 function wpCli(args: string[]): string {
   return execFileSync(
@@ -84,8 +96,8 @@ function seedFamily(): number {
        // Rythme posé en base, sans passer par toggle_pattern() : celui-ci
        // gèle les jours déjà verrouillés, or l'horloge est figée par le seed
        // sur un jour d'école qui dépend de la date réelle d'exécution. Ancrée
-       // au jeudi 1er octobre, elle retirait ce jeudi de la facture.
-       $wpdb->insert($wpdb->prefix.'psc_pattern', array('child_id' => $cid, 'school_year' => '2026-2027', 'weekday' => 4, 'service_code' => 'FORF', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')), array('%d','%s','%d','%s','%s','%s'));
+       // au premier jeudi du mois, elle retirait ce jeudi de la facture.
+       $wpdb->insert($wpdb->prefix.'psc_pattern', array('child_id' => $cid, 'school_year' => '${YEAR_KEY}', 'weekday' => 4, 'service_code' => 'FORF', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')), array('%d','%s','%d','%s','%s','%s'));
        Psc_Planning::flush_cache();
      }
      echo (string) $cid;`
@@ -152,6 +164,28 @@ function pdfContent(path: string): string {
 }
 
 test.describe('Facturation libre + export prélèvements', () => {
+  test.beforeAll(() => {
+    const picked = JSON.parse(wpCliEval(
+      `$y = Psc_School_Year::active();
+       $best = null;
+       foreach (Psc_School_Year::months($y->year_key) as $m) {
+         $n = array(2 => 0, 4 => 0);
+         foreach (Psc_School_Year::school_days_in_month($m['key']) as $d) {
+           $w = (int) date('N', strtotime($d));
+           if (isset($n[$w])) $n[$w]++;
+         }
+         if ($n[2] > 0 && $n[4] > 0 && (!$best || $n[4] > $best['jeudis'])) {
+           $best = array('mois' => $m['key'], 'jeudis' => $n[4]);
+         }
+       }
+       echo wp_json_encode(array('year_key' => $y->year_key, 'mois' => $best ? $best['mois'] : '', 'jeudis' => $best ? $best['jeudis'] : 0));`
+    ).trim().split('\n').pop() ?? '{}') as { year_key: string; mois: string; jeudis: number };
+    expect(picked.mois, 'aucun mois de l’année active avec un jeudi et un mardi d’école').toMatch(/^\d{4}-\d{2}$/);
+    MOIS = picked.mois;
+    YEAR_KEY = picked.year_key;
+    JEUDIS = picked.jeudis;
+  });
+
   test.beforeEach(async () => {
     cleanupFamily();
     seedFamily();
@@ -304,7 +338,7 @@ test.describe('Facturation libre + export prélèvements', () => {
       `global $wpdb;
        $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
        $cid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_children WHERE parent_id = %d", $pid));
-       $wpdb->insert($wpdb->prefix.'psc_pattern', array('child_id' => $cid, 'school_year' => '2026-2027', 'weekday' => 2, 'service_code' => 'FORF', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')), array('%d','%s','%d','%s','%s','%s'));
+       $wpdb->insert($wpdb->prefix.'psc_pattern', array('child_id' => $cid, 'school_year' => '${YEAR_KEY}', 'weekday' => 2, 'service_code' => 'FORF', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')), array('%d','%s','%d','%s','%s','%s'));
        Psc_Planning::flush_cache();`
     );
     await page.goto(facturesUrl());
@@ -466,9 +500,9 @@ test.describe('Facturation libre + export prélèvements', () => {
     const content = execFileSync('unzip', ['-p', path!, 'content.xml'], { encoding: 'utf8' });
     expect(content).toContain(IBAN);          // IBAN déchiffré, en clair pour la banque
     expect(content).toContain('E2E-0001');    // référence de mandat
-    expect(content).toMatch(/>26-10-\d{3,}</);  // même numéro que le PDF
+    expect(content).toMatch(new RegExp(`>${MOIS.slice(2, 4)}-${MOIS.slice(5, 7)}-\\d{3,}<`));  // même numéro que le PDF
     expect(content).toContain('office:value="'); // montant typé numériquement
-    expect(content).toContain('58.50');       // 5 jeudis d'octobre × 11,70 €
+    expect(content).toContain((JEUDIS * FORFAIT_CENTIMES / 100).toFixed(2)); // jeudis d'école du mois × 11,70 €
 
     // Le fichier est temporaire : téléchargé, jamais stocké côté serveur
     // (aucune trace attendue dans le répertoire privé des factures).
