@@ -322,6 +322,22 @@ function psc_day_slots(array $day) {
 }
 
 /**
+ * Enfant sorti à cette date : rien n'est déclaré ni facturé après le jour
+ * de sa sortie, sauf s'il est inscrit à l'année de la date (retour). Le
+ * rythme reste en base : une réinscription le retrouve.
+ *
+ * @param array  $exit    ['sortie' => 'Y-m-d'|null, 'inscrit' => [year_id => true]]
+ *                        (cf. Psc_School_Years::exits()).
+ * @param int    $year_id Année couvrant la date.
+ * @param string $date    Y-m-d.
+ * @return bool
+ */
+function psc_after_exit(array $exit, $year_id, $date) {
+    if (empty($exit['sortie']) || $date <= $exit['sortie']) return false;
+    return empty($exit['inscrit'][(int) $year_id]);
+}
+
+/**
  * Effectifs par créneau d'un ensemble de journées (une par enfant) : le
  * contrat « présence » compté, forfait compris.
  *

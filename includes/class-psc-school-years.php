@@ -516,6 +516,35 @@ class Psc_School_Years {
     }
 
     /**
+     * Sorties d'une liste d'enfants, en UNE requête, pour la résolution du
+     * planning (cf. psc_after_exit()) : [child_id => ['sortie' => date
+     * Y-m-d de la dernière sortie ou null, 'inscrit' => [school_year_id =>
+     * true]]].
+     */
+    public static function exits(array $child_ids) {
+        global $wpdb;
+        $child_ids = array_values(array_unique(array_filter(array_map('intval', $child_ids))));
+        $out = array();
+        foreach ($child_ids as $cid) $out[$cid] = array('sortie' => null, 'inscrit' => array());
+        if (!$child_ids) return $out;
+        $ph = implode(',', array_fill(0, count($child_ids), '%d'));
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT child_id, school_year_id, statut, sorti_le FROM ' . psc_table('child_school_years') . " WHERE child_id IN ($ph)",
+            $child_ids
+        ));
+        foreach ((array) $rows as $r) {
+            $cid = (int) $r->child_id;
+            if ($r->statut === 'inscrit') {
+                $out[$cid]['inscrit'][(int) $r->school_year_id] = true;
+            } elseif ($r->statut === 'sorti' && $r->sorti_le) {
+                $date = substr((string) $r->sorti_le, 0, 10);
+                if ($out[$cid]['sortie'] === null || $date > $out[$cid]['sortie']) $out[$cid]['sortie'] = $date;
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Réinscription dans l'année (l'année active par défaut) : efface
      * sorti_le pour retirer l'enfant de la file de purge automatique — une
      * famille qui revient avant l'échéance de conservation ne doit pas voir

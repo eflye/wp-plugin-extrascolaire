@@ -60,8 +60,8 @@ class Psc_Invoices {
         // facture quand elle le décide, la régénération corrige.
 
         // Sélection par déclarations réelles du mois, pas par statut
-        // actuel : un enfant sorti depuis reste facturé sur son mois
-        // passé, un enfant inscrit mais sans déclaration ce mois-là n'a
+        // actuel : un enfant sorti reste facturé jusqu'au jour de sa
+        // sortie, jamais après (psc_after_exit()), un enfant inscrit mais sans déclaration ce mois-là n'a
         // rien à facturer. Les familles désactivées ne reçoivent rien.
         $t_child = psc_table('children');
         $t_par   = psc_table('parents');

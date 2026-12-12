@@ -161,7 +161,7 @@ if ($c->statut_annee === 'inscrit') {
 <input type="hidden" name="action" value="psc_mark_child_sorti">
 <input type="hidden" name="id" value="<?php echo esc_attr($c->id); ?>">
 <input type="hidden" name="school_year_id" value="<?php echo esc_attr($selected_year_id); ?>">
-<button class="button" onclick="return confirm('<?php echo esc_js(__("Marquer cet enfant sorti ? Il disparaîtra des listes actives et du planning, mais son historique reste consultable.", 'periscolaire-registration')); ?>');"><?php esc_html_e('Marquer sorti', 'periscolaire-registration'); ?></button>
+<button class="button" onclick="return confirm('<?php echo esc_js(__("Marquer cet enfant sorti ? Il disparaîtra des listes actives et du planning, et plus rien ne lui sera facturé à partir de demain. Son historique reste consultable.", 'periscolaire-registration')); ?>');"><?php esc_html_e('Marquer sorti', 'periscolaire-registration'); ?></button>
 </form>
 <?php else: ?>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline">
