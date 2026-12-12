@@ -435,6 +435,23 @@ test.describe('Échanges familles ↔ mairie', () => {
     await expect(page.locator('#psc-conversation-reply-error')).toContainText('Trop de messages envoyés récemment');
   });
 
+  test('mairie : une réponse refusée n’affiche pas de succès et garde le texte (COM-05)', async ({ page }) => {
+    const familyIdA = seedFamily(EMAIL_A);
+    const conversationId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdA}, 'Notices mairie', 'Bonjour.');`));
+    await loginAsAdmin(page);
+    const url = `${APP_BASE}/wp-admin/admin.php?page=psc_conversation&id=${conversationId}`;
+    for (let i = 0; i < 2; i++) {
+      await page.goto(url);
+      await page.locator('#psc-conversation-reply-body').fill('Réponse envoyée deux fois.');
+      await page.getByRole('button', { name: 'Répondre', exact: true }).click();
+      await page.waitForURL(/psc_msg=/);
+    }
+    await expect(page.getByTestId('notice-conversation-notice')).toHaveClass(/notice-warning/);
+    await expect(page.getByTestId('notice-conversation-notice')).toContainText('déjà d’être envoyé');
+    await expect(page.locator('body')).not.toContainText('Action effectuée.');
+    await expect(page.locator('#psc-conversation-reply-body')).toHaveValue('Réponse envoyée deux fois.');
+  });
+
   test('supprime intégralement les conversations et messages d’une famille supprimée', async ({ page }) => {
     const familyIdA = seedFamily(EMAIL_A);
     const conversationId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdA}, 'À supprimer', 'Contenu.');`));
