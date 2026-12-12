@@ -245,6 +245,10 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             if ($rejected) {
                 set_transient('psc_sidscm_rejected_' . get_current_user_id(), array_values($rejected), 5 * MINUTE_IN_SECONDS);
             }
+            // Dès qu'une identité existe, l'ancien code partagé n'est plus
+            // accepté : effacé, il ne revient pas en silence si toutes les
+            // identités sont supprimées plus tard.
+            if (Psc_Sidscm::intervenants()) update_option('psc_sidscm_access_code', '');
         }
         update_option('psc_sidscm_page_id', psc_post_int('sidscm_page_id', 0));
         update_option('psc_form_page_id', psc_post_int('form_page_id', 0));

@@ -214,13 +214,13 @@ class Psc_Sidscm {
         return array_values(array_map(function ($row) {
             return array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
         }, array_filter(self::intervenants(), function ($row) {
-            return !empty($row['active']) && empty($row['revoked_at']) && (empty($row['expires_at']) || $row['expires_at'] >= current_time('Y-m-d'));
+            return !empty($row['active']) && (empty($row['expires_at']) || $row['expires_at'] >= current_time('Y-m-d'));
         })));
     }
 
     /**
-     * Intervenant du registre actif à ce jour (ni désactivé, ni révoqué,
-     * ni expiré), ou null.
+     * Intervenant du registre actif à ce jour (ni désactivé ni expiré),
+     * ou null.
      *
      * @return array|null
      */
@@ -229,7 +229,7 @@ class Psc_Sidscm {
         if ($id === '') return null;
         foreach (self::intervenants() as $row) {
             if ((string) $row['id'] !== $id) continue;
-            if (empty($row['active']) || !empty($row['revoked_at']) || (($row['expires_at'] ?? '') !== '' && $row['expires_at'] < current_time('Y-m-d'))) return null;
+            if (empty($row['active']) || (($row['expires_at'] ?? '') !== '' && $row['expires_at'] < current_time('Y-m-d'))) return null;
             return $row;
         }
         return null;
@@ -272,7 +272,6 @@ class Psc_Sidscm {
                 'id' => $id, 'nom' => mb_substr($nom, 0, 120), 'code_hash' => $hash,
                 'active' => !empty($row['active']) ? 1 : 0,
                 'expires_at' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($row['expires_at'] ?? '')) ? (string) $row['expires_at'] : '',
-                'revoked_at' => !empty($row['revoked_at']) ? sanitize_text_field($row['revoked_at']) : '',
                 'created_at' => !empty($old['created_at']) ? $old['created_at'] : current_time('mysql'),
             );
         }
@@ -292,7 +291,7 @@ class Psc_Sidscm {
             // un id refusait toute requête après le déverrouillage.
             $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants();
             // Le registre est revérifié à chaque appel (SEC-03) : un
-            // intervenant révoqué, désactivé ou expiré perd sa session
+            // intervenant désactivé ou expiré perd sa session
             // tout de suite, pas au bout de 8 h.
             $row = is_array($actor) && !empty($actor['id']) ? self::find_active_intervenant($actor['id']) : null;
             if (is_array($actor) && !empty($actor['nom']) && ($row || $legacy_ok)) {
@@ -305,7 +304,7 @@ class Psc_Sidscm {
         }
         $rows = self::intervenants();
         foreach ($rows as $row) {
-            if (empty($row['active']) || !empty($row['revoked_at']) || ($row['expires_at'] !== '' && $row['expires_at'] < current_time('Y-m-d'))) continue;
+            if (empty($row['active']) || ($row['expires_at'] !== '' && $row['expires_at'] < current_time('Y-m-d'))) continue;
             // L'intervenant est désigné (SEC-03) : un code n'est jamais
             // essayé contre tout le registre. L'écran de déverrouillage
             // transmet toujours l'identifiant choisi.

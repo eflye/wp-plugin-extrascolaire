@@ -551,10 +551,13 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </table>
 
 <h2><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
+<?php $psc_intervenants = class_exists('Psc_Sidscm') ? Psc_Sidscm::intervenants() : array(); ?>
 <p>
-  <?php esc_html_e("Page publique dédiée pour les intervenants sur le terrain (garderie/cantine), protégée par un simple code d'accès — pas de compte à créer. Insérez le shortcode", 'periscolaire-registration'); ?>
-  <code>[periscolaire_sidscm]</code>
-  <?php esc_html_e("sur une page WordPress dédiée pour l'activer.", 'periscolaire-registration'); ?>
+  <?php echo wp_kses(sprintf(
+      /* translators: %s: shortcode, e.g. [periscolaire_sidscm] */
+      __('Page publique dédiée aux intervenants sur le terrain (garderie, cantine), sans compte WordPress : chaque intervenant la déverrouille avec son identité et son code individuel. Insérez le shortcode %s sur une page WordPress dédiée pour l’activer.', 'periscolaire-registration'),
+      '<code>[periscolaire_sidscm]</code>'
+  ), array('code' => array())); ?>
 </p>
 <table class="form-table">
 <tr>
@@ -570,31 +573,36 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   ));
   ?>
   <p class="description">
-    <?php esc_html_e('Page WordPress contenant le shortcode', 'periscolaire-registration'); ?>
-    <code>[periscolaire_sidscm]</code><?php esc_html_e(', vers laquelle pointe le lien "Espace intervenants" affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'); ?>
+    <?php echo wp_kses(sprintf(
+        /* translators: %s: shortcode, e.g. [periscolaire_sidscm] */
+        __('Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'),
+        '<code>[periscolaire_sidscm]</code>'
+    ), array('code' => array())); ?>
   </p>
 </td>
 </tr>
+<?php if (!$psc_intervenants): ?>
 <tr>
 <th scope="row"><label for="psc-sidscm-code"><?php esc_html_e("Code d'accès intervenantes SIDSCM", 'periscolaire-registration'); ?></label></th>
 <td>
   <input id="psc-sidscm-code" type="text" name="sidscm_access_code" class="regular-text" maxlength="40"
          value="<?php echo esc_attr(get_option('psc_sidscm_access_code', '')); ?>"
-         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off">
-  <p class="description">
-    <?php esc_html_e("Laisser vide désactive complètement l'accès à cette page (personne ne peut la déverrouiller). La comparaison ignore la casse. Ce code n'est pas un mot de passe individuel : communiquez-le directement aux intervenants concernés.", 'periscolaire-registration'); ?>
+         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off" aria-describedby="psc-sidscm-code-help">
+  <p class="description" id="psc-sidscm-code-help">
+    <?php esc_html_e("Ancien code partagé, accepté seulement tant qu'aucune identité individuelle n'est enregistrée ci-dessous ; il est effacé dès la première. Laisser vide désactive l'accès à cette page. La comparaison ignore la casse.", 'periscolaire-registration'); ?>
   </p>
 </td>
 </tr>
+<?php endif; ?>
 <tr>
 <th scope="row"><?php esc_html_e('Identités intervenantes', 'periscolaire-registration'); ?></th>
 <td>
-  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant ; décocher désactive l’accès. Dès qu’une identité est enregistrée, l’ancien code partagé n’est plus accepté.', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt. Dès qu’une identité est enregistrée, l’ancien code partagé est effacé et n’est plus accepté.', 'periscolaire-registration'); ?></p>
   <p class="description" id="psc-sidscm-code-min"><?php
     /* translators: %d: longueur minimale d'un code intervenant. */
     echo esc_html(sprintf(__('Code individuel : %d caractères minimum.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
   ?></p>
-  <?php $psc_intervenants = class_exists('Psc_Sidscm') ? Psc_Sidscm::intervenants() : array(); foreach ($psc_intervenants as $i => $intervenant): ?>
+  <?php foreach ($psc_intervenants as $i => $intervenant): ?>
     <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input type="hidden" name="sidscm_intervenants[<?php echo (int) $i; ?>][id]" value="<?php echo esc_attr($intervenant['id']); ?>">
       <input type="text" name="sidscm_intervenants[<?php echo (int) $i; ?>][nom]" value="<?php echo esc_attr($intervenant['nom']); ?>" placeholder="<?php esc_attr_e('Nom', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nom de l’intervenant', 'periscolaire-registration'); ?>" maxlength="120">
