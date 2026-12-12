@@ -591,15 +591,11 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 <tr>
 <th scope="row"><label for="psc-sidscm-code"><?php esc_html_e("Code d'accès intervenantes SIDSCM", 'periscolaire-registration'); ?></label></th>
 <td>
-  <?php $psc_sidscm_has_identities = class_exists('Psc_Sidscm') && Psc_Sidscm::intervenants(); ?>
   <input id="psc-sidscm-code" type="text" name="sidscm_access_code" class="regular-text" maxlength="40"
          value="<?php echo esc_attr(get_option('psc_sidscm_access_code', '')); ?>"
          placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off"
          aria-describedby="psc-sidscm-code-help">
   <p class="description" id="psc-sidscm-code-help">
-    <?php if ($psc_sidscm_has_identities): ?>
-      <strong><?php esc_html_e('Ignoré : des identités intervenantes sont enregistrées, seuls leurs codes individuels ouvrent l’écran.', 'periscolaire-registration'); ?></strong>
-    <?php endif; ?>
     <?php esc_html_e("Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; il est effacé dès la première. Vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse.", 'periscolaire-registration'); ?>
     <?php
     /* translators: %d: longueur minimale d'un code d'accès. */
