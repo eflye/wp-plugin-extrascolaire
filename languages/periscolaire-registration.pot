@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-12T21:54:46+00:00\n"
+"POT-Creation-Date: 2026-12-12T22:20:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -146,7 +146,7 @@ msgid "Code action"
 msgstr ""
 
 #: includes/class-psc-admin-audit.php:231
-#: templates/admin-annees.php:269
+#: templates/admin-annees.php:275
 #: templates/admin-audit.php:204
 #: templates/admin-children.php:81
 #: templates/admin-pickup-persons.php:49
@@ -179,7 +179,7 @@ msgstr ""
 
 #: includes/class-psc-admin-audit.php:236
 #: includes/class-psc-messages-admin.php:328
-#: templates/admin-annees.php:183
+#: templates/admin-annees.php:189
 #: templates/admin-audit.php:144
 #: templates/admin-children.php:29
 #: templates/admin-children.php:81
@@ -269,7 +269,7 @@ msgid "Une erreur est survenue, merci de réessayer."
 msgstr ""
 
 #: includes/class-psc-admin-calendar-v2.php:57
-#: templates/admin-annees.php:359
+#: templates/admin-annees.php:365
 msgid "Réouvrir ce jour"
 msgstr ""
 
@@ -358,7 +358,7 @@ msgid "Mercredi"
 msgstr ""
 
 #: includes/class-psc-admin-calendar-v2.php:251
-#: templates/admin-annees.php:137
+#: templates/admin-annees.php:143
 msgid "Férié"
 msgstr ""
 
@@ -404,7 +404,7 @@ msgstr ""
 #: includes/class-psc-admin-cantine.php:310
 #: includes/class-psc-admin.php:244
 #: templates/admin-settings.php:3
-#: templates/partials/import-school-calendar.php:48
+#: templates/partials/import-school-calendar.php:49
 msgid "Réglages"
 msgstr ""
 
@@ -603,7 +603,7 @@ msgstr ""
 #: templates/admin-parents.php:211
 #: templates/admin-pickup-persons.php:18
 #: templates/admin-requests.php:100
-#: templates/admin-settings.php:623
+#: templates/admin-settings.php:619
 #: templates/guest-request.php:59
 #: templates/guest-request.php:103
 #: templates/partials/guest-child-row.php:29
@@ -670,7 +670,7 @@ msgstr ""
 #: includes/class-psc-admin-inscriptions.php:264
 #: includes/class-psc-mailer.php:324
 #: includes/class-psc-mailer.php:481
-#: templates/admin-annees.php:132
+#: templates/admin-annees.php:138
 #: templates/admin-messages-list.php:19
 #: templates/admin-pickup-persons.php:49
 #: templates/admin-requests.php:183
@@ -708,7 +708,7 @@ msgid "Facture #%d marquée non payée."
 msgstr ""
 
 #: includes/class-psc-admin-invoices.php:67
-#: templates/admin-annees.php:269
+#: templates/admin-annees.php:275
 msgid "Année"
 msgstr ""
 
@@ -1195,7 +1195,7 @@ msgid "Vérifiez la ligne"
 msgstr ""
 
 #: includes/class-psc-admin.php:477
-#: templates/admin-annees.php:178
+#: templates/admin-annees.php:184
 msgid "de"
 msgstr ""
 
@@ -2453,7 +2453,7 @@ msgid "Tout"
 msgstr ""
 
 #: includes/class-psc-frontend.php:170
-#: templates/admin-annees.php:143
+#: templates/admin-annees.php:149
 #: templates/admin-messages-edit.php:19
 #: templates/guest-request.php:115
 #: templates/partials/guest-child-row.php:59
@@ -4151,7 +4151,7 @@ msgstr ""
 #: includes/class-psc-privacy.php:543
 #: includes/class-psc-privacy.php:920
 #: includes/class-psc-privacy.php:938
-#: templates/admin-annees.php:269
+#: templates/admin-annees.php:275
 #: templates/admin-children.php:81
 #: templates/admin-conversations-list.php:68
 #: templates/admin-messages-list.php:19
@@ -5921,8 +5921,8 @@ msgid "Plages de vacances de l’année scolaire"
 msgstr ""
 
 #: templates/admin-annees.php:114
-#: templates/admin-annees.php:231
-#: templates/admin-annees.php:269
+#: templates/admin-annees.php:237
+#: templates/admin-annees.php:275
 #: templates/admin-parents.php:150
 msgid "Début"
 msgstr ""
@@ -5931,28 +5931,40 @@ msgstr ""
 msgid "Fin (incluse)"
 msgstr ""
 
-#: templates/admin-annees.php:125
-msgid "Enregistrer la configuration du planning"
+#. translators: %d: numéro de la plage de vacances (1 à 6).
+#: templates/admin-annees.php:119
+#, php-format
+msgid "Début de la plage %d"
 msgstr ""
 
-#: templates/admin-annees.php:128
-msgid "Jours fériés à exclure"
-msgstr ""
-
-#: templates/admin-annees.php:129
-msgid "Pré-remplis avec les fériés métropole : retirez ou complétez (ponts, fêtes locales). Un jour retiré redevient un jour d'école."
+#. translators: %d: numéro de la plage de vacances (1 à 6).
+#: templates/admin-annees.php:123
+#, php-format
+msgid "Fin de la plage %d (incluse)"
 msgstr ""
 
 #: templates/admin-annees.php:131
+msgid "Enregistrer la configuration du planning"
+msgstr ""
+
+#: templates/admin-annees.php:134
+msgid "Jours fériés à exclure"
+msgstr ""
+
+#: templates/admin-annees.php:135
+msgid "Pré-remplis avec les fériés métropole : retirez ou complétez (ponts, fêtes locales). Un jour retiré redevient un jour d'école."
+msgstr ""
+
+#: templates/admin-annees.php:137
 msgid "Jours fériés exclus du calendrier"
 msgstr ""
 
-#: templates/admin-annees.php:132
+#: templates/admin-annees.php:138
 msgid "Libellé"
 msgstr ""
 
-#: templates/admin-annees.php:132
-#: templates/admin-annees.php:231
+#: templates/admin-annees.php:138
+#: templates/admin-annees.php:237
 #: templates/admin-factures.php:215
 #: templates/admin-menu-choix.php:39
 #: templates/admin-menu-notes.php:39
@@ -5968,72 +5980,72 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: templates/admin-annees.php:139
+#: templates/admin-annees.php:145
 msgid "Retirer ce jour des jours fériés ? Il redevient un jour d'école."
 msgstr ""
 
-#: templates/admin-annees.php:149
+#: templates/admin-annees.php:155
 msgid "Aucun jour férié enregistré : les fériés métropole calculés serviront de repli."
 msgstr ""
 
-#: templates/admin-annees.php:157
+#: templates/admin-annees.php:163
 msgid "Jour férié à ajouter"
 msgstr ""
 
-#: templates/admin-annees.php:159
+#: templates/admin-annees.php:165
 msgid "Libellé du jour férié"
 msgstr ""
 
-#: templates/admin-annees.php:160
+#: templates/admin-annees.php:166
 msgid "Libellé (facultatif)"
 msgstr ""
 
-#: templates/admin-annees.php:161
+#: templates/admin-annees.php:167
 msgid "Ajouter un jour férié"
 msgstr ""
 
-#: templates/admin-annees.php:170
+#: templates/admin-annees.php:176
 #: templates/admin-supplier-orders.php:157
 msgid "Confirmation nécessaire"
 msgstr ""
 
-#: templates/admin-annees.php:173
+#: templates/admin-annees.php:179
 msgid "Fermer le"
 msgstr ""
 
-#: templates/admin-annees.php:175
+#: templates/admin-annees.php:181
 msgid "Fermer la période du"
 msgstr ""
 
-#: templates/admin-annees.php:176
+#: templates/admin-annees.php:182
 msgid "au"
 msgstr ""
 
-#: templates/admin-annees.php:178
+#: templates/admin-annees.php:184
 msgid "déclaration(s)"
 msgstr ""
 
-#: templates/admin-annees.php:179
+#: templates/admin-annees.php:185
 msgid "famille(s)"
 msgstr ""
 
-#: templates/admin-annees.php:179
+#: templates/admin-annees.php:185
 msgid "passeront à « non déclaré ». Ces prestations ne seront pas facturées, et chaque famille concernée recevra un e-mail listant ce qui a été retiré."
 msgstr ""
 
-#: templates/admin-annees.php:182
+#: templates/admin-annees.php:188
 msgid "Familles et prestations touchées par la fermeture"
 msgstr ""
 
-#: templates/admin-annees.php:183
+#: templates/admin-annees.php:189
 msgid "Enfant(s) / prestation(s)"
 msgstr ""
 
-#: templates/admin-annees.php:215
+#: templates/admin-annees.php:221
 msgid "Confirmer la fermeture"
 msgstr ""
 
-#: templates/admin-annees.php:220
+#: templates/admin-annees.php:226
 #: templates/admin-calendar-v2.php:95
 #: templates/admin-messages-edit.php:38
 #: templates/admin-passage-annee.php:52
@@ -6046,80 +6058,80 @@ msgstr ""
 msgid "Annuler"
 msgstr ""
 
-#: templates/admin-annees.php:226
+#: templates/admin-annees.php:232
 msgid "Créer une année scolaire"
 msgstr ""
 
-#: templates/admin-annees.php:228
+#: templates/admin-annees.php:234
 msgid "Années scolaires détectées dans le calendrier importé (intervalle entre deux étés) — cliquez pour préremplir le formulaire ci-dessous, rien n'est créé automatiquement :"
 msgstr ""
 
-#: templates/admin-annees.php:230
+#: templates/admin-annees.php:236
 msgid "Années scolaires détectées dans le calendrier importé"
 msgstr ""
 
-#: templates/admin-annees.php:231
+#: templates/admin-annees.php:237
 msgid "Libellé proposé"
 msgstr ""
 
-#: templates/admin-annees.php:231
-#: templates/admin-annees.php:269
+#: templates/admin-annees.php:237
+#: templates/admin-annees.php:275
 #: templates/admin-parents.php:153
 msgid "Fin"
 msgstr ""
 
-#: templates/admin-annees.php:240
+#: templates/admin-annees.php:246
 msgid "Déjà créée"
 msgstr ""
 
-#: templates/admin-annees.php:245
+#: templates/admin-annees.php:251
 msgid "Préremplir le formulaire"
 msgstr ""
 
-#: templates/admin-annees.php:257
-#: templates/admin-annees.php:277
+#: templates/admin-annees.php:263
+#: templates/admin-annees.php:283
 msgid "Date de début"
 msgstr ""
 
-#: templates/admin-annees.php:258
+#: templates/admin-annees.php:264
 msgid "L’année est nommée d’après sa rentrée : une date de début en septembre 2026 crée l’année 2026-2027. Une seule année par rentrée."
 msgstr ""
 
-#: templates/admin-annees.php:259
-#: templates/admin-annees.php:281
+#: templates/admin-annees.php:265
+#: templates/admin-annees.php:287
 msgid "Date de fin"
 msgstr ""
 
-#: templates/admin-annees.php:261
+#: templates/admin-annees.php:267
 msgid "Créer l'année"
 msgstr ""
 
-#: templates/admin-annees.php:266
+#: templates/admin-annees.php:272
 msgid "Années existantes"
 msgstr ""
 
-#: templates/admin-annees.php:268
+#: templates/admin-annees.php:274
 msgid "Années scolaires existantes"
 msgstr ""
 
-#: templates/admin-annees.php:272
+#: templates/admin-annees.php:278
 msgid "Aucune année scolaire créée pour le moment."
 msgstr ""
 
-#: templates/admin-annees.php:285
+#: templates/admin-annees.php:291
 msgid "Active (classes, inscriptions et assurances)"
 msgstr ""
 
-#: templates/admin-annees.php:286
+#: templates/admin-annees.php:292
 msgid "En préparation"
 msgstr ""
 
-#: templates/admin-annees.php:287
+#: templates/admin-annees.php:293
 msgid "Archivée"
 msgstr ""
 
-#: templates/admin-annees.php:295
-#: templates/admin-settings.php:639
+#: templates/admin-annees.php:301
+#: templates/admin-settings.php:635
 #: templates/admin-supplier-settings.php:75
 #: templates/portal-enfants.php:81
 #: templates/portal-habilitations.php:91
@@ -6129,27 +6141,27 @@ msgstr ""
 msgid "Enregistrer"
 msgstr ""
 
-#: templates/admin-annees.php:302
+#: templates/admin-annees.php:308
 msgid "Activer"
 msgstr ""
 
-#: templates/admin-annees.php:310
+#: templates/admin-annees.php:316
 msgid "Archiver cette année ? Elle ne sera plus proposée aux familles ; vous pourrez la réactiver."
 msgstr ""
 
-#: templates/admin-annees.php:310
+#: templates/admin-annees.php:316
 msgid "Archiver"
 msgstr ""
 
-#: templates/admin-annees.php:318
+#: templates/admin-annees.php:324
 msgid "Supprimer définitivement l'année"
 msgstr ""
 
-#: templates/admin-annees.php:318
+#: templates/admin-annees.php:324
 msgid "? Les inscriptions des enfants pour cette année (classe, justificatif d'assurance) seront supprimées."
 msgstr ""
 
-#: templates/admin-annees.php:318
+#: templates/admin-annees.php:324
 #: templates/admin-children.php:179
 #: templates/admin-menu-choix.php:77
 #: templates/admin-menu-notes.php:72
@@ -6164,24 +6176,24 @@ msgstr ""
 msgid "Supprimer"
 msgstr ""
 
-#: templates/admin-annees.php:329
+#: templates/admin-annees.php:335
 msgid "Corriger un jour manuellement"
 msgstr ""
 
-#: templates/admin-annees.php:330
+#: templates/admin-annees.php:336
 msgid "Formation des enseignants, vacances scolaires, fermeture exceptionnelle, ou correction d'un jour importé à tort. Laissez « Au » vide pour ne fermer qu'un seul jour."
 msgstr ""
 
-#: templates/admin-annees.php:337
+#: templates/admin-annees.php:343
 msgid "Fermer du"
 msgstr ""
 
-#: templates/admin-annees.php:341
+#: templates/admin-annees.php:347
 msgid "Au (optionnel)"
 msgstr ""
 
-#: templates/admin-annees.php:345
-#: templates/admin-annees.php:370
+#: templates/admin-annees.php:351
+#: templates/admin-annees.php:376
 #: templates/admin-parents.php:152
 #: templates/admin-requests.php:183
 #: templates/admin-supplier-orders.php:215
@@ -6189,75 +6201,75 @@ msgstr ""
 msgid "Motif"
 msgstr ""
 
-#: templates/admin-annees.php:346
+#: templates/admin-annees.php:352
 msgid "Ex : Formation des enseignants, Vacances de la Toussaint"
 msgstr ""
 
-#: templates/admin-annees.php:349
+#: templates/admin-annees.php:355
 #: templates/frontend-guest.php:82
 #: templates/frontend-portal.php:200
 #: templates/portal-dashboard.php:45
 msgid "Fermer"
 msgstr ""
 
-#: templates/admin-annees.php:356
+#: templates/admin-annees.php:362
 msgid "Réouvrir le"
 msgstr ""
 
-#: templates/admin-annees.php:366
+#: templates/admin-annees.php:372
 msgid "Jours fermés ("
 msgstr ""
 
-#: templates/admin-annees.php:367
+#: templates/admin-annees.php:373
 msgid "Jours fermés enregistrés après ce chargement : calendrier officiel et corrections manuelles (colonne « Origine »)."
 msgstr ""
 
-#: templates/admin-annees.php:369
+#: templates/admin-annees.php:375
 msgid "Jours fermés du calendrier officiel et corrections manuelles"
 msgstr ""
 
-#: templates/admin-annees.php:370
+#: templates/admin-annees.php:376
 #: templates/admin-menu-choix.php:37
 msgid "Période"
 msgstr ""
 
-#: templates/admin-annees.php:370
+#: templates/admin-annees.php:376
 msgid "Jours"
 msgstr ""
 
-#: templates/admin-annees.php:370
+#: templates/admin-annees.php:376
 msgid "Origine"
 msgstr ""
 
-#: templates/admin-annees.php:383
+#: templates/admin-annees.php:389
 msgid "Manuel"
 msgstr ""
 
-#: templates/admin-annees.php:383
+#: templates/admin-annees.php:389
 msgid "Import officiel"
 msgstr ""
 
-#: templates/admin-annees.php:392
+#: templates/admin-annees.php:398
 msgid "Passage à l'année suivante"
 msgstr ""
 
-#: templates/admin-annees.php:393
+#: templates/admin-annees.php:399
 msgid "Prépare la montée de classe en masse des enfants actifs, de l'année en cours vers une année cible : un récapitulatif s'affiche pour correction avant toute écriture en base. Rien n'est modifié tant que vous n'avez pas confirmé sur l'écran suivant."
 msgstr ""
 
-#: templates/admin-annees.php:395
+#: templates/admin-annees.php:401
 msgid "Créez d'abord au moins deux années scolaires (l'année en cours et la suivante)."
 msgstr ""
 
-#: templates/admin-annees.php:401
+#: templates/admin-annees.php:407
 msgid "Depuis l'année"
 msgstr ""
 
-#: templates/admin-annees.php:408
+#: templates/admin-annees.php:414
 msgid "Vers l'année"
 msgstr ""
 
-#: templates/admin-annees.php:416
+#: templates/admin-annees.php:422
 msgid "Préparer le passage d'année"
 msgstr ""
 
@@ -9076,8 +9088,8 @@ msgid "Terminée manuellement"
 msgstr ""
 
 #: templates/admin-parents.php:166
-#: templates/admin-settings.php:625
-#: templates/admin-settings.php:632
+#: templates/admin-settings.php:621
+#: templates/admin-settings.php:628
 msgid "Expiration"
 msgstr ""
 
@@ -9142,8 +9154,8 @@ msgid "jamais"
 msgstr ""
 
 #: templates/admin-parents.php:228
-#: templates/admin-settings.php:626
-#: templates/admin-settings.php:633
+#: templates/admin-settings.php:622
+#: templates/admin-settings.php:629
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:44
 #: templates/portal-enfants.php:46
@@ -10052,83 +10064,79 @@ msgstr ""
 msgid "Code d'accès intervenantes SIDSCM"
 msgstr ""
 
-#: templates/admin-settings.php:597
+#: templates/admin-settings.php:596
 msgid "ex : SIDSCM2026"
 msgstr ""
 
-#: templates/admin-settings.php:601
-msgid "Ignoré : des identités intervenantes sont enregistrées, seuls leurs codes individuels ouvrent l’écran."
-msgstr ""
-
-#: templates/admin-settings.php:603
+#: templates/admin-settings.php:599
 msgid "Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; il est effacé dès la première. Vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse."
 msgstr ""
 
 #. translators: %d: longueur minimale d'un code d'accès.
-#: templates/admin-settings.php:606
+#: templates/admin-settings.php:602
 #, php-format
 msgid "Un code modifié compte au moins %d caractères."
 msgstr ""
 
-#: templates/admin-settings.php:613
+#: templates/admin-settings.php:609
 msgid "Identités intervenantes"
 msgstr ""
 
-#: templates/admin-settings.php:615
+#: templates/admin-settings.php:611
 msgid "Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt. Dès qu’une identité est enregistrée, l’ancien code partagé est effacé et n’est plus accepté."
 msgstr ""
 
 #. translators: %d: longueur minimale d'un code intervenant.
-#: templates/admin-settings.php:618
+#: templates/admin-settings.php:614
 #, php-format
 msgid "Code individuel : %d caractères minimum."
 msgstr ""
 
-#: templates/admin-settings.php:623
+#: templates/admin-settings.php:619
 msgid "Nom de l’intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:624
+#: templates/admin-settings.php:620
 msgid "Nouveau code (facultatif)"
 msgstr ""
 
-#: templates/admin-settings.php:630
+#: templates/admin-settings.php:626
 msgid "Nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:630
+#: templates/admin-settings.php:626
 msgid "Nom du nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:631
+#: templates/admin-settings.php:627
 msgid "Code individuel"
 msgstr ""
 
-#: templates/admin-settings.php:631
+#: templates/admin-settings.php:627
 msgid "Code individuel du nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:649
+#: templates/admin-settings.php:645
 msgid "Choisir un logo"
 msgstr ""
 
-#: templates/admin-settings.php:663
+#: templates/admin-settings.php:659
 msgid "Choisir un document PDF"
 msgstr ""
 
-#: templates/admin-settings.php:683
+#: templates/admin-settings.php:679
 msgid "Envoi des e-mails"
 msgstr ""
 
-#: templates/admin-settings.php:685
+#: templates/admin-settings.php:681
 msgid "Ce plugin utilise la fonction d'envoi standard de WordPress. Sur beaucoup d'hébergements, les messages partent en indésirables ou ne partent pas du tout sans configuration SMTP. Comme les familles reçoivent leur lien de connexion par e-mail, cette configuration est"
 msgstr ""
 
-#: templates/admin-settings.php:686
+#: templates/admin-settings.php:682
 msgid "indispensable au bon fonctionnement"
 msgstr ""
 
-#: templates/admin-settings.php:687
+#: templates/admin-settings.php:683
 msgid " : faites installer une extension SMTP par l'administrateur du site et testez un envoi réel."
 msgstr ""
 
@@ -11437,15 +11445,19 @@ msgstr ""
 msgid "Importer ce fichier ? Les corrections manuelles ne seront pas écrasées, seules les fermetures importées automatiquement seront rafraîchies."
 msgstr ""
 
-#: templates/partials/import-school-calendar.php:42
+#: templates/partials/import-school-calendar.php:41
+msgid "Fichier .ics"
+msgstr ""
+
+#: templates/partials/import-school-calendar.php:43
 msgid "Importer le fichier"
 msgstr ""
 
-#: templates/partials/import-school-calendar.php:46
+#: templates/partials/import-school-calendar.php:47
 msgid "URL utilisée pour le chargement automatique ci-dessus :"
 msgstr ""
 
-#: templates/partials/import-school-calendar.php:48
+#: templates/partials/import-school-calendar.php:49
 msgid "— modifiable dans"
 msgstr ""
 
