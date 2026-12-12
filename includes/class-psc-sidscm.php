@@ -373,6 +373,17 @@ class Psc_Sidscm {
     }
 
     /**
+     * Acteur du journal d'audit, toujours l'intervenant authentifié : sans
+     * lui, Psc_Audit attribuerait l'action à la session WordPress ou
+     * famille ouverte dans le même navigateur.
+     *
+     * @param array{id: string|null, nom: string} $actor
+     */
+    private static function audit_actor(array $actor) {
+        return array('type' => 'intervenant', 'id' => $actor['id'], 'libelle' => $actor['nom'], 'pour_le_compte_de' => null);
+    }
+
+    /**
      * Compte un échec d'authentification : 20 par heure et par IP, et en
      * plus 10 par heure et par intervenant visé (SEC-03), pour qu'un
      * attaquant changeant d'adresse IP ne puisse pas éprouver un même
@@ -551,7 +562,7 @@ class Psc_Sidscm {
 
         $token = wp_generate_password(48, false, false);
         set_transient(self::session_key($token), $actor, self::SESSION_TTL);
-        Psc_Audit::log('intervenant.deverrouillage', array('acteur' => array('type' => 'intervenant', 'id' => $actor['id'], 'libelle' => $actor['nom'], 'pour_le_compte_de' => null), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
+        Psc_Audit::log('intervenant.deverrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
         wp_send_json_success(array('session_token' => $token, 'intervenant' => $actor));
     }
 
@@ -794,7 +805,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_contacts_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        $actor = self::require_code();
 
         $child_id = psc_post_int('child_id');
         if (!$child_id) wp_send_json_error(array('code' => 'invalid'), 400);
@@ -808,6 +819,7 @@ class Psc_Sidscm {
         $contacts = $parent ? self::emergency_contacts($parent) : array();
 
         Psc_Audit::log('intervenant.contacts_consultes', array(
+            'acteur' => self::audit_actor($actor),
             'objet_type' => 'enfant', 'objet_id' => $child_id, 'enfant_id' => $child_id,
             'famille_id' => $parent_id ?: null,
             'resume' => __('Contacts d’urgence des parents consultés depuis l’écran intervenants.', 'periscolaire-registration'),
@@ -884,7 +896,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_toggle_', 300, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        $actor = self::require_code();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
@@ -937,6 +949,7 @@ class Psc_Sidscm {
         $meta = array('date' => $date, 'service' => $service, 'state' => $state);
         if ($saved_time !== null) $meta['time'] = $saved_time;
         Psc_Audit::log('presence.pointage', array(
+            'acteur' => self::audit_actor($actor),
             'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
             'meta' => $meta,
         ));
@@ -961,7 +974,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_all_present_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        $actor = self::require_code();
 
         $date    = psc_valid_date(psc_post('jour_date'));
         $service = psc_post('service');
@@ -983,6 +996,7 @@ class Psc_Sidscm {
         $meta = array('date' => $date, 'service' => $service, 'nombre' => count($updated));
         if ($time !== '') $meta['time'] = $time;
         Psc_Audit::log('presence.pointage_groupe', array(
+            'acteur' => self::audit_actor($actor),
             'objet_type' => 'presence',
             'meta' => $meta,
         ));
@@ -1083,7 +1097,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_arrival_', 240, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        $actor = self::require_code();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
@@ -1096,6 +1110,7 @@ class Psc_Sidscm {
         self::save_time_if_present($child_id, $date, 'GM', 'arrival_time', $time);
 
         Psc_Audit::log('presence.pointage', array(
+            'acteur' => self::audit_actor($actor),
             'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
             'meta' => array('date' => $date, 'service' => 'GM', 'type' => 'arrivee'),
         ));
@@ -1120,7 +1135,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_depart_', 240, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        $actor = self::require_code();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
@@ -1140,6 +1155,7 @@ class Psc_Sidscm {
         self::save_time_if_present($child_id, $date, 'GS', 'departure_time', $time);
 
         Psc_Audit::log('presence.pointage', array(
+            'acteur' => self::audit_actor($actor),
             'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
             'meta' => array('date' => $date, 'service' => 'GS', 'type' => 'depart'),
         ));

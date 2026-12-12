@@ -575,4 +575,33 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   expect(await notExpected.json()).toEqual({ success: false, data: { code: 'not_expected' } });
 });
 
+test('journal — un pointage reste attribué à l’intervenant malgré une session WordPress ouverte (INT-04)', async ({ page }) => {
+  const data = seed();
+  const user = 'psc-sidscm-e2e-acteur';
+  const password = 'Sidscm-Acteur-E2E-2026';
+  wpCliEval(`require_once ABSPATH.'wp-admin/includes/user.php'; $u=get_user_by('login','${user}'); if($u) wp_delete_user((int)$u->ID);
+    wp_insert_user(array('user_login'=>'${user}','user_pass'=>'${password}','user_email'=>'${user}@example.test','role'=>'subscriber')); echo 'ok';`);
+  const pointages = (type: string) => Number(wpCliEval(
+    `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . psc_table('audit_log') . " WHERE action = 'presence.pointage' AND enfant_id = %d AND acteur_type = %s", ${data.enfant_a_id}, '${type}'));`
+  ));
+  try {
+    const origin = new URL(data.page_url).origin;
+    await page.goto(`${origin}/wp-login.php`);
+    await page.locator('#user_login').fill(user);
+    await page.locator('#user_pass').fill(password);
+    await page.locator('#wp-submit').click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+
+    const agentBefore = pointages('agent');
+    const intervenantBefore = pointages('intervenant');
+    await openDay(page, data, 'GM');
+    await page.getByTestId(`sidscm-absent-${data.enfant_a_id}`).click();
+    await expect.poll(() => attendanceRow(data.enfant_a_id, data.first_date, 'GM')?.present ?? null, POLL).toBe(0);
+    await expect.poll(() => pointages('intervenant'), POLL).toBe(intervenantBefore + 1);
+    expect(pointages('agent')).toBe(agentBefore);
+  } finally {
+    wpCliEval(`require_once ABSPATH.'wp-admin/includes/user.php'; $u=get_user_by('login','${user}'); if($u) wp_delete_user((int)$u->ID); echo 'ok';`);
+  }
+});
+
 });
