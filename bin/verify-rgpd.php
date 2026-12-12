@@ -281,12 +281,17 @@ WP_CLI::add_command('verify-rgpd', function () {
         $family_ids[] = $fam_d;
         $fam_d_email = $tag . 'd@example.test';
         $r3 = $make_request($fam_d_email);
+        // RGP-07 : demande d'un tiers qui cite le foyer comme second parent.
+        $r4 = $make_request('tiers' . $tag . '@example.test', $fam_d_email);
         $wpdb->insert($t_dest, array('message_id' => 999999999, 'family_id' => $fam_d, 'token' => md5($tag)));
         $receipt = (int) $wpdb->insert_id;
         $groups = wp_list_pluck(Psc_Privacy::export_family_data($fam_d_email)['data'], 'group_id');
         $check(in_array('psc-demandes', $groups, true) && in_array('psc-diffusions', $groups, true), 'RGPD-03 : export sans demandes ou accusés de lecture');
         Psc_Admin_Familles::delete_family($fam_d);
         $check(!$req_exists($r3), 'RGPD-03 : demande conservée après suppression de la famille');
+        $r = $req_exists($r4);
+        $check($r && $r->second_parent_email === null && $r->second_parent_nom === null, 'RGP-07 : demande d’un tiers supprimée, ou second parent conservé, après suppression de la famille');
+        $wpdb->delete($t_req, array('id' => $r4), array('%d'));
         $check(!$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_dest WHERE id = %d", $receipt)), 'RGPD-03 : accusé de lecture conservé après suppression de la famille');
         $wpdb->delete($t_dest, array('id' => $receipt), array('%d'));
 

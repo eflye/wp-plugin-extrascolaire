@@ -395,21 +395,22 @@ class Psc_Privacy {
     }
 
     /**
-     * Efface les demandes d'inscription liées à ces adresses (justificatifs
-     * en attente compris). En portée « second » (effacement du seul second
-     * parent), une demande déposée par l'autre parent n'est pas supprimée :
-     * seuls ses champs second_parent_* sont vidés.
+     * Efface les demandes d'inscription déposées depuis ces adresses
+     * (justificatifs en attente compris). Une demande déposée par un autre
+     * demandeur, qui cite l'une de ces adresses comme second parent, n'est
+     * jamais supprimée : seuls ses champs second_parent_* sont vidés, quelle
+     * que soit la portée de l'effacement (RGP-07).
      *
      * @param string[] $emails
      * @return int Nombre de demandes supprimées ou modifiées.
      */
-    public static function forget_requests(array $emails, $scope = 'foyer') {
+    public static function forget_requests(array $emails) {
         global $wpdb;
         $emails = self::normalize_emails($emails);
         $count = 0;
         foreach (self::requests_for_emails($emails) as $request) {
             $is_requester = in_array(strtolower((string) $request->email), $emails, true);
-            if ($scope === 'second' && !$is_requester) {
+            if (!$is_requester) {
                 $wpdb->update(psc_table('requests'), array(
                     'second_parent_prenom' => null, 'second_parent_nom' => null,
                     'second_parent_email' => null, 'second_parent_telephone' => null,
@@ -546,7 +547,7 @@ class Psc_Privacy {
             // Famille jamais validée : ses demandes d'inscription (RGPD-03).
             // Visée comme second parent d'une demande, l'adresse n'efface
             // que ses propres champs, pas la demande de l'autre parent.
-            $removed = self::forget_requests(array($email_address), 'second');
+            $removed = self::forget_requests(array($email_address));
             if ($removed > 0 && class_exists('Psc_Audit')) {
                 Psc_Audit::log('privacy.effacement', array('objet_type' => 'demande', 'meta' => array('portee' => 'demandes', 'demandes' => $removed)));
             }
@@ -580,7 +581,7 @@ class Psc_Privacy {
         // Journal d'audit : les lignes qui nomment le second parent sont
         // neutralisées, le reste du suivi du foyer est conservé (RGPD-04).
         if (class_exists('Psc_Audit')) Psc_Audit::forget_second_parent((int) $parent->id);
-        self::forget_requests(array($parent->second_parent_email), 'second');
+        self::forget_requests(array($parent->second_parent_email));
 
         $wpdb->update(
             psc_table('parents'),
