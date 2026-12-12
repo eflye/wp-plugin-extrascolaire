@@ -115,7 +115,7 @@ class Psc_Email_Templates {
                 'subject' => __('[{{site}}] Échange à prévoir sur l’alimentation — {{child}}', 'periscolaire-registration'),
                 'body'    => __("La famille de {{child}} demande un échange oral avec le service périscolaire au sujet de l'alimentation. Merci de la contacter ; si nécessaire, activez ensuite le statut « cantine sans repas ». Aucun détail médical n'est transmis par cet e-mail.", 'periscolaire-registration'),
                 'vars'    => array('{{site}}', '{{child}}'),
-                'note'    => __('La description saisie par la famille et les coordonnées de contact sont ajoutées automatiquement.', 'periscolaire-registration'),
+                'note'    => __('Le nom de l’enfant, sa classe et les coordonnées de la famille sont ajoutés automatiquement. Aucun détail médical n’est saisi par la famille.', 'periscolaire-registration'),
             ),
             'reinscription_retrait' => array(
                 'label'   => __('Réinscription retirée par la famille', 'periscolaire-registration'),

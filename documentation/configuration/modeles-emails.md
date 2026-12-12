@@ -19,7 +19,7 @@ Connectez-vous à WordPress avec un rôle autorisé à gérer les réglages. Les
    | **Lien de connexion** | `{{site}}`, `{{minutes}}` |
    | **Compte activé (après approbation)** | `{{site}}` |
    | **Récapitulatif du planning** | `{{site}}`, `{{annee}}` |
-   | **Alerte mairie — allergies alimentaires (PAI)** | `{{site}}`, `{{child}}` |
+   | **Signalement alimentation — échange à prévoir** (envoyé à la mairie) | `{{site}}`, `{{child}}` |
    | **Réinscription retirée par la famille** (envoyé à la mairie) | `{{site}}`, `{{children}}`, `{{annee}}` |
    | **Vérification de demande d'inscription** | `{{site}}` |
    | **Rejet de demande d'inscription** | `{{site}}` |

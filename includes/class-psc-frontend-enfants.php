@@ -94,7 +94,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // promesse faite au parent ("la mairie vous contactera") n'est
         // tenue par personne.
         if ($food_signal && !$previous_signal) {
-            Psc_Mailer::notify_food_allergy($parent, $child_id, '', null);
+            Psc_Mailer::notify_food_allergy($parent, $child_id);
         }
 
         self::parent_form_redirect('child_updated');
@@ -152,7 +152,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         ), $classe, $year_id, $_FILES['new_assurance_file']);
         if (!$child_id) self::parent_form_redirect('child_add_failed');
 
-        if ($food_signal) Psc_Mailer::notify_food_allergy($parent, $child_id, '', null);
+        if ($food_signal) Psc_Mailer::notify_food_allergy($parent, $child_id);
 
         self::parent_form_redirect('child_added');
     }
