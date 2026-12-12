@@ -82,6 +82,21 @@ class Psc_Mailer {
     }
 
     /**
+     * Avis de fermeture : un e-mail distinct par adresse du foyer
+     * ($fam['emails'], cf. psc_family_emails(…, 'fermeture')), pour que
+     * chaque parent ne voie que sa propre adresse. Réussi dès qu'une
+     * adresse l'a accepté.
+     */
+    private static function send_to_family(array $fam, $subject, $html) {
+        $emails = isset($fam['emails']) ? (array) $fam['emails'] : array($fam['email']);
+        $sent = false;
+        foreach ($emails as $email) {
+            $sent = self::send($email, $subject, $html) || $sent;
+        }
+        return $sent;
+    }
+
+    /**
      * Envoi d'un fragment HTML dans le layout commun, avec l'en-tête From
      * du plugin : point d'envoi unique des modules qui composent leur
      * propre corps (facture, cf. Psc_Invoices::deliver()).
@@ -675,7 +690,7 @@ class Psc_Mailer {
      * éditable : modèle « day_closed ». Envoyé par Psc_Envois (type
      * « fermeture », cf. Psc_School_Calendar::deliver_closure()).
      *
-     * @param array  $fam   array('email', 'nom', 'items' => objets child_prenom, child_nom, jour_date, service)
+     * @param array  $fam   array('email', 'emails', 'nom', 'items' => objets child_prenom, child_nom, jour_date, service)
      * @param string $debut Premier jour fermé (Y-m-d).
      * @param string $fin   Dernier jour fermé (Y-m-d).
      * @param string $label Motif de la fermeture.
@@ -716,7 +731,7 @@ class Psc_Mailer {
             . '</tr></thead><tbody>' . $rows . '</tbody></table>'
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -746,7 +761,7 @@ class Psc_Mailer {
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -777,7 +792,7 @@ class Psc_Mailer {
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -815,7 +830,7 @@ class Psc_Mailer {
             . $items_list
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -982,11 +997,8 @@ class Psc_Mailer {
 
         if ($side === 'famille') {
             $family = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('parents') . ' WHERE id=%d', (int) $conversation->family_id));
-            if (!$family || !is_email($family->email)) return false;
-            $emails = array($family->email);
-            if (!empty($family->second_parent_email) && is_email($family->second_parent_email) && strcasecmp($family->second_parent_email, $family->email) !== 0) {
-                $emails[] = $family->second_parent_email;
-            }
+            $emails = $family ? psc_family_emails($family, 'echange') : array();
+            if (!$emails) return false;
 
             $subject = Psc_Email_Templates::subject('conversation_famille', array('site' => $site));
             $intro = Psc_Email_Templates::body_html('conversation_famille', array('site' => $site));
@@ -994,7 +1006,7 @@ class Psc_Mailer {
             $hours = max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS));
 
             $sent = false;
-            foreach (array_unique($emails) as $email) {
+            foreach ($emails as $email) {
                 // Un lien de connexion par destinataire : le bouton ouvre
                 // la conversation sans demander de lien.
                 $token = Psc_Login_Tokens::issue((int) $family->id, $email, Psc_Login_Tokens::MOTIF_ECHANGE, 'conversation:' . (int) $conversation->id);

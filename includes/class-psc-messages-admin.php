@@ -289,8 +289,10 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             $summary['sent'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('messages') . " WHERE statut='envoye' AND date_envoi BETWEEN %s AND %s", $start, $end));
             $summary['families'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT d.family_id) FROM ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . " m ON m.id=d.message_id WHERE m.statut='envoye' AND m.date_envoi BETWEEN %s AND %s", $start, $end));
             $summary['rate'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(ROUND(AVG(x.rate)),0) FROM (SELECT 100*SUM(d.vu_le IS NOT NULL)/COUNT(*) rate FROM ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . " m ON m.id=d.message_id WHERE m.statut='envoye' AND m.date_envoi BETWEEN %s AND %s GROUP BY d.message_id) x", $start, $end));
-            $emails = $wpdb->get_col('SELECT email FROM ' . psc_table('parents') . ' WHERE active=1');
-            foreach ($emails as $email) if (!is_email($email)) $summary['invalid']++;
+            // Foyers qu'aucune diffusion par e-mail n'atteint (ni titulaire ni second parent).
+            foreach ($wpdb->get_results('SELECT email, second_parent_email FROM ' . psc_table('parents') . ' WHERE active=1') as $family) {
+                if (!psc_family_emails($family, 'diffusion')) $summary['invalid']++;
+            }
         }
         include PSC_PATH . 'templates/admin-messages-list.php';
     }

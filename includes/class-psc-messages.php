@@ -182,12 +182,18 @@ class Psc_Messages {
     public static function process_email_batch($message_id) {
         global $wpdb;
         $message = self::get($message_id); if (!$message || $message->statut !== 'envoye') return;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT d.*,p.email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT d.*,p.email,p.second_parent_email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
         $failures = 0;
         foreach ($rows as $row) {
-            $ok = is_email($row->email) && Psc_Mailer::send_family_message($message, $row);
+            // Titulaire et second parent (COM-09), un e-mail chacun : la
+            // famille est servie dès qu'une adresse l'a accepté.
+            $emails = psc_family_emails($row, 'diffusion');
+            $ok = false;
+            foreach ($emails as $email) {
+                $ok = Psc_Mailer::send_family_message($message, (object) array('email' => $email, 'token' => $row->token)) || $ok;
+            }
             if (!$ok) $failures++;
-            $wpdb->update(psc_table('message_destinataires'), array('email_statut' => $ok ? 'envoye' : 'echec', 'email_erreur' => $ok ? null : (is_email($row->email) ? 'Échec wp_mail' : 'Adresse invalide')), array('id' => (int) $row->id));
+            $wpdb->update(psc_table('message_destinataires'), array('email_statut' => $ok ? 'envoye' : 'echec', 'email_erreur' => $ok ? null : ($emails ? 'Échec wp_mail' : 'Adresse invalide')), array('id' => (int) $row->id));
         }
         // Un échec isolé n'est pas anormal (adresse invalide déjà connue) ;
         // ce qui mérite l'audit, c'est le lot qui en compte au moins un —

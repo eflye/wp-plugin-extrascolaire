@@ -265,7 +265,7 @@ class Psc_Supplier_Orders {
 
         $children = $wpdb->get_results($wpdb->prepare(
             "SELECT c.id AS child_id, c.nom AS child_nom, c.prenom AS child_prenom,
-                    p.id AS parent_id, p.email, p.nom AS parent_nom
+                    p.id AS parent_id, p.email, p.second_parent_email, p.nom AS parent_nom
              FROM $t_child c
              JOIN $t_par p ON p.id = c.parent_id
              JOIN $t_cy cy ON cy.child_id = c.id AND cy.school_year_id = %d
@@ -330,8 +330,9 @@ class Psc_Supplier_Orders {
             $result['annules']++;
             if (!isset($by_family[$r->parent_id])) {
                 $by_family[$r->parent_id] = array(
-                    'email' => $r->email,
-                    'nom'   => $r->parent_nom,
+                    'email'  => $r->email,
+                    'emails' => psc_family_emails($r, 'fermeture'),
+                    'nom'    => $r->parent_nom,
                     'items' => array(),
                 );
             }

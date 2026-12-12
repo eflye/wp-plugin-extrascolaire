@@ -165,6 +165,28 @@ test.describe('Messages aux familles', () => {
     wpEval("delete_option('psc_copie_mairie_messages'); delete_option('psc_copie_mairie_menu'); wp_clear_scheduled_hook('psc_send_message_emails'); echo 'ok';");
   });
 
+  test('le second parent reçoit la diffusion par e-mail, à part, pas celui d’une autre famille (COM-09)', () => {
+    const familyId = seedFamily();
+    const result = JSON.parse(wpEval(`global $wpdb;
+      $wpdb->update($wpdb->prefix.'psc_parents',array('second_parent_email'=>'messages-second.e2e@example.test'),array('id'=>${familyId}));
+      $wpdb->insert($wpdb->prefix.'psc_parents',array('email'=>'messages-other.e2e@example.test','second_parent_email'=>'messages-other-second.e2e@example.test','nom'=>'Autre','prenom'=>'Famille','active'=>1,'created_at'=>current_time('mysql')));
+      $other=(int)$wpdb->insert_id;
+      update_option('psc_copie_mairie_messages', 0);
+      $mails=array();
+      add_filter('pre_wp_mail', function($n,$a) use (&$mails){ $mails[]=is_array($a['to'])?implode(',',$a['to']):$a['to']; return true; }, 10, 2);
+      $id=Psc_Messages::save(array('titre'=>'MessagesFrontE2E Second parent','corps'=>'<p>Info</p>','categorie'=>'urgent','statut'=>'brouillon','cible_type'=>'familles',
+        'cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>true),'auteur_id'=>1));
+      Psc_Messages::send($id); Psc_Messages::process_email_batch($id);
+      $statut=$wpdb->get_var($wpdb->prepare("SELECT email_statut FROM {$wpdb->prefix}psc_message_destinataires WHERE message_id=%d",$id));
+      $wpdb->delete($wpdb->prefix.'psc_parents',array('id'=>$other));
+      delete_option('psc_copie_mairie_messages'); wp_clear_scheduled_hook('psc_send_message_emails');
+      sort($mails);
+      echo wp_json_encode(array('mails'=>$mails,'statut'=>$statut));`));
+    // Un e-mail par parent (aucun ne voit l'adresse de l'autre), rien pour l'autre foyer.
+    expect(result.mails).toEqual([EMAIL, 'messages-second.e2e@example.test'].sort());
+    expect(result.statut).toBe('envoye');
+  });
+
   test('ne relance pas par e-mail un message diffusé uniquement au portail', () => {
     const familyId = seedFamily();
     const count = wpEval(`$id=Psc_Messages::save(array('titre'=>'Portail seul','corps'=>'<p>Info</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles','cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>false,'push'=>false),'auteur_id'=>1)); Psc_Messages::send($id); echo Psc_Messages::resend_unread($id);`);

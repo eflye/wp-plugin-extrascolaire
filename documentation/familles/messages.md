@@ -10,6 +10,8 @@ Lire les informations de la mairie et échanger avec le service périscolaire.
 2. Quand un message le demande, cliquez sur **J'ai pris connaissance** : la mairie reçoit votre accusé de lecture.
 3. Cliquez sur **Activer les notifications** pour être prévenu des nouveaux messages sur cet appareil.
 
+Quand la mairie envoie aussi un message par e-mail, le titulaire et le second parent le reçoivent chacun à leur adresse, comme les avis de fermeture et les notifications d'échange ; les factures et les menus vont au seul titulaire (cf. [Profil et paiement](profil-paiement.md)).
+
 ## Écrire à la mairie
 
 1. Dans **Mes échanges**, cliquez sur **Écrire à la mairie**.

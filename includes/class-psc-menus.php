@@ -594,7 +594,8 @@ class Psc_Menus {
         if (!$menu) return new WP_Error('menu_introuvable', 'Menu introuvable');
         $parent = Psc_Parents::get_by_id($famille_id);
         if (!$parent) return new WP_Error('famille_inactive', 'Famille inactive ou supprimée');
-        if (!is_email($parent->email)) return new WP_Error('adresse_invalide', 'Adresse invalide');
+        // Le menu va au seul titulaire (COM-09).
+        if (!psc_family_emails($parent, 'menu')) return new WP_Error('adresse_invalide', 'Adresse invalide');
         // Désinscription survenue entre le lancement du lot et cet envoi :
         // le choix de la famille l'emporte (échec explicite, jamais d'envoi).
         if ((int) ($parent->menu_emails ?? 1) === 0) return new WP_Error('famille_desinscrite', 'Famille désinscrite des menus par e-mail');
