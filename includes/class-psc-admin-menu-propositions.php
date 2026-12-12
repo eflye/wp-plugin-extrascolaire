@@ -92,7 +92,16 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     /** Message après un envoi accepté : fidèle à ce qui est arrivé aux menus. */
     private static function sent_msg($id) {
         $row = Psc_Menu_Propositions::get($id);
-        return $row && $row->statut === Psc_Menu_Propositions::MENUS_REMPLIS ? 'choix_envoyes' : 'choix_envoyes_menus_a_remplir';
+        if (!$row || $row->statut !== Psc_Menu_Propositions::MENUS_REMPLIS) return 'choix_envoyes_menus_a_remplir';
+        return self::menus_conserves($row) ? 'choix_envoyes_menus_conserves' : 'choix_envoyes';
+    }
+
+    /** Vrai si un menu déjà envoyé aux familles diffère des choix (conservé faute de confirmation). */
+    private static function menus_conserves($row) {
+        foreach (Psc_Menu_Propositions::etat_menus($row) as $info) {
+            if ($info['etat'] === 'envoye_different') return true;
+        }
+        return false;
     }
 
     public static function handle_retry() {
@@ -120,7 +129,8 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
 
         $semaine = psc_week_start(psc_post('semaine'));
         $result  = Psc_Menu_Propositions::remplir_menus($row, $semaine ? array($semaine) : array());
-        self::back(in_array('erreur', $result, true) ? 'choix_menus_erreur' : 'choix_menus_remplis', (int) $row->id);
+        if (in_array('erreur', $result, true)) self::back('choix_menus_erreur', (int) $row->id);
+        self::back(self::menus_conserves($row) ? 'choix_menus_conserves' : 'choix_menus_remplis', (int) $row->id);
     }
 
     /** Sert le fichier du fournisseur rempli avec les choix en cours. */
@@ -160,7 +170,9 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
             'choix_enregistres'       => array('success', __('Choix enregistrés. Rien n’a été envoyé au fournisseur.', 'periscolaire-registration')),
             'choix_envoyes'           => array('success', __('Réponse envoyée au fournisseur. Les menus des semaines choisies ont été remplis ; leur envoi aux familles reste à faire depuis l’onglet Menus.', 'periscolaire-registration')),
             'choix_envoyes_menus_a_remplir' => array('warning', __('Réponse envoyée au fournisseur, mais les menus n’ont pas tous pu être remplis : utilisez « Remplir les menus avec ces choix ».', 'periscolaire-registration')),
+            'choix_envoyes_menus_conserves' => array('warning', __('Réponse envoyée au fournisseur. Un menu au moins, déjà envoyé aux familles, diffère des choix et n’a pas été remplacé : confirmez son remplacement sous la semaine concernée. Les autres menus ont été remplis.', 'periscolaire-registration')),
             'choix_menus_remplis'     => array('success', __('Menus remplis.', 'periscolaire-registration')),
+            'choix_menus_conserves'   => array('warning', __('Menus remplis, sauf un menu au moins déjà envoyé aux familles qui diffère des choix : confirmez son remplacement sous la semaine concernée.', 'periscolaire-registration')),
             'choix_supprime'          => array('success', __('Fichier supprimé. Les menus déjà remplis sont conservés.', 'periscolaire-registration')),
             'choix_fichier_manquant'  => array('error', __('Choisissez le fichier .xlsx reçu du fournisseur avant de valider.', 'periscolaire-registration')),
             'choix_non_envoyes'       => array('error', __('Les menus se remplissent après l’envoi de la réponse au fournisseur.', 'periscolaire-registration')),

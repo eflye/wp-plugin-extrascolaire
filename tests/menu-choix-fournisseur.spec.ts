@@ -261,6 +261,29 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await expect(page.getByTestId(`choix-ligne-${propositionId()}`)).toContainText('Réponse envoyée, menus remplis');
   });
 
+  test('un menu déjà envoyé et conservé n’est pas annoncé comme rempli (MEN-10)', async ({ page }) => {
+    // Les deux menus remplis par le scénario précédent sont envoyés aux
+    // familles, puis modifiés : ils diffèrent des choix.
+    wpCliEval(`global $wpdb; foreach (array('${S1}', '${S2}') as $w) { $wpdb->update(psc_table('menus'), array('lundi' => 'Menu modifié e2e', 'lundi_types' => '', 'sent_at' => current_time('mysql')), array('semaine_debut' => $w)); } echo 'ok';`);
+
+    await login(page, 'admin', 'admin');
+    await page.goto(`${CHOIX_URL}&proposition=${propositionId()}`);
+    await expect(page.getByTestId(`choix-menu-etat-${S1}`)).toHaveAttribute('data-etat', 'envoye_different');
+    await expect(page.getByTestId(`choix-menu-etat-${S2}`)).toHaveAttribute('data-etat', 'envoye_different');
+
+    // Remplacement confirmé d'une seule semaine : l'autre reste conservée.
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.getByTestId(`choix-remplacer-${S1}`).click();
+    await expect(page.getByTestId('notice-choix_menus_conserves')).toBeVisible();
+    await expect(page.getByTestId(`choix-menu-etat-${S1}`)).toHaveAttribute('data-etat', 'a_jour');
+    await expect(page.getByTestId(`choix-menu-etat-${S2}`)).toHaveAttribute('data-etat', 'envoye_different');
+
+    await page.getByTestId(`choix-remplacer-${S2}`).click();
+    await expect(page.getByTestId('notice-choix_menus_remplis')).toBeVisible();
+    await expect(page.getByTestId(`choix-menu-etat-${S2}`)).toHaveAttribute('data-etat', 'a_jour');
+    await expectAccessible(page);
+  });
+
   test('un fichier qui n\'est pas un classeur est refusé, sans rien enregistrer', async ({ page }) => {
     const faux = path.join(mkdtempSync(path.join(tmpdir(), 'psc-choix-')), 'pas-un-classeur.xlsx');
     writeFileSync(faux, 'Ceci est un texte renommé en .xlsx');
