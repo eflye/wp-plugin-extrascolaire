@@ -306,8 +306,8 @@ $logo_right_id = (int) get_option('psc_billing_logo_right_id', 0);
 <td>
     <input id="psc-org-name" type="text" name="org_name" class="large-text"
         value="<?php echo esc_attr(get_option('psc_billing_org_name', '')); ?>"
-        placeholder="<?php esc_attr_e('Ex : COURCELLES / MONTGEROULT', 'periscolaire-registration'); ?>">
-    <p class="description"><?php esc_html_e("Affiché en gras et grand dans l'en-tête.", 'periscolaire-registration'); ?></p>
+        placeholder="<?php echo esc_attr(get_bloginfo('name')); ?>" aria-describedby="psc-org-name-help">
+    <p class="description" id="psc-org-name-help"><?php esc_html_e("Affiché en gras et grand dans l'en-tête des factures ; nom du créancier sur le mandat et le fichier de prélèvement. Laissé vide, le nom du site est utilisé.", 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 <tr>

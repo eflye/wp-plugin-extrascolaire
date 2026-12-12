@@ -28,7 +28,7 @@ class Psc_Sepa_Export {
 
     public static function creditor() {
         return array(
-            'name' => get_option('psc_billing_org_name', ''),
+            'name' => psc_billing_org_name(),
             'ics' => get_option('psc_billing_org_ics', ''),
             'iban' => psc_decrypt(get_option('psc_billing_org_iban', '')),
             'bic' => get_option('psc_billing_org_bic', ''),

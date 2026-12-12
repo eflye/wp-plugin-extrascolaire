@@ -486,11 +486,7 @@ class Psc_Invoices {
     private static function pdf_fingerprint($parent, $children) {
         $kids = array();
         foreach ($children as $c) $kids[] = array((int) $c->id, (string) $c->nom, (string) $c->prenom);
-        $org = array();
-        foreach (array('psc_billing_org_intro', 'psc_billing_org_name', 'psc_billing_org_address', 'psc_billing_org_phone', 'psc_billing_org_fax',
-                       'psc_billing_org_email', 'psc_billing_org_city', 'psc_billing_footer', 'psc_billing_logo_left_id', 'psc_billing_logo_right_id') as $opt) {
-            $org[$opt] = (string) get_option($opt, '');
-        }
+        $org = array_map('strval', self::pdf_org_settings());
         $data = array(
             'famille' => array((string) ($parent->nom ?? ''), (string) ($parent->email ?? ''), (string) ($parent->adresse ?? ''),
                                (string) ($parent->code_postal ?? ''), (string) ($parent->ville ?? ''), (string) ($parent->payment_mode ?? '')),
@@ -1217,7 +1213,7 @@ class Psc_Invoices {
     private static function pdf_org_settings() {
         return array(
             'intro'         => get_option('psc_billing_org_intro',   ''),
-            'name'          => get_option('psc_billing_org_name',    get_bloginfo('name')),
+            'name'          => psc_billing_org_name(),
             'address'       => get_option('psc_billing_org_address', ''),
             'phone'         => get_option('psc_billing_org_phone',   ''),
             'fax'           => get_option('psc_billing_org_fax',     ''),

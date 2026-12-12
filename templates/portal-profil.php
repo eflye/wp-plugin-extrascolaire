@@ -148,7 +148,7 @@
 
       <div id="psc-profile-sepa-panel" class="psc-wizard-sepa-panel" hidden data-testid="profil-sepa-fields">
         <div class="psc-wizard-sepa-creditor">
-          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(get_option('psc_billing_org_name', get_bloginfo('name'))); ?>
+          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(psc_billing_org_name()); ?>
           <?php $psc_profile_ics = get_option('psc_billing_org_ics', ''); if ($psc_profile_ics): ?>
             <br><strong><?php esc_html_e('Identifiant créancier SEPA (ICS) :', 'periscolaire-registration'); ?></strong> <?php echo esc_html($psc_profile_ics); ?>
           <?php endif; ?>

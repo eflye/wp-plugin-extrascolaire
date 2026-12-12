@@ -35,7 +35,7 @@ class Psc_Sepa_Mandate {
     private static function build_pdf($rum, $ics, $debtor, $path) {
         require_once PSC_PATH . 'includes/fpdf/fpdf.php';
 
-        $org_name    = get_option('psc_billing_org_name',    get_bloginfo('name'));
+        $org_name    = psc_billing_org_name();
         $org_address = get_option('psc_billing_org_address', '');
         $org_city    = get_option('psc_billing_org_city',    '');
 

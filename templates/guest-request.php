@@ -153,7 +153,7 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
 
       <div id="psc-sepa-block" class="psc-wizard-sepa-panel" <?php echo $psc_wizard_payment === 'prelevement' ? '' : 'hidden'; ?> data-testid="sepa-panel">
         <div class="psc-wizard-sepa-creditor">
-          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(get_option('psc_billing_org_name', get_bloginfo('name'))); ?>
+          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(psc_billing_org_name()); ?>
           <?php $psc_ics = get_option('psc_billing_org_ics', ''); if ($psc_ics): ?>
           <br><strong><?php esc_html_e('Identifiant créancier SEPA (ICS) :', 'periscolaire-registration'); ?></strong> <?php echo esc_html($psc_ics); ?>
           <?php endif; ?>

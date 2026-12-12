@@ -33,6 +33,16 @@ function psc_max_pickup_persons_per_child() {
 }
 
 /**
+ * Nom du créancier imprimé sur les factures et le mandat SEPA, affiché
+ * aux familles et transmis dans le fichier pain.008 : le réglage s'il
+ * est renseigné, sinon le nom du site.
+ */
+function psc_billing_org_name() {
+    $name = trim((string) get_option('psc_billing_org_name', ''));
+    return $name !== '' ? $name : (string) get_bloginfo('name');
+}
+
+/**
  * Suggestions de lien avec l'enfant pour la liste déroulante (<datalist>)
  * du champ "lien" — champ libre malgré tout : psc_pickup_lien_options()
  * n'est qu'une aide à la saisie, jamais une validation côté serveur.
