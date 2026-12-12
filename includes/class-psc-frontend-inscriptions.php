@@ -618,11 +618,10 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             if (!Psc_Planning::is_declared($child_id, $date, $service)) continue;
 
             // 'added' : retrait écrit sur un jour du rythme ; 'removed' :
-            // ajout ponctuel supprimé. Les deux annulent, si la prestation
-            // n'est plus déclarée après l'écriture.
+            // ajout ponctuel supprimé, la prestation retombe sur un rythme
+            // qui ne la déclare pas. Les deux annulent.
             $r = Psc_Planning::toggle_exception($child_id, $date, $service, false);
-            if (in_array($r['status'], array('added', 'removed'), true)
-                && !Psc_Planning::is_declared($child_id, $date, $service)) {
+            if (in_array($r['status'], array('added', 'removed'), true)) {
                 $cancelled_by_date[$date][] = $service;
             }
         }
