@@ -690,8 +690,14 @@ function psc_audit_field_policy() {
             ),
         ),
         'enfant' => array(
-            'enregistres' => array('nom', 'prenom', 'date_naissance', 'statut', 'classe', 'cantine_sans_repas'),
-            'exclus'      => array('allergies', 'food_signal', 'regime', 'remarques'),
+            'enregistres' => array('nom', 'prenom', 'date_naissance', 'classe'),
+            'exclus'      => array('food_signal'),
+        ),
+        'assurance' => array(
+            'enregistres' => array('statut'),
+        ),
+        'facture' => array(
+            'enregistres' => array('paiement_recu'),
         ),
     );
 }
