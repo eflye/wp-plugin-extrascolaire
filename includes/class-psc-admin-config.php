@@ -130,6 +130,8 @@ class Psc_Admin_Config extends Psc_Admin_Base {
      * Adresse e-mail facultative : vide efface, valide remplace, invalide
      * est refusée (valeur précédente conservée).
      *
+     * @param string   $field
+     * @param string   $option
      * @param string[] $refused
      */
     private static function save_optional_email($field, $option, array &$refused) {
