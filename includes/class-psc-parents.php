@@ -993,6 +993,9 @@ class Psc_Parents {
             'email'                      => $email,
             'nom'                        => mb_substr(sanitize_text_field($nom), 0, 190),
             'prenom'                     => mb_substr(sanitize_text_field($extra['prenom'] ?? ''), 0, 190),
+            // Déjà normalisés par l'appelant (psc_valid_phone()).
+            'telephone_mobile'           => mb_substr(sanitize_text_field($extra['telephone_mobile'] ?? ''), 0, 40) ?: null,
+            'telephone_fixe'             => mb_substr(sanitize_text_field($extra['telephone_fixe'] ?? ''), 0, 40) ?: null,
             'adresse'                    => mb_substr(sanitize_text_field($extra['adresse'] ?? ''), 0, 255),
             'code_postal'                => mb_substr(sanitize_text_field($extra['code_postal'] ?? ''), 0, 10),
             'ville'                      => mb_substr(sanitize_text_field($extra['ville'] ?? ''), 0, 100),

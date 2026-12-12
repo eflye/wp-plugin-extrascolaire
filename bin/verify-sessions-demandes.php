@@ -369,6 +369,9 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($sepa_left($rid) === array(), 'RGPD-03/L1 : coordonnées bancaires conservées après validation : ' . implode(', ', $sepa_left($rid)));
         $fam = Psc_Parents::get_by_email($emails['sepa_ok']);
         $check($fam && !empty($fam->sepa_iban) && $fam->sepa_titulaire === 'Titulaire Verification', 'RGPD-03/L1 : coordonnées bancaires non reportées sur le compte famille');
+        $check($fam && $fam->telephone_mobile === '0612345678', 'FAM-01 : téléphone du demandeur non reporté sur le foyer');
+        $audit_row = $wpdb->get_row($wpdb->prepare('SELECT acteur_type, acteur_libelle FROM ' . psc_table('audit_log') . " WHERE action = 'demande.validation' AND objet_id = %d ORDER BY id DESC LIMIT 1", $rid));
+        $check($audit_row && $audit_row->acteur_type === 'systeme' && $audit_row->acteur_libelle === 'validation-automatique', 'RES-14 : validation automatique absente du journal');
         $_GET = array();
 
         /* ---------- RGPD-01/L1 : demandes en attente purgées à 180 jours ---------- */

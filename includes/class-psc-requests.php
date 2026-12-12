@@ -994,6 +994,13 @@ class Psc_Requests {
         if (($req->payment_mode ?? 'autre') === 'prelevement') {
             $parent_extra['sepa_mandate_ref'] = psc_sepa_mandate_ref($req->id);
         }
+        // Téléphone du demandeur, obligatoire à l'inscription : sans lui,
+        // contacts d'urgence et personnes autorisées n'affichaient aucun
+        // numéro pour le titulaire. Normalisé comme dans « Mon profil ».
+        $phone = psc_valid_phone((string) ($req->telephone ?? ''));
+        if ($phone) {
+            $parent_extra[preg_match('/^(?:(?:\+|00)33|0)[67]/', $phone) ? 'telephone_mobile' : 'telephone_fixe'] = $phone;
+        }
         return $parent_extra;
     }
 
@@ -1008,6 +1015,10 @@ class Psc_Requests {
         $parent = Psc_Parents::get_by_email($req->email);
         if ($parent) {
             $parent_id = (int) $parent->id;
+            // Un foyer déjà connu garde les numéros qu'il a lui-même saisis.
+            if (trim((string) $parent->telephone_mobile) !== '' || trim((string) $parent->telephone_fixe) !== '') {
+                unset($parent_extra['telephone_mobile'], $parent_extra['telephone_fixe']);
+            }
             // 0 = valeurs inchangées (succès) ; false/WP_Error = échec.
             $updated = Psc_Parents::update($parent_id, $parent_extra);
             if (is_wp_error($updated) || false === $updated) {
