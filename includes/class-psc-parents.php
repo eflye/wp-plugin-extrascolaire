@@ -956,7 +956,10 @@ class Psc_Parents {
             return new WP_Error('psc_exists', __('Cette adresse est déjà enregistrée.', 'periscolaire-registration'));
         }
         $second_email = strtolower(trim((string) ($extra['second_parent_email'] ?? '')));
-        if ($second_email !== '' && ($second_email === $email || self::email_in_use($second_email))) {
+        if ($second_email !== '' && $second_email === $email) {
+            return new WP_Error('psc_second_parent_email_same', __('L’adresse du second parent doit être différente de celle du titulaire.', 'periscolaire-registration'));
+        }
+        if ($second_email !== '' && self::email_in_use($second_email)) {
             return new WP_Error('psc_second_parent_email_taken', __('Cette adresse e-mail est déjà utilisée par un autre foyer.', 'periscolaire-registration'));
         }
 
@@ -1121,6 +1124,11 @@ class Psc_Parents {
                 return new WP_Error('psc_bad_second_parent_email', __('E-mail du second parent invalide.', 'periscolaire-registration'));
             }
             $normalized_email = $raw_email !== '' ? strtolower(sanitize_email($raw_email)) : '';
+            // email_in_use() exclut le foyer courant : l'égalité avec le
+            // titulaire du même foyer, refusée à la création, l'est aussi ici.
+            if ($normalized_email !== '' && $before_row && $normalized_email === strtolower((string) $before_row->email)) {
+                return new WP_Error('psc_second_parent_email_same', __('L’adresse du second parent doit être différente de celle du titulaire.', 'periscolaire-registration'));
+            }
             // Le second parent se connecte avec cette adresse (cf.
             // get_by_email()) : elle doit rester unique tous foyers
             // confondus, sinon une même adresse pointerait vers deux

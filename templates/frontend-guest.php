@@ -43,6 +43,7 @@
         'second_parent_bad_email'   => array('err', __('L\'adresse e-mail du second parent n\'est pas valide.', 'periscolaire-registration')),
         'second_parent_bad_phone'   => array('err', __('Le numéro de téléphone du second parent n\'est pas valide.', 'periscolaire-registration')),
         'second_parent_email_taken' => array('err', __('Cette adresse e-mail est déjà utilisée par un autre foyer.', 'periscolaire-registration')),
+        'second_parent_email_same'  => array('err', __('L’adresse e-mail du second parent doit être différente de la vôtre.', 'periscolaire-registration')),
     );
     // Confirmations : popin auto-masquée (cf. assets/js/frontend.js).
     // Erreurs de connexion : bandeau classique en haut de page.
@@ -58,7 +59,7 @@
         'assurance_required', 'assurance_too_large', 'assurance_invalid_type', 'assurance_partial', 'assurance_upload_failed',
         'reglement_required', 'sepa_reglement_required',
         'sepa_missing', 'bad_iban', 'bad_bic', 'bad_code_postal', 'crypto_unavailable',
-        'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken',
+        'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken', 'second_parent_email_same',
     );
     if (!empty($psc_msg) && isset($psc_notices[$psc_msg]) && !in_array($psc_msg, $psc_wizard_messages, true)):
         list($type, $text) = $psc_notices[$psc_msg];

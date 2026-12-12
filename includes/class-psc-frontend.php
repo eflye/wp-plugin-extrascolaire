@@ -394,7 +394,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'bad_email_token', 'expired_email_token',
             'second_parent_updated', 'second_parent_removed',
             'email_prefs_updated', 'email_prefs_error',
-            'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken',
+            'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken', 'second_parent_email_same',
         ), true)) {
             $tab = 'profil';
         }
@@ -565,6 +565,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'second_parent_bad_email'   => array('step' => 0, 'sepa' => false),
             'second_parent_bad_phone'   => array('step' => 0, 'sepa' => false),
             'second_parent_email_taken' => array('step' => 0, 'sepa' => false),
+            'second_parent_email_same'  => array('step' => 0, 'sepa' => false),
             'need_child'               => array('step' => 1, 'sepa' => false),
             'child_incomplete'         => array('step' => 1, 'sepa' => false),
             'child_bad_birthdate'      => array('step' => 1, 'sepa' => false),

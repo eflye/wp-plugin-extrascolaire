@@ -266,7 +266,7 @@ class Psc_Requests {
             self::submit_redirect($contact->get_error_code(), $back);
         }
 
-        $second_parent = self::submit_second_parent();
+        $second_parent = self::submit_second_parent($email);
         if (is_wp_error($second_parent)) {
             self::submit_redirect($second_parent->get_error_code(), $back);
         }
@@ -401,10 +401,11 @@ class Psc_Requests {
      * (e-mail/téléphone), s'il est renseigné, fait échouer la soumission
      * plutôt que d'enregistrer une donnée invalide.
      *
-     * @return array|WP_Error 'second_parent_bad_email',
+     * @param string $requester_email Adresse du demandeur, déjà validée.
+     * @return array|WP_Error 'second_parent_bad_email', 'second_parent_email_same',
      *                        'second_parent_email_taken' ou 'second_parent_bad_phone'.
      */
-    private static function submit_second_parent() {
+    private static function submit_second_parent($requester_email) {
         $prenom = psc_post('second_parent_prenom');
         $nom    = psc_post('second_parent_nom');
 
@@ -415,6 +416,11 @@ class Psc_Requests {
                 return new WP_Error('second_parent_bad_email');
             }
             $email = strtolower(sanitize_email($email_raw));
+            // Même règle que la création du foyer (Psc_Parents::insert_family()) :
+            // acceptée ici, la demande ne pourrait jamais être validée.
+            if ($email === $requester_email) {
+                return new WP_Error('second_parent_email_same');
+            }
             // Le second parent se connectera avec cette adresse (cf.
             // Psc_Parents::get_by_email()) : elle doit être libre, sinon
             // pointerait vers deux foyers différents selon qui se connecte.
@@ -702,7 +708,9 @@ class Psc_Requests {
             $req = self::get($req->id);
             $children = self::children_of($req);
             if (!empty($children)) {
-                $result = self::approve_request($req, $children, false);
+                $result = self::approve_request($req, $children, false, array(
+                    'type' => 'systeme', 'id' => null, 'libelle' => 'validation-automatique', 'pour_le_compte_de' => null,
+                ));
                 if (!is_wp_error($result)) {
                     // La demande vient d'être confirmée depuis l'adresse du
                     // titulaire : la session porte cette identité (SEC-02).
@@ -824,17 +832,26 @@ class Psc_Requests {
 
         $result = self::approve_request($req, $children);
         if (is_wp_error($result)) {
-            Psc_Admin::redirect_public('psc_requests', 'invalid');
+            Psc_Admin::redirect_public('psc_requests', self::approve_error_notice($result->get_error_code()));
         }
 
-        Psc_Audit::log('demande.validation', array(
-            'objet_type' => 'demande', 'objet_id' => (int) $req->id, 'famille_id' => (int) $result,
-            'meta' => array('enfants' => count($children)),
-            /* translators: 1: identifiant de la demande, 2: identifiant de la famille */
-            'resume' => sprintf(__('Demande d’inscription #%1$d validée (famille #%2$d).', 'periscolaire-registration'), (int) $req->id, (int) $result),
-        ));
-
         Psc_Admin::redirect_public('psc_requests', 'approved');
+    }
+
+    /**
+     * Code de notice de l'écran de modération pour un échec de
+     * approve_request() : la cause est nommée au lieu d'être réduite à
+     * « Demande introuvable ou déjà traitée ».
+     */
+    private static function approve_error_notice($error_code) {
+        $map = array(
+            'psc_request_already_decided'   => 'invalid',
+            'psc_second_parent_email_taken' => 'second_parent_email_taken',
+            'psc_second_parent_email_same'  => 'second_parent_email_same',
+            'psc_exists'                    => 'family_exists_inactive',
+            'psc_identity_busy'             => 'approve_busy',
+        );
+        return $map[$error_code] ?? 'approve_failed';
     }
 
 
@@ -857,8 +874,11 @@ class Psc_Requests {
      * activé" serait alors garanti inutile, le parent étant déjà connecté.
      * Toujours true pour une validation manuelle par la mairie : c'est
      * alors la seule façon pour le parent de recevoir son accès.
+     *
+     * $acteur : acteur du journal (cf. Psc_Audit::log()), imposé pour la
+     * validation automatique qui s'exécute sans session ; null = détecté.
      */
-    protected static function approve_request($req, $children, $send_login_email = true) {
+    protected static function approve_request($req, $children, $send_login_email = true, $acteur = null) {
         global $wpdb;
 
         $parent_extra = self::approve_parent_fields($req);
@@ -912,6 +932,17 @@ class Psc_Requests {
         if (false === $wpdb->query('COMMIT')) {
             return $rollback(__('Validation de la demande impossible.', 'periscolaire-registration'));
         }
+
+        $audit = array(
+            'objet_type' => 'demande', 'objet_id' => (int) $req->id, 'famille_id' => (int) $parent_id,
+            'meta' => array('enfants' => count($children), 'automatique' => $acteur !== null ? 1 : 0),
+            /* translators: 1: identifiant de la demande, 2: identifiant de la famille */
+            'resume' => sprintf(__('Demande d’inscription #%1$d validée (famille #%2$d).', 'periscolaire-registration'), (int) $req->id, (int) $parent_id),
+        );
+        if ($acteur !== null) {
+            $audit['acteur'] = $acteur;
+        }
+        Psc_Audit::log('demande.validation', $audit);
 
         self::approve_after_commit($req, $parent_id, $created['food_alerts'], $created['promotions'], $send_login_email);
 

@@ -10,6 +10,11 @@ $psc_notices = array(
     'invalid'    => array('error', __('Demande introuvable ou déjà traitée.', 'periscolaire-registration')),
     'need_child' => array('error', __('Indiquez au moins un enfant (nom et prénom) avant de valider.', 'periscolaire-registration')),
     'child_bad_birthdate' => array('error', __('Date de naissance incohérente : jamais dans le futur, et au moins 3 ans au 1er septembre de l\'année en cours.', 'periscolaire-registration')),
+    'second_parent_email_taken' => array('error', __('Validation impossible : l’adresse e-mail du second parent est déjà utilisée par un autre foyer. Refusez la demande, ou créez le foyer depuis Familles avec une autre adresse.', 'periscolaire-registration')),
+    'second_parent_email_same'  => array('error', __('Validation impossible : l’adresse e-mail du second parent est celle du demandeur. Refusez la demande, ou créez le foyer depuis Familles sans cette adresse.', 'periscolaire-registration')),
+    'family_exists_inactive'    => array('error', __('Validation impossible : l’adresse e-mail du demandeur appartient à un foyer désactivé. Réactivez ce foyer depuis Familles, ou refusez la demande.', 'periscolaire-registration')),
+    'approve_busy'              => array('error', __('Validation momentanément impossible : un autre enregistrement est en cours. Réessayez dans un instant.', 'periscolaire-registration')),
+    'approve_failed'            => array('error', __('La validation a échoué : rien n’a été enregistré et la demande reste en attente. Réessayez ; si le problème persiste, contactez l’administrateur du site.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
 

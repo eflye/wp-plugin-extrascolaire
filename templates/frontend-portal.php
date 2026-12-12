@@ -166,6 +166,7 @@
         'second_parent_bad_email'   => array('err', __("L'adresse e-mail du second parent n'est pas valide.", 'periscolaire-registration')),
         'second_parent_bad_phone'   => array('err', __("Le numéro de téléphone du second parent n'est pas valide.", 'periscolaire-registration')),
         'second_parent_email_taken' => array('err', __('Cette adresse e-mail est déjà utilisée par un autre foyer.', 'periscolaire-registration')),
+        'second_parent_email_same'  => array('err', __('L’adresse e-mail du second parent doit être différente de celle du titulaire.', 'periscolaire-registration')),
 
         'household_pickup_added'   => array('ok',  __('Personne autorisée ajoutée (départ de garderie du soir).', 'periscolaire-registration')),
         'household_pickup_invalid' => array('err', __('Nom, prénom et téléphone sont obligatoires, et le numéro de téléphone doit être valide.', 'periscolaire-registration')),
