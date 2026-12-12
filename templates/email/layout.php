@@ -19,7 +19,7 @@
     <tr>
       <td style="background-color:#24405C;padding:22px 32px;">
         <p style="margin:0;color:#E08A5F;font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:0.28em;text-transform:uppercase;">
-          <?php esc_html_e("Syndicat Intercommunal d'Intérêt Scolaire de Montgeroult – Courcelles", 'periscolaire-registration'); ?>
+          <?php echo esc_html($site_name); ?>
         </p>
       </td>
     </tr>
@@ -47,7 +47,11 @@
     <tr>
       <td style="background-color:#FAF6F1;padding:18px 32px;border-top:1px solid #E5DCC3;">
         <p style="margin:0;color:#8B8279;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;">
+          <?php if (!empty($replies_reach_mairie)): ?>
+          <?php echo esc_html(sprintf(/* translators: %s: libellé de l'émetteur (psc_emetteur_label()) */ __('Ce message vous est envoyé par %s. Vos réponses à cet e-mail parviennent à la mairie.', 'periscolaire-registration'), $site_name)); ?><br>
+          <?php else: ?>
           <?php esc_html_e('Ce message est envoyé automatiquement par', 'periscolaire-registration'); ?> <?php echo esc_html($site_name); ?> <?php esc_html_e('— merci de ne pas y répondre directement.', 'periscolaire-registration'); ?><br>
+          <?php endif; ?>
           © <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html($site_name); ?>
         </p>
       </td>

@@ -8,6 +8,8 @@ Personnalisez les sujets et les textes des e-mails envoyés automatiquement aux 
 
 Connectez-vous à WordPress avec un rôle autorisé à gérer les réglages. Les tableaux, boutons, pièces jointes et liens sont ajoutés automatiquement : vous modifiez uniquement le sujet, le corps et, pour la commande fournisseur, le pied de mail.
 
+Le nom de l'émetteur est le même partout : nom de l'expéditeur, en-tête et pied des e-mails, variable `{{site}}`, messages de la mairie dans l'espace famille et interlocuteur des échanges. C'est le **Titre du site** de **Réglages › Général** de WordPress. Le pied des e-mails demande de ne pas y répondre, sauf pour les messages de la mairie (**Périscolaire › Messages aux familles**) : leurs réponses parviennent à l'adresse de la mairie, et le pied l'indique.
+
 ## Étapes
 
 1. Ouvrez **Périscolaire › Modèles d'e-mails**. Chaque carte correspond à un modèle réellement utilisé par le plugin.

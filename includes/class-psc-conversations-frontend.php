@@ -181,10 +181,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $conversation->display_objet_label  = $conversation->objet ? self::objet_label($conversation->objet) : '';
         $conversation->display_enfant_label = isset($children_map[(int) $conversation->enfant_id]) ? $children_map[(int) $conversation->enfant_id] : '';
         $conversation->display_ouvert_le    = date_i18n('j F Y', strtotime($conversation->created_at));
-        // Aucune donnée de service/interlocuteur nommé en base : le seul
-        // interlocuteur réel de cet échange est « le service périscolaire »
-        // (cf. Points à confirmer de la tâche de refonte messagerie).
-        $conversation->display_interlocuteur = __('Service périscolaire', 'periscolaire-registration');
+        $conversation->display_interlocuteur = psc_emetteur_label();
 
         foreach ($messages as $m) {
             $m->display_mine = $m->auteur_type === 'famille';

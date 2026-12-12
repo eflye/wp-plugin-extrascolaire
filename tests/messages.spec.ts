@@ -187,6 +187,33 @@ test.describe('Messages aux familles', () => {
     expect(result.statut).toBe('envoye');
   });
 
+  test('diffusion : réponses dirigées vers la mairie, pied et émetteur cohérents (COM-18)', async ({ page }) => {
+    const familyId = seedFamily();
+    const mail = JSON.parse(wpEval(`update_option('psc_copie_mairie_messages', 0);
+      $old=get_option('psc_mairie_email',''); update_option('psc_mairie_email','messages-mairie.e2e@example.test');
+      $mails=array();
+      add_filter('pre_wp_mail', function($n,$a) use (&$mails){ $mails[]=$a; return true; }, 10, 2);
+      $id=Psc_Messages::save(array('titre'=>'MessagesFrontE2E Pied','corps'=>'<p>Info</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles',
+        'cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>true),'auteur_id'=>1));
+      Psc_Messages::send($id); Psc_Messages::process_email_batch($id);
+      Psc_Mailer::send_login_link('${EMAIL}', home_url('/'));
+      update_option('psc_mairie_email',$old); delete_option('psc_copie_mairie_messages'); wp_clear_scheduled_hook('psc_send_message_emails');
+      $headers=implode("\\n",(array)$mails[0]['headers']);
+      echo wp_json_encode(array('id'=>(int)$id,'emetteur'=>psc_emetteur_label(),
+        'reply_to'=>strpos($headers,'Reply-To: messages-mairie.e2e@example.test')!==false,
+        'from'=>strpos($headers,'From: '.psc_emetteur_label().' <')!==false,
+        'pied_mairie'=>strpos($mails[0]['message'],'Vos réponses à cet e-mail parviennent à la mairie')!==false,
+        'pied_ne_pas'=>strpos($mails[0]['message'],'ne pas y répondre')!==false,
+        'autre_ne_pas'=>isset($mails[1]) && strpos($mails[1]['message'],'ne pas y répondre')!==false,
+        'entete'=>strpos($mails[0]['message'],esc_html(psc_emetteur_label()))!==false));`));
+    expect(mail).toMatchObject({ reply_to: true, from: true, pied_mairie: true, pied_ne_pas: false, autre_ne_pas: true, entete: true });
+
+    // Même libellé dans l'espace famille, sur le message ouvert.
+    await loginAsFamily(page);
+    await page.goto(`${readFormPageUrl()}${readFormPageUrl().includes('?') ? '&' : '?'}psc_tab=messages&message_id=${mail.id}`);
+    await expect(page.locator('.psc-message-open-meta small')).toContainText(`${mail.emetteur} · `);
+  });
+
   test('ne relance pas par e-mail un message diffusé uniquement au portail', () => {
     const familyId = seedFamily();
     const count = wpEval(`$id=Psc_Messages::save(array('titre'=>'Portail seul','corps'=>'<p>Info</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles','cible_valeur'=>array('family_ids'=>array(${familyId})),'canaux'=>array('portail'=>true,'email'=>false,'push'=>false),'auteur_id'=>1)); Psc_Messages::send($id); echo Psc_Messages::resend_unread($id);`);

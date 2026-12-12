@@ -44,7 +44,7 @@ class Psc_Mailer {
         $headers = array('Content-Type: text/html; charset=UTF-8', 'From: ' . self::site_name() . ' <' . get_option('admin_email') . '>');
         $reply = psc_mairie_email();
         if (is_email($reply)) $headers[] = 'Reply-To: ' . $reply;
-        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre), $headers);
+        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre, is_email($reply)), $headers);
     }
 
     /**
@@ -57,13 +57,17 @@ class Psc_Mailer {
     }
 
     protected static function site_name() {
-        return wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+        return psc_emetteur_label();
     }
 
     /**
      * Enveloppe un fragment HTML dans le layout e-mail commun.
+     *
+     * @param bool $replies_reach_mairie Le pied annonce que les réponses
+     *                                   parviennent à la mairie (Reply-To) au
+     *                                   lieu de demander de ne pas répondre.
      */
-    protected static function layout($body_html, $title = '') {
+    protected static function layout($body_html, $title = '', $replies_reach_mairie = false) {
         $site_name = self::site_name();
         ob_start();
         include PSC_PATH . 'templates/email/layout.php';

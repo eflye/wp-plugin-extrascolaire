@@ -27,6 +27,20 @@ $assert('destinataires : adresse du titulaire invalide, second parent seul',
 $assert('destinataires : aucune adresse valide',
     psc_family_emails(array('email' => '', 'second_parent_email' => null), 'diffusion'),
     array());
+// Libellé de l'émetteur (COM-18) : le nom du site, entités décodées ;
+// repli si le site n'a pas de titre.
+if (!function_exists('get_bloginfo')) {
+    function get_bloginfo($show = '') { return $GLOBALS['psc_test_blogname'] ?? ''; }
+}
+if (!function_exists('wp_specialchars_decode')) {
+    function wp_specialchars_decode($text, $quote_style = ENT_NOQUOTES) { return htmlspecialchars_decode((string) $text, $quote_style); }
+}
+$GLOBALS['psc_test_blogname'] = 'Périscolaire de Montgeroult &amp; Courcelles';
+$assert('émetteur : nom du site', psc_emetteur_label(), 'Périscolaire de Montgeroult & Courcelles');
+$GLOBALS['psc_test_blogname'] = '  ';
+$assert('émetteur : repli sans titre de site', psc_emetteur_label(), 'Service périscolaire');
+unset($GLOBALS['psc_test_blogname']);
+
 $assert('destinataires : titulaire invalide pour une facture',
     psc_family_emails(array('email' => 'x', 'second_parent_email' => 'second@example.org'), 'facture'),
     array());
