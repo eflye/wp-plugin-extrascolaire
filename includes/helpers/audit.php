@@ -775,7 +775,7 @@ function psc_audit_build_details($avant, $apres, $meta, $max_bytes = 8192) {
 /** Résumé tronqué à 255 caractères (largeur de la colonne). */
 function psc_audit_truncate_resume($resume) {
     $resume = (string) $resume;
-    return function_exists('mb_substr') ? mb_substr($resume, 0, 255) : substr($resume, 0, 255);
+    return mb_substr($resume, 0, 255);
 }
 
 /**
@@ -817,7 +817,7 @@ function psc_audit_technical_message($message) {
     $m = preg_replace('/[^\s@]+@[^\s@]+/u', '…@…', $m);
     $m = preg_replace('/\d{4,}/', '…', $m);
     $m = trim(preg_replace('/\s+/u', ' ', $m));
-    return function_exists('mb_substr') ? mb_substr($m, 0, 200) : substr($m, 0, 200);
+    return mb_substr($m, 0, 200);
 }
 
 /** Taille au-delà de laquelle le fichier de repli est archivé (une génération). */

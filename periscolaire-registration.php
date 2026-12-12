@@ -91,6 +91,21 @@ require_once PSC_PATH . 'includes/class-psc-theme-toggle.php';
 require_once PSC_PATH . 'includes/class-psc-envois.php';
 
 register_activation_hook(__FILE__, function () {
+    // mbstring et iconv servent aux factures, au mandat SEPA, aux menus et
+    // à l'import du calendrier, sans repli : refuser l'activation plutôt
+    // qu'une erreur fatale au premier usage.
+    $psc_missing = array_keys(array_filter(array(
+        'mbstring' => !function_exists('mb_strtolower'),
+        'iconv'    => !function_exists('iconv'),
+    )));
+    if ($psc_missing) {
+        deactivate_plugins(plugin_basename(__FILE__));
+        wp_die(esc_html(sprintf(
+            /* translators: %s: extensions PHP manquantes, séparées par des virgules */
+            __('Périscolaire — Inscriptions requiert les extensions PHP suivantes, absentes de ce serveur : %s. Demandez à l’hébergeur de les activer, puis réactivez l’extension.', 'periscolaire-registration'),
+            implode(', ', $psc_missing)
+        )), '', array('back_link' => true));
+    }
     Psc_Installer::activate();
     Psc_Requests::schedule_cleanup();
     Psc_Messages::ensure_crons();

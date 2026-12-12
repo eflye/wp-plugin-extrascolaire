@@ -89,7 +89,7 @@ Le service couvre aussi les fratries, les régimes alimentaires, les allergies, 
 ### Prérequis
 
 - WordPress 5.8 ou plus récent ;
-- PHP 7.4 ou plus récent ;
+- PHP 7.4 ou plus récent, avec les extensions `mbstring` et `iconv` (l’activation est refusée sans elles) ;
 - HTTPS et un transport d’e-mails fiable en production ;
 - `ZipArchive` pour les exports ODS ;
 - DOM/libxml pour l’export bancaire `pain.008` ;

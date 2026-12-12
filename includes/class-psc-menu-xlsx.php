@@ -374,7 +374,7 @@ class Psc_Menu_Xlsx {
                 $found = true;
                 $jours[$jour]['plats'][$categorie][] = array(
                     'r' => $row,
-                    't' => function_exists('mb_substr') ? mb_substr($text, 0, 200) : substr($text, 0, 200),
+                    't' => mb_substr($text, 0, 200),
                     'g' => $vegetarien ? 'v' : $groupe,
                 );
             }

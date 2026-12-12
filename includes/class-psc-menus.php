@@ -72,7 +72,7 @@ class Psc_Menus {
 
     /** Mot-clé d'une mention sous sa forme de comparaison : minuscules, sans accent. */
     private static function tag_key($word) {
-        $word = function_exists('mb_strtolower') ? mb_strtolower($word, 'UTF-8') : strtolower($word);
+        $word = mb_strtolower($word, 'UTF-8');
         return strtr($word, array('é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c'));
     }
 
