@@ -48,7 +48,7 @@ class Psc_Pickup_Persons {
             'removable' => false,
             'id'        => null,
         ));
-        if ((string) $parent->second_parent_prenom !== '' || (string) $parent->second_parent_nom !== '') {
+        if (Psc_Parents::has_second_parent($parent)) {
             $list[] = array(
                 'role'      => __('Parent', 'periscolaire-registration'),
                 'prenom'    => (string) $parent->second_parent_prenom,

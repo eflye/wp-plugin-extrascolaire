@@ -83,6 +83,15 @@ test.describe('Sessions et demandes', () => {
       expect(pendingEmail()).toBe('');
     });
 
+    test('FAM-04 : second parent à l\'adresse du titulaire refusé en mise à jour, message dédié', async ({ page }) => {
+      await openProfile(page, '1');
+      const form = page.getByTestId('profil-second-parent-form');
+      await form.locator('[name="second_parent_email"]').fill(TITULAIRE.toUpperCase());
+      await page.getByTestId('profil-second-parent-submit').click();
+      await expect(page.getByTestId('notice-second_parent_email_same')).toBeVisible();
+      expect(wpCliEval(`global $wpdb; echo (string) $wpdb->get_var($wpdb->prepare('SELECT second_parent_email FROM ' . psc_table('parents') . ' WHERE id = %d', ${familyId}));`)).toBe(SECOND);
+    });
+
     test('session du titulaire : changement accepté, avis à l\'ancienne adresse', async ({ page }) => {
       await openProfile(page, '1');
       const email = page.getByTestId('profil-email');

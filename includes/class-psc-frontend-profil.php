@@ -197,10 +197,12 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             $codes = array(
                 'psc_bad_second_parent_email'    => 'second_parent_bad_email',
                 'psc_second_parent_email_taken'  => 'second_parent_email_taken',
+                'psc_second_parent_email_same'   => 'second_parent_email_same',
                 'psc_bad_second_parent_phone'    => 'second_parent_bad_phone',
             );
-            self::parent_form_redirect($codes[$result->get_error_code()] ?? 'second_parent_bad_phone');
+            self::parent_form_redirect($codes[$result->get_error_code()] ?? 'profil_error');
         }
+        if (false === $result) self::parent_form_redirect('profil_error');
 
         // Un premier ajout ne retire aucun accès existant : conserver les sessions.
         // Seul le remplacement d’une adresse déjà autorisée impose une révocation.
@@ -221,12 +223,15 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_remove_second_parent');
         if (!$parent) self::parent_form_redirect('auth');
 
-        Psc_Parents::update($parent->id, array(
+        // 0 ligne modifiée vaut succès ; false ou WP_Error : rien n'a été
+        // retiré, les accès restent tels quels.
+        $result = Psc_Parents::update($parent->id, array(
             'second_parent_prenom'    => '',
             'second_parent_nom'       => '',
             'second_parent_email'     => '',
             'second_parent_telephone' => '',
         ));
+        if (false === $result || is_wp_error($result)) self::parent_form_redirect('profil_error');
 
         // Changement d'identité d'accès : la personne retirée peut détenir
         // une session ouverte ou le lien commun encore valable — elles

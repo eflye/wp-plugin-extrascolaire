@@ -110,6 +110,19 @@ class Psc_Parents {
         ));
     }
 
+    /**
+     * Le foyer a-t-il un second parent ? Un seul de ses champs suffit :
+     * une adresse seule ouvre déjà une session (get_by_email()), un
+     * téléphone seul figure dans les contacts d'urgence. Critère commun
+     * à « Mon profil », aux personnes autorisées et aux intervenants.
+     */
+    public static function has_second_parent($parent) {
+        foreach (array('second_parent_prenom', 'second_parent_nom', 'second_parent_email', 'second_parent_telephone') as $field) {
+            if (trim((string) ($parent->$field ?? '')) !== '') return true;
+        }
+        return false;
+    }
+
     public static function get_by_id($id) {
         global $wpdb;
         $id = absint($id);
@@ -374,7 +387,10 @@ class Psc_Parents {
         if (!is_email($new_email)) {
             return new WP_Error('psc_bad_email', __('Adresse e-mail invalide.', 'periscolaire-registration'));
         }
-        if (self::get_by_email($new_email)) {
+        // Mêmes refus que la confirmation (email_in_use(), tous foyers
+        // confondus, désactivés compris), plus le second parent de ce
+        // foyer (get_by_email()) : un lien voué à l'échec n'est pas envoyé.
+        if (self::get_by_email($new_email) || self::email_in_use($new_email, (int) $parent_id)) {
             return new WP_Error('psc_email_taken', __('Cette adresse est déjà utilisée par une autre famille.', 'periscolaire-registration'));
         }
         // Chaque demande envoie deux e-mails au nom de la mairie, dont un
