@@ -724,7 +724,11 @@ class Psc_Admin extends Psc_Admin_Base {
             <p><?php esc_html_e('Actions non classées dans le registre d’audit (journalisées sous « inconnu.action ») :', 'periscolaire-registration'); ?> <code><?php echo esc_html(implode(', ', $unknown)); ?></code></p>
             <?php endif; ?>
             <p>
-                <a class="button" href="<?php echo esc_url(add_query_arg(array('page' => 'psc_audit'), admin_url('admin.php'))); ?>"><?php esc_html_e('Voir le journal filtré', 'periscolaire-registration'); ?></a>
+                <?php if ($unknown): ?>
+                <a class="button" href="<?php echo esc_url(add_query_arg(array('page' => 'psc_audit', 'action_code' => 'inconnu.action'), admin_url('admin.php'))); ?>"><?php esc_html_e('Voir les actions non classées dans le journal', 'periscolaire-registration'); ?></a>
+                <?php else: ?>
+                <a class="button" href="<?php echo esc_url(add_query_arg(array('page' => 'psc_audit'), admin_url('admin.php'))); ?>"><?php esc_html_e('Voir le journal', 'periscolaire-registration'); ?></a>
+                <?php endif; ?>
                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;margin-left:8px;">
                     <?php wp_nonce_field('psc_audit_reset_failures'); ?>
                     <input type="hidden" name="action" value="psc_audit_reset_failures">
@@ -737,15 +741,20 @@ class Psc_Admin extends Psc_Admin_Base {
 
     /**
      * Libellé lisible d'une contrainte non posée, pour l'alerte ci-dessus.
-     * Les entrées viennent de Psc_Installer (clé 'type' = 'fk' | 'check').
+     * Les entrées viennent de Psc_Installer (clé 'type' = 'fk' | 'check' | 'unique').
      */
     private static function constraint_label($constraint) {
         $type = isset($constraint['type']) ? $constraint['type'] : '';
 
         if ($type === 'fk') {
-            $action = isset($constraint['action']) && $constraint['action'] === 'SET NULL'
-                ? __('mise à null à la suppression', 'periscolaire-registration')
-                : __('suppression en cascade', 'periscolaire-registration');
+            $labels = array(
+                'SET NULL' => __('mise à null à la suppression', 'periscolaire-registration'),
+                'RESTRICT' => __('suppression refusée tant que la ligne est citée', 'periscolaire-registration'),
+                'CASCADE'  => __('suppression en cascade', 'periscolaire-registration'),
+            );
+            $action = isset($constraint['action'], $labels[$constraint['action']])
+                ? $labels[$constraint['action']]
+                : (isset($constraint['action']) ? (string) $constraint['action'] : '?');
             return sprintf(
                 __('Clé étrangère %1$s.%2$s → %3$s (%4$s)', 'periscolaire-registration'),
                 isset($constraint['table']) ? $constraint['table'] : '?',
@@ -773,11 +782,13 @@ class Psc_Admin extends Psc_Admin_Base {
             return __('Contrainte CHECK sur envois.statut (états d’envoi autorisés).', 'periscolaire-registration');
         }
 
-        if ($type === 'check' && isset($constraint['reason']) && $constraint['reason'] === 'dirty') {
-            return __('Contrainte CHECK sur registrations.service : des lignes portent une prestation inconnue de la liste actuelle, à corriger avant la pose.', 'periscolaire-registration');
-        }
-
-        return __('Contrainte CHECK sur registrations.service (codes de prestation autorisés).', 'periscolaire-registration');
+        return sprintf(
+            /* translators: 1: constraint type, 2: table, 3: column */
+            __('Contrainte %1$s sur %2$s.%3$s.', 'periscolaire-registration'),
+            strtoupper($type !== '' ? $type : '?'),
+            isset($constraint['table']) ? $constraint['table'] : '?',
+            isset($constraint['column']) ? $constraint['column'] : '?'
+        );
     }
 
     /**
