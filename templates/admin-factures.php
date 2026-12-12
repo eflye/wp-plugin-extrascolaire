@@ -242,7 +242,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
     <td><?php echo esc_html(date_i18n('d/m/Y H:i', strtotime($inv->created_at))); ?></td>
     <td>
         <?php if ($inv->sent_at): ?>
-            <span style="color:#46b450">✔ <?php echo esc_html(date_i18n('d/m/Y H:i', strtotime($inv->sent_at))); ?></span>
+            <span style="color:#007017">✔ <?php echo esc_html(date_i18n('d/m/Y H:i', strtotime($inv->sent_at))); ?></span>
         <?php else: ?>
             <span style="color:#666"><?php esc_html_e('Non envoyée', 'periscolaire-registration'); ?></span>
         <?php endif; ?>

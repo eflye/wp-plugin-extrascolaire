@@ -15,6 +15,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
@@ -305,6 +306,8 @@ test.describe('Facturation libre + export prélèvements', () => {
     const row = page.locator('tr:has-text("FacturesE2E")');
     await expect(row).toContainText('Rectifiée — version 2');
     await expect(row).toContainText('0,00 €');
+    const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
 
     // Seconde régénération : la version à 0 € n'est pas rectifiée à nouveau.
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
@@ -334,6 +337,8 @@ test.describe('Facturation libre + export prélèvements', () => {
     await expect(row.getByText('Famille désactivée : pas d’envoi par e-mail')).toBeVisible();
     await expect(row.getByRole('button', { name: /Envoyer/ })).toHaveCount(0);
     await expect(page.getByTestId('factures-familles-desactivees')).toBeVisible();
+    const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
 
     // Envoi groupé : la facture reste non envoyée. D'autres foyers actifs
     // du mois peuvent exister sur le banc : le bouton n'est cliqué que
