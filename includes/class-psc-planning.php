@@ -1173,6 +1173,9 @@ class Psc_Planning {
      * exceptions du mois pour l'enfant actif. Les jours verrouillés sont
      * exclus : leurs exceptions figent un état déjà transmis à la cantine,
      * les supprimer modifierait rétroactivement des données transmises.
+     * Même cadre que les autres écritures : verrou de l'enfant et
+     * transaction, tout ou rien. Retourne le nombre d'exceptions
+     * supprimées (0 si l'écriture est annulée).
      */
     public static function reset_month_exceptions($child_id, $ym) {
         global $wpdb;
@@ -1183,18 +1186,28 @@ class Psc_Planning {
         $end   = gmdate('Y-m-t', strtotime($start));
         $t_exc = psc_table('exception');
 
+        if (self::begin_child_write($child_id) !== null) return 0;
+
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT id, jour_date FROM $t_exc WHERE child_id = %d AND jour_date BETWEEN %s AND %s",
             $child_id, $start, $end
         ));
-        if (!$rows) return 0;
 
         $deleted = 0;
-        foreach ($rows as $r) {
+        foreach ((array) $rows as $r) {
             if (psc_is_locked($r->jour_date)) continue;
-            $deleted += $wpdb->delete($t_exc, array('id' => $r->id), array('%d'));
+            $n = $wpdb->delete($t_exc, array('id' => $r->id), array('%d'));
+            if (false === $n) {
+                self::abort_write();
+                return 0;
+            }
+            $deleted += (int) $n;
         }
 
+        if (false === $wpdb->query('COMMIT')) {
+            self::abort_write();
+            return 0;
+        }
         self::flush_cache();
         return $deleted;
     }
