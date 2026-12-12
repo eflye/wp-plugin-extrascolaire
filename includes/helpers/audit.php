@@ -644,7 +644,8 @@ function psc_audit_retention_days($niveau) {
  * d'une famille ou de ses enfants) — décide, lors de l'anonymisation d'une
  * famille supprimée, si un résumé doit être réécrit en version générique
  * ou peut rester tel quel (cf. Psc_Audit::forget_family()). Comparaison
- * insensible à la casse ; les aiguilles vides ou à un seul caractère sont
+ * insensible à la casse, sur des mots entiers (« Tom » ne correspond pas à
+ * « automatiquement ») ; les aiguilles vides ou à un seul caractère sont
  * ignorées pour éviter les faux positifs.
  */
 function psc_audit_resume_needs_redaction($resume, array $needles) {
@@ -653,7 +654,8 @@ function psc_audit_resume_needs_redaction($resume, array $needles) {
     foreach ($needles as $needle) {
         $needle = trim((string) $needle);
         if (mb_strlen($needle) < 2) continue;
-        if (mb_stripos($resume, $needle) !== false) return true;
+        $pattern = '/(?<![\p{L}\p{N}])' . preg_quote($needle, '/') . '(?![\p{L}\p{N}])/iu';
+        if (preg_match($pattern, $resume)) return true;
     }
     return false;
 }

@@ -116,6 +116,9 @@ $assert('audit oubli : résumé neutre -> pas de réécriture', psc_audit_resume
 $assert('audit oubli : nom présent -> réécriture requise', psc_audit_resume_needs_redaction('Famille Dupont créée.', $needles), true);
 $assert('audit oubli : e-mail présent -> réécriture requise', psc_audit_resume_needs_redaction('Connexion de famille.dupont@example.com.', $needles), true);
 $assert('audit oubli : casse différente toujours détectée', psc_audit_resume_needs_redaction('connexion de FAMILLE.DUPONT@EXAMPLE.COM', $needles), true);
+$assert('audit oubli : prénom court contenu dans un mot -> pas de réécriture (RGP-11)', psc_audit_resume_needs_redaction('Fiche enfant #10 purgée automatiquement', array('Tom')), false);
+$assert('audit oubli : prénom court en mot entier -> réécriture requise', psc_audit_resume_needs_redaction('Fiche de Tom modifiée', array('tom')), true);
+$assert('audit oubli : prénom accentué en mot entier détecté', psc_audit_resume_needs_redaction('Inscription d’Élodie validée', array('élodie')), true);
 $assert('audit oubli : aiguille vide ignorée sans faux positif', psc_audit_resume_needs_redaction('Résumé quelconque', array('', ' ', 'x')), false);
 
 /* ---- Fichier de repli journal-acces.log : message technique seul (P1-11) ---- */
