@@ -232,6 +232,32 @@ test.describe('Messages aux familles', () => {
     expect(wpEval(`global $wpdb; echo (string)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}psc_messages WHERE titre IN ('MessagesFrontE2E Premier','MessagesFrontE2E Deuxième') AND statut='envoye'");`)).toBe('2');
   });
 
+  test('« M’envoyer un test » enregistre le brouillon et garde la saisie (COM-01)', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_edit`);
+    await page.locator('#psc-message-title').fill('MessagesFrontE2E Essai');
+    await page.locator('#psc_message_body-html').click();
+    await page.locator('#psc_message_body').fill('<p>Texte de l’essai</p>');
+    await page.locator('[data-message-action="test"]').click();
+    await page.waitForURL(/psc_msg=test_sent/);
+    expect(new URL(page.url()).searchParams.get('id')).not.toBe('0');
+    await expect(page.locator('#psc-message-title')).toHaveValue('MessagesFrontE2E Essai');
+    expect(wpEval(`global $wpdb; echo (string)$wpdb->get_var("SELECT statut FROM {$wpdb->prefix}psc_messages WHERE titre='MessagesFrontE2E Essai'");`)).toBe('brouillon');
+  });
+
+  test('garde la saisie après une erreur de validation (COM-01)', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_edit`);
+    await page.locator('#psc-message-title').fill('MessagesFrontE2E Sans texte');
+    await page.locator('[data-message-action="draft"]').click();
+    await page.waitForURL(/psc_msg=psc_message_required/);
+    await expect(page.locator('.notice-error')).toContainText('Le titre et le message sont obligatoires.');
+    await expect(page.locator('#psc-message-title')).toHaveValue('MessagesFrontE2E Sans texte');
+    // La saisie n'est réaffichée qu'une fois.
+    await page.reload();
+    await expect(page.locator('#psc-message-title')).toHaveValue('');
+  });
+
   test('ne remonte au navigateur que les messages ayant ce canal activé', async ({ page }) => {
     const familyId = seedFamily();
     await loginAsFamily(page);

@@ -1,6 +1,7 @@
 <?php if (!defined('ABSPATH')) exit;
 $readonly = $message && $message->statut === 'envoye';
 $m = $message ?: (object) array('id'=>0,'titre'=>'','corps'=>'','categorie'=>'information','cible_type'=>'all','cible_valeur'=>null,'canaux'=>'{"portail":true,"email":false,"push":false}','piece_jointe_id'=>null,'epingle'=>0,'accuse_requis'=>0,'reponses_autorisees'=>0,'date_envoi_prevue'=>null);
+if (!empty($input)) $m = (object) array_merge((array) $m, $input);
 $target = json_decode((string) $m->cible_valeur, true) ?: array(); $channels = json_decode((string) $m->canaux, true) ?: array('email'=>false);
 ?>
 <div class="wrap psc-messages-admin"><h1><?php echo $m->id ? esc_html__('Modifier le message', 'periscolaire-registration') : esc_html__('Nouveau message', 'periscolaire-registration'); ?></h1>

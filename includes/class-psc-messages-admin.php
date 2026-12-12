@@ -94,8 +94,9 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             self::finish_save($result, 'saved');
         }
         $status = isset($_POST['submit_action']) && $_POST['submit_action'] === 'schedule' ? 'programme' : 'brouillon';
-        $result = Psc_Messages::save(self::posted_data($status));
-        self::finish_save($result, $status === 'programme' ? 'scheduled' : 'saved');
+        $data = self::posted_data($status);
+        $result = Psc_Messages::save($data);
+        self::finish_save($result, $status === 'programme' ? 'scheduled' : 'saved', $data);
     }
 
     public static function handle_send() {
@@ -110,20 +111,28 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         if (get_transient($key)) self::redirect_edit(0, 'duplicate');
         set_transient($key, 1, DAY_IN_SECONDS);
         $data = self::posted_data('brouillon');
-        $result = Psc_Messages::save($data);
-        if (!is_wp_error($result)) $result = Psc_Messages::send($result);
-        if (is_wp_error($result)) self::redirect_edit($data['id'], $result->get_error_code());
+        $id = Psc_Messages::save($data);
+        if (is_wp_error($id)) self::redirect_with_input($data, $id->get_error_code());
+        $result = Psc_Messages::send($id);
+        // Le brouillon est enregistré : l'écran le relit depuis la base.
+        if (is_wp_error($result)) self::redirect_edit($id, $result->get_error_code());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_messages', 'psc_msg' => 'sent'), admin_url('admin.php'))); exit;
     }
 
+    /**
+     * L'essai part du message enregistré : le brouillon est sauvegardé
+     * d'abord, sans quoi la saisie disparaîtrait au retour sur l'écran.
+     */
     public static function handle_test() {
         self::guard_messages('psc_test_message');
-        $data = self::posted_data('brouillon');
-        $message = (object) $data;
-        $message->id = $data['id'];
+        $existing = Psc_Messages::get(isset($_POST['id']) ? absint($_POST['id']) : 0);
+        $data = self::posted_data($existing && $existing->statut === 'programme' ? 'programme' : 'brouillon');
+        $id = Psc_Messages::save($data);
+        if (is_wp_error($id)) self::redirect_with_input($data, $id->get_error_code());
+        $message = Psc_Messages::get($id);
         $recipient = (object) array('email' => wp_get_current_user()->user_email, 'token' => '', 'family_id' => 0);
-        $ok = Psc_Mailer::send_family_message($message, $recipient, true);
-        self::redirect_edit($data['id'], $ok ? 'test_sent' : 'test_failed');
+        $ok = $message && Psc_Mailer::send_family_message($message, $recipient, true);
+        self::redirect_edit($id, $ok ? 'test_sent' : 'test_failed');
     }
 
     public static function handle_delete() {
@@ -139,13 +148,59 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => 'resent'), admin_url('admin.php'))); exit;
     }
 
-    private static function finish_save($result, $message) {
-        if (is_wp_error($result)) self::redirect_edit(isset($_POST['id']) ? absint($_POST['id']) : 0, $result->get_error_code());
+    /** @param array<string, mixed>|null $data Saisie à conserver si l'enregistrement échoue. */
+    private static function finish_save($result, $message, $data = null) {
+        if (is_wp_error($result)) {
+            if ($data !== null) self::redirect_with_input($data, $result->get_error_code());
+            self::redirect_edit(isset($_POST['id']) ? absint($_POST['id']) : 0, $result->get_error_code());
+        }
         self::redirect_edit($result, $message);
     }
 
     private static function redirect_edit($id, $message) {
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_edit', 'id' => absint($id), 'psc_msg' => sanitize_key($message)), admin_url('admin.php'))); exit;
+    }
+
+    private static function input_key() {
+        return 'psc_message_input_' . get_current_user_id();
+    }
+
+    /**
+     * Retour à l'écran d'édition après un refus : la saisie est conservée
+     * le temps de la redirection, par utilisateur, et réaffichée sur le
+     * message qu'elle concernait.
+     *
+     * @param array<string, mixed> $data Saisie de posted_data().
+     */
+    private static function redirect_with_input($data, $code) {
+        set_transient(self::input_key(), $data, 5 * MINUTE_IN_SECONDS);
+        self::redirect_edit((int) $data['id'], $code);
+    }
+
+    /**
+     * Saisie conservée pour le message $id, aux colonnes de psc_messages,
+     * ou null. Lue une seule fois.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function take_input($id) {
+        $data = get_transient(self::input_key());
+        if (!is_array($data)) return null;
+        delete_transient(self::input_key());
+        if ((int) $data['id'] !== (int) $id) return null;
+        return array(
+            'titre' => sanitize_text_field((string) $data['titre']),
+            'corps' => wp_kses((string) $data['corps'], Psc_Messages::allowed_html()),
+            'categorie' => (string) $data['categorie'],
+            'cible_type' => (string) $data['cible_type'],
+            'cible_valeur' => $data['cible_valeur'] ? wp_json_encode($data['cible_valeur']) : null,
+            'canaux' => wp_json_encode($data['canaux']),
+            'piece_jointe_id' => $data['piece_jointe_id'] ?: null,
+            'epingle' => $data['epingle'] ? 1 : 0,
+            'accuse_requis' => $data['accuse_requis'] ? 1 : 0,
+            'reponses_autorisees' => $data['reponses_autorisees'] ? 1 : 0,
+            'date_envoi_prevue' => $data['date_envoi_prevue'] ?: null,
+        );
     }
 
     /** Libellés des statuts d'un message (PRA-05 : jamais le code brut). */
@@ -227,9 +282,11 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         if (!current_user_can('psc_manage_messages')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         global $wpdb;
         $message = Psc_Messages::get(isset($_GET['id']) ? absint($_GET['id']) : 0);
+        $input = $message && $message->statut === 'envoye' ? null : self::take_input($message ? (int) $message->id : 0);
         $families = $wpdb->get_results('SELECT id,nom,prenom,email FROM ' . psc_table('parents') . ' WHERE active=1 ORDER BY nom,prenom,email');
         $categories = Psc_Messages::get_categories();
-        $target_count = $message ? Psc_Messages::count_targets($message->cible_type, json_decode((string) $message->cible_valeur, true)) : Psc_Messages::count_targets('all');
+        $shown = $input ? (object) $input : $message;
+        $target_count = $shown ? Psc_Messages::count_targets($shown->cible_type, json_decode((string) $shown->cible_valeur, true)) : Psc_Messages::count_targets('all');
         include PSC_PATH . 'templates/admin-messages-edit.php';
     }
 
