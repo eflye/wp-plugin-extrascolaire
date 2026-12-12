@@ -162,6 +162,33 @@ test.describe('Sessions et demandes', () => {
       cleanup();
     }
   });
+  test('RES-11 : après des retraits, une ligne ajoutée reprend un index lu par le serveur', async ({ page }) => {
+    await page.goto(readFormPageUrl());
+    await page.locator('#psc-req-email').fill('e2e-sessions-res11@example.test');
+    await page.locator('#psc-req-prenom').fill('Famille');
+    await page.locator('#psc-req-nom').fill('Sessions');
+    await page.locator('#psc-req-tel').fill('06 12 34 56 78');
+    await page.getByTestId('address-toggle').click();
+    await page.locator('#psc-req-adresse').fill('1 rue de la Mairie');
+    await page.locator('#psc-req-cp').fill('95830');
+    await page.locator('#psc-req-ville').fill('Montgeroult');
+    await page.getByTestId('wizard-next').click();
+
+    const rows = page.locator('#psc-children-list .psc-wizard-child-row');
+    const add = page.getByTestId('add-child-button');
+    // Cinq ajouts suivis d'un retrait, deux fois : l'ancien compteur
+    // aurait attribué les index 5 et 6.
+    for (let round = 0; round < 2; round++) {
+      while (await rows.count() < 5) await add.click();
+      await expect(add).toBeDisabled();
+      await rows.nth(2).locator('.psc-wizard-remove-btn').click();
+    }
+    await add.click();
+    const indexes = await rows.evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.index)));
+    expect(indexes).toHaveLength(5);
+    expect(new Set(indexes).size).toBe(5);
+    expect(Math.max(...indexes)).toBeLessThan(5);
+  });
   test('PRA-09/L1 et PRA-12/L1 : écran intervenants trouvé par le helper commun, servi en no-store/private', async ({ request }) => {
     expect(wpCliEval("echo has_action('template_redirect', array('Psc_Sidscm', 'private_headers')) !== false ? 'ok' : 'absent';")).toBe('ok');
     const url = wpCliEval("echo Psc_Sidscm::page_id() === psc_shortcode_page_id('periscolaire_sidscm', 'psc_sidscm_page_id') && Psc_Sidscm::page_id() ? Psc_Sidscm::page_url() : '';");

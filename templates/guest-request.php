@@ -122,7 +122,7 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
 
 
 
-      <div id="psc-children-list">
+      <div id="psc-children-list" data-max-children="<?php echo (int) Psc_Requests::MAX_CHILDREN; ?>">
         <?php $psc_child_idx = 0; $psc_child_num = 1; include PSC_PATH . 'templates/partials/guest-child-row.php'; ?>
       </div>
       <?php // Modèle des enfants ajoutés en JS : même balisage, mêmes noms de champs (PRA-03). ?>
