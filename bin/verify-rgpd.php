@@ -445,23 +445,41 @@ WP_CLI::add_command('verify-rgpd', function () {
             $wpdb->delete(psc_table('messages'), array('id' => $mid));
         }
 
-        /* ---------------- PERF-12/L2 : marqueur des accusés nettoyés ---------------- */
-        $saved_marker = get_option('psc_receipts_cleaned_until', '');
-        $queries = array();
-        // Les UPDATE sont comptés puis neutralisés : aucune donnée réelle modifiée.
-        $spy = function ($q) use (&$queries) { if (strpos($q, 'SET d.vu_le=NULL') !== false) { $queries[] = $q; return 'SELECT 1'; } return $q; };
-        add_filter('query', $spy);
-        delete_option('psc_receipts_cleaned_until');
-        Psc_Messages::cleanup_receipts();
-        $first = count($queries);
-        $marker = get_option('psc_receipts_cleaned_until', '');
-        $queries = array();
-        Psc_Messages::cleanup_receipts();
-        remove_filter('query', $spy);
-        $closed = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('school_years') . ' WHERE date_fin < %s', gmdate('Y-m-d', strtotime('-1 year'))));
-        $check($first === $closed && ($closed === 0 || $marker !== ''), "PERF-12 : premier passage incorrect ($first requêtes pour $closed années)");
-        $check(count($queries) === 0, 'PERF-12 : années déjà nettoyées reparcourues');
-        if ($saved_marker === '' || $saved_marker === false) delete_option('psc_receipts_cleaned_until'); else update_option('psc_receipts_cleaned_until', $saved_marker, false);
+        /* ---------------- COM-02 : purge des diffusions expirées ---------------- */
+        // Année close depuis longtemps : elle ne déplace pas la limite si
+        // une année semée a déjà expiré.
+        $wpdb->insert(psc_table('school_years'), array('year_key' => '1990-1991', 'date_debut' => '1990-09-01', 'date_fin' => '1991-07-05', 'statut' => 'archivee', 'created_at' => current_time('mysql')));
+        $old_year = (int) $wpdb->insert_id;
+        $cutoff = Psc_Messages::retention_cutoff();
+        $check($cutoff !== null && $cutoff >= '1991-07-05 23:59:59', 'COM-02 : limite de conservation des diffusions absente');
+        $attachment = (int) wp_insert_attachment(array('post_title' => 'VerifyRgpd piece', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit'));
+        $mk_dated = function ($date, $piece = null) use ($wpdb, $fam_k) {
+            $wpdb->insert(psc_table('messages'), array('titre' => 'VerifyRgpd purge', 'corps' => 'x', 'statut' => 'envoye', 'canaux' => wp_json_encode(array('portail' => true)), 'piece_jointe_id' => $piece, 'date_envoi' => $date, 'auteur_id' => 1, 'created_at' => $date, 'updated_at' => $date));
+            $id = (int) $wpdb->insert_id;
+            $wpdb->insert(psc_table('message_destinataires'), array('message_id' => $id, 'family_id' => $fam_k, 'token' => wp_generate_password(32, false, false), 'vu_le' => $date));
+            return $id;
+        };
+        // Envoyé pendant l'année expirée, puis le lendemain de la limite
+        // (entre deux années : il suit l'année suivante, non expirée).
+        $m_old = $mk_dated('1991-03-12 10:00:00', $attachment ?: null);
+        $m_after = $mk_dated(wp_date('Y-m-d H:i:s', strtotime((string) $cutoff) + DAY_IN_SECONDS));
+        $simulated = 0;
+        foreach (Psc_Retention::run()['categories'] as $cat) {
+            if ($cat['key'] === 'messages') $simulated = (int) $cat['examined'];
+        }
+        $check($simulated >= 1, 'COM-02 : la simulation ne compte pas les diffusions expirées');
+        Psc_Messages::purge_expired(null, 10000);
+        $exists = function ($id) use ($wpdb) { return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('messages') . ' WHERE id = %d', $id)); };
+        $check($exists($m_old) === 0, 'COM-02 : diffusion expirée conservée');
+        $check(!$wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id = %d', $m_old)), 'COM-02 : destinataires d’une diffusion expirée conservés');
+        $check(!$attachment || !get_post($attachment), 'COM-02 : pièce jointe propre à la diffusion conservée');
+        $check($exists($m_after) === 1, 'COM-02 : diffusion envoyée entre deux années supprimée trop tôt');
+        foreach (array($m_old, $m_after) as $mid) {
+            $wpdb->delete(psc_table('message_destinataires'), array('message_id' => $mid));
+            $wpdb->delete(psc_table('messages'), array('id' => $mid));
+        }
+        if ($attachment && get_post($attachment)) wp_delete_attachment($attachment, true);
+        $wpdb->delete(psc_table('school_years'), array('id' => $old_year));
     } finally {
         foreach ($family_ids as $fid) {
             $wpdb->delete($t_child, array('parent_id' => $fid), array('%d'));

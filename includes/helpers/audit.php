@@ -854,7 +854,7 @@ function psc_recurring_cron_hooks() {
         'psc_purge_conversations'      => __('Purge des échanges avec les familles', 'periscolaire-registration'),
         'psc_cleanup_requests'         => __('Nettoyage des demandes d’inscription', 'periscolaire-registration'),
         'psc_cleanup_impersonations'   => __('Nettoyage des consultations « en tant que »', 'periscolaire-registration'),
-        'psc_cleanup_message_receipts' => __('Nettoyage des accusés de lecture', 'periscolaire-registration'),
+        'psc_cleanup_message_receipts' => __('Purge des messages de la mairie', 'periscolaire-registration'),
         'psc_send_scheduled_messages'  => __('Envoi des messages programmés', 'periscolaire-registration'),
         'psc_envois_reprise'           => __('Reprise des envois restés en attente', 'periscolaire-registration'),
     );

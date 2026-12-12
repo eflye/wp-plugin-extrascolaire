@@ -17,7 +17,7 @@ $recurring = array(
 );
 $policies = psc_retention_policies();
 if (count($policies) !== 16) exit("Nombre de catégories inattendu\n");
-foreach (array('requests_pending', 'childless_families', 'departed_children', 'conversations', 'audit_log', 'impersonations', 'message_receipts', 'envois', 'login_tokens') as $key) {
+foreach (array('requests_pending', 'childless_families', 'departed_children', 'conversations', 'audit_log', 'impersonations', 'messages', 'envois', 'login_tokens') as $key) {
     if (empty($policies[$key]['enabled'])) exit("Catégorie active attendue : $key\n");
 }
 foreach ($policies as $key => $policy) {

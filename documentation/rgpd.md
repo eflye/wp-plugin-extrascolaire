@@ -53,7 +53,7 @@ Ces durées sont celles que le plugin applique réellement, chaque jour, sans ac
 | Foyer sans enfant | 400 jours | dernière activité (connexion, facture, message) | Purge des enfants sortis |
 | Échanges avec la mairie, pièces jointes comprises | 395 jours | dernier message | Purge des échanges avec les familles |
 | Consultations de l'espace famille par la mairie | 365 jours | début de la consultation | Nettoyage des consultations « en tant que » |
-| Accusés de lecture des messages de la mairie | 1 an | fin de l'année scolaire de l'envoi | Nettoyage des accusés de lecture |
+| Messages de la mairie (diffusions), avec leurs destinataires, accusés de lecture et pièce jointe si elle ne sert nulle part ailleurs | 1 an | fin de l'année scolaire de l'envoi (année suivante pour un message envoyé entre deux années) | Purge des messages de la mairie |
 | Suivi des envois d'e-mails (identifiants et codes d'erreur, sans contenu) | 13 mois | mise en file de l'envoi | Reprise des envois en attente |
 | Liens de connexion des e-mails de notification (jeton haché) | 72 heures | émission du lien | Nettoyage des demandes d'inscription |
 | Journal d'audit | 1 095 / 365 / 180 jours selon le niveau (critique / normal / volumineux) | action | Purge du journal d'audit |

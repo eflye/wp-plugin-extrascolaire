@@ -89,13 +89,11 @@ class Psc_Retention {
                 return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('conversations') . ' WHERE dernier_message_at < %s', $cutoff));
             case 'impersonations':
                 return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('impersonations') . ' WHERE started_at < %s', $cutoff));
-            case 'message_receipts':
-                return (int) $wpdb->get_var($wpdb->prepare(
-                    'SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' d
-                     INNER JOIN ' . psc_table('messages') . ' m ON m.id = d.message_id
-                     INNER JOIN ' . psc_table('school_years') . " y ON m.date_envoi BETWEEN CONCAT(y.date_debut, ' 00:00:00') AND CONCAT(y.date_fin, ' 23:59:59')
-                     WHERE y.date_fin < %s AND (d.vu_le IS NOT NULL OR d.vu_canal IS NOT NULL OR d.accuse_le IS NOT NULL)",
-                    gmdate('Y-m-d', strtotime('-1 year', $now))
+            case 'messages':
+                $limit = Psc_Messages::retention_cutoff($now);
+                return $limit === null ? 0 : (int) $wpdb->get_var($wpdb->prepare(
+                    'SELECT COUNT(*) FROM ' . psc_table('messages') . " WHERE statut = 'envoye' AND date_envoi <= %s",
+                    $limit
                 ));
             case 'envois':
                 return (int) $wpdb->get_var($wpdb->prepare(

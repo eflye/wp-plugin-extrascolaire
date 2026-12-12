@@ -6,7 +6,7 @@ Lire les informations de la mairie et échanger avec le service périscolaire.
 
 ## Informations de la mairie
 
-1. Ouvrez **Messages**, rubrique **Informations de la mairie**. Les annonces du service y sont conservées toute l'année scolaire.
+1. Ouvrez **Messages**, rubrique **Informations de la mairie**. Les annonces du service y restent jusqu'à un an après la fin de l'année scolaire, puis sont supprimées (un message envoyé pendant l'été suit l'année qui commence).
 2. Quand un message le demande, cliquez sur **J'ai pris connaissance** : la mairie reçoit votre accusé de lecture.
 3. Cliquez sur **Activer les notifications** pour être prévenu des nouveaux messages sur cet appareil.
 

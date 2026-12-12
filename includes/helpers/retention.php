@@ -69,10 +69,10 @@ function psc_retention_policies() {
             'enabled' => true, 'days' => max(1, (int) apply_filters('psc_impersonation_retention_days', 365)), 'hook' => 'psc_cleanup_impersonations',
             'reason' => __('À compter du début de la consultation.', 'periscolaire-registration'),
         ),
-        'message_receipts' => array(
-            'label' => __('Accusés de lecture des messages de la mairie', 'periscolaire-registration'),
+        'messages' => array(
+            'label' => __('Messages de la mairie (destinataires, accusés de lecture et pièce jointe propre au message)', 'periscolaire-registration'),
             'enabled' => true, 'days' => 365, 'hook' => 'psc_cleanup_message_receipts',
-            'reason' => __('Effacés un an après la fin de l’année scolaire de l’envoi.', 'periscolaire-registration'),
+            'reason' => __('Supprimés un an après la fin de leur année scolaire ; un message envoyé entre deux années suit l’année suivante.', 'periscolaire-registration'),
         ),
         'envois' => array(
             'label' => __('Suivi des envois d’e-mails (identifiants et codes d’erreur)', 'periscolaire-registration'),

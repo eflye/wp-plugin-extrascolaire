@@ -14,7 +14,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         add_action('wp_ajax_psc_message_count_targets', array(__CLASS__, 'ajax_count_targets'));
         add_action('psc_send_message_emails', array('Psc_Messages', 'process_email_batch'));
         add_action('psc_send_scheduled_messages', array('Psc_Messages', 'send_scheduled'));
-        add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'cleanup_receipts'));
+        add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'handle_purge_cron'), 10, 0);
         // Une mise à jour par zip ne rejoue pas l'activation : les tâches
         // planifiées se reprogramment ici si elles ont disparu.
         Psc_Messages::ensure_crons();

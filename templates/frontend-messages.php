@@ -9,7 +9,7 @@ $vue = isset($psc_messages_vue) ? $psc_messages_vue : 'informations';
 $conv_unread = (int) $conv_data['unread'];
 $subtitle = $vue === 'echanges'
     ? __('Vos demandes au service périscolaire et les réponses de la mairie.', 'periscolaire-registration')
-    : __('Les annonces du service périscolaire, conservées toute l’année scolaire.', 'periscolaire-registration');
+    : __('Les annonces du service périscolaire, conservées jusqu’à un an après la fin de l’année scolaire.', 'periscolaire-registration');
 ?>
 <div class="psc-family-messages<?php echo !empty($data['standalone']) ? ' is-standalone' : ''; ?>">
   <header>

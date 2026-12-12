@@ -230,24 +230,78 @@ class Psc_Messages {
         if (!wp_next_scheduled('psc_cleanup_message_receipts')) wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', 'psc_cleanup_message_receipts');
     }
 
-    /** Efface les traces de lecture un an après la fin de leur année scolaire. */
     /**
-     * Efface les accusés de lecture des années closes depuis plus d'un an.
-     * Marqueur psc_receipts_cleaned_until (PERF-12) : une année déjà
-     * traitée n'est plus reparcourue chaque jour.
+     * Limite de conservation des diffusions (COM-02, décision du
+     * 12/12/2026) : fin de la dernière année scolaire terminée depuis plus
+     * d'un an. Toute diffusion envoyée jusqu'à cette date est supprimée ;
+     * une diffusion envoyée entre deux années suit l'année qui la suit.
+     *
+     * @return string|null Date-heure (heure du site), null si aucune année n'a expiré.
      */
-    public static function cleanup_receipts() {
+    public static function retention_cutoff($now = null) {
         global $wpdb;
-        $done_until = (string) get_option('psc_receipts_cleaned_until', '');
-        $years = $wpdb->get_results($wpdb->prepare(
-            'SELECT date_debut,date_fin FROM ' . psc_table('school_years') . ' WHERE date_fin < %s AND date_fin > %s ORDER BY date_fin ASC',
-            gmdate('Y-m-d', strtotime('-1 year')), $done_until !== '' ? $done_until : '0000-00-00'
+        $now = $now === null ? time() : (int) $now;
+        $date_fin = $wpdb->get_var($wpdb->prepare(
+            'SELECT MAX(date_fin) FROM ' . psc_table('school_years') . ' WHERE date_fin < %s',
+            wp_date('Y-m-d', strtotime('-1 year', $now))
         ));
-        foreach ($years as $year) {
-            $ok = $wpdb->query($wpdb->prepare('UPDATE ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . ' m ON m.id=d.message_id SET d.vu_le=NULL,d.vu_canal=NULL,d.accuse_le=NULL WHERE m.date_envoi BETWEEN %s AND %s', $year->date_debut . ' 00:00:00', $year->date_fin . ' 23:59:59'));
-            if ($ok === false) break; // reprise au prochain passage
-            update_option('psc_receipts_cleaned_until', $year->date_fin, false);
+        return $date_fin ? $date_fin . ' 23:59:59' : null;
+    }
+
+    /** Tâche quotidienne psc_cleanup_message_receipts. */
+    public static function handle_purge_cron() {
+        self::purge_expired();
+    }
+
+    /**
+     * Purge quotidienne des diffusions (COM-02) : messages envoyés jusqu'à
+     * retention_cutoff(), avec leurs destinataires et accusés de lecture,
+     * et leur pièce jointe quand elle n'est utilisée nulle part ailleurs.
+     *
+     * @return int Nombre de diffusions supprimées.
+     */
+    public static function purge_expired($now = null, $limit = 200) {
+        global $wpdb;
+        $cutoff = self::retention_cutoff($now);
+        if ($cutoff === null) return 0;
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT id, piece_jointe_id FROM ' . psc_table('messages') . " WHERE statut='envoye' AND date_envoi <= %s ORDER BY id LIMIT %d",
+            $cutoff, max(1, (int) $limit)
+        ));
+        $done = 0; $files = 0;
+        foreach ((array) $rows as $row) {
+            if (!self::delete_rows((int) $row->id)) continue;
+            $done++;
+            if ($row->piece_jointe_id && self::delete_attachment_if_unused((int) $row->piece_jointe_id)) $files++;
         }
+        if ($done) {
+            Psc_Audit::log('systeme.purge', array(
+                'objet_type' => 'message',
+                'meta'       => array('portee' => 'diffusions_expirees', 'messages' => $done, 'pieces_jointes' => $files),
+                /* translators: %d: nombre de messages supprimés */
+                'resume'     => sprintf(_n('%d message de la mairie supprimé un an après la fin de son année scolaire.', '%d messages de la mairie supprimés un an après la fin de leur année scolaire.', $done, 'periscolaire-registration'), $done),
+            ));
+        }
+        return $done;
+    }
+
+    /**
+     * Supprime une pièce jointe de la médiathèque si plus rien ne s'en sert :
+     * ni une autre diffusion, ni une publication (parent, image mise en
+     * avant, lien dans le contenu).
+     */
+    private static function delete_attachment_if_unused($attachment_id) {
+        global $wpdb;
+        $post = get_post($attachment_id);
+        if (!$post || $post->post_type !== 'attachment' || (int) $post->post_parent > 0) return false;
+        if ((int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('messages') . ' WHERE piece_jointe_id = %d', $attachment_id))) return false;
+        if ((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value = %s", (string) $attachment_id))) return false;
+        $file = get_attached_file($attachment_id);
+        if ($file) {
+            $like = '%' . $wpdb->esc_like(wp_basename($file)) . '%';
+            if ((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type <> 'attachment' AND post_content LIKE %s", $like))) return false;
+        }
+        return (bool) wp_delete_attachment($attachment_id, true);
     }
 
     public static function mark_seen($message_id, $family_id, $channel) {
@@ -347,8 +401,12 @@ class Psc_Messages {
     }
 
     public static function delete($message_id) {
-        global $wpdb;
         self::log_action('suppression', $message_id);
+        return self::delete_rows(absint($message_id));
+    }
+
+    private static function delete_rows($message_id) {
+        global $wpdb;
         $wpdb->delete(psc_table('message_destinataires'), array('message_id' => absint($message_id)));
         // Les conversations rattachées à cette diffusion restent : seul le
         // lien vers la diffusion supprimée disparaît (cf. Psc_Conversations).
