@@ -195,8 +195,9 @@
             var td = document.createElement('td');
             td.dataset.serviceColumn = svc;
             var btn = document.createElement('button');
+            // Comme le rendu serveur : un jour verrouillé garde son état
+            // (coche comprise) ; le verrou n'est qu'un attribut.
             var state = stateForCell(cell);
-            if (day.locked) state = 'locked';
 
             btn.type = 'button';
             btn.className = 'psc-exc-cell psc-exc-' + state;
@@ -204,7 +205,7 @@
             btn.dataset.service = svc;
             btn.dataset.state = state;
             btn.setAttribute('aria-pressed', cell.declared ? 'true' : 'false');
-            btn.title = day.locked ? t('locked_title') : t('modifiable_until');
+            btn.title = day.locked ? t('locked_title') : (day.lock_message || '');
             btn.disabled = !!day.locked || !!cell.closed;
             btn.setAttribute('data-testid', 'exc-' + date + '-' + svc);
 
@@ -216,7 +217,9 @@
 
             var sr = document.createElement('span');
             sr.className = 'screen-reader-text';
-            sr.textContent = day.locked ? t('locked_title') : (t('exc_state_' + state) + (cell.closed ? ' ' + t('service_closed') : ''));
+            sr.textContent = t('exc_state_' + state)
+                + (day.locked ? ' — ' + t('locked_title') : '')
+                + (cell.closed && !day.locked ? ' ' + t('service_closed') : '');
             btn.appendChild(sr);
 
             if (!btn.disabled) btn.addEventListener('click', onExceptionClick);

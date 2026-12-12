@@ -310,7 +310,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                       data-state="<?php echo esc_attr($state); ?>"
                       data-testid="exc-<?php echo esc_attr($date); ?>-<?php echo esc_attr($code); ?>"
                       aria-pressed="<?php echo $cell['declared'] ? 'true' : 'false'; ?>"
-                      title="<?php echo esc_attr($cell['locked'] ? __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration') : psc_lock_message($date)); ?>"
+                      title="<?php echo esc_attr($day['locked'] ? __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration') : $day['lock_message']); ?>"
                       <?php disabled($day['locked'] || $cell['closed']); ?>>
                 <span class="screen-reader-text">
                   <?php
@@ -318,6 +318,8 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                   elseif ($state === 'add') esc_html_e('Ajout exceptionnel', 'periscolaire-registration');
                   elseif ($state === 'remove') esc_html_e('Retiré ce jour-là', 'periscolaire-registration');
                   else esc_html_e('Non déclaré', 'periscolaire-registration');
+                  if ($day['locked']) echo ' — ' . esc_html__('Verrouillé (délai de modification dépassé)', 'periscolaire-registration');
+                  elseif ($cell['closed']) echo ' ' . esc_html__('Cette prestation est fermée ce jour-là. Contactez la mairie.', 'periscolaire-registration');
                   ?>
                 </span>
                 <span class="psc-exc-glyph" aria-hidden="true"><?php echo ($state === 'pattern' || $state === 'add') ? '✓' : ($state === 'remove' ? '–' : ''); ?></span>

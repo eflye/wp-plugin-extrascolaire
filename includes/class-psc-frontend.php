@@ -218,12 +218,10 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'exc_bar_month'  => __('ce mois', 'periscolaire-registration'),
                 'recap_year_suffix' => __("sur l'année", 'periscolaire-registration'),
                 'locked_title'   => __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration'),
-                'modifiable_until' => psc_lock_message(current_time('Y-m-d')),
                 'exc_state_pattern' => __('Rythme habituel', 'periscolaire-registration'),
                 'exc_state_add'     => __('Ajout exceptionnel', 'periscolaire-registration'),
                 'exc_state_remove'  => __('Retiré ce jour-là', 'periscolaire-registration'),
                 'exc_state_none'    => __('Non déclaré', 'periscolaire-registration'),
-                'exc_state_locked'  => __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration'),
                 /* translators: %s: nombre d'exceptions du mois (inséré par planning-2.js). */
                 'exc_reset_link'    => __('%s exception(s) ce mois-ci — revenir au rythme', 'periscolaire-registration'),
                 'exc_reset_confirm' => __("Retirer toutes les exceptions de ce mois-ci et revenir au rythme habituel ? Les jours déjà verrouillés ne sont pas touchés.", 'periscolaire-registration'),

@@ -381,6 +381,27 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
   });
 
+  test('re-rendu après un clic : même infobulle d’échéance et même état que le rendu serveur (RES-07, FAM-11)', async ({ page }) => {
+    const witness = page.getByTestId(`exc-${data.pattern_date}-CANT`);
+    const serverTitle = await witness.getAttribute('title');
+    expect(serverTitle).toMatch(/^Modifiable jusqu/);
+    const lockedCells = page.locator('#psc-exception-body button.psc-exc-cell:disabled[aria-pressed="true"]');
+    const lockedBefore = await lockedCells.count();
+    const lockedGlyphsBefore = await lockedCells.locator('.psc-exc-glyph').allTextContents();
+
+    // Un clic ailleurs redessine toute la grille (planning-2.js).
+    const cell = page.getByTestId(`exc-${data.free_date}-GM`);
+    await cell.click();
+    await expect(cell).toHaveClass(/psc-exc-add/);
+
+    await expect(witness).toHaveAttribute('title', serverTitle!);
+    await expect(lockedCells).toHaveCount(lockedBefore);
+    expect(await lockedCells.locator('.psc-exc-glyph').allTextContents()).toEqual(lockedGlyphsBefore);
+
+    await cell.click();
+    await expect(cell).toHaveClass(/psc-exc-none/);
+  });
+
   test('annulation depuis le tableau de bord d’un ajout ponctuel : succès annoncé et mairie prévenue (RES-03)', async ({ page }) => {
     // Ajout ponctuel (exception value = 1) : l'annuler revient à SUPPRIMER
     // l'exception (statut « removed »), ce qui doit compter comme une annulation.

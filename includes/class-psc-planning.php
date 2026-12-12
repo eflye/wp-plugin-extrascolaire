@@ -442,6 +442,9 @@ class Psc_Planning {
             $cells[$date] = array(
                 'weekday'  => $weekday,
                 'locked'   => $locked,
+                // Échéance propre au jour, pour l'infobulle des cases
+                // redessinées par planning-2.js.
+                'lock_message' => $locked ? '' : psc_lock_message($date),
                 'services' => $per_service,
             );
         }
