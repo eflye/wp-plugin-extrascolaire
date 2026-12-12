@@ -19,7 +19,7 @@ Lire les informations de la mairie et échanger avec le service périscolaire.
 
 ## Répondre depuis l'e-mail
 
-Quand la mairie vous écrit, vous recevez un e-mail **Nouveau message de la mairie**. Il reprend le sujet et le texte du message, sauf si la mairie a choisi de ne pas les recopier ; les pièces jointes, elles, ne s'ouvrent que dans votre espace.
+Quand la mairie vous écrit, vous recevez un e-mail **Nouveau message de la mairie**. Par défaut, il vous signale seulement le nouveau message, sans en recopier le texte ; la mairie peut choisir d'y joindre le sujet et le texte. Les pièces jointes, elles, ne s'ouvrent que dans votre espace.
 
 1. Cliquez sur **Répondre dans mon espace famille** : vous êtes connecté et la conversation s'ouvre directement, sans demander de lien.
 2. Écrivez **Votre réponse**, puis **Envoyer la réponse**.
