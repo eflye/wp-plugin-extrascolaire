@@ -125,8 +125,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // de fiche enfant orpheline si le fichier est absent/invalide.
         $file_check = Psc_Assurances::validate_upload(isset($_FILES['new_assurance_file']) ? $_FILES['new_assurance_file'] : null);
         if ($file_check !== true) {
-            $codes = array('too_large' => 'assurance_too_large', 'invalid_type' => 'assurance_invalid_type');
-            self::parent_form_redirect(isset($codes[$file_check]) ? $codes[$file_check] : 'assurance_required');
+            self::parent_form_redirect(Psc_Assurances::upload_error_notice($file_check));
         }
 
         $classe = Psc_School_Years::valid_classe($classe);

@@ -61,7 +61,8 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
         }
 
         $retires = array();
-        $result = self::apply_reinscription($children, $files, $target_year->id, current_time('mysql'), $retires);
+        $upload_error = null;
+        $result = self::apply_reinscription($children, $files, $target_year->id, current_time('mysql'), $retires, $upload_error);
 
         // Enfant décoché après une réinscription déjà envoyée : il perd son
         // inscription à l'année cible (décision de la mairie), c'est tracé
@@ -83,6 +84,16 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
             Psc_Mailer::notify_reinscription_retrait($parent, $names, $target_year->year_key);
         }
 
+        // Justificatif présent mais refusé : même message que les autres
+        // formulaires de dépôt, sur l'onglet Réinscription.
+        if ($result === 'required' && $upload_error !== null && $upload_error !== 'required') {
+            wp_safe_redirect(add_query_arg(array(
+                'psc_msg' => Psc_Assurances::upload_error_notice($upload_error),
+                'psc_tab' => 'reinscription',
+            ), Psc_Mailer::form_page_url()));
+            exit;
+        }
+
         $codes = array('ok' => 'reinscription_confirmee', 'retire' => 'reinscription_retiree', 'required' => 'reinscription_required', 'failed' => 'reinscription_failed');
         self::parent_form_redirect($codes[$result]);
     }
@@ -99,10 +110,14 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
      * cette inscription (ligne et justificatif de l'année), une fois tous
      * les fichiers contrôlés ; il est renvoyé dans $retires.
      *
+     * Un justificatif refusé donne 'required' ; le code précis de
+     * Psc_Assurances::validate_upload() est rendu dans $upload_error.
+     *
      * @return string 'ok' | 'retire' (seulement des retraits) | 'required' | 'failed'
      */
-    public static function apply_reinscription(array $children, array $files, $target_year_id, $reglement_accepted_at, &$retires = array()) {
+    public static function apply_reinscription(array $children, array $files, $target_year_id, $reglement_accepted_at, &$retires = array(), &$upload_error = null) {
         $retires = array();
+        $upload_error = null;
         $plan = array();
         $to_remove = array();
         foreach ($children as $child) {
@@ -116,7 +131,11 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
             if (!$classe_proposee || $classe_proposee === 'sortie') continue; // fin de cycle : rien à réinscrire
 
             $file = $files[(int) $child->id];
-            if (Psc_Assurances::validate_upload($file) !== true) return 'required';
+            $check = Psc_Assurances::validate_upload($file);
+            if ($check !== true) {
+                $upload_error = $check;
+                return 'required';
+            }
             $plan[] = array((int) $child->id, $classe_proposee, $file);
         }
         if (!$plan && !$to_remove) return 'required';

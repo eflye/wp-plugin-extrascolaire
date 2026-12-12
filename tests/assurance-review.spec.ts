@@ -74,6 +74,11 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     await expect(page.getByTestId('notice-assurance_invalid_type')).toBeVisible();
     await expect(page.getByTestId('portal-section-cantine2').getByTestId('assurance-gate')).toContainText('Le document doit couvrir cette année scolaire.');
     expect(wp('eval', `global $wpdb; echo $wpdb->get_var($wpdb->prepare('SELECT assurance_revision FROM ' . psc_table('child_school_years') . ' WHERE child_id = %d AND assurance_file_path IS NOT NULL', ${data.chloe_id}));`)).toBe(docBefore);
+    // FAM-15 : un fichier trop lourd reçoit le message commun, plafond
+    // tiré de Psc_Assurances::max_bytes().
+    await page.getByTestId('portal-section-cantine2').locator('input[name="assurance_file"]').setInputFiles({ name: 'gros.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(1024 * 1024 + 16, 0x20) });
+    await page.getByTestId('portal-section-cantine2').locator('.psc-assurance-card button[type="submit"]').click();
+    await expect(page.getByTestId('notice-assurance_too_large')).toContainText(wp('eval', 'echo size_format(Psc_Assurances::max_bytes());'));
     // Remplacer la pièce invalide la revue et la visionneuse déjà ouvertes.
     await ap.goto(reviewUrl);
     await upload();

@@ -149,6 +149,7 @@ class Psc_Assurances {
      * Retourne true, ou un code : 'required'|'too_large'|'invalid_type'|'partial'|'failed'.
      */
     public static function validate_upload($file) {
+        $max = self::max_bytes();
         if (empty($file)) return 'required';
         $error = $file['error'] ?? null;
         if ($error === UPLOAD_ERR_NO_FILE) return 'required';
@@ -156,7 +157,7 @@ class Psc_Assurances {
         if ($error === UPLOAD_ERR_PARTIAL) return 'partial';
         if ($error !== UPLOAD_ERR_OK) return 'failed';
         if (empty($file['size'])) return 'partial';
-        if ($file['size'] > MB_IN_BYTES) {
+        if ($file['size'] > $max) {
             return 'too_large';
         }
         $filetype = wp_check_filetype($file['name'], array(
@@ -170,7 +171,26 @@ class Psc_Assurances {
         // Le nom et la taille viennent du navigateur : le contenu réel
         // (taille, signature, type, intégrité) est jugé sur le fichier reçu,
         // AVANT tout déplacement — l'ancien justificatif reste en place.
-        return psc_validate_document_file($file['tmp_name'] ?? '', $file['name'], MB_IN_BYTES);
+        return psc_validate_document_file($file['tmp_name'] ?? '', $file['name'], $max);
+    }
+
+    /** Taille maximale d'un justificatif, en octets. */
+    public static function max_bytes() {
+        return MB_IN_BYTES;
+    }
+
+    /**
+     * Code de message (psc_msg) d'un refus de validate_upload() /
+     * store_upload(), commun à tous les formulaires de dépôt de la famille.
+     */
+    public static function upload_error_notice($code) {
+        $map = array(
+            'required'     => 'assurance_required',
+            'too_large'    => 'assurance_too_large',
+            'invalid_type' => 'assurance_invalid_type',
+            'partial'      => 'assurance_partial',
+        );
+        return $map[$code] ?? 'assurance_upload_failed';
     }
 
     /**
@@ -260,7 +280,7 @@ class Psc_Assurances {
         // Même contrôle de contenu qu'un dépôt direct : un fichier en
         // attente déposé avant ce contrôle n'est pas rattaché s'il n'est
         // pas un document valide (la zone d'attente est alors conservée).
-        if (psc_validate_document_file($abs_source_path, $abs_source_path, MB_IN_BYTES) !== true) return false;
+        if (psc_validate_document_file($abs_source_path, $abs_source_path, self::max_bytes()) !== true) return false;
 
         $rentree_year = psc_rentree_year();
         $rel_dir = self::BASE . '/' . $rentree_year;

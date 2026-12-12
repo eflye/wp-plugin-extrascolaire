@@ -127,7 +127,9 @@
         'assurance_uploaded'      => array('ok',  Psc_Assurances::manual_review() ? 'Justificatif enregistré, en attente de validation par la mairie.' : 'Justificatif d’assurance scolaire accepté.'),
         'assurance_invalid'       => array('err', __('Enfant introuvable. Rechargez la page.', 'periscolaire-registration')),
         'assurance_upload_failed' => array('err', __("L'envoi du fichier a échoué. Merci de réessayer.", 'periscolaire-registration')),
-        'assurance_too_large'     => array('err', __('Le fichier dépasse la taille maximale autorisée (1 Mo).', 'periscolaire-registration')),
+        /* translators: %s: taille maximale d'un justificatif, ex. « 1 Mo » */
+        'assurance_too_large'     => array('err', sprintf(__('Le fichier dépasse la taille maximale autorisée (%s).', 'periscolaire-registration'), size_format(Psc_Assurances::max_bytes()))),
+        'assurance_partial'       => array('err', __('Le fichier a été transmis de façon incomplète. Sélectionnez-le à nouveau depuis les fichiers de votre appareil, puis renvoyez-le.', 'periscolaire-registration')),
         'assurance_invalid_type'  => array('err', __('Format de fichier non accepté (PDF, JPG ou PNG uniquement).', 'periscolaire-registration')),
         'assurance_required'      => array('err', __("Le justificatif d'assurance scolaire est obligatoire pour ajouter un enfant.", 'periscolaire-registration')),
 

@@ -374,9 +374,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
             'child_add_failed', 'child_not_found', 'child_no_year',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
-            'assurance_too_large', 'assurance_invalid_type', 'assurance_required',
+            'assurance_too_large', 'assurance_invalid_type', 'assurance_required', 'assurance_partial',
         ), true)) {
-            if (!in_array(psc_get('psc_tab'), array('cantine', 'cantine2'), true)) $tab = 'enfants';
+            if (!in_array(psc_get('psc_tab'), array('cantine', 'cantine2', 'reinscription'), true)) $tab = 'enfants';
         }
         // Personnes autorisées (ajout foyer, édition et retrait par ligne) :
         // le bloc vit dans l'onglet « Habilitations », les retours y reviennent.

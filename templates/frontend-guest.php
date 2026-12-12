@@ -41,7 +41,8 @@
         'assurance_partial' => array('err', __('Le transfert du justificatif est incomplet. Sélectionnez à nouveau le PDF depuis les fichiers de votre appareil, puis renvoyez la demande.', 'periscolaire-registration')),
         'assurance_upload_failed' => array('err', __('Le serveur n’a pas pu recevoir le justificatif. Réessayez ; si le problème persiste, contactez la mairie.', 'periscolaire-registration')),
         'assurance_required'      => array('err', __('Merci de joindre le justificatif d\'assurance scolaire de chaque enfant déclaré.', 'periscolaire-registration')),
-        'assurance_too_large'     => array('err', __('Un des justificatifs d\'assurance dépasse la taille maximale autorisée (1 Mo).', 'periscolaire-registration')),
+        /* translators: %s: taille maximale d'un justificatif, ex. « 1 Mo » */
+        'assurance_too_large'     => array('err', sprintf(__('Un des justificatifs d\'assurance dépasse la taille maximale autorisée (%s).', 'periscolaire-registration'), size_format(Psc_Assurances::max_bytes()))),
         'assurance_invalid_type'  => array('err', __('Format de justificatif non accepté (PDF, JPG ou PNG uniquement).', 'periscolaire-registration')),
         'reglement_required'      => array('err', __('Merci de prendre connaissance du règlement intérieur et de cocher la case d\'approbation.', 'periscolaire-registration')),
         'sepa_reglement_required' => array('err', __('Merci de prendre connaissance du règlement concernant le prélèvement et de cocher la case d\'approbation.', 'periscolaire-registration')),
