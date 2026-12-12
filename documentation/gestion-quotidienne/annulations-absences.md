@@ -17,7 +17,7 @@ Pour un signalement familial, la famille doit être connectée à son portail et
 2. La famille clique sur **Confirmer l'annulation**. Le signalement écrit une exception de retrait, la prestation n'est plus facturée et la mairie reçoit une notification.
 3. Pour un **Forfait journée**, l'interface affiche les trois prestations (garderie matin, cantine et garderie soir) ; cocher l'une d'elles annule le forfait entier.
 4. La famille ne peut plus annuler après le délai de modification défini pour le service. Consultez [Services et tarifs](../configuration/services-tarifs.md) pour la notion de préavis.
-5. La mairie ouvre **Présences déclarées**, sélectionne l'enfant et le jour à corriger, puis modifie les prestations déclarées. Elle clique sur **Enregistrer et notifier la famille** pour enregistrer la correction et prévenir le foyer.
+5. La mairie ouvre **Présences déclarées**, sélectionne l'enfant et le jour à corriger, puis modifie les prestations déclarées. Elle clique sur **Enregistrer et notifier la famille** pour enregistrer la correction et prévenir le foyer. L'e-mail ne part que si le planning de la famille a réellement changé ; le message affiché après l'enregistrement indique si rien n'a changé, si l'e-mail n'a pas pu partir ou si certaines cases n'ont pas pu être enregistrées.
 6. La mairie n'est jamais soumise au préavis : elle peut corriger une réservation même lorsque la famille ne voit plus le jour dans **Annulation prestations**.
 
 !!! warning "Versions 5.0.0 à 5.38.1"

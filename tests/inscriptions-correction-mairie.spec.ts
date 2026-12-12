@@ -99,6 +99,9 @@ test.describe('Inscriptions : correction manuelle par la mairie', () => {
       await page.goto(screen);
       await expect(box('FORF')).toBeChecked();
       await save();
+      // ANN-18 : rien n'a changé, rien n'est annoncé comme envoyé.
+      await expect(page.getByTestId('notice-unchanged')).toBeVisible();
+      await expect(page.getByTestId('notice-saved')).toHaveCount(0);
       expect(exceptions(bob, date), 'aucune exception écrite par un enregistrement sans changement').toEqual([]);
       for (const s of ['GM', 'CANT', 'GS']) expect(declared(bob, date, s), `${s} toujours couvert`).toBe(true);
 
@@ -107,6 +110,7 @@ test.describe('Inscriptions : correction manuelle par la mairie', () => {
       await box('FORF').uncheck();
       await box('CANT').check();
       await save();
+      await expect(page.getByTestId('notice-saved')).toBeVisible();
       expect(declared(bob, date, 'FORF')).toBe(false);
       expect(declared(bob, date, 'CANT'), 'la cantine ajoutée reste déclarée').toBe(true);
       expect(declared(bob, date, 'GM')).toBe(false);
