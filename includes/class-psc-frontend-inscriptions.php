@@ -112,9 +112,11 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             wp_send_json_error(array('code' => 'notfound'), 404);
         }
         if (!Psc_Assurances::has_valid((int) $child->id)) {
+            $year_id = Psc_School_Years::active_id();
+            $doc = $year_id ? Psc_School_Years::enrollment((int) $child->id, $year_id) : null;
             wp_send_json_error(array(
                 'code'    => 'assurance_missing',
-                'message' => __('L\'assurance scolaire de cet enfant n\'a pas été fournie pour l\'année en cours. Ajoutez-la depuis « Mes enfants » pour pouvoir déclarer des jours.', 'periscolaire-registration'),
+                'message' => Psc_Assurances::blocking_message(Psc_Assurances::status($doc), (string) $child->prenom),
             ), 403);
         }
         return $child;

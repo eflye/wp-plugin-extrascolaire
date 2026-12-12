@@ -50,8 +50,36 @@ class Psc_Assurances {
     }
 
     public static function status_label($status) {
-        $labels = array('missing' => 'À fournir', 'pending' => 'En attente de validation', 'approved' => 'Acceptée', 'rejected' => 'Refusée — à remplacer');
+        $labels = array(
+            'missing'  => __('À fournir', 'periscolaire-registration'),
+            'pending'  => __('En attente de validation', 'periscolaire-registration'),
+            'approved' => __('Acceptée', 'periscolaire-registration'),
+            'rejected' => __('Refusée — à remplacer', 'periscolaire-registration'),
+        );
         return $labels[$status] ?? $labels['missing'];
+    }
+
+    /**
+     * Pourquoi le planning d'un enfant reste fermé, selon l'état de son
+     * justificatif : absent, déposé mais pas encore validé, ou refusé.
+     */
+    public static function blocking_message($status, $prenom = '') {
+        switch ($status) {
+            case 'pending':
+                /* translators: %s: prénom de l'enfant (peut être vide) */
+                return sprintf(__('Le justificatif d’assurance scolaire de %s est en attente de validation par la mairie : les jours se déclarent dès qu’il est accepté.', 'periscolaire-registration'), $prenom !== '' ? $prenom : __('cet enfant', 'periscolaire-registration'));
+            case 'rejected':
+                /* translators: %s: prénom de l'enfant (peut être vide) */
+                return sprintf(__('Le justificatif d’assurance scolaire de %s a été refusé par la mairie : déposez-en un nouveau depuis « Mes enfants » pour déclarer des jours.', 'periscolaire-registration'), $prenom !== '' ? $prenom : __('cet enfant', 'periscolaire-registration'));
+        }
+        /* translators: %s: prénom de l'enfant (peut être vide) */
+        return sprintf(__('L’assurance scolaire de %s n’a pas été fournie pour l’année en cours : ajoutez-la depuis « Mes enfants » pour déclarer des jours.', 'periscolaire-registration'), $prenom !== '' ? $prenom : __('cet enfant', 'periscolaire-registration'));
+    }
+
+    /** Libellé du champ de dépôt, formats et taille tirés des contrôles réels. */
+    public static function upload_field_label() {
+        /* translators: %s: taille maximale, ex. « 1 Mo » */
+        return sprintf(__('Justificatif d’assurance scolaire (PDF, JPG ou PNG — %s maximum)', 'periscolaire-registration'), size_format(self::max_bytes()));
     }
 
     /** Tous les enfants actifs doivent être couverts avant d'ouvrir le planning familial. */

@@ -118,7 +118,7 @@ class Psc_Pickup_Persons {
         }
         foreach ((array) $thirds as $p) {
             $out[(int) $p->child_id][] = array(
-                'role'      => $p->lien !== '' ? $p->lien : 'Autre',
+                'role'      => $p->lien !== '' ? $p->lien : __('Autre', 'periscolaire-registration'),
                 'prenom'    => $p->prenom,
                 'nom'       => $p->nom,
                 'telephone' => $p->telephone,

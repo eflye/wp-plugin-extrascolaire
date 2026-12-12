@@ -18,7 +18,7 @@ $preview_url = wp_nonce_url(add_query_arg(array('action' => 'psc_download_assura
 <input type="hidden" name="school_year_id" value="<?php echo (int) $year_id; ?>">
 <input type="hidden" name="revision" value="<?php echo esc_attr($selected->assurance_revision); ?>">
 <?php wp_nonce_field('psc_review_assurance_' . $selected->child_id . '_' . $year_id); ?>
-<p><label for="review-note"><?php esc_html_e('Message à la famille (obligatoire en cas de refus)', 'periscolaire-registration'); ?></label><br><textarea id="review-note" name="review_note" rows="4" class="large-text"><?php echo esc_textarea($selected->assurance_review_note ?? ''); ?></textarea></p>
+<p><label for="review-note"><?php esc_html_e('Motif affiché à la famille dans son espace, sans envoi d’e-mail (obligatoire en cas de refus)', 'periscolaire-registration'); ?></label><br><textarea id="review-note" name="review_note" rows="4" class="large-text"><?php echo esc_textarea($selected->assurance_review_note ?? ''); ?></textarea></p>
 <p><button type="submit" class="button button-primary" name="decision" value="approved"><?php esc_html_e('Valider l’assurance', 'periscolaire-registration'); ?></button> <button type="submit" class="button" name="decision" value="rejected"><?php esc_html_e('Refuser — demander un remplacement', 'periscolaire-registration'); ?></button></p>
 </form>
 </div>

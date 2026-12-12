@@ -125,7 +125,7 @@
         'absence_invalid'   => array('err', __("Impossible d'annuler ces prestations (délai dépassé, déjà annulées ou sélection invalide). Rechargez la page.", 'periscolaire-registration')),
         'impersonation_readonly' => array('err', __('Mode consultation : aucune modification n’est possible.', 'periscolaire-registration')),
 
-        'assurance_uploaded'      => array('ok',  Psc_Assurances::manual_review() ? 'Justificatif enregistré, en attente de validation par la mairie.' : 'Justificatif d’assurance scolaire accepté.'),
+        'assurance_uploaded'      => array('ok',  Psc_Assurances::manual_review() ? __('Justificatif enregistré, en attente de validation par la mairie.', 'periscolaire-registration') : __('Justificatif d’assurance scolaire accepté.', 'periscolaire-registration')),
         'assurance_invalid'       => array('err', __('Enfant introuvable. Rechargez la page.', 'periscolaire-registration')),
         'assurance_upload_failed' => array('err', __("L'envoi du fichier a échoué. Merci de réessayer.", 'periscolaire-registration')),
         /* translators: %s: taille maximale d'un justificatif, ex. « 1 Mo » */

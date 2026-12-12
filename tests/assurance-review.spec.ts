@@ -42,6 +42,8 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     };
     await upload();
     await expect(page.getByTestId('portal-section-cantine2').getByTestId('assurance-gate')).toContainText('En attente de validation');
+    // FAM-09 : le refus AJAX nomme l'état réel du justificatif.
+    expect((await load(data.chloe_id)).json.data.message).toContain('en attente de validation');
     await page.screenshot({ path: testInfo.outputPath('assurance-mobile.png'), fullPage: true });
     const ap = await admin.newPage();
     await ap.goto(`${APP_BASE}/wp-login.php`);
@@ -66,6 +68,7 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     await ap.getByRole('button', { name: 'Refuser — demander un remplacement' }).click();
     await page.reload();
     await expect(page.getByTestId('portal-section-cantine2').getByTestId('assurance-gate')).toContainText('Le document doit couvrir cette année scolaire.');
+    expect((await load(data.chloe_id)).json.data.message).toContain('a été refusé');
     // Un faux PDF (texte renommé) est refusé sur son contenu, sans
     // remplacer le document déjà déposé ni sa décision.
     const docBefore = wp('eval', `global $wpdb; echo $wpdb->get_var($wpdb->prepare('SELECT assurance_revision FROM ' . psc_table('child_school_years') . ' WHERE child_id = %d AND assurance_file_path IS NOT NULL', ${data.chloe_id}));`);
