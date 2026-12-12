@@ -135,7 +135,6 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | [FAC-01](audits/2026-12-11/fac.md#fac-01) | La régénération ne corrige jamais une facture dont les déclarations sont retombées à zéro | M | confirmé | mairie (facture retombée à zéro : rectification à 0 € ou avoir), puis développement | partiel, décision en attente |
 | [ANN-03](audits/2026-12-11/ann.md#ann-03) | Enfant « sorti » : retiré des commandes et des listes, mais toujours facturé selon son rythme ; le passage d'année sort les fins de cycle tout de suite *(vu aussi en [COH-01](audits/2026-12-11/coh.md#coh-01))* | M | confirmé | mairie (jusqu'à quelle date facturer un enfant sorti), puis développement | ouvert |
 | [CPT-01](audits/2026-12-11/cpt.md#cpt-01) | « Désactiver l'accès » retire aussi la famille de la facturation et de la commande de repas, mais pas de la liste des intervenants | M | confirmé | mairie (ce que « désactiver » doit couper), puis développement | partiel, décision en attente |
-| [FAM-01](audits/2026-12-11/fam.md#fam-01) | Le téléphone du titulaire, obligatoire à l'inscription, n'est jamais reporté sur la fiche du foyer | M | confirmé | développement | partiel, reprise des foyers existants à valider (migration) |
 | [SAC-01](audits/2026-12-11/sac.md#sac-01) | Écran intervenants : les limites anti-force brute du code ne bloquent rien hors du déverrouillage *(vu aussi en [INT-01](audits/2026-12-11/int.md#int-01), [SAU-01](audits/2026-12-11/sau.md#sau-01))* | S | confirmé | développement | ouvert |
 
 ### 6.3 Sécurité et données personnelles, gravité moyenne
@@ -175,6 +174,7 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
+| Piste | Champ IBAN (portail, inscription, réglages) : `reportValidity()` à la perte du focus ramène le focus sur un IBAN invalide, l'utilisateur au clavier ne peut plus quitter le champ (piège clavier, RGAA 12.13 / WCAG 2.1.2). Relevé le 12/12/2026 en corrigeant les tests, préexistant | S | constaté | développement | ouvert |
 | [FAM-07](audits/2026-12-11/fam.md#fam-07) | Personnes autorisées : ajout « pour tous vos enfants » non tenu dans le temps, succès annoncé sur échec partiel | M | confirmé | développement | partiel, décision en attente |
 | [FAM-09](audits/2026-12-11/fam.md#fam-09) | Assurance : un justificatif en attente ou refusé est annoncé « manquant », libellés et formats divergents, refus sans notification | M | confirmé | développement | partiel, décision en attente |
 | [FAM-14](audits/2026-12-11/fam.md#fam-14) | Vestiges du dépôt d'assurance et des personnes autorisées dans le formulaire public (retirés le 10/09/2026) *(vu aussi en [RES-17](audits/2026-12-11/res.md#res-17), [SFI-11](audits/2026-12-11/sfi.md#sfi-11))* | M | non contre-vérifié | développement | ouvert |
@@ -192,11 +192,6 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | [ANN-06](audits/2026-12-11/ann.md#ann-06) | Passage d'année : réinscrit les enfants que la famille a décochés, sans croisement avec la campagne | M | confirmé | mairie, puis développement | ouvert |
 | [ANN-13](audits/2026-12-11/ann.md#ann-13) | Effectifs de l'onglet Calendrier : les enfants en journée complète ne sont comptés dans aucune prestation | S | confirmé | développement | partiel, décision en attente |
 
-**Cantine et menus**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-
 **E-mails, diffusions, échanges**
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
@@ -204,26 +199,6 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | [COM-02](audits/2026-12-11/com.md#com-02) | Le nettoyage des accusés de lecture remet les anciennes diffusions en « non lu » (badge et alerte « Urgent ») ; les diffusions ne sont jamais purgées | M | confirmé | développement | ouvert |
 | [COM-09](audits/2026-12-11/com.md#com-09) | Destinataires des e-mails aux familles : le second parent ne reçoit que les notifications d'échange | M | confirmé | mairie (le second parent reçoit-il tout ?), puis développement | ouvert |
 | [COM-10](audits/2026-12-11/com.md#com-10) | Deux files d'envoi : les diffusions restent hors Psc_Envois, sans reprise ni relance des seuls échecs | L | confirmé | développement | ouvert |
-
-**Socle et réglages**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-
-**RGPD et journal**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-
-**Intervenants et thème**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-
-**Feuilles de style**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
 
 **Outillage et dépôt**
 
