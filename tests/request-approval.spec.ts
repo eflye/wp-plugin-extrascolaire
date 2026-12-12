@@ -227,6 +227,7 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await expect(page.locator('#psc-profile-sepa-titulaire')).toHaveAttribute('required', '');
     await expect(page.locator('#psc-profile-sepa-iban')).toHaveAttribute('required', '');
     await expect(page.locator('#psc-profile-sepa-bic')).toHaveAttribute('required', '');
+    expect(await page.evaluate(() => typeof (window as unknown as { PSC_BANK?: unknown }).PSC_BANK)).toBe('object');
 
     await page.locator('#psc-profile-sepa-iban').fill('FR76 3000 6000 0112 3456 7890 189');
     await page.locator('#psc-profile-sepa-bic').fill('AGRIFRPP882');
@@ -238,6 +239,9 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await page.getByTestId('profil-sepa-submit').click();
 
     await expect(page.getByTestId('notice-profil_sepa_enabled')).toBeVisible();
+    // FAC-14 : plus de champ bancaire, donc plus de règles IBAN dans la page.
+    await page.reload();
+    expect(await page.evaluate(() => typeof (window as unknown as { PSC_BANK?: unknown }).PSC_BANK)).toBe('undefined');
     const resubmitted = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: sepaForm });
     expect(resubmitted.url()).toContain('psc_msg=profil_sepa_already');
     expect(await resubmitted.text()).toContain('était déjà activé');

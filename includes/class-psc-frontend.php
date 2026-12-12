@@ -245,19 +245,25 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // défilement).
         wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array('psc-frontend'), PSC_VERSION);
 
-        psc_banking_assets();
+        // Contrôle des IBAN (≈ 70 Ko de règles) : seulement là où un champ
+        // bancaire existe — inscription, ou « Mon profil » d'un foyer qui
+        // n'est pas encore en prélèvement.
+        $psc_current_parent = Psc_Parents::current();
+        if (!$psc_current_parent || ($psc_current_parent->payment_mode ?? 'autre') !== 'prelevement') {
+            psc_banking_assets();
+        }
 
-        if (Psc_Parents::current()) {
+        if ($psc_current_parent) {
             // psc-dialog : sémantique de dialogue des popins du portail
             // (role="dialog", aria-modal, piège de focus, Échap) — cf. les
             // modales de portal.js et le tour de découverte.
             wp_enqueue_script('psc-dialog', PSC_URL . 'assets/js/psc-dialog.js', array(), PSC_VERSION, true);
-            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog', 'psc-banking'), PSC_VERSION, true);
+            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog'), PSC_VERSION, true);
             // Écran Planning - 2 (rythme + exceptions) : re-rendu des zones
             // après chaque écriture AJAX, navigation mois et onglets enfants.
             wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax'), PSC_VERSION, true);
         } else {
-            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array('psc-banking'), PSC_VERSION, true);
+            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array(), PSC_VERSION, true);
         }
     }
 
