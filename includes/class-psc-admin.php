@@ -850,16 +850,26 @@ class Psc_Admin extends Psc_Admin_Base {
             'url'  => admin_url('admin.php?page=psc_menus'),
         );
 
-        $order_sent = $wpdb->get_var($wpdb->prepare(
-            'SELECT id FROM ' . psc_table('supplier_orders') . ' WHERE semaine_debut = %s', $next_week
+        // Une commande est enregistrée avant l'envoi (sent_at NULL) et le reste
+        // si le mail échoue : seule une date d'envoi la rend « envoyée ».
+        $order = $wpdb->get_row($wpdb->prepare(
+            'SELECT id, sent_at FROM ' . psc_table('supplier_orders') . ' WHERE semaine_debut = %s ORDER BY (sent_at IS NULL), id DESC LIMIT 1', $next_week
         ));
+        $order_sent = $order && !empty($order->sent_at);
+        if ($order_sent) {
+            $order_state = __('envoyée', 'periscolaire-registration');
+        } elseif ($order) {
+            $order_state = __('enregistrée mais pas envoyée, à vérifier', 'periscolaire-registration');
+        } else {
+            $order_state = __('pas encore envoyée', 'periscolaire-registration');
+        }
         $todos[] = array(
             'label' => sprintf(
                 __('Commande fournisseur — semaine du %s : %s', 'periscolaire-registration'),
                 $next_week_label,
-                $order_sent ? __('envoyée', 'periscolaire-registration') : __('pas encore envoyée', 'periscolaire-registration')
+                $order_state
             ),
-            'done' => (bool) $order_sent,
+            'done' => $order_sent,
             'url'  => admin_url('admin.php?page=psc_supplier_orders&semaine_debut=' . $next_week),
         );
 
