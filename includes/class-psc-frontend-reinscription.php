@@ -83,7 +83,7 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
             Psc_Mailer::notify_reinscription_retrait($parent, $names, $target_year->year_key);
         }
 
-        $codes = array('ok' => 'reinscription_confirmee', 'retire' => 'reinscription_retiree', 'required' => 'reinscription_required', 'failed' => 'reinscription_failed');
+        $codes = array('ok' => 'reinscription_confirmee', 'retire' => 'reinscription_retiree', 'none' => 'reinscription_none', 'required' => 'reinscription_required', 'failed' => 'reinscription_failed');
         self::parent_form_redirect($codes[$result]);
     }
 
@@ -97,29 +97,31 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
      *
      * Un enfant décoché qui était déjà réinscrit à l'année cible perd
      * cette inscription (ligne et justificatif de l'année), une fois tous
-     * les fichiers contrôlés ; il est renvoyé dans $retires.
+     * les fichiers contrôlés ; il est renvoyé dans $retires. Un enfant sans
+     * case à cocher (fin de cycle, classe inconnue) n'est jamais touché :
+     * son inscription éventuelle à l'année cible vient de la mairie.
      *
-     * @return string 'ok' | 'retire' (seulement des retraits) | 'required' | 'failed'
+     * @return string 'ok' | 'retire' (seulement des retraits) | 'none' (rien
+     *                à enregistrer) | 'required' | 'failed'
      */
     public static function apply_reinscription(array $children, array $files, $target_year_id, $reglement_accepted_at, &$retires = array()) {
         $retires = array();
         $plan = array();
         $to_remove = array();
         foreach ($children as $child) {
+            $classe_proposee = Psc_School_Years::classe_reinscription($child->id);
+            if (!$classe_proposee || $classe_proposee === 'sortie') continue; // aucune case proposée
+
             if (!array_key_exists((int) $child->id, $files)) {
                 if (Psc_School_Years::enrollment($child->id, $target_year_id)) $to_remove[] = $child;
                 continue;
             }
 
-            $classe_actuelle = Psc_School_Years::classe_for($child->id); // année en cours (active)
-            $classe_proposee = $classe_actuelle !== '' ? Psc_School_Years::classe_superieure($classe_actuelle) : null;
-            if (!$classe_proposee || $classe_proposee === 'sortie') continue; // fin de cycle : rien à réinscrire
-
             $file = $files[(int) $child->id];
             if (Psc_Assurances::validate_upload($file) !== true) return 'required';
             $plan[] = array((int) $child->id, $classe_proposee, $file);
         }
-        if (!$plan && !$to_remove) return 'required';
+        if (!$plan && !$to_remove) return 'none';
 
         foreach ($to_remove as $child) {
             if (!Psc_School_Years::unenroll($child->id, $target_year_id)) return 'failed';

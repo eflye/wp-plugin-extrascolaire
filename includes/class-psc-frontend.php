@@ -816,13 +816,11 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $psc_portal_reinscription = array(
                 'target_year' => Psc_Frontend_Reinscription::reinscription_target_year(),
                 'children'    => array_map(function ($child) {
-                    $classe_actuelle = Psc_School_Years::classe_for($child->id);
-                    $classe_proposee = $classe_actuelle !== '' ? Psc_School_Years::classe_superieure($classe_actuelle) : null;
                     return array(
                         'id'              => $child->id,
                         'name'            => trim($child->prenom . ' ' . $child->nom),
-                        'classe_actuelle' => $classe_actuelle,
-                        'classe_proposee' => $classe_proposee, // null|code classe|'sortie'
+                        'classe_actuelle' => Psc_School_Years::classe_for($child->id),
+                        'classe_proposee' => Psc_School_Years::classe_reinscription($child->id), // null|code classe|'sortie'
                     );
                 }, $children),
             );

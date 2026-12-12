@@ -758,4 +758,15 @@ class Psc_School_Years {
         return $progression[$classe] ?? null;
     }
 
+    /**
+     * Classe proposée à la réinscription d'un enfant, d'après sa classe de
+     * l'année active : un code de classe, 'sortie' en fin de cycle, ou null
+     * si cette classe est inconnue. Seul un code de classe donne une case à
+     * cocher à la famille (écran et traitement lisent cette même méthode).
+     */
+    public static function classe_reinscription($child_id) {
+        $classe_actuelle = self::classe_for($child_id);
+        return $classe_actuelle !== '' ? self::classe_superieure($classe_actuelle) : null;
+    }
+
 }
