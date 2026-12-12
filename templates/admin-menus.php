@@ -181,7 +181,7 @@ if ($psc_menu_opted_out > 0) {
             <input type="hidden" name="id" value="<?php echo esc_attr($m->id); ?>">
             <input type="hidden" name="lot" value="<?php echo esc_attr(wp_generate_uuid4()); ?>">
             <?php wp_nonce_field('psc_send_menu'); ?>
-            <button type="submit" class="button button-small <?php echo $m->sent_at ? '' : 'button-primary'; ?>"
+            <button type="submit" class="button button-small <?php echo $m->sent_at ? '' : 'button-primary'; ?>" data-testid="menu-envoyer-<?php echo esc_attr($m->semaine_debut); ?>"
                     onclick="return confirm('<?php echo esc_js(__('Envoyer ce menu aux familles qui le reçoivent par e-mail ?', 'periscolaire-registration')); ?>');">
                 &#9993; <?php echo $m->sent_at ? esc_html__('Renvoyer', 'periscolaire-registration') : esc_html__('Envoyer aux familles', 'periscolaire-registration'); ?>
             </button>

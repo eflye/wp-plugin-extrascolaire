@@ -171,6 +171,12 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $editing   = Psc_Menus::get_by_week($target_week);
 
         $recent  = Psc_Menus::recent(12);
+        // Les actions d'envoi ne vivent que dans cette liste : la semaine
+        // affichée y figure toujours, même hors des douze plus lointaines.
+        if ($editing && !in_array((int) $editing->id, array_map('intval', wp_list_pluck((array) $recent, 'id')), true)) {
+            $recent[] = $editing;
+            usort($recent, function ($a, $b) { return strcmp($b->semaine_debut, $a->semaine_debut); });
+        }
         $menu_bilans = Psc_Envois::bilans('menu', wp_list_pluck((array) $recent, 'id'));
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $psc_n   = psc_get_int('psc_n');
