@@ -1,5 +1,5 @@
 <?php if (!defined('ABSPATH')) exit; ?>
-<div class="wrap psc-messages-admin">
+<div class="wrap psc-admin psc-messages-admin">
   <h1 class="wp-heading-inline"><?php echo esc_html($conversation->sujet); ?></h1>
   <a href="<?php echo esc_url(admin_url('admin.php?page=psc_conversations')); ?>" class="page-title-action"><?php esc_html_e('Retour aux échanges', 'periscolaire-registration'); ?></a>
   <hr class="wp-header-end">

@@ -152,6 +152,11 @@ test.describe('Échanges familles ↔ mairie', () => {
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_conversations`);
     const conversationsMenuLink = page.locator('#adminmenu').getByRole('link', { name: /Échanges familles/ });
     await expect(conversationsMenuLink.locator('.pending-count')).toHaveText('1');
+    // Feuilles appliquées à cet écran (CSS-03) : encart habillé, filtres
+    // en ligne, « Non lu » en rouge.
+    await expect(page.locator('.psc-box').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('form.psc-message-filters')).toHaveCSS('display', 'flex');
+    await expect(page.locator('.psc-message-danger').first()).toHaveCSS('color', 'rgb(158, 74, 74)');
 
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_conversation&id=${conversationId}`);
     await expect(page.getByRole('heading', { name: 'Une question sur le portail' })).toBeVisible();

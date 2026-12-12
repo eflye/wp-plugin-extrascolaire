@@ -34,7 +34,7 @@ unset($export_query_args['page']);
 $export_csv_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, array('action' => 'psc_audit_export_csv')), admin_url('admin-post.php')), 'psc_audit_export_csv');
 $export_ods_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, array('action' => 'psc_audit_export_ods')), admin_url('admin-post.php')), 'psc_audit_export_ods');
 ?>
-<div class="wrap psc-messages-admin">
+<div class="wrap psc-admin psc-messages-admin">
   <h1><?php esc_html_e('Journal d\'audit', 'periscolaire-registration'); ?></h1>
 
   <?php if ($psc_msg === 'chain_ok'): ?>
