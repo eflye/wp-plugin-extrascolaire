@@ -241,7 +241,6 @@ test.describe('Journal d’audit', () => {
     await loginAsAdmin(page);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_parents&edit=${familyId}`);
     await page.locator('#psc-edit-adresse').fill('2 rue après test');
-    await page.locator('input[name="payment_mode"][value="prelevement"]').check();
     await page.locator('#psc-edit-sepa-titulaire').fill('Jean Titulaire');
     await page.locator('#psc-edit-sepa-iban').fill('FR76 3000 6000 0112 3456 7890 189');
     await page.locator('#psc-edit-sepa-bic').fill('AGRIFRPP882');

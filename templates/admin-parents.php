@@ -24,6 +24,7 @@ $psc_notices = array(
     'bad_iban'    => array('error', __('IBAN invalide ou hors zone SEPA : le prélèvement est impossible.', 'periscolaire-registration')),
     'bad_bic'     => array('error', __('BIC invalide.', 'periscolaire-registration')),
     'bad_code_postal' => array('error', __('Code postal invalide.', 'periscolaire-registration')),
+    'no_mandate'  => array('error', __('Prélèvement impossible : cette famille n’a pas de mandat SEPA accepté. Rien n’a été enregistré.', 'periscolaire-registration')),
     'family_deleted' => array('success', __('Famille supprimée définitivement, avec ses enfants, inscriptions et justificatifs. Elle n’avait aucune facture à conserver.', 'periscolaire-registration')),
     'family_anonymized' => array('success', __('Famille supprimée : enfants, inscriptions, justificatifs et échanges effacés. Ses factures sont conservées au titre de l’obligation comptable, et la fiche reste dans la liste sous une identité anonymisée pour qu’elles restent rattachées.', 'periscolaire-registration')),
     'impersonation_stopped' => array('success', __('Consultation terminée.', 'periscolaire-registration')),
@@ -70,12 +71,21 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <tr><th scope="row"><label for="psc-edit-ville"><?php esc_html_e('Ville', 'periscolaire-registration'); ?></label></th>
 <td><input id="psc-edit-ville" type="text" name="ville" class="regular-text" maxlength="100"
     value="<?php echo esc_attr($edit_parent->ville ?? ''); ?>"></td></tr>
-<?php if (current_user_can('psc_manage_billing')): ?>
+<?php if (current_user_can('psc_manage_billing')):
+    $psc_mandate_ok = Psc_Admin_Familles::has_sepa_mandate($edit_parent);
+    $psc_mandate_error = $psc_msg === 'no_mandate'; ?>
 <tr><th scope="row"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></th>
-<td><fieldset><legend class="screen-reader-text"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></legend>
+<td><fieldset aria-describedby="psc-edit-payment-mode-help<?php echo $psc_mandate_error ? ' psc-edit-payment-mode-error' : ''; ?>" data-testid="edit-parent-payment-mode"><legend class="screen-reader-text"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></legend>
     <label><input type="radio" name="payment_mode" value="autre" <?php checked(($edit_parent->payment_mode ?? 'autre') !== 'prelevement'); ?>> <?php esc_html_e('Chèque ou espèces', 'periscolaire-registration'); ?></label><br>
-    <label><input type="radio" name="payment_mode" value="prelevement" <?php checked(($edit_parent->payment_mode ?? 'autre') === 'prelevement'); ?>> <?php esc_html_e('Prélèvement automatique (SEPA)', 'periscolaire-registration'); ?></label>
-</fieldset></td></tr>
+    <label><input type="radio" name="payment_mode" value="prelevement" <?php checked(($edit_parent->payment_mode ?? 'autre') === 'prelevement'); ?><?php echo $psc_mandate_error ? ' aria-invalid="true" autofocus' : ''; ?>> <?php esc_html_e('Prélèvement automatique (SEPA)', 'periscolaire-registration'); ?></label>
+</fieldset>
+<?php if ($psc_mandate_error): ?>
+<p id="psc-edit-payment-mode-error" class="notice notice-error inline" data-testid="edit-parent-no-mandate"><?php esc_html_e('Le prélèvement exige un mandat SEPA accepté par la famille : IBAN, référence unique de mandat (RUM) et date d’acceptation. La famille l’accepte elle-même dans « Mon profil » de son espace (envoyez-lui son lien d’accès si besoin) ; la mairie ne peut pas le faire à sa place.', 'periscolaire-registration'); ?></p>
+<?php endif; ?>
+<p class="description" id="psc-edit-payment-mode-help"><?php echo $psc_mandate_ok
+    /* translators: %s: date d'acceptation du mandat SEPA (jj/mm/aaaa). */
+    ? esc_html(sprintf(__('Mandat SEPA accepté par la famille le %s.', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime((string) $edit_parent->sepa_reglement_accepted_at))))
+    : esc_html__('Aucun mandat SEPA accepté : le prélèvement ne peut être choisi qu’après son acceptation par la famille, dans « Mon profil » de son espace.', 'periscolaire-registration'); ?></p></td></tr>
 <?php else: ?>
 <tr><th scope="row"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></th>
 <td data-testid="edit-parent-payment-mode-readonly"><?php echo ($edit_parent->payment_mode ?? 'autre') === 'prelevement' ? esc_html__('Prélèvement automatique (SEPA)', 'periscolaire-registration') : esc_html__('Chèque ou espèces', 'periscolaire-registration'); ?>

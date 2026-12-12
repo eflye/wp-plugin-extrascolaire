@@ -538,6 +538,14 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             wp_safe_redirect(add_query_arg(array('page' => 'psc_parents', 'edit' => $id, 'psc_msg' => 'bad_iban'), admin_url('admin.php')));
             exit;
         }
+        // Passage en prélèvement : seulement avec un mandat accepté par la
+        // famille (IBAN, référence unique de mandat, date d'acceptation),
+        // que la mairie ne peut pas créer à sa place.
+        if ($can_billing && psc_post('payment_mode') === 'prelevement' && empty($_POST['sepa_supprimer'])
+            && ($parent->payment_mode ?? 'autre') !== 'prelevement'
+            && !self::has_sepa_mandate($parent, (bool) $psc_edit_iban)) {
+            self::redirect('psc_parents', 'no_mandate', array('edit' => $id));
+        }
 
         $data = array(
             'nom'              => psc_post('nom'),
@@ -567,6 +575,16 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             self::redirect('psc_parents', $codes[$code] ?? 'save_failed', array('edit' => $id));
         }
         self::redirect('psc_parents', 'updated');
+    }
+
+    /**
+     * Mandat SEPA complet : IBAN (enregistré, ou valide dans le formulaire),
+     * référence unique de mandat et date d'acceptation par la famille.
+     */
+    public static function has_sepa_mandate($parent, $new_iban = false) {
+        return ($new_iban || (string) ($parent->sepa_iban ?? '') !== '')
+            && trim((string) ($parent->sepa_mandate_ref ?? '')) !== ''
+            && !empty($parent->sepa_reglement_accepted_at);
     }
 
     /**
