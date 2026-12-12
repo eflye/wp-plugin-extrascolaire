@@ -18,8 +18,9 @@ elle règle par prélèvement, un mandat SEPA). Une fois la demande validée par
 la mairie, la famille se connecte sans mot de passe (lien reçu par e-mail) à
 son espace personnel. Elle dépose l'assurance de chaque enfant depuis Planning ;
 l'accès au calendrier est débloqué après acceptation automatique ou revue par
-la mairie (Périscolaire > Réglages). Les pièces se consultent et se valident
-dans Périscolaire > Assurances scolaires, avec une visionneuse PDF.
+la mairie (Périscolaire > Administration > Réglages). Les pièces se
+consultent et se valident dans Périscolaire > Familles > Assurances
+scolaires, avec une visionneuse PDF.
 Dans le calendrier, elle déclare le RYTHME HABITUEL de chacun de ses
 enfants pour toute l'année scolaire, puis ajuste jour par jour (exceptions)
 quand un imprévu survient — chaque case cochée est enregistrée immédiatement,
@@ -68,16 +69,17 @@ dépôt du plugin.
 
 == Notes importantes ==
 
-- Un seul trimestre peut être "actif" à la fois : c'est celui qui est
-  affiché aux parents. Les données des trimestres précédents restent
-  consultables dans le backoffice.
-- L'accès au backoffice ("Périscolaire" dans le menu d'administration)
-  nécessite la capacité WordPress "manage_options", c'est-à-dire un compte
-  Administrateur. Si la personne qui gère le périscolaire au quotidien n'a
-  pas ce rôle, il faudra soit lui créer un compte Administrateur, soit
-  adapter le plugin pour utiliser une capacité personnalisée.
-- Il n'y a pas de paiement en ligne intégré : les tarifs affichés sont
-  informatifs, la facturation reste gérée par la mairie via l'export CSV.
+- Une seule année scolaire est active à la fois : c'est celle que les
+  familles voient. Les années précédentes restent consultables dans le
+  backoffice.
+- L'accès au backoffice ("Périscolaire" dans le menu d'administration) est
+  réservé par défaut aux administrateurs. La personne qui gère le
+  périscolaire au quotidien n'a pas besoin d'un compte Administrateur : elle
+  reçoit des habilitations dédiées (voir « Accès pour un agent
+  non-administrateur » ci-dessous).
+- Il n'y a pas de paiement en ligne intégré : la mairie émet chaque mois
+  les factures en PDF et, pour les familles en prélèvement, un fichier de
+  remise SEPA à déposer dans son outil bancaire.
 - Chaque parent ne voit que ses propres enfants et ne peut modifier que
   leurs inscriptions (vérifié côté serveur, pas seulement côté affichage).
 
@@ -87,10 +89,10 @@ dépôt du plugin.
   depuis les documents fournis par la mairie : à comparer mot pour mot avec
   les originaux avant publication.
 - Acceptation par case à cocher, pas signature électronique qualifiée.
-- Aucun export bancaire SEPA (fichier pain.008) : les mandats sont stockés et
-  consultables dans le backoffice, mais la mairie doit encore les saisir
-  manuellement dans son outil bancaire pour lancer les prélèvements.
-- Pas de paiement en ligne : les tarifs affichés restent indicatifs.
+- Le plugin produit le fichier de remise des prélèvements SEPA
+  (pain.008.001.02) mais ne les émet pas : la mairie le dépose dans son
+  outil bancaire.
+- Pas de paiement en ligne.
 - WP-Cron (purge RGPD, bascule annuelle de classe) dépend des visites du
   site : prévoir un cron système sur un site peu fréquenté.
 
@@ -104,9 +106,9 @@ Les mesures suivantes sont appliquées :
 - Cloisonnement des données : un parent ne peut modifier que les
   inscriptions de ses propres enfants. Le contrôle est fait côté serveur à
   chaque requête, pas seulement à l'affichage.
-- Les modifications ne sont acceptées que sur le trimestre ACTIF et sur un
-  jour ouvert : impossible de modifier un trimestre clos en rejouant une
-  requête.
+- Les modifications ne sont acceptées que sur l'année scolaire ACTIVE, sur
+  un jour ouvert et avant le délai de modification : impossible de modifier
+  une année close ou un jour passé en rejouant une requête.
 - Toutes les requêtes SQL utilisent $wpdb->prepare(), y compris celles
   comportant un nombre variable de paramètres.
 - Échappement des sorties (esc_html / esc_attr / esc_url) sur l'ensemble
@@ -119,8 +121,7 @@ Les mesures suivantes sont appliquées :
   parent ne peut pas déclencher l'exécution de code à l'ouverture de
   l'export dans Excel.
 - Redirections via wp_safe_redirect() (pas de redirection hors du site).
-- Limites de volume : nombre d'enfants par compte, durée maximale d'un
-  trimestre.
+- Limites de volume : nombre d'enfants par compte.
 - Les scripts et le jeton de sécurité ne sont chargés que sur la page
   contenant réellement le formulaire.
 - Fichiers index.php dans chaque répertoire (anti-listing).
@@ -237,14 +238,16 @@ CHANGEMENT MAJEUR : les familles ne sont plus des utilisateurs WordPress.
 
 Fonctionnement :
 1. La mairie enregistre les adresses e-mail des familles dans
-   Périscolaire > Familles (les enfants sont rattachés ensuite dans
-   Périscolaire > Enfants).
+   Périscolaire > Familles > Fiches familles (les enfants sont rattachés
+   ensuite dans Périscolaire > Familles > Enfants), ou valide une demande
+   d'inscription (voir « Version 2.1.0 » ci-dessous).
 2. Le parent saisit son adresse sur la page publique et reçoit un lien
    valable 30 minutes.
 3. Ce lien ouvre une session de 12 heures, gérée par un cookie signé.
    Aucun mot de passe n'est créé ni transmis.
 
-Il n'y a pas d'inscription libre : une adresse inconnue ne reçoit rien.
+Une adresse inconnue ne reçoit aucun lien de connexion : elle passe
+par une demande d'inscription modérée par la mairie (version 2.1.0).
 C'est volontaire — sans cela, n'importe qui pourrait créer des entrées
 dans une base contenant des données d'enfants.
 
@@ -267,7 +270,7 @@ Mesures de sécurité propres à ce mécanisme :
 
 Les familles peuvent modifier leur planning jusqu'à un certain nombre
 d'heures avant le jour concerné (48 par défaut, réglable dans
-Périscolaire > Réglages ; 0 pour désactiver).
+Périscolaire > Administration > Réglages ; 0 pour désactiver).
 
 - Le décompte part de 00h00 du jour de service, ce qui couvre la
   garderie du matin.
@@ -306,8 +309,8 @@ Parcours en trois temps :
 2. Il reçoit un e-mail et doit confirmer son adresse. Tant qu'il ne l'a
    pas fait, la demande N'APPARAÎT PAS dans le backoffice.
 3. Une fois l'adresse confirmée, la demande rejoint la file de
-   modération (Périscolaire > Demandes) et la mairie est prévenue par
-   e-mail. Elle valide ou refuse.
+   modération (Périscolaire > Familles > Demandes d'inscription) et la
+   mairie est prévenue par e-mail. Elle valide ou refuse.
 
 Pourquoi cette étape de confirmation : sans elle, un robot pourrait
 remplir la file de modération avec des adresses inventées, et la mairie

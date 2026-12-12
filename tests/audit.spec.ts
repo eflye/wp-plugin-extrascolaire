@@ -223,6 +223,8 @@ test.describe('Journal d’audit', () => {
 
     await loginAsAdmin(page);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_audit`);
+    // Encarts du journal habillés par admin.css (CSS-03).
+    await expect(page.locator('.psc-box').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await page.getByTestId('audit-verify-submit').click();
     await expect(page.getByText(`Rupture de chaîne détectée : la ligne #${targetId}`, { exact: false })).toBeVisible();
 

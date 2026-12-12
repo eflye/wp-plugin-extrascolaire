@@ -77,7 +77,7 @@ async function expectAccessible(page: Page): Promise<void> {
   const axe = await new AxeBuilder({ page })
     .include('#wpbody-content .wrap')
     .exclude('[data-testid="choix-apercu"]')
-    .withTags(['wcag2a', 'wcag2aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(axe.violations).toEqual([]);
 }

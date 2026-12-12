@@ -5,7 +5,10 @@ set -euo pipefail
 # La base de restauration est créée sur le serveur de l'environnement jetable,
 # comparée au dump, puis supprimée même en cas d'échec.
 
-engine="${PSC_CONTAINER_ENGINE:-docker}"
+# Podman par défaut comme les autres scripts ; la CI pose PSC_CONTAINER_ENGINE=docker.
+# Sans COMPOSE_PROJECT_NAME, vise la stack de travail : passer par
+# « bin/test-stack.sh backup » pour la stack de test.
+engine="${PSC_CONTAINER_ENGINE:-podman}"
 source_db="${PSC_SOURCE_DB:-wordpress}"
 restore_db="${PSC_RESTORE_DB:-wordpress_step01_restore}"
 db_user="${PSC_DB_ROOT_USER:-root}"

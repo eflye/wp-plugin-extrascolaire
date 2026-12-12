@@ -52,7 +52,7 @@
         ?>
         <input id="psc-profil-email" type="email" name="profil_email" value="<?php echo esc_attr($parent->email); ?>" maxlength="191" required class="psc-portal-field-underline"<?php echo $psc_email_locked ? ' readonly aria-describedby="psc-profil-email-help"' : ''; ?> data-testid="profil-email">
         <?php if ($psc_email_locked): ?>
-        <p id="psc-profil-email-help" class="psc-portal-field-help" style="font-size:12px;color:#665F58;margin:6px 0 0;" data-testid="profil-email-locked">
+        <p id="psc-profil-email-help" class="psc-portal-field-help" data-testid="profil-email-locked">
           <?php echo $psc_login_role === 'second'
               ? esc_html__('Adresse de connexion du titulaire : seul le titulaire peut la modifier, depuis une session ouverte avec cette adresse.', 'periscolaire-registration')
               : esc_html__('Pour modifier l’adresse de connexion, reconnectez-vous avec le lien envoyé à cette adresse.', 'periscolaire-registration'); ?>
@@ -219,7 +219,7 @@
       <input type="checkbox" name="menu_emails" value="1" aria-describedby="psc-menu-emails-help" data-testid="profil-menu-emails"<?php checked((int) ($parent->menu_emails ?? 1), 1); ?>>
       <?php esc_html_e('Recevoir le menu de la cantine par e-mail quand la mairie le publie', 'periscolaire-registration'); ?>
     </label>
-    <p id="psc-menu-emails-help" class="psc-portal-field-help" style="font-size:12px;color:#665F58;margin:6px 0 0;"><?php esc_html_e('Envoyé à l’adresse de connexion du titulaire. Le menu reste consultable à tout moment dans l’onglet « Menu ».', 'periscolaire-registration'); ?></p>
+    <p id="psc-menu-emails-help" class="psc-portal-field-help"><?php esc_html_e('Envoyé à l’adresse de connexion du titulaire. Le menu reste consultable à tout moment dans l’onglet « Menu ».', 'periscolaire-registration'); ?></p>
     <p style="margin-top:16px;"><button type="submit" class="psc-portal-btn-gold" data-testid="profil-email-prefs-submit"><?php esc_html_e('Enregistrer', 'periscolaire-registration'); ?></button></p>
   </form>
 </div>

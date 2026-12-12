@@ -238,7 +238,6 @@ ul.psc-menu-examples li { margin: 0; }
     .psc-choix-legend { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-weight: 600; padding: 6px 8px 2px; }
     .psc-choix-table td[data-label]::before { content: attr(data-label) " : "; font-weight: 600; }
 }
-}
 
 /* Notes de changement de menus du fournisseur (Menus > Notes du fournisseur). */
 .psc-note-texte { margin: 0 0 16px; padding: 10px 16px; background: #f6f7f7; border-left: 3px solid #8c8f94; }
@@ -263,3 +262,10 @@ ul.psc-menu-examples li { margin: 0; }
 .psc-print-semaines { margin: 12px 0 0; padding-left: 20px; list-style: disc; }
 .psc-print-semaines li { margin: 0 0 4px; }
 .psc-print-semaines a { text-decoration: underline; }
+
+/* Filtres et mention « Non lu » des écrans Messages, Échanges familles et
+   Journal d'audit : ici plutôt que dans psc-messages.css, qui n'est chargée
+   que sur les écrans des messages. */
+.psc-message-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
+.psc-message-filters input[type=search] { flex: 1; min-width: 210px; }
+.psc-message-danger { color: #9E4A4A !important; }

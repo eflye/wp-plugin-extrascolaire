@@ -1,5 +1,5 @@
 <?php if (!defined('ABSPATH')) exit; ?>
-<div class="wrap psc-messages-admin">
+<div class="wrap psc-admin psc-messages-admin">
   <h1 class="wp-heading-inline"><?php esc_html_e('Échanges familles', 'periscolaire-registration'); ?></h1>
   <hr class="wp-header-end">
 

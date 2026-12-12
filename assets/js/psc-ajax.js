@@ -7,14 +7,16 @@
  * derniers se contentaient de res.json(). Un même incident réseau
  * produisait donc trois comportements selon la page.
  *
- * Deux garanties, ici, quelle que soit la panne :
+ * Trois garanties, ici, quelle que soit la panne :
  *
  *   - une réponse illisible (page d'erreur PHP, coupure en cours de
  *     transfert) devient un échec propre, jamais une exception de parsing
  *     remontée telle quelle ;
  *   - une panne réseau devient elle aussi un échec structuré, portant le
- *     code « network » — c'est le seul cas que l'appelant peut distinguer
- *     pour proposer de réessayer.
+ *     code « network », pour que l'appelant propose de réessayer ;
+ *   - le « -1 » de check_ajax_referer() (nonce expiré, page restée ouverte
+ *     plus de 12 à 24 h) porte le code « expired » : seul un rechargement
+ *     de la page en sort.
  *
  * Deux formes sont proposées parce que les écrans en attendent deux :
  * envelope() rend toujours { success, data } et ne rejette jamais ;
@@ -91,7 +93,9 @@
             // quatre écrans l'omettaient.
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         }).then(function (res) {
-            return res.json().catch(function () {
+            return res.json().then(function (json) {
+                return json === -1 ? { success: false, data: { code: 'expired' } } : json;
+            }, function () {
                 return { success: false, data: { code: 'generic' } };
             });
         }).catch(function () {

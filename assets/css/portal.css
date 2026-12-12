@@ -214,11 +214,11 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-size: 10px;
     letter-spacing: 0.28em;
     text-transform: uppercase;
-    color: rgba(250, 246, 241, 0.75); /* ≥ 4,5:1 sur l'encre */
+    color: rgba(242, 243, 245, 0.75); /* ≥ 4,5:1 sur l'encre */
     font-weight: 600;
     padding: 4px 8px 24px;
     margin-bottom: 20px;
-    border-bottom: 1px solid rgba(250, 246, 241, 0.15);
+    border-bottom: 1px solid rgba(242, 243, 245, 0.15);
 }
 .psc-portal-nav {
     display: flex;
@@ -232,7 +232,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     width: 100%;
     background: none;
     border: none;
-    color: rgba(250, 246, 241, 0.75);
+    color: rgba(242, 243, 245, 0.75);
     padding: 10px 12px;
     font-size: 13px;
     font-weight: 500;
@@ -253,13 +253,13 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal-account {
     margin-top: auto;
     padding: 16px 8px 4px;
-    border-top: 1px solid rgba(250, 246, 241, 0.15);
+    border-top: 1px solid rgba(242, 243, 245, 0.15);
 }
 .psc-portal-account-label {
     font-size: 9px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: rgba(250, 246, 241, 0.75); /* ≥ 4,5:1 sur l'encre */
+    color: rgba(242, 243, 245, 0.75); /* ≥ 4,5:1 sur l'encre */
     margin-bottom: 4px;
 }
 .psc-portal-account-email {
@@ -273,7 +273,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal-account-logout {
     background: none;
     border: none;
-    color: rgba(250, 246, 241, 0.6);
+    color: rgba(242, 243, 245, 0.6);
     font-size: 11px;
     letter-spacing: 0.08em;
     cursor: pointer;
@@ -383,7 +383,8 @@ a.psc-portal-switch-link:focus-visible {
     font-weight: 700;
     cursor: pointer;
 }
-.psc-portal-btn-gold:hover { background: #d19a1f; }
+/* Abricot assombri : l'encre y garde 5,5:1. */
+.psc-portal-btn-gold:hover { background: #D27A4E; }
 .psc-portal-btn-gold:disabled { opacity: 0.6; cursor: not-allowed; border-bottom-color: transparent; }
 .psc-portal-btn-ink {
     background: var(--psc-ink);
@@ -445,6 +446,7 @@ a.psc-portal-switch-link:focus-visible {
     font-size: 26px;
     color: var(--psc-forest);
 }
+.psc-portal-card-value--empty { font-size: 17px; color: var(--psc-stone); }
 .psc-portal-card-sub {
     font-size: 13px;
     color: var(--psc-moss);
@@ -1080,6 +1082,11 @@ a.psc-portal-switch-link:focus-visible {
     border-radius: 0;
 }
 .psc-portal-field-underline:focus { outline: none; border-bottom-color: var(--psc-gold); }
+.psc-portal-field-help { font-size: 12px; color: var(--psc-stone); margin: 6px 0 0; }
+/* Indicateur de focus porté par un contour, pas par la seule couleur d'un
+   filet de 1 px (que le thème du site repose d'ailleurs en encre) :
+   l'or assombri tient plus de 3:1 sur blanc et sur crème. */
+.psc-portal-field-underline:focus-visible { outline: 2px solid var(--psc-gold-ink); outline-offset: 2px; }
 /* Autocomplétion d'adresse (wizard invité) : liste déroulante ancrée sous
    le champ de recherche, pilotée par guest.js (initAddressAutocomplete).
    Le conteneur est en position:relative et la liste en absolu — le bloc
@@ -1161,7 +1168,7 @@ a.psc-portal-switch-link:focus-visible {
     font-weight: 600;
     cursor: pointer;
 }
-.psc-portal-btn-sm:hover { background: #23392f; }
+.psc-portal-btn-sm:hover { background: var(--psc-moss); }
 
 /* ---- Notices / toast : mêmes classes que frontend.css (comportement JS
    partagé), recolorées pour s'accorder à la palette du portail. ---- */
@@ -1382,7 +1389,8 @@ a.psc-portal-switch-link:focus-visible {
 .psc-guest-menu-today-link {
     background: none;
     border: none;
-    color: var(--psc-gold);
+    /* Fond blanc de la barre : comme son jumeau du portail, or assombri. */
+    color: var(--psc-gold-ink);
     font-size: 11px;
     letter-spacing: 0.06em;
     text-decoration: underline;
@@ -1448,13 +1456,13 @@ a.psc-portal-switch-link:focus-visible {
     padding: 16px 8px 0;
 }
 .psc-portal-help-link {
-    color: rgba(250, 246, 241, 0.9);
+    color: rgba(242, 243, 245, 0.9);
     font-size: 13px;
     text-decoration: underline;
 }
 .psc-portal-help-link:hover,
 .psc-portal-help-link:focus-visible {
-    color: #FAF6F1;
+    color: var(--psc-cream);
 }
 
 /* ---- Carte connexion ---- */
@@ -1846,7 +1854,9 @@ a.psc-portal-switch-link:focus-visible {
     color: #4E6C8D;
 }
 .psc-frieze-btn.is-current .psc-frieze-count { color: #1A1A1A; }
-.psc-frieze-btn.is-zero .psc-frieze-count { color: #DCD3C9; }
+.psc-frieze-btn.is-zero .psc-frieze-count { color: var(--psc-stone); font-weight: 400; }
+/* Mois courant à zéro : l'encre, la pierre ne tenant pas sur l'abricot. */
+.psc-frieze-btn.is-current.is-zero .psc-frieze-count { color: #1A1A1A; }
 
 /* ---- b. Onglets enfants : prénom + classe · jours du mois. Actif :
    fond #24405C, texte crème. ---- */
@@ -1885,7 +1895,7 @@ a.psc-portal-switch-link:focus-visible {
     border-color: #24405C;
     color: #F2F3F5;
 }
-.psc-child-tab.is-active .psc-child-tab-meta { color: rgba(250, 246, 241, 0.75); }
+.psc-child-tab.is-active .psc-child-tab-meta { color: rgba(242, 243, 245, 0.75); }
 
 /* ---- c/d. Les deux panneaux : rythme (gauche) + exceptions du mois
    (droite). min-width: 0 est OBLIGATOIRE — sans ça, la largeur
@@ -1999,7 +2009,7 @@ a.psc-portal-switch-link:focus-visible {
 .psc-apply-siblings:hover { background: rgba(224, 138, 95, 0.08); }
 .psc-apply-siblings-feedback {
     font-size: 11.5px;
-    color: #E08A5F;
+    color: var(--psc-gold-ink); /* texte de 11,5 px sur panneau blanc */
     font-weight: 600;
     margin: 8px 0 0;
     min-height: 15px;
@@ -2014,8 +2024,10 @@ a.psc-portal-switch-link:focus-visible {
     padding: 14px 18px;
     border-bottom: 1px solid rgba(36, 64, 92, 0.15);
 }
-.psc-month-nav { display: flex; align-items: center; gap: 6px; }
-.psc-month-nav-btn {
+.psc-month-nav,
+.psc-planning-nav { display: flex; align-items: center; gap: 6px; }
+.psc-month-nav-btn,
+.psc-planning-nav-btn {
     background: none;
     border: 1px solid #24405C;
     color: #24405C;
@@ -2026,12 +2038,25 @@ a.psc-portal-switch-link:focus-visible {
     padding: 0;
     line-height: 1;
 }
-.psc-month-nav-btn:hover:not(:disabled) { background: rgba(224, 138, 95, 0.12); }
-.psc-month-nav-btn:disabled { opacity: 0.35; cursor: default; }
+.psc-month-nav-btn:hover:not(:disabled),
+.psc-planning-nav-btn:hover:not(.is-disabled) { background: rgba(224, 138, 95, 0.12); }
+.psc-month-nav-btn:disabled,
+.psc-planning-nav-btn.is-disabled { opacity: 0.35; cursor: default; }
+/* Planning - 1 : mêmes boutons, mais des liens (navigation par URL). */
+.psc-planning-nav { margin: 0 0 14px; }
+.psc-planning-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+.psc-planning-nav-label { padding: 0 8px; font-weight: 700; color: #24405C; }
 
 /* Barre récap de l'enfant (fond sable) : jours + montant du mois, lien
    « N exception(s) ce mois-ci — revenir au rythme ». */
-.psc-exc-bar {
+.psc-exc-bar,
+.psc-sibling-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2042,6 +2067,9 @@ a.psc-portal-switch-link:focus-visible {
     color: #4E6C8D;
 }
 .psc-exc-bar strong { color: #24405C; }
+/* Planning - 1 : total de la fratrie, au-dessus des cartes enfants. */
+.psc-sibling-banner { flex-wrap: wrap; margin: 0 0 16px; }
+.psc-sibling-banner-value { font-weight: 700; color: #24405C; }
 .psc-exc-reset {
     background: none;
     border: none;
@@ -2259,7 +2287,7 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
 /* Adresse du titulaire recopiée du foyer : envoyée avec le formulaire,
    mais non modifiable tant que la case reste cochée. */
 .psc-portal-field-underline[readonly] {
-    background-color: #F0EDE8;
+    background-color: var(--psc-paper);
     color: #5F5A54; /* ≥ 4,5:1 sur ce fond comme sur le papier */
     cursor: not-allowed;
 }

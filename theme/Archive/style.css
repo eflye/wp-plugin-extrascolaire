@@ -72,7 +72,7 @@ button, input, select, textarea { font-family: 'Public Sans', sans-serif; }
 .site-header-actions { display: flex; align-items: center; gap: 16px; }
 .primary-nav ul { list-style: none; display: flex; gap: 28px; margin: 0; padding: 0; flex-wrap: wrap; }
 .primary-nav a {
-  color: rgba(250,246,241,0.85); text-decoration: none;
+  color: rgba(242,243,245,0.85); text-decoration: none;
   font-size: 13px; letter-spacing: 0.03em; font-weight: 500;
 }
 .primary-nav a:hover { color: var(--gold); }
@@ -99,7 +99,7 @@ button, input, select, textarea { font-family: 'Public Sans', sans-serif; }
 .familles-hairline .dot { width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); flex: none; }
 
 /* ---- Footer ---- */
-.site-footer { background: var(--forest); color: rgba(250,246,241,0.7); margin-top: 64px; }
+.site-footer { background: var(--forest); color: rgba(242,243,245,0.7); margin-top: 64px; }
 .site-footer-inner {
   max-width: 1120px; margin: 0 auto; padding: 28px 32px;
   display: flex; justify-content: space-between; align-items: center;

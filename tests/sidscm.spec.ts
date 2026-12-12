@@ -150,6 +150,9 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await expect(page.getByTestId('sidscm-root')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeVisible();
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
+  // Code partagé seul (aucune identité) : pas de liste, l'intro n'en parle pas (INT-06).
+  await expect(page.getByTestId('sidscm-intervenant-id')).toHaveCount(0);
+  await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Saisissez le code/);
 
   // Un seul essai erroné : il alimente le seau partagé des mauvais codes
   // (20/h par IP, tous endpoints confondus, cf. Psc_Sidscm::require_code())
@@ -163,6 +166,52 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await page.getByTestId('sidscm-code-submit').click();
   await expect(page.getByTestId('sidscm-app')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeHidden();
+});
+
+test('déverrouillage — chaque refus du serveur a son message (INT-02)', async ({ page }) => {
+  const data = seed();
+  await page.goto(data.page_url);
+
+  // Réponses simulées : aucun appel réel, le débit de l'écran n'est pas entamé.
+  const answer = async (status: number, body: string) => {
+    await page.unroute('**/admin-ajax.php');
+    await page.route('**/admin-ajax.php', (route) => route.fulfill({ status, contentType: 'application/json', body }));
+    await page.getByTestId('sidscm-code-input').fill('CODE-QUELCONQUE');
+    await page.getByTestId('sidscm-code-submit').click();
+  };
+  const error = page.getByTestId('sidscm-code-error');
+
+  await answer(403, JSON.stringify({ success: false, data: { code: 'bad_code' } }));
+  await expect(error).toHaveText('Code incorrect. Réessayez.');
+  await answer(429, JSON.stringify({ success: false, data: { code: 'rate' } }));
+  await expect(error).toContainText('Trop de tentatives');
+  // Nonce expiré : check_ajax_referer() répond « -1 ».
+  await answer(403, '-1');
+  await expect(error).toContainText('La page a expiré');
+  await page.unroute('**/admin-ajax.php');
+  await expect(page.getByTestId('sidscm-app')).toBeHidden();
+});
+
+test('vue Jour — s’ouvre sur aujourd’hui, sinon sur le prochain jour ouvert (INT-03)', async ({ page }) => {
+  const data = seed();
+  const expected = JSON.parse(wpCliEval(
+    `$today = current_time('Y-m-d');
+     $days = psc_open_days(psc_week_start($today));
+     $pick = null;
+     foreach ($days as $jour => $date) { if ($date >= $today) { $pick = $jour; break; } }
+     if ($pick === null) $pick = array_key_first($days);
+     echo wp_json_encode(array('jour' => $pick, 'is_today' => $pick !== null && $days[$pick] === $today));`
+  )) as { jour: string | null; is_today: boolean };
+  test.skip(!expected.jour, 'aucun jour ouvert cette semaine');
+
+  await unlock(page, data);
+  const tab = page.getByTestId(`sidscm-day-${expected.jour}`);
+  await expect(tab).toHaveClass(/\bis-active\b/);
+  if (expected.is_today) {
+    await expect(tab).toHaveAttribute('aria-current', 'date');
+    await expect(tab).toContainText('aujourd’hui');
+  }
+  await expect(page.locator('.psc-sidscm-day-btn[aria-current="date"]')).toHaveCount(expected.is_today ? 1 : 0);
 });
 
 test('pointage GM — à pointer par défaut, Présent puis annulation au second appui, sans doublon', async ({ page }) => {
@@ -304,6 +353,7 @@ test('échec d\'enregistrement — l\'état revient, la notice s\'affiche puis d
   await expect(notice).toBeVisible();
   await expect(notice).toHaveAttribute('role', 'alert');
   await expect(notice).toContainText('Nina SidscmTest');
+  await expect(notice).toContainText('Vérifiez la connexion');
   await expect(page.getByTestId(`sidscm-row-${data.enfant_a_id}`)).toHaveClass(/\bis-todo\b/);
   await expect(page.getByTestId(`sidscm-present-${data.enfant_a_id}`)).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId(`sidscm-arrival-${data.enfant_a_id}`)).toHaveCount(0);
@@ -317,6 +367,20 @@ test('échec d\'enregistrement — l\'état revient, la notice s\'affiche puis d
   await expect(page.getByTestId('sidscm-all-present')).toBeEnabled();
   await expect(page.getByTestId(`sidscm-row-${data.enfant_a_id}`)).toHaveClass(/\bis-todo\b/);
   expect(attendanceRow(data.enfant_a_id, data.first_date, 'GM')).toBeNull();
+
+  // Refus métier (jour fermé entre-temps) : réessayer ne servirait à
+  // rien, la notice demande de recharger la liste (INT-02).
+  await page.unroute('**/admin-ajax.php');
+  await page.route('**/admin-ajax.php', async (route) => {
+    if ((route.request().postData() ?? '').includes('action=psc_sidscm_toggle')) {
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ success: false, data: { code: 'not_open' } }) });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByTestId(`sidscm-present-${data.enfant_a_id}`).click();
+  await expect(notice).toContainText('n’est plus à jour');
+  await expect(notice).not.toContainText('Vérifiez la connexion');
 
   // Retour du réseau : le pointage passe et la notice disparaît.
   await page.unroute('**/admin-ajax.php');
@@ -353,6 +417,14 @@ test('accessibilité — vue Jour sans violation axe avec des lignes à pointer,
 
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#wpadminbar').analyze();
     expect(axe.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+
+    // Focus (CSS-08) : or assombri sur fond clair, or plein sur le bandeau encre.
+    const dayTab = page.getByTestId(`sidscm-day-${data.first_jour}`);
+    await dayTab.focus();
+    await expect(dayTab).toHaveCSS('outline-color', 'rgb(154, 91, 46)');
+    const modeWeek = page.getByTestId('sidscm-mode-week');
+    await modeWeek.focus();
+    await expect(modeWeek).toHaveCSS('outline-color', 'rgb(224, 138, 95)');
   } finally {
     wpCliEval(
       `global $wpdb;
@@ -383,6 +455,15 @@ test('cantine — chaque enfant affiche son régime alimentaire en jour et semai
   await page.getByTestId('sidscm-mode-week').click();
   await expect(page.getByTestId(`sidscm-diet-${data.enfant_a_id}`)).toHaveText('Sans porc');
   await expect(page.getByTestId(`sidscm-diet-${data.enfant_b_id}`)).toHaveText('Standard');
+
+  // Tableau de la vue Semaine (INT-16) : légende, en-têtes de colonne et
+  // de ligne, sans violation axe.
+  const table = page.getByTestId('sidscm-week-panel').locator('table');
+  await expect(table.locator('caption')).toContainText('Semaine du');
+  await expect(table.locator('thead th:not([scope="col"])')).toHaveCount(0);
+  await expect(table.locator('tbody th[scope="row"]').filter({ hasText: data.enfant_a_prenom })).toHaveCount(1);
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#wpadminbar').analyze();
+  expect(axe.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 });
 
 test('semaines : navigation future et dates distinctes pour chaque service', async ({ page }) => {
@@ -573,6 +654,49 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   expect(await noCode.text()).not.toContain('06 12');
   const notExpected = await ask({ code: data.access_code, child_id: '999999999' });
   expect(await notExpected.json()).toEqual({ success: false, data: { code: 'not_expected' } });
+});
+
+test('contact d’urgence — foyer sans aucun numéro : renvoi vers la mairie (INT-09)', async ({ page }) => {
+  const data = seed();
+  wpCliEval(
+    `global $wpdb; $t = psc_table('parents');
+     $wpdb->update($t, array('telephone_mobile' => '', 'telephone_fixe' => '', 'second_parent_telephone' => ''), array('email' => 'sidscm.e2e@example.test'));
+     echo 'ok';`
+  );
+  await openDay(page, data, 'GM');
+  await page.getByTestId(`sidscm-contacts-toggle-${data.enfant_a_id}`).click();
+  const panel = page.getByTestId(`sidscm-contacts-panel-${data.enfant_a_id}`);
+  await expect(panel).toContainText('Aucun numéro renseigné : contactez la mairie.');
+  await expect(panel.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
+test('journal — un pointage reste attribué à l’intervenant malgré une session WordPress ouverte (INT-04)', async ({ page }) => {
+  const data = seed();
+  const user = 'psc-sidscm-e2e-acteur';
+  const password = 'Sidscm-Acteur-E2E-2026';
+  wpCliEval(`require_once ABSPATH.'wp-admin/includes/user.php'; $u=get_user_by('login','${user}'); if($u) wp_delete_user((int)$u->ID);
+    wp_insert_user(array('user_login'=>'${user}','user_pass'=>'${password}','user_email'=>'${user}@example.test','role'=>'subscriber')); echo 'ok';`);
+  const pointages = (type: string) => Number(wpCliEval(
+    `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . psc_table('audit_log') . " WHERE action = 'presence.pointage' AND enfant_id = %d AND acteur_type = %s", ${data.enfant_a_id}, '${type}'));`
+  ));
+  try {
+    const origin = new URL(data.page_url).origin;
+    await page.goto(`${origin}/wp-login.php`);
+    await page.locator('#user_login').fill(user);
+    await page.locator('#user_pass').fill(password);
+    await page.locator('#wp-submit').click();
+    await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+
+    const agentBefore = pointages('agent');
+    const intervenantBefore = pointages('intervenant');
+    await openDay(page, data, 'GM');
+    await page.getByTestId(`sidscm-absent-${data.enfant_a_id}`).click();
+    await expect.poll(() => attendanceRow(data.enfant_a_id, data.first_date, 'GM')?.present ?? null, POLL).toBe(0);
+    await expect.poll(() => pointages('intervenant'), POLL).toBe(intervenantBefore + 1);
+    expect(pointages('agent')).toBe(agentBefore);
+  } finally {
+    wpCliEval(`require_once ABSPATH.'wp-admin/includes/user.php'; $u=get_user_by('login','${user}'); if($u) wp_delete_user((int)$u->ID); echo 'ok';`);
+  }
 });
 
 });
