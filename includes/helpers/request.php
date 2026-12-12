@@ -100,6 +100,18 @@ function psc_valid_phone($phone) {
 }
 
 /**
+ * Clé d'identité d'une personne autorisée : prénom et nom sans casse ni
+ * espaces de bord, téléphone normalisé. Deux fiches de même clé désignent
+ * la même personne (dédoublonnage de l'ajout foyer et de la reprise de la
+ * fratrie).
+ */
+function psc_pickup_person_key($prenom, $nom, $telephone) {
+    $phone = psc_valid_phone($telephone);
+    return mb_strtolower(trim((string) $prenom)) . '|' . mb_strtolower(trim((string) $nom)) . '|'
+        . ($phone !== false ? $phone : trim((string) $telephone));
+}
+
+/**
  * Valide un code postal français (5 chiffres) : métropole, DOM-TOM et
  * Monaco (980xx). Booléen, à la différence des validateurs qui
  * renvoient une valeur : il n'y a rien à normaliser.

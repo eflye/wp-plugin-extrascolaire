@@ -376,7 +376,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
 
         if (in_array($psc_msg, array(
-            'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
+            'child_updated', 'child_added', 'child_added_with_pickups', 'child_invalid', 'child_limit', 'child_bad_birthdate',
             'child_add_failed', 'child_not_found', 'child_no_year', 'child_incomplete',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
             'assurance_too_large', 'assurance_invalid_type', 'assurance_required', 'assurance_partial',
@@ -389,7 +389,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'pickup_updated', 'pickup_removed', 'pickup_invalid',
             'household_pickup_added', 'household_pickup_invalid', 'household_pickup_no_child',
             'household_pickup_exists', 'household_pickup_partial', 'household_pickup_limit',
-            'household_pickup_failed', 'pickup_failed',
+            'household_pickup_failed', 'pickup_failed', 'child_added_pickups_partial',
         ), true)) {
             $tab = 'habilitations';
         }

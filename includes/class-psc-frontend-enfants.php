@@ -147,6 +147,13 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
 
         if ($food_signal) Psc_Mailer::notify_food_allergy($parent, $child_id);
 
+        if (!empty($_POST['new_copy_pickups'])) {
+            $siblings = array_map(function ($c) { return (int) $c->id; }, self::children_of($parent->id, true));
+            $copy = Psc_Pickup_Persons::copy_from_siblings($child_id, $siblings, 'parent');
+            if ($copy['skipped']) self::parent_form_redirect('child_added_pickups_partial');
+            if ($copy['added']) self::parent_form_redirect('child_added_with_pickups');
+        }
+
         self::parent_form_redirect('child_added');
     }
 

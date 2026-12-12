@@ -114,6 +114,9 @@
         'welcome'           => array('ok',  __('Vous êtes connecté.', 'periscolaire-registration')),
         'child_updated'     => array('ok',  __("Informations de l'enfant mises à jour.", 'periscolaire-registration')),
         'child_added'       => array('ok',  __('Enfant ajouté à votre compte.', 'periscolaire-registration')),
+        'child_added_with_pickups' => array('ok', __('Enfant ajouté à votre compte, avec les personnes autorisées de ses frères et sœurs.', 'periscolaire-registration')),
+        /* translators: %d: nombre maximum de personnes autorisées par enfant */
+        'child_added_pickups_partial' => array('err', sprintf(__('Enfant ajouté à votre compte, mais certaines personnes autorisées de ses frères et sœurs n’ont pas pu être reprises (%d personnes au plus par enfant, ou échec d’enregistrement). Vérifiez sa liste ci-dessous.', 'periscolaire-registration'), psc_max_pickup_persons_per_child())),
         'child_invalid'     => array('err', __('Merci de renseigner le prénom, le nom et la date de naissance de l’enfant.', 'periscolaire-registration')),
         'child_incomplete'  => array('err', __('Merci de renseigner le prénom, le nom, la classe et la date de naissance de l’enfant.', 'periscolaire-registration')),
         'child_not_found'   => array('err', __('Enfant introuvable. Rechargez la page.', 'periscolaire-registration')),
@@ -189,7 +192,7 @@
     );
     // Confirmations : popin auto-masquée (cf. assets/js/frontend.js).
     // Erreurs à corriger : bandeau classique, le temps de lire et d'agir.
-    $psc_toast_messages = array('welcome', 'child_updated', 'child_added', 'absence_cancelled', 'profil_updated', 'profil_sepa_enabled', 'assurance_uploaded', 'household_pickup_added', 'pickup_updated', 'pickup_removed', 'email_prefs_updated');
+    $psc_toast_messages = array('welcome', 'child_updated', 'child_added', 'child_added_with_pickups','absence_cancelled', 'profil_updated', 'profil_sepa_enabled', 'assurance_uploaded', 'household_pickup_added', 'pickup_updated', 'pickup_removed', 'email_prefs_updated');
     if (!empty($psc_msg) && isset($psc_notices[$psc_msg])):
         list($type, $text) = $psc_notices[$psc_msg];
         $is_toast = in_array($psc_msg, $psc_toast_messages, true);
