@@ -207,8 +207,11 @@ WP_CLI::add_command('verify-planning-states', function () {
             return date('N', strtotime($d)) === '4' && psc_is_locked($d);
         }));
         if ($locked_thursdays) {
+            // Rythme écrit directement : posé AVANT le verrou. Par
+            // toggle_pattern(), il figerait l'absence de cantine sur les
+            // jours déjà verrouillés (gel voulu, mais hors sujet ici).
             $set_csr(false);
-            Psc_Planning::toggle_pattern($cid, $year_key, 4, 'CANT', true);
+            $wpdb->insert($t_pat, array('child_id' => $cid, 'school_year' => $year_key, 'weekday' => 4, 'service_code' => 'CANT', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));
             $set_csr(true);
             $reset_caches();
             $locked_day = end($locked_thursdays);
