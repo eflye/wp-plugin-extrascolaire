@@ -22,6 +22,7 @@ $psc_notices = array(
     'family_deleted' => array('success', __('Famille supprimée définitivement, avec ses enfants, inscriptions et justificatifs. Elle n’avait aucune facture à conserver.', 'periscolaire-registration')),
     'family_anonymized' => array('success', __('Famille supprimée : enfants, inscriptions, justificatifs et échanges effacés. Ses factures sont conservées au titre de l’obligation comptable, et la fiche reste dans la liste sous une identité anonymisée pour qu’elles restent rattachées.', 'periscolaire-registration')),
     'impersonation_stopped' => array('success', __('Consultation terminée.', 'periscolaire-registration')),
+    'anonymized_locked' => array('error', __('Cette fiche a été anonymisée à la suppression de la famille : elle ne sert plus qu’à rattacher ses factures conservées et ne peut être ni modifiée ni réactivée.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
 
@@ -200,7 +201,7 @@ if (current_user_can('psc_manage_billing')): ?>
 <tbody>
 <?php if (empty($parents) && empty($awaiting_confirmation)): ?>
 <tr><td colspan="7"><?php esc_html_e('Aucune famille enregistrée.', 'periscolaire-registration'); ?></td></tr>
-<?php else: foreach ($parents as $p): ?>
+<?php else: foreach ($parents as $p): $psc_anonymized = Psc_Privacy::is_anonymized_parent($p); ?>
 <tr>
 <td><?php echo $p->nom ? esc_html($p->nom) : '—'; ?></td>
 <td><?php echo esc_html($p->email); ?></td>
@@ -213,8 +214,11 @@ if (current_user_can('psc_manage_billing')): ?>
   <?php endif; ?>
 </td>
 <td><?php echo $p->last_login ? esc_html(date_i18n('d/m/Y H:i', strtotime($p->last_login))) : '<em>' . esc_html__('jamais', 'periscolaire-registration') . '</em>'; ?></td>
-<td><?php echo $p->active ? '<span class="psc-active">' . esc_html__('Actif', 'periscolaire-registration') . '</span>' : '<em>' . esc_html__('désactivé', 'periscolaire-registration') . '</em>'; ?></td>
+<td><?php echo $p->active ? '<span class="psc-active">' . esc_html__('Actif', 'periscolaire-registration') . '</span>' : '<em>' . ($psc_anonymized ? esc_html__('anonymisée (factures conservées)', 'periscolaire-registration') : esc_html__('désactivé', 'periscolaire-registration')) . '</em>'; ?></td>
 <td>
+  <?php if ($psc_anonymized): ?>
+  <span class="description"><?php esc_html_e('Aucune action : fiche conservée pour ses factures.', 'periscolaire-registration'); ?></span>
+  <?php else: ?>
   <a href="<?php echo esc_url(add_query_arg(array('page' => 'psc_parents', 'edit' => $p->id), admin_url('admin.php'))); ?>"
      class="button"><?php esc_html_e('Éditer', 'periscolaire-registration'); ?></a>
   <?php if ($p->active): ?>
@@ -243,6 +247,7 @@ if (current_user_can('psc_manage_billing')): ?>
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">
     <button class="button button-link-delete"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
   </form>
+  <?php endif; ?>
 </td>
 </tr>
 <?php endforeach; endif; ?>

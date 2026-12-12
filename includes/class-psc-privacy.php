@@ -372,6 +372,19 @@ class Psc_Privacy {
         return $fields;
     }
 
+    private static function anonymized_parent_email($parent_id) {
+        return 'famille-supprimee-' . (int) $parent_id . '@invalide.local';
+    }
+
+    /**
+     * Fiche anonymisée par anonymized_parent_fields() : conservée pour ses
+     * factures, elle ne se modifie ni ne se réactive (CPT-04).
+     */
+    public static function is_anonymized_parent($parent) {
+        return $parent && isset($parent->email, $parent->id)
+            && (string) $parent->email === self::anonymized_parent_email((int) $parent->id);
+    }
+
     /* ------------------------------------------------------------------ */
     /* Demandes d'inscription et accusés de lecture (RGPD-03)              */
     /* ------------------------------------------------------------------ */
@@ -621,7 +634,7 @@ class Psc_Privacy {
      */
     public static function anonymized_parent_fields($parent_id) {
         return array(
-            'email'                       => 'famille-supprimee-' . (int) $parent_id . '@invalide.local',
+            'email'                       => self::anonymized_parent_email($parent_id),
             'nom'                         => null,
             'prenom'                      => null,
             'telephone_mobile'            => null,

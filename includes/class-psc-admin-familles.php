@@ -392,7 +392,8 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         Psc_Sans_Repas::annotate($children);
         $psc_sans_repas = Psc_Sans_Repas::periods(wp_list_pluck($children, 'id'));
 
-        $parents = Psc_Parents::all();
+        // Seules les familles actives peuvent recevoir un enfant (cf. handle_add_child()).
+        $parents = array_values(array_filter(Psc_Parents::all(), function ($p) { return (int) $p->active === 1; }));
         // Lu une fois pour toute la liste : le gabarit le relisait par enfant.
         $psc_active_year_id = Psc_School_Years::active_id();
         $psc_classe_labels = Psc_School_Years::classe_options();
@@ -456,6 +457,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             'SELECT * FROM ' . psc_table('parents') . ' WHERE id = %d', $id
         )) : null;
         if (!$parent) self::redirect('psc_parents', 'invalid');
+        if (Psc_Privacy::is_anonymized_parent($parent)) self::redirect('psc_parents', 'anonymized_locked');
 
         $wpdb->update(
             psc_table('parents'),
@@ -496,7 +498,9 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         self::guard('psc_edit_parent');
 
         $id = psc_post_int('id');
-        if (!$id) self::redirect('psc_parents', 'invalid');
+        $parent = Psc_Parents::get_by_id($id, true);
+        if (!$parent) self::redirect('psc_parents', 'invalid');
+        if (Psc_Privacy::is_anonymized_parent($parent)) self::redirect('psc_parents', 'anonymized_locked');
 
         // Formats contrôlés ici et pas dans Psc_Parents::update() : la
         // même méthode écrit les coordonnées depuis l'approbation d'une
@@ -572,7 +576,11 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $awaiting_confirmation = Psc_Requests::awaiting_confirmation();
         $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $edit_id     = psc_get_int('edit');
-        $edit_parent = $edit_id ? Psc_Parents::get_by_id($edit_id) : null;
+        $edit_parent = $edit_id ? Psc_Parents::get_by_id($edit_id, true) : null;
+        if (Psc_Privacy::is_anonymized_parent($edit_parent)) {
+            $edit_parent = null;
+            if ($psc_msg === '') $psc_msg = 'anonymized_locked';
+        }
         $impersonation_history = $edit_parent ? $wpdb->get_results($wpdb->prepare(
             'SELECT i.*, u.display_name AS agent_name, u.user_login AS agent_login
              FROM ' . psc_table('impersonations') . " i
