@@ -283,7 +283,7 @@ test.describe('Messages aux familles', () => {
     await page.locator('#psc-message-title').fill('MessagesFrontE2E Sans texte');
     await page.locator('[data-message-action="draft"]').click();
     await page.waitForURL(/psc_msg=psc_message_required/);
-    await expect(page.locator('.notice-error')).toContainText('Le titre et le message sont obligatoires.');
+    await expect(page.locator('.notice-error:not([hidden])')).toContainText('Le titre et le message sont obligatoires.');
     await expect(page.locator('#psc-message-title')).toHaveValue('MessagesFrontE2E Sans texte');
     // La saisie n'est réaffichée qu'une fois.
     await page.reload();
