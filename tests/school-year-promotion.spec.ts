@@ -332,7 +332,13 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
   /* ---------------- Erreur : enfant sans réponse non tranché ---------------- */
   // Le champ est obligatoire dans le navigateur ; on retire l'attribut
   // pour exercer le refus du serveur.
+  // Léa (moitié « réinscription » du peuplement) est aussi sans réponse
+  // ici : son champ est obligatoire de la même façon (ANN-06).
+  const leaSelect = page.getByTestId(`promotion-classe-select-${data.lea_id}`);
+  await expect(page.getByTestId(`promotion-etat-${data.lea_id}`)).toHaveText('Sans réponse');
+  await expect(leaSelect).toHaveAttribute('required', '');
   await tomSelect.evaluate((el) => el.removeAttribute('required'));
+  await leaSelect.evaluate((el) => el.removeAttribute('required'));
   await page.getByTestId('promotion-confirm-submit').click();
   await expect(page).toHaveURL(/page=psc_passage_annee.*psc_msg=promotion_choix_requis/);
   await expect(page.getByTestId('notice-promotion_choix_requis')).toBeVisible();
@@ -345,9 +351,10 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
   expect(axeErreur.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
 
   // Correction manuelle : la mairie sait que Camille redouble, CE2 plutôt
-  // que le CE1 confirmé ; elle inscrit Tom en CM1.
+  // que le CE1 confirmé ; elle inscrit Tom en CM1 et n'inscrit pas Léa.
   await camilleRow.getByTestId(`promotion-classe-select-${data.camille_id}`).selectOption('CE2');
   await tomAfterError.selectOption('CM1');
+  await page.getByTestId(`promotion-classe-select-${data.lea_id}`).selectOption('non_inscrit');
 
   await page.getByTestId('promotion-confirm-submit').click();
   await expect(page).toHaveURL(/psc_msg=promoted/);
@@ -390,6 +397,7 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
     ));`
   );
   expect(tomB, 'la décision de la mairie pour un enfant sans réponse est appliquée').toBe('CM1');
+  expect(countB(data.lea_id), '« Ne pas inscrire » choisi par la mairie : aucune inscription dans l\'année cible').toBe('0');
 
   // Le passage d'année ne rend pas B active tout seul : ça reste une
   // action manuelle distincte ("Activer").
