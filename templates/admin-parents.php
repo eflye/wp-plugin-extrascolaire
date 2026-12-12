@@ -35,7 +35,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <p>
   <?php esc_html_e('Les familles ne sont', 'periscolaire-registration'); ?>
   <strong><?php esc_html_e('pas', 'periscolaire-registration'); ?></strong>
-  <?php esc_html_e("des comptes WordPress : elles accèdent au formulaire via un lien envoyé par e-mail, sans mot de passe. Enregistrez ici les adresses communiquées par les familles, puis rattachez-leur les enfants dans l'onglet « Enfants ».", 'periscolaire-registration'); ?>
+  <?php esc_html_e("des comptes WordPress : elles accèdent au formulaire via un lien envoyé par e-mail, sans mot de passe. Enregistrez ici les adresses communiquées par les familles, puis rattachez-leur les enfants depuis l'écran « Enfants ».", 'periscolaire-registration'); ?>
 </p>
 </div>
 
