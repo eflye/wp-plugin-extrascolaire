@@ -235,7 +235,6 @@ if ($planning_year):
         <em><?php esc_html_e('Déjà créée', 'periscolaire-registration'); ?></em>
     <?php else: ?>
         <button type="button" class="button psc-year-candidate-btn"
-                data-label="<?php echo esc_attr($c['label']); ?>"
                 data-debut="<?php echo esc_attr($c['date_debut']); ?>"
                 data-fin="<?php echo esc_attr($c['date_fin']); ?>"
                 data-testid="year-candidate-prefill-<?php echo esc_attr($i); ?>"><?php esc_html_e('Préremplir le formulaire', 'periscolaire-registration'); ?></button>
@@ -418,11 +417,11 @@ if ($planning_year):
 (function () {
     document.querySelectorAll('.psc-year-candidate-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            document.getElementById('psc-y-label').value = btn.getAttribute('data-label');
-            document.getElementById('psc-y-debut').value = btn.getAttribute('data-debut');
+            var debut = document.getElementById('psc-y-debut');
+            debut.value = btn.getAttribute('data-debut');
             document.getElementById('psc-y-fin').value = btn.getAttribute('data-fin');
-            document.getElementById('psc-y-label').scrollIntoView({ block: 'center' });
-            document.getElementById('psc-y-label').focus();
+            debut.scrollIntoView({ block: 'center' });
+            debut.focus();
         });
     });
 })();

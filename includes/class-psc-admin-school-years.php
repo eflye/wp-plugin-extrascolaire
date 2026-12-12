@@ -230,13 +230,15 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
     public static function page_school_years() {        if (!current_user_can('psc_manage_config')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         $years = Psc_School_Years::all();
 
-        $existing_ranges = array();
+        // Une seule année par rentrée : une candidate est « déjà créée » dès
+        // que sa rentrée a une année, même aux dates légèrement différentes.
+        $existing_keys = array();
         foreach ($years as $y) {
-            $existing_ranges[$y->date_debut . '|' . $y->date_fin] = true;
+            $existing_keys[$y->year_key] = true;
         }
         $candidates = Psc_School_Calendar::candidate_school_years();
         foreach ($candidates as &$c) {
-            $c['exists'] = isset($existing_ranges[$c['date_debut'] . '|' . $c['date_fin']]);
+            $c['exists'] = isset($existing_keys[Psc_School_Years::key_for_start($c['date_debut'])]);
         }
         unset($c);
 
