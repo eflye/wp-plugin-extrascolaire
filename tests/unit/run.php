@@ -195,6 +195,18 @@ $assert('téléphone : trop long -> false', psc_valid_phone('06 12 34 56 78 90')
 $assert('téléphone : lettres -> false', psc_valid_phone('06 12 34 56 AB'), false);
 $assert('téléphone : vide -> false', psc_valid_phone(''), false);
 
+// CPT-07 : le motif HTML accepte exactement ce qu'accepte le serveur.
+// Mêmes cas pour les drapeaux u et v des navigateurs dans
+// tests/unit/tel-pattern-browser.cjs.
+$psc_tel_cases = json_decode((string) file_get_contents(__DIR__ . '/tel-pattern-cases.json'), true);
+$assert('motif téléphone : identique au jeu de cas partagé', psc_tel_pattern(), $psc_tel_cases['pattern']);
+foreach (array('valid' => true, 'invalid' => false) as $psc_kind => $psc_expected) {
+    foreach ($psc_tel_cases[$psc_kind] as $psc_number) {
+        $assert("motif téléphone « $psc_number »", (bool) preg_match('/^(?:' . psc_tel_pattern() . ')$/u', $psc_number), $psc_expected);
+        $assert("serveur téléphone « $psc_number »", psc_valid_phone($psc_number) !== false, $psc_expected);
+    }
+}
+
 $assert('code postal : 95000', psc_valid_postcode('95000'), true);
 $assert('code postal : Monaco 98000', psc_valid_postcode('98000'), true);
 $assert('code postal : espace -> false', psc_valid_postcode('95 000'), false);

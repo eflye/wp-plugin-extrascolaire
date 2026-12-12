@@ -95,13 +95,18 @@ function psc_valid_postcode($cp) {
 }
 
 /**
- * Motif natif HTML5 (attribut pattern) des téléphones français, cohérent
- * avec psc_valid_phone() : séparateurs courants admis, indicatif +33.
+ * Motif natif HTML5 (attribut pattern) des téléphones français : accepte
+ * exactement ce qu'accepte psc_valid_phone() (espaces, points, tirets et
+ * parenthèses n'importe où ; 0, +33 ou 0033 en tête). Les navigateurs
+ * compilent pattern avec le drapeau v, où tiret et parenthèses doivent
+ * être échappés dans une classe ; le motif reste valide avec le drapeau u.
  * Ne s'applique qu'aux champs non vides — sans effet sur un champ
  * facultatif laissé vide.
  */
 function psc_tel_pattern() {
-    return '(?:\+33|0)[1-9](?:[ .-]?[0-9]{2}){4}';
+    $sep = '[ .\(\)\-]*';
+    return $sep . '(?:\+' . $sep . '3' . $sep . '3|0' . $sep . '0' . $sep . '3' . $sep . '3|0)'
+        . $sep . '[1-9](?:' . $sep . '[0-9]){8}' . $sep;
 }
 
 /**
