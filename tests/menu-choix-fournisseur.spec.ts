@@ -21,6 +21,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { APP_BASE, ENGINE, CONTAINER, MAILPIT_API } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
@@ -57,6 +58,7 @@ function cleanup(): void {
     $wpdb->delete(psc_table('school_calendar'), array('label' => 'e2e-menu-choix'));
     require_once ABSPATH.'wp-admin/includes/user.php';
     $u = get_user_by('login', '${AGENT_LOGIN}'); if ($u) wp_delete_user((int) $u->ID);
+    ${purgeAnneeDeTestPhp(S1)}
     echo 'ok';`);
 }
 
@@ -100,7 +102,8 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     oldCopie = wpCliEval("echo get_option('psc_supplier_cc_email', '');");
     wpCliEval("delete_option('psc_supplier_cc_email'); echo 'ok';");
     // Troisième semaine du classeur fermée au calendrier scolaire (vacances).
-    wpCliEval(`global $wpdb; update_option('psc_supplier_email', '${SUPPLIER_EMAIL}'); update_option('psc_supplier_etablissement', '${ETABLISSEMENT}');
+    wpCliEval(`global $wpdb; ${anneeDeTestPhp(S1)}
+      update_option('psc_supplier_email', '${SUPPLIER_EMAIL}'); update_option('psc_supplier_etablissement', '${ETABLISSEMENT}');
       foreach (array('2090-01-23', '2090-01-24', '2090-01-26', '2090-01-27') as $d) {
         $wpdb->insert(psc_table('school_calendar'), array('jour_date' => $d, 'label' => 'e2e-menu-choix', 'is_closed' => 1, 'source' => 'manual', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));
       }

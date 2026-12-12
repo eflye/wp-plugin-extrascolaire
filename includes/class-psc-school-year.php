@@ -20,7 +20,8 @@ if (!defined('ABSPATH')) exit;
  * 1, 2, 4, 5 (pas de mercredi) compris dans les dates d'une année,
  * moins vacances et fériés, moins les
  * fermetures manuelles posées par la mairie (table school_calendar,
- * source 'manual').
+ * source 'manual'), une réouverture manuelle rendant le jour aux vacances.
+ * Tous les domaines lisent cette règle (cf. psc_is_school_day()).
  *
  * Deux règles de sélection, et deux seulement :
  *  - l'année administrative (dossier, classes, enfants inscrits) est celle
@@ -248,6 +249,11 @@ class Psc_School_Year {
      * des plages de vacances étaient saisies. La fermeture manuelle est
      * testée avant les vacances : sans plages, is_vacation() lit le
      * calendrier importé, qui contient aussi les fermetures manuelles.
+     * Une réouverture manuelle l'emporte sur les vacances, importées ou
+     * saisies en plages (règle métier 7), pas sur un férié de l'année.
+     *
+     * Seule définition du jour ouvert : planning, facturation, menus,
+     * commande fournisseur et pointage y passent (psc_is_school_day()).
      */
     public static function day_status($date) {
         $date = psc_valid_date($date);
@@ -264,7 +270,7 @@ class Psc_School_Year {
             $status = 'wednesday';
         } elseif (self::is_manually_closed($date)) {
             $status = 'closed';
-        } elseif (self::is_vacation($date)) {
+        } elseif (!Psc_School_Calendar::is_manually_opened($date) && self::is_vacation($date)) {
             $status = 'vacation';
         } elseif (self::is_holiday($date)) {
             $status = 'holiday';
@@ -277,18 +283,14 @@ class Psc_School_Year {
     /**
      * Un jour fermé peut-il être réouvert par une correction du calendrier
      * (Psc_School_Calendar::open_day()) ? Oui pour une fermeture manuelle
-     * et pour des vacances issues du calendrier importé ; non pour un
-     * week-end, un mercredi, un jour hors année, un férié de l'année ou
-     * une plage de vacances saisie par la mairie, qui se corrigent ailleurs.
+     * et pour des vacances (importées ou saisies en plages) ; non pour un
+     * week-end, un mercredi, un jour hors année ou un férié de l'année,
+     * qui se corrige dans la liste des fériés.
      * Un jour d'école peut toujours recevoir une correction (il est alors
      * protégé d'un import ultérieur).
      */
     public static function is_reopenable($date) {
-        $status = self::day_status($date);
-        if ($status === 'vacation') {
-            return !self::vacation_ranges(self::year_key_for_date($date));
-        }
-        return in_array($status, array('school', 'closed'), true);
+        return in_array(self::day_status($date), array('school', 'closed', 'vacation'), true);
     }
 
     /** Un jour est-il un jour d'école (donc de service potentiel) ? */

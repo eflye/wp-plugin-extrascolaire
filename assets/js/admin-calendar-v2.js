@@ -66,9 +66,9 @@
         var status = cell.getAttribute('data-status');
         var items = [];
 
-        // Seuls une fermeture manuelle et des vacances importées se
-        // rouvrent ici : fériés, plages de l'année, mercredis et week-ends
-        // se corrigent ailleurs (Psc_School_Year::is_reopenable()).
+        // Seuls une fermeture manuelle et des vacances se rouvrent ici :
+        // fériés, mercredis et week-ends se corrigent ailleurs
+        // (Psc_School_Year::is_reopenable()).
         if (status === 'closed_day' && cell.getAttribute('data-reopenable') === '1') {
             addMenuItem(items, t('reopen_day'), function () {
                 confirmSimple(t('reopen_date', formatDDMMYYYY(date)), function () {

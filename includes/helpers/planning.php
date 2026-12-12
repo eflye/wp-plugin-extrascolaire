@@ -290,10 +290,11 @@ function psc_is_declared($child_id, $date, $service_code) {
  *
  *  - prestation déclarée : la carte elle-même (psc_is_declared) ;
  *  - présence            : psc_day_slots() — listes des intervenants,
- *                          pointage, avis de fermeture ;
+ *                          pointage, avis de fermeture, effectifs du
+ *                          calendrier (psc_slot_counts()) ;
  *  - repas fourni        : psc_day_meal() — commande au fournisseur ;
  *  - prestation facturée : psc_billing_services() — factures, estimations
- *                          du portail, export CSV, effectifs du calendrier.
+ *                          du portail, export CSV.
  *
  * Table de décision : docs/contrats-planning.md.
  */
@@ -318,6 +319,39 @@ function psc_day_slots(array $day) {
     }
     if (!empty($day['GS'])) $out[] = 'GS';
     return $out;
+}
+
+/**
+ * Enfant sorti à cette date : rien n'est déclaré ni facturé après le jour
+ * de sa sortie, sauf s'il est inscrit à l'année de la date (retour). Le
+ * rythme reste en base : une réinscription le retrouve.
+ *
+ * @param array  $exit    ['sortie' => 'Y-m-d'|null, 'inscrit' => [year_id => true]]
+ *                        (cf. Psc_School_Years::exits()).
+ * @param int    $year_id Année couvrant la date.
+ * @param string $date    Y-m-d.
+ * @return bool
+ */
+function psc_after_exit(array $exit, $year_id, $date) {
+    if (empty($exit['sortie']) || $date <= $exit['sortie']) return false;
+    return empty($exit['inscrit'][(int) $year_id]);
+}
+
+/**
+ * Effectifs par créneau d'un ensemble de journées (une par enfant) : le
+ * contrat « présence » compté, forfait compris.
+ *
+ * @param array[] $days Cartes {code => bool}, une par enfant.
+ * @return array<string, int> {GM, CANT, MSR, GS => nombre d'enfants}.
+ */
+function psc_slot_counts(array $days) {
+    $counts = array('GM' => 0, 'CANT' => 0, psc_midi_sans_repas_code() => 0, 'GS' => 0);
+    foreach ($days as $day) {
+        foreach (psc_day_slots((array) $day) as $slot) {
+            $counts[$slot] = ($counts[$slot] ?? 0) + 1;
+        }
+    }
+    return $counts;
 }
 
 /**

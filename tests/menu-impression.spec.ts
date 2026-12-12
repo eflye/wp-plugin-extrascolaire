@@ -22,6 +22,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
@@ -47,6 +48,7 @@ function cleanup(): void {
     $wpdb->delete(psc_table('school_calendar'), array('label' => 'e2e-menu-impression'));
     require_once ABSPATH.'wp-admin/includes/user.php';
     $u = get_user_by('login', '${AGENT_LOGIN}'); if ($u) wp_delete_user((int) $u->ID);
+    ${purgeAnneeDeTestPhp(S1)}
     echo 'ok';`);
 }
 
@@ -81,6 +83,7 @@ test.describe.serial('Impression des menus (backoffice)', () => {
   test.beforeAll(() => {
     cleanup();
     php(`global $wpdb;
+      ${anneeDeTestPhp(S1)}
       foreach (array('${FERMES.join("','")}') as $d) {
         $wpdb->insert(psc_table('school_calendar'), array('jour_date' => $d, 'label' => 'e2e-menu-impression', 'is_closed' => 1, 'source' => 'manual', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));
       }

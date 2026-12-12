@@ -585,7 +585,27 @@ foreach (array('tarifs par défaut' => null, 'FSR à 6,00' => array('FSR' => 6.0
     }
     unset($GLOBALS['psc_test_options']);
 }
-$assert('contrat : la table couvre les deux forfaits', count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
+/* Effectifs du calendrier (ANN-13) : la présence par créneau, forfait compris. */
+$assert('effectifs : forfait, midi sans repas et garderies comptés par créneau',
+    psc_slot_counts(array(
+        array('FORF' => true, 'GM' => true, 'CANT' => true, 'GS' => true),
+        array('GM' => true, 'MSR' => true, 'GS' => true),
+        array('CANT' => true),
+        array(),
+    )),
+    array('GM' => 2, 'CANT' => 2, 'MSR' => 1, 'GS' => 2));
+$assert('effectifs : aucun enfant, aucun créneau', psc_slot_counts(array()), array('GM' => 0, 'CANT' => 0, 'MSR' => 0, 'GS' => 0));
+
+/* Enfant sorti (ANN-03) : rien après le jour de la sortie, sauf réinscription à l'année de la date. */
+$psc_sortie = array('sortie' => '2027-01-15', 'inscrit' => array(8 => true));
+$assert('sortie : jamais sorti, rien de fermé', psc_after_exit(array('sortie' => null, 'inscrit' => array()), 7, '2027-03-01'), false);
+$assert('sortie : le jour même reste déclaré', psc_after_exit($psc_sortie, 7, '2027-01-15'), false);
+$assert('sortie : la veille reste déclarée', psc_after_exit($psc_sortie, 7, '2027-01-14'), false);
+$assert('sortie : le lendemain est fermé', psc_after_exit($psc_sortie, 7, '2027-01-16'), true);
+$assert('sortie : hors de toute année, fermé', psc_after_exit($psc_sortie, null, '2027-07-20'), true);
+$assert('sortie : réinscrit à l’année suivante, déclaré de nouveau', psc_after_exit($psc_sortie, 8, '2027-09-02'), false);
+
+$assert('contrat : la table couvre les deux forfaits',count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
 
 /* ---------------------------------------------------------------- */
 /* planning.php — écritures d'une correction de la mairie (RES-01)    */

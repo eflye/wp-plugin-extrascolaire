@@ -11,9 +11,9 @@ Aucun canal ne relit `psc_pattern` ou `psc_exception`, et aucun ne réinterprèt
 | Contrat | Fonction | Canaux |
 | --- | --- | --- |
 | Prestation déclarée | `declared_map()` / `psc_is_declared()` | Écrans de saisie du portail (état affiché), pointage SIDSCM (enfant attendu à un service), annulations |
-| Présence | `psc_day_slots($day)` : GM, CANT ou MSR, GS, dans l'ordre de la journée ; jamais FORF | Avis de fermeture d'un jour ou d'une période, créneaux restants d'un enfant au forfait quand une prestation ferme |
+| Présence | `psc_day_slots($day)` : GM, CANT ou MSR, GS, dans l'ordre de la journée ; jamais FORF | Avis de fermeture d'un jour ou d'une période, créneaux restants d'un enfant au forfait quand une prestation ferme, effectifs du calendrier mairie (`psc_slot_counts()` ; la pastille Cantine additionne CANT et MSR et précise « dont N sans repas ») |
 | Repas fourni | `psc_day_meal($day)` : cantine (jamais le midi sans repas) | Commande au fournisseur |
-| Prestation facturée | `psc_billing_services($day, $sans_repas, $regle)` : règle 2 (P1-15) | Factures, estimations du portail (`sibling_summary`, `year_summary`), export CSV des inscriptions, effectifs du calendrier mairie |
+| Prestation facturée | `psc_billing_services($day, $sans_repas, $regle)` : règle 2 (P1-15) | Factures, estimations du portail (`sibling_summary`, `year_summary`), export CSV des inscriptions |
 
 Les listes de familles concernées par une fermeture (`Psc_School_Calendar::affected_families*`) partagent un même socle, `families_for()`, qui ne diffère que par la lecture appliquée à chaque journée.
 

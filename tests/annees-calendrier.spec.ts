@@ -4,7 +4,9 @@
  *
  *   - ANN-11 / ANN-12 : un jour fermé affiche son motif ; « Réouvrir ce
  *     jour » n'est proposé que pour une fermeture manuelle ou des
- *     vacances importées, jamais pour un mercredi ou un férié ;
+ *     vacances, jamais pour un mercredi ou un férié ;
+ *   - RES-06 : un jour des plages de vacances rouvert devient ouvert pour
+ *     le planning comme pour les menus (une seule règle) ;
  *   - ANN-14 : « Préremplir le formulaire » remplit les deux dates, et une
  *     rentrée qui a déjà une année est « Déjà créée » ;
  *   - ANN-10 : l'année active ne propose pas « Archiver » et le serveur
@@ -104,6 +106,26 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
     // Après la fin de l'année, les jours sont hors année scolaire.
     await page.goto(`${CALENDRIER}&view=week&week=2082-07-06`);
     await expect(page.locator('.psc-cal2-day--out_of_term')).toHaveCount(7);
+
+    await expectNoAxeViolation(page);
+  });
+
+  test('calendrier : un jour des plages de vacances se rouvre et devient ouvert partout (RES-06)', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto(`${CALENDRIER}&view=week&week=2081-10-20`);
+    const vacances = page.locator('.psc-cal2-day[data-date="2081-10-21"]');
+    await expect(vacances).toContainText('Vacances');
+    await expect(vacances).toHaveAttribute('data-reopenable', '1');
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await vacances.click();
+    await page.locator('.psc-cal2-menu-item', { hasText: 'Réouvrir ce jour' }).click();
+    await expect(page.locator('.psc-cal2-day[data-date="2081-10-21"]')).toHaveAttribute('data-status', 'open');
+    // Le reste de la plage reste en vacances.
+    await expect(page.locator('.psc-cal2-day[data-date="2081-10-23"]')).toHaveAttribute('data-category', 'vacation');
+
+    // Même jour ouvert pour le planning, les menus, la commande et le pointage.
+    expect(wpEval("Psc_School_Calendar::flush_closed_cache(); Psc_School_Year::flush_cache(); echo (Psc_School_Year::is_school_day('2081-10-21') ? 'planning' : '') . '|' . (in_array('2081-10-21', psc_open_days('2081-10-20'), true) ? 'menus' : '');")).toBe('planning|menus');
 
     await expectNoAxeViolation(page);
   });

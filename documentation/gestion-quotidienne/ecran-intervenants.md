@@ -19,7 +19,7 @@ Sur la page, l'intervenant choisit son identité dans **Choisir votre identité*
 
 ## Lire la liste
 
-1. L'écran **Listes des enfants attendus** s'ouvre en vue **Jour** sur la semaine en cours, à l'onglet du jour (marqué « aujourd'hui »), ou au prochain jour d'école s'il n'y en a pas aujourd'hui : un onglet par jour d'école (lundi, mardi, jeudi, vendredi), puis un onglet par service, **Garderie Matin**, **Cantine** et **Garderie Soir**, avec le nombre d'enfants attendus.
+1. L'écran **Listes des enfants attendus** s'ouvre en vue **Jour** sur la semaine en cours, à l'onglet du jour (marqué « aujourd'hui »), ou au prochain jour d'école s'il n'y en a pas aujourd'hui : un onglet par jour d'école (lundi, mardi, jeudi, vendredi ; jamais un jour de vacances, un jour férié, un jour fermé ni une date en dehors de l'année scolaire), puis un onglet par service, **Garderie Matin**, **Cantine** et **Garderie Soir**, avec le nombre d'enfants attendus.
 2. Chaque ligne donne le prénom, le nom et la classe de l'enfant ; sur l'onglet **Cantine**, elle porte aussi son régime (**Standard**, **Sans porc**, **Sans viande**). Un enfant en cantine sans repas porte la mention **Midi sans repas — à ne pas compter dans les couverts** : il apporte son plat.
 3. En **Garderie Soir**, le bouton **Autorisés** affiche les personnes autorisées à récupérer l'enfant, avec leur téléphone. Cette liste n'est consultable que pour la semaine en cours.
 4. La vue **Semaine** donne les enfants attendus par jour et par service pour la semaine choisie dans **Semaine à consulter** : la semaine en cours et les huit suivantes. Elle sert à anticiper les effectifs ; le pointage se fait en vue **Jour**.

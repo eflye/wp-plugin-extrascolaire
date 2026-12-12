@@ -18,6 +18,8 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Vérifiez que l
 
        Une facture non envoyée dont la famille n'a plus aucune déclaration ce mois-ci est supprimée à la régénération. Une facture déjà envoyée dans ce cas n'est ni supprimée ni réécrite : la version reçue est archivée et une version rectifiée à 0 € (« Aucune prestation due ce mois-ci ») repart « à envoyer », signalée par un avertissement. Si une facture ne peut pas être générée, l'écran l'indique et le journal d'audit en garde la cause.
 
+       Un enfant marqué sorti (**Marquer sorti** dans **Périscolaire › Enfants**) est facturé jusqu'au jour de sa sortie inclus, jamais après : ses jours suivants disparaissent du planning, des effectifs et des factures, même si son rythme hebdomadaire reste enregistré. S'il est réinscrit, son rythme s'applique de nouveau.
+
    ![Écran Factures avec le choix du mois et le bouton Générer / Regénérer les factures de](../assets/screenshots/factures-generer.png)
 
 3. Dans la liste des factures, utilisez **Télécharger** pour contrôler un PDF, puis **Envoyer** ou **Renvoyer** pour une famille précise. Le bouton **Envoyer toutes les factures non envoyées (…)** traite en une fois les factures qui ne sont pas encore parties.
