@@ -154,9 +154,11 @@ WP_CLI::add_command('verify-open-day', function () {
         Psc_School_Years::enroll($cid, (int) $y, 'CE1');
         foreach (array(1, 2, 4, 5) as $wd) Psc_Planning::toggle_pattern($cid, $year_key, $wd, 'CANT', true);
 
-        // Férié retiré : redevient un jour d'école.
+        // Férié retiré : redevient un jour d'école. Hors de la plage de
+        // Toussaint (le 1er novembre 2077, un lundi, y reste en vacances).
         $ferie = null;
         foreach (Psc_School_Year::holidays($year_key) as $h) {
+            if ($h >= $toussaint[0] && $h <= $toussaint[1]) continue;
             if ($service_day($h) === $h) { $ferie = $h; break; }
         }
         $check($ferie !== null, 'préparation : aucun férié un jour de service');
