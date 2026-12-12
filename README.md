@@ -149,7 +149,7 @@ Le plugin ne propose pas de paiement en ligne. Il génère les factures et prép
 <details>
 <summary>Développer et tester localement</summary>
 
-L’environnement de développement utilise WordPress, MySQL 8 et Mailpit avec Podman ; PHP, Composer et WP-CLI s’exécutent dans le conteneur.
+L’environnement de développement utilise WordPress, MySQL 8 et Mailpit avec Podman ; PHP et WP-CLI s’exécutent dans le conteneur (Composer n’y est pas installé : voir `docs/developpement-local.md`).
 
 ```bash
 podman machine start

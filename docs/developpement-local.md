@@ -31,7 +31,7 @@ MAILPIT_ENABLED=true podman compose --profile mailpit up -d
 npm ci
 ```
 
-Rien n'est installé sur l'hôte à part Node : PHP, Composer et WP-CLI s'exécutent dans le conteneur.
+Rien n'est installé sur l'hôte à part Node : PHP et WP-CLI s'exécutent dans le conteneur. Composer n'est installé ni sur l'hôte ni dans l'image WordPress : `vendor/` (PHPStan) s'installe par `composer install` là où Composer est disponible, la CI le fait elle-même, et les outils se lancent ensuite par `php vendor/bin/…` dans le conteneur (cf. [Tests](#tests)).
 
 ```bash
 # WP-CLI
@@ -42,10 +42,11 @@ podman exec plugin-extrascolaire-wordpress-1 php /usr/local/bin/wp-cli.phar --al
 
 ### Les mu-plugins de développement
 
-Montés uniquement par `docker-compose.yml`, jamais présents dans l'archive :
+Montés par `docker-compose.yml` (stacks de travail et de test, CI) et par `docker-compose.prod.yml` (instance de test bêta), jamais présents dans l'archive :
 
 - `mu-plugins/mailpit-smtp.php` détourne tous les `wp_mail()` vers Mailpit, lorsque `MAILPIT_ENABLED=true` ;
-- `mu-plugins/psc-frozen-clock.php` fige l'heure du plugin sur l'option `psc_test_frozen_now`, posée par le peuplement. Sans elle, les scénarios qui dépendent du délai de modification échouent selon la date du jour.
+- `mu-plugins/psc-frozen-clock.php` fige l'heure du plugin sur l'option `psc_test_frozen_now`, posée par le peuplement. Sans elle, les scénarios qui dépendent du délai de modification échouent selon la date du jour ;
+- `mu-plugins/psc-offline-updates.php` coupe les vérifications de mises à jour et tout appel vers wordpress.org, qui retardaient l'arrivée dans l'administration au-delà du délai des tests sur un réseau lent.
 
 ### Pièges connus
 
