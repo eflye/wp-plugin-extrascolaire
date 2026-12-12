@@ -68,7 +68,6 @@ body {
     --moss: #4A6B52;   /* liseré des cases de plats, « Plat complet » */
     --jaune: #E3B505;  /* jaune-blason : pointillé de la page, pastille de semaine, feuille claire — décoratif, jamais pour du texte */
     --beige: #F5F2E8;  /* beige-leger : fond des étiquettes de catégorie */
-    --ink: #1A1A1A;    /* texte des plats */
     --dish: 23px;          /* une seule taille pour tous les plats */
     --label: 17px;         /* une seule taille pour jours et catégories */
     --gap: 8px;

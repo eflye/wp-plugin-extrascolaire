@@ -559,8 +559,8 @@ html[data-psc-theme="light"] .psc-portal-btn-ink:hover {
    - les boutons primaires abricot restent abricot ;
    - les toasts, réellement flottants, gardent leur ombre.
 
-   .psc-family-messages redéfinit --psc-ink à #24405C (encre bleue) et
-   stylise TOUT h2 : les règles ci-dessous visent l'en-tête de page par
+   .psc-family-messages stylise TOUT h2 (psc-messages.css) : les règles
+   ci-dessous visent l'en-tête de page par
    `> header h2`, jamais un h2 nu, pour ne pas atteindre le sujet du fil
    de conversation (h2 blanc sur l'encre).
    =================================================================== */
