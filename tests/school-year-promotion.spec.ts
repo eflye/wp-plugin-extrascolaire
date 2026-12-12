@@ -256,7 +256,9 @@ test('réinscription — famille confirme un enfant pour l\'année suivante', as
     `global $wpdb; $wpdb->update($wpdb->prefix . 'psc_child_school_years', array('classe' => null), array('child_id' => ${data.lea_id}, 'school_year_id' => ${data.year_a_id}));
      Psc_School_Years::enroll(${data.lea_id}, ${data.year_b_id}, null, 'inscrit');`
   );
-  await page.getByTestId('portal-nav-reinscription').click();
+  // Rechargement réel de l'onglet : la base vient d'être modifiée hors de
+  // la page, que le seul clic sur la navigation ne relit pas.
+  await page.goto(new URL('/?psc_tab=reinscription', page.url()).toString());
   const section4 = page.getByTestId('portal-section-reinscription');
   await expect(section4.getByTestId(`reinscription-classe-inconnue-${data.lea_id}`)).toBeVisible();
   await expect(section4.getByTestId(`reinscription-confirm-${data.lea_id}`)).toHaveCount(0);
