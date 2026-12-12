@@ -96,7 +96,7 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
     await mercredi.click();
     await expect(page.locator('.psc-cal2-menu')).toHaveCount(0);
 
-    await page.goto(`${CALENDRIER}&view=week&week=2081-11-09`);
+    await page.goto(`${CALENDRIER}&view=week&week=2081-11-10`);
     const ferie = page.locator('.psc-cal2-day[data-date="2081-11-11"]');
     await expect(ferie).toContainText('Férié');
     await expect(ferie).toHaveAttribute('data-reopenable', '0');
@@ -121,7 +121,7 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
     await page.goto(HISTORIQUE);
     await page.locator('#psc-open-date').fill('2081-11-11');
     await page.getByRole('button', { name: 'Réouvrir ce jour' }).click();
-    await expect(page.locator('.notice-error')).toContainText('Jours fériés à exclure');
+    await expect(page.locator('.notice-error:not([hidden])')).toContainText('Jours fériés à exclure');
     expect(wpEval("global $wpdb; echo (int) $wpdb->get_var(\"SELECT COUNT(*) FROM {$wpdb->prefix}psc_school_calendar WHERE jour_date = '2081-11-11'\");")).toBe('0');
   });
 
@@ -161,14 +161,14 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
     await holiday.evaluate((el) => { el.removeAttribute('min'); el.removeAttribute('max'); });
     await holiday.fill('2099-01-05');
     await page.getByRole('button', { name: 'Ajouter un jour férié' }).click();
-    await expect(page.locator('.notice-error')).toContainText('en dehors des dates de l’année scolaire courante');
+    await expect(page.locator('.notice-error:not([hidden])')).toContainText('en dehors des dates de l’année scolaire courante');
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.locator('input[name="ics_file"]').setInputFiles({
       name: 'calendrier.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n'),
     });
     await page.getByRole('button', { name: 'Importer le fichier' }).click();
-    await expect(page.locator('.notice-error')).toContainText('Aucun événement trouvé dans le flux.');
+    await expect(page.locator('.notice-error:not([hidden])')).toContainText('Aucun événement trouvé dans le flux.');
 
     await expectNoAxeViolation(page);
   });
