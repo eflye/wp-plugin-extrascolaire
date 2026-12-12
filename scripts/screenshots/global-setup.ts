@@ -14,7 +14,7 @@ import * as https from 'node:https';
 import * as path from 'node:path';
 import { ENGINE, CONTAINER } from '../../helpers/env';
 
-const WP_CLI_URL = 'https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar';
+const WP_CLI_URL = 'https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar';
 
 const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 const CONTAINER_WP_PATH = '/var/www/html';
