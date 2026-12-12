@@ -120,7 +120,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         // Même liste que la création d'un enfant par la mairie, plus la
         // sortie : une valeur inconnue renvoie au récapitulatif, resté en
         // attente, sans rien écrire.
-        $allowed = array_merge(array_filter(array_keys(Psc_School_Years::classe_options()), 'strlen'), array('sortie'));
+        $allowed = array_merge(array_diff(array_keys(Psc_School_Years::classe_options()), array('')), array('sortie'));
         $overrides = array();
         $corrections = 0;
         foreach ($staged['plan'] as $row) {
