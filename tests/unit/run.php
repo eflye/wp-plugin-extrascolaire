@@ -202,6 +202,13 @@ $assert('code postal : 6 chiffres -> false', psc_valid_postcode('950000'), false
 $assert('code postal : 4 chiffres -> false', psc_valid_postcode('9500'), false);
 $assert('code postal : vide -> false', psc_valid_postcode(''), false);
 
+$assert('mois : 2026-10', psc_valid_month('2026-10'), '2026-10');
+$assert('mois : 13 -> false', psc_valid_month('2026-13'), false);
+$assert('mois : 00 -> false', psc_valid_month('2026-00'), false);
+$assert('mois : un chiffre -> false', psc_valid_month('2026-9'), false);
+$assert('mois : hors bornes -> false', psc_valid_month('1999-12'), false);
+$assert('mois : non chaîne -> false', psc_valid_month(array('2026-10')), false);
+
 // Le 1er septembre de l'année en cours sert de référence : les cas de
 // bordure sont calculés pour rester justes quelle que soit la date
 // d'exécution (CI comprise, été inclus).

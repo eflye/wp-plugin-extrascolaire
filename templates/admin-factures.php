@@ -17,8 +17,26 @@ $psc_notices = array(
     'mail_failed' => array('error', __("L'envoi du mail a échoué. Vérifiez la configuration e-mail.", 'periscolaire-registration')),
     'no_file'     => array('error', __('Fichier PDF introuvable. Regénérez la facture.', 'periscolaire-registration')),
     'invalid'     => array('error', __('Paramètre invalide.', 'periscolaire-registration')),
+    'general_none'   => array('warning', __('Aucune facture générée pour ce mois : l’export général liste les factures du mois.', 'periscolaire-registration')),
+    'general_failed' => array('error', __('Création du fichier d\'export impossible.', 'periscolaire-registration')),
+    'payment_invalid' => array('error', __('Seules les factures chèque ou espèces peuvent être pointées.', 'periscolaire-registration')),
+    'payment_failed'  => array('error', __('Enregistrement du paiement impossible.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
+if ($psc_msg === 'pain008_invalid'):
+    $psc_pain008_errors = Psc_Admin_Invoices::take_pain008_errors();
+?>
+<div class="notice notice-error is-dismissible" role="alert" data-testid="notice-pain008-invalid">
+<p><strong><?php esc_html_e('Export pain.008 impossible : aucun fichier n’a été produit. Corrigez les points suivants puis relancez l’export.', 'periscolaire-registration'); ?></strong></p>
+<?php if ($psc_pain008_errors !== ''): ?>
+<ul>
+<?php foreach (explode("\n", $psc_pain008_errors) as $psc_pain008_error): ?>
+    <li><?php echo esc_html($psc_pain008_error); ?></li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
+</div>
+<?php endif;
 if ($psc_msg === 'generated' || $psc_msg === 'gen_partial') {
     $psc_gen_lines = array(sprintf(
         /* translators: 1: factures créées ou réécrites, 2: factures inchangées. */
@@ -224,6 +242,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
             <input type="hidden" name="action" value="psc_payment_received">
             <input type="hidden" name="invoice_id" value="<?php echo esc_attr($inv->id); ?>">
+            <input type="hidden" name="mois" value="<?php echo esc_attr($selected_mois); ?>">
             <input type="hidden" name="received" value="<?php echo $inv->payment_received_at ? '0' : '1'; ?>">
             <?php wp_nonce_field('psc_payment_received'); ?>
             <button class="button button-small"><?php echo $inv->payment_received_at ? esc_html__('Marquer non reçu', 'periscolaire-registration') : esc_html__('Marquer reçu', 'periscolaire-registration'); ?></button>

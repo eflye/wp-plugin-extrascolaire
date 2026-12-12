@@ -48,7 +48,7 @@ class Psc_Invoices {
     public static function generate_month($mois) {
         global $wpdb;
 
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
+        if (!psc_valid_month($mois)) {
             return new WP_Error('invalid_month', __('Format de mois invalide.', 'periscolaire-registration'));
         }
 
@@ -741,7 +741,7 @@ class Psc_Invoices {
     public static function delete_month($mois) {
         global $wpdb;
 
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
+        if (!psc_valid_month($mois)) {
             return new WP_Error('invalid_month', __('Format de mois invalide.', 'periscolaire-registration'));
         }
 
@@ -815,7 +815,7 @@ class Psc_Invoices {
     public static function sepa_rows($mois) {
         global $wpdb;
 
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
+        if (!psc_valid_month($mois)) {
             return new WP_Error('invalid_month', __('Format de mois invalide.', 'periscolaire-registration'));
         }
 

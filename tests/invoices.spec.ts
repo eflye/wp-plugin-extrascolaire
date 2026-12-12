@@ -423,7 +423,7 @@ test.describe('Facturation libre + export prélèvements', () => {
     const content = execFileSync('unzip', ['-p', path!, 'content.xml'], { encoding: 'utf8' });
     expect(content).toContain(IBAN);          // IBAN déchiffré, en clair pour la banque
     expect(content).toContain('E2E-0001');    // référence de mandat
-    expect(content).toMatch(/>26-10-\d{3}</);  // même numéro que le PDF
+    expect(content).toMatch(/>26-10-\d{3,}</);  // même numéro que le PDF
     expect(content).toContain('office:value="'); // montant typé numériquement
     expect(content).toContain('58.50');       // 5 jeudis d'octobre × 11,70 €
 

@@ -51,6 +51,17 @@ function psc_valid_date($date) {
 }
 
 /**
+ * Valide un mois au format AAAA-MM (mois 01 à 12, années 2000 à 2100,
+ * comme psc_valid_date()). Renvoie le mois ou false.
+ */
+function psc_valid_month($month) {
+    if (!is_string($month) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+        return false;
+    }
+    return psc_valid_date($month . '-01') ? $month : false;
+}
+
+/**
  * Valide strictement un horodatage au format MySQL Y-m-d H:i:s. Utilisé
  * pour relire un consentement (ex : allergie alimentaire) stocké dans une
  * source non fiable (children_json d'une demande) sans jamais faire

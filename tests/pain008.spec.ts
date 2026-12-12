@@ -35,7 +35,10 @@ test.describe('Export bancaire pain.008', () => {
     const form = page.locator('form').filter({ has: page.locator('input[value="psc_download_pain008"]') });
     const nonce = await form.locator('input[name="_wpnonce"]').inputValue();
     const invalidDate = await page.request.post(base + '/wp-admin/admin-post.php', { form: { action: 'psc_download_pain008', mois: '2099-11', collection_date: '2026-02-30', _wpnonce: nonce } });
-    expect(invalidDate.status()).toBe(400);
+    // Erreur bloquante : retour à l'écran Factures, au mois exporté, avec la liste des erreurs.
+    expect(invalidDate.url()).toContain('psc_msg=pain008_invalid');
+    expect(invalidDate.url()).toContain('mois=2099-11');
+    expect(await invalidDate.text()).toContain('Choisissez une date de prélèvement future');
     const responsePromise = page.waitForResponse(r => r.url().endsWith('/admin-post.php'));
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export fichier pain.008', exact: true }).click();
@@ -53,7 +56,7 @@ test.describe('Export bancaire pain.008', () => {
     expect(state.trim()).toBe('0');
     wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("parents"),array("sepa_reglement_accepted_at"=>null),array("id"=>$b["parent_id"]));']);
     const rejected = await page.request.post(base + '/wp-admin/admin-post.php', { form: { action: 'psc_download_pain008', mois: '2099-11', collection_date: '2099-12-05', _wpnonce: nonce } });
-    expect(rejected.status()).toBe(400);
+    expect(rejected.url()).toContain('psc_msg=pain008_invalid');
     expect(await rejected.text()).toContain('date d’acceptation');
   });
   test('exports mensuels et pointage indépendant des paiements', async ({ page }) => {
@@ -73,8 +76,8 @@ test.describe('Export bancaire pain.008', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('facturation-2099-11.csv');
     const csv = readFileSync((await download.path())!, 'utf8');
-    expect(csv).toContain('Année;Mois;Nom;"Moyen de paiement";Montant');
-    expect(csv).toContain('2099;11;TestExport;"chèque ou espèces";12,34');
+    expect(csv).toContain('Année;Mois;"N° facture";Nom;"Moyen de paiement";Montant');
+    expect(csv).toMatch(/2099;11;99-11-\d{3,};TestExport;"chèque ou espèces";12,34/);
     const forbidden = await page.request.post(base + '/wp-admin/admin-post.php', { form: { action: 'psc_payment_received', invoice_id: '1', received: '1' } });
     expect(forbidden.status()).toBe(403);
     await page.getByRole('button', { name: 'Marquer reçu', exact: true }).click();
