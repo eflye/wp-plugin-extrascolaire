@@ -685,6 +685,17 @@ class Psc_School_Years {
     }
 
     /**
+     * Seul assainisseur d'une classe saisie (demande publique, modération,
+     * portail, fiche famille) : la classe telle quelle si elle figure dans
+     * classe_options(), '' sinon. Une classe hors liste n'a ni classe
+     * supérieure au passage d'année ni place dans les listes par classe.
+     */
+    public static function valid_classe($classe) {
+        $classe = (string) $classe;
+        return $classe !== '' && array_key_exists($classe, self::classe_options()) ? $classe : '';
+    }
+
+    /**
      * Classe attendue pour un enfant né le $date_naissance, à la rentrée
      * $rentree_year (âge au 31 décembre de cette année civile — règle
      * officielle française). Sert uniquement à initialiser la classe d'un

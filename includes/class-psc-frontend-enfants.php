@@ -129,8 +129,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
             self::parent_form_redirect(isset($codes[$file_check]) ? $codes[$file_check] : 'assurance_required');
         }
 
-        $allowed = array_keys(Psc_School_Years::classe_options());
-        if (!in_array($classe, $allowed, true)) $classe = '';
+        $classe = Psc_School_Years::valid_classe($classe);
 
         $year_id = Psc_School_Years::active_id();
         if (!$year_id) self::parent_form_redirect('invalid');

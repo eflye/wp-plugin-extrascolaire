@@ -467,10 +467,11 @@ class Psc_Requests {
         for ($i = 0; $i < self::MAX_CHILDREN; $i++) {
             $cn = psc_post('child_nom_' . $i);
             $cp = psc_post('child_prenom_' . $i);
-            $cc = psc_post('child_classe_' . $i);
+            $cc_raw = psc_post('child_classe_' . $i);
+            $cc = Psc_School_Years::valid_classe($cc_raw);
             $cb_raw = psc_post('child_naissance_' . $i);
             $cb = psc_valid_date($cb_raw);
-            if ($cn === '' && $cp === '' && $cc === '' && $cb_raw === '') continue;
+            if ($cn === '' && $cp === '' && $cc_raw === '' && $cb_raw === '') continue;
             if ($cn === '' || $cp === '' || $cc === '' || !$cb) {
                 return new WP_Error('child_incomplete');
             }
@@ -489,7 +490,7 @@ class Psc_Requests {
             $children[] = array(
                 'nom'                     => mb_substr($cn, 0, 190),
                 'prenom'                  => mb_substr($cp, 0, 190),
-                'classe'                  => mb_substr($cc, 0, 100),
+                'classe'                  => $cc,
                 'date_naissance'          => $cb ?: '',
                 'sans_porc'               => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                   => isset($_POST['child_vegan_' . $i]) ? 1 : 0,
@@ -807,7 +808,7 @@ class Psc_Requests {
         for ($i = 0; $i < self::MAX_CHILDREN; $i++) {
             $cn = psc_post('child_nom_' . $i);
             $cp = psc_post('child_prenom_' . $i);
-            $cc = psc_post('child_classe_' . $i);
+            $cc = Psc_School_Years::valid_classe(psc_post('child_classe_' . $i));
             $cb = psc_valid_date(psc_post('child_naissance_' . $i));
             if ($cn === '' || $cp === '') continue;
             // La mairie corrige avant validation : une date de naissance
@@ -819,7 +820,7 @@ class Psc_Requests {
             $children[] = array(
                 'nom'                          => mb_substr($cn, 0, 190),
                 'prenom'                       => mb_substr($cp, 0, 190),
-                'classe'                       => mb_substr($cc, 0, 100),
+                'classe'                       => $cc,
                 'date_naissance'               => $cb ?: '',
                 'sans_porc'                    => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                        => isset($_POST['child_vegan_' . $i]) ? 1 : 0,

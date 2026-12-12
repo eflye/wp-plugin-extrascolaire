@@ -56,7 +56,7 @@
     $psc_toast_messages = array('link_sent', 'logged_out', 'bad_token', 'expired_token', 'request_sent');
     $psc_wizard_messages = array(
         'coordonnees_incomplete',
-        'need_child', 'child_incomplete', 'child_bad_birthdate', 'child_allergy_required', 'child_allergy_consent_required', 'pickup_person_incomplete',
+        'need_child', 'child_incomplete', 'child_bad_birthdate', 'pickup_person_incomplete',
         'assurance_required', 'assurance_too_large', 'assurance_invalid_type', 'assurance_partial', 'assurance_upload_failed',
         'reglement_required', 'sepa_reglement_required',
         'sepa_missing', 'bad_iban', 'bad_bic', 'bad_code_postal', 'crypto_unavailable',

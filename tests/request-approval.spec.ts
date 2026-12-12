@@ -151,6 +151,8 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_requests`);
     const box = page.locator(`.psc-request:has-text("${email}")`);
     await expect(box).toBeVisible();
+    // RED-06 : la classe se corrige dans la liste commune, plus en texte libre.
+    await expect(box.locator('select[name="child_classe_0"]')).toHaveValue('CP');
 
     // La mairie corrige le prénom : l'allergie doit suivre (re-dérivée
     // de la demande par index, jamais écrasée par l'édition).
