@@ -244,6 +244,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'psc_message_attachment'    => array('error', __('La pièce jointe doit être un PDF, JPG ou PNG de 5 Mo maximum.', 'periscolaire-registration')),
             'psc_message_db'            => array('error', __('Impossible d’enregistrer le message.', 'periscolaire-registration')),
             'psc_message_missing'       => array('error', __('Message introuvable.', 'periscolaire-registration')),
+            'psc_message_no_target'     => array('error', __('Aucune famille ne correspond à ce ciblage : le message n’a pas été envoyé. Modifiez les destinataires.', 'periscolaire-registration')),
         );
     }
 

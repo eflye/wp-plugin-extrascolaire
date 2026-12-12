@@ -21,6 +21,7 @@ $family_id = null;
 $other_family_id = null;
 $message_id = null;
 $message_id_locked = null;
+$child_ids = array();
 
 try {
     $wpdb->insert(psc_table('parents'), array(
@@ -34,6 +35,14 @@ try {
         'active' => 1, 'created_at' => current_time('mysql'),
     ));
     $other_family_id = (int) $wpdb->insert_id;
+
+    // Une diffusion n'est envoyée qu'à des familles ayant un enfant inscrit
+    // à l'année active (sans destinataire, Psc_Messages::send() refuse).
+    foreach (array($family_id, $other_family_id) as $pid) {
+        $wpdb->insert(psc_table('children'), array('parent_id' => $pid, 'nom' => 'Propriete', 'prenom' => 'Enfant', 'created_at' => current_time('mysql')));
+        $child_ids[] = (int) $wpdb->insert_id;
+        Psc_School_Years::enroll((int) $wpdb->insert_id, Psc_School_Years::active_id(), 'CE2', 'inscrit', current_time('mysql'));
+    }
 
     $conversation_id = Psc_Conversations::create_by_family($family_id, 'Une question', 'Bonjour la mairie.');
     $assert(is_int($conversation_id) && $conversation_id > 0, 'create_by_family() n’a pas renvoyé un identifiant.');
@@ -83,6 +92,10 @@ try {
     if ($family_id) Psc_Conversations::delete_for_family($family_id);
     if ($message_id) Psc_Messages::delete($message_id);
     if ($message_id_locked) Psc_Messages::delete($message_id_locked);
+    foreach ($child_ids as $cid) {
+        $wpdb->delete(psc_table('child_school_years'), array('child_id' => $cid));
+        $wpdb->delete(psc_table('children'), array('id' => $cid));
+    }
     if ($family_id) $wpdb->delete(psc_table('parents'), array('id' => $family_id));
     if ($other_family_id) $wpdb->delete(psc_table('parents'), array('id' => $other_family_id));
 }

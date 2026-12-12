@@ -171,6 +171,15 @@ test.describe('Messages aux familles', () => {
     expect(count).toBe('0');
   });
 
+  test('refuse une diffusion sans destinataire et rend la programmation au brouillon (COM-08)', () => {
+    const state = JSON.parse(wpEval(`$data=array('titre'=>'MessagesFrontE2E Sans cible','corps'=>'<p>Info</p>','categorie'=>'information','statut'=>'brouillon','cible_type'=>'familles','cible_valeur'=>array('family_ids'=>array()),'canaux'=>array('portail'=>true,'email'=>true,'push'=>false),'auteur_id'=>1);
+      $id=Psc_Messages::save($data); $r=Psc_Messages::send($id);
+      $data['statut']='programme'; $data['date_envoi_prevue']=wp_date('Y-m-d H:i:s', time()-60); $data['titre']='MessagesFrontE2E Sans cible programmé';
+      $sid=Psc_Messages::save($data); Psc_Messages::send_scheduled();
+      echo wp_json_encode(array('code'=>is_wp_error($r)?$r->get_error_code():'', 'statut'=>Psc_Messages::get($id)->statut, 'programme'=>Psc_Messages::get($sid)->statut));`));
+    expect(state).toEqual({ code: 'psc_message_no_target', statut: 'brouillon', programme: 'brouillon' });
+  });
+
   test('respecte l’ordre demandé dans le menu du back-office (réorganisation par sections)', () => {
     // Slug + libellé (nettoyé du markup des intitulés de section) de
     // chaque entrée du sous-menu, dans l'ordre d'enregistrement — les
