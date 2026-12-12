@@ -34,11 +34,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     /** Code de notice d'une erreur métier (cf. notices()). */
     private static function error_msg($error) {
         $code  = $error->get_error_code();
-        $known = array(
-            'psc_xlsx_format', 'psc_xlsx_taille', 'psc_xlsx_aucune_semaine', 'psc_xlsx_extension',
-            'psc_no_supplier_email', 'psc_aucun_choix', 'psc_fichier_absent', 'psc_mail_failed',
-            'psc_proposition_verrouillee', 'psc_proposition_introuvable',
-        );
+        $known = array_keys(self::notices());
         return in_array($code, $known, true) ? $code : 'choix_erreur';
     }
 
@@ -174,6 +170,9 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
             /* translators: %s: taille maximale acceptée, par exemple « 10 Mo ». */
             'psc_xlsx_taille'         => array('error', sprintf(__('Le fichier est vide ou dépasse la taille maximale acceptée (%s).', 'periscolaire-registration'), size_format(self::max_upload()))),
             'psc_xlsx_extension'      => array('error', __('Les extensions PHP Zip et DOM sont requises pour lire ce fichier.', 'periscolaire-registration')),
+            'psc_xlsx_illisible'      => array('error', __('Le fichier n’a pas pu être lu.', 'periscolaire-registration')),
+            'psc_xlsx_ecriture'       => array('error', __('Le fichier rempli n’a pas pu être produit. Réessayez ; si l’erreur persiste, déposez de nouveau le fichier du fournisseur.', 'periscolaire-registration')),
+            'psc_proposition_stockage' => array('error', __('L’enregistrement a échoué : rien n’a été modifié ni envoyé au fournisseur. Réessayez.', 'periscolaire-registration')),
             'psc_xlsx_aucune_semaine' => array('error', __('Aucune semaine de menus n’a été reconnue dans ce fichier. Vérifiez qu’il s’agit bien du fichier de choix des menus du fournisseur.', 'periscolaire-registration')),
             'psc_no_supplier_email'   => array('error', $no_email),
             'psc_aucun_choix'         => array('error', __('Aucun plat n’est retenu : il n’y a rien à répondre au fournisseur.', 'periscolaire-registration')),
