@@ -16,9 +16,32 @@ function psc_banking_rules() {
         $rules = array(
             'patterns' => json_decode(file_get_contents(__DIR__ . '/../data/iban-patterns.json'), true),
             'uk' => json_decode(file_get_contents(__DIR__ . '/../data/uk-modulus.json'), true),
+            'sepa' => psc_sepa_countries(),
         );
     }
     return $rules;
+}
+
+/**
+ * Pays de la zone SEPA : seuls leurs IBAN peuvent être prélevés ou
+ * crédités par le fichier pain.008 (Psc_Sepa_Export). Les formulaires
+ * refusent dès la saisie un IBAN structurellement valide hors de cette
+ * zone, que l'export rejetterait ensuite pour tout le lot. Périmètre EPC
+ * v8.0, incluant la Serbie (mai 2026) ; GB couvre les dépendances.
+ *
+ * @return string[]
+ */
+function psc_sepa_countries() {
+    static $countries = null;
+    if ($countries === null) {
+        $countries = (array) json_decode((string) file_get_contents(__DIR__ . '/../data/sepa-countries.json'), true);
+    }
+    return $countries;
+}
+
+/** L'IBAN (déjà validé par psc_valid_iban()) relève-t-il de la zone SEPA ? */
+function psc_iban_in_sepa_zone($iban) {
+    return is_string($iban) && in_array(strtoupper(substr($iban, 0, 2)), psc_sepa_countries(), true);
 }
 
 function psc_banking_assets() {

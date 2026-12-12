@@ -7,7 +7,8 @@ const root = path.resolve(__dirname, '../..');
 const cases = require('./iban-cases.json');
 const rules = {
     patterns: require('../../includes/data/iban-patterns.json'),
-    uk: require('../../includes/data/uk-modulus.json')
+    uk: require('../../includes/data/uk-modulus.json'),
+    sepa: require('../../includes/data/sepa-countries.json')
 };
 (async () => {
     const browser = await chromium.launch({ headless: true });
@@ -20,7 +21,7 @@ const rules = {
             await page.setContent('<form>' + input + '<button>Envoyer</button></form>');
             await page.evaluate(data => { window.PSC_BANK = data; }, rules);
             await page.addScriptTag({ path: path.join(root, 'assets/js/banking.js') });
-            const failures = await page.evaluate(cases => {
+            const failures = await page.evaluate(({ cases, sepa }) => {
                 const input = document.querySelector('input');
                 input.required = true;
                 return cases.filter(c => {
@@ -29,9 +30,11 @@ const rules = {
                     if (/[\r\n]/.test(c.value)) return false;
                     input.value = c.value;
                     input.dispatchEvent(new Event('input'));
-                    return input.checkValidity() !== c.valid;
+                    // Champs de prélèvement : un IBAN valide hors zone SEPA est refusé.
+                    const expected = c.valid && sepa.includes(c.value.replace(/[ \u00a0\u202f]/g, '').slice(0, 2).toUpperCase());
+                    return input.checkValidity() !== expected;
                 }).map(c => c.label);
-            }, cases);
+            }, { cases, sepa: rules.sepa });
             assert.deepEqual(failures, [], file);
             await page.evaluate(() => {
                 window.submissions = 0;

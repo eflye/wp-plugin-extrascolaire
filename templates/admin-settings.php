@@ -352,7 +352,7 @@ $logo_right_id = (int) get_option('psc_billing_logo_right_id', 0);
 <tr>
 <th scope="row"><label for="psc-org-iban"><?php esc_html_e('IBAN du compte créancier', 'periscolaire-registration'); ?></label></th>
 <td><input id="psc-org-iban" type="text" name="org_iban" class="large-text" maxlength="42" autocomplete="off"
-    data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide : vérifiez le pays, la longueur et les clés de contrôle.', 'periscolaire-registration'); ?>"
+    data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur et les clés de contrôle.', 'periscolaire-registration'); ?>"
     value="<?php echo esc_attr(psc_decrypt(get_option('psc_billing_org_iban', '')) ?? ''); ?>">
 <p class="description"><?php esc_html_e('Compte de la collectivité à créditer lors des prélèvements. Nécessaire pour l’export pain.008 ; enregistré chiffré.', 'periscolaire-registration'); ?></p></td>
 </tr>

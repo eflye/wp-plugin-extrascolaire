@@ -24,7 +24,10 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Demandez à la 
 
 ## Résultat attendu
 
-Le fichier pain.008 contient uniquement les factures positives des foyers actifs disposant d'un mandat valide, avec la date de prélèvement choisie, sans modifier les factures ni leur statut d'envoi.
+Le fichier pain.008 contient les factures positives de tous les foyers actifs en prélèvement, avec la date de prélèvement choisie, sans modifier les factures ni leur statut d'envoi.
+
+!!! warning
+    Il n'y a jamais de fichier partiel : si un seul foyer en prélèvement n'a pas d'IBAN de la zone SEPA, de référence de mandat ou de date d'acceptation, aucun fichier n'est produit. L'écran **Factures** liste alors chaque facture à régulariser. Les formulaires refusent dès la saisie un IBAN hors zone SEPA.
 
 ## Pour aller plus loin
 

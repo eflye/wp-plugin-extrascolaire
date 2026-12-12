@@ -45,6 +45,10 @@ function storedIban(): string {
   return wpEval(`global $wpdb; $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}psc_parents WHERE email=%s",'${EMAIL}')); echo psc_read_iban($r);`);
 }
 
+function storedMode(): string {
+  return wpEval(`global $wpdb; echo (string) $wpdb->get_var($wpdb->prepare("SELECT payment_mode FROM {$wpdb->prefix}psc_parents WHERE email=%s",'${EMAIL}'));`);
+}
+
 function cleanup(): void {
   const logins = Object.keys(USERS).map((name) => `'${login(name)}'`).join(',');
   wpEval(`global $wpdb; require_once ABSPATH.'wp-admin/includes/user.php';
@@ -81,18 +85,45 @@ test.describe('IBAN et habilitation Facturation (RGPD-07)', () => {
     await expect(page.locator('#psc-edit-sepa-iban')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(IBAN);
     await expect(page.locator('.psc-readonly-sepa')).toContainText('FR76');
+    // Le mode de paiement relève lui aussi de « Facturation » (CPT-03, FAC-07).
+    await expect(page.locator('input[name="payment_mode"]')).toHaveCount(0);
+    await expect(page.getByTestId('edit-parent-payment-mode-readonly')).toContainText('Prélèvement automatique (SEPA)');
     const axe = await new AxeBuilder({ page }).include('form').analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
 
-    // Contrôle serveur : un champ sepa_iban ajouté au formulaire est ignoré.
+    // Contrôle serveur : un champ sepa_iban ou payment_mode ajouté au
+    // formulaire est ignoré.
     await page.evaluate(() => {
       const form = document.querySelector('input[name="action"][value="psc_edit_parent"]')?.closest('form');
-      const input = document.createElement('input');
-      input.type = 'hidden'; input.name = 'sepa_iban'; input.value = 'DE89370400440532013000';
-      form?.appendChild(input);
+      for (const [name, value] of [['sepa_iban', 'DE89370400440532013000'], ['payment_mode', 'autre']]) {
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = name; input.value = value;
+        form?.appendChild(input);
+      }
     });
     await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
     await page.waitForURL(/psc_msg=updated/);
+    expect(storedIban()).toBe(IBAN);
+    expect(storedMode()).toBe('prelevement');
+  });
+
+  test('« Facturation » : un IBAN valide hors zone SEPA est refusé (FAC-05)', async ({ page }) => {
+    await loginAs(page, login('complet'));
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_parents&edit=${familyId()}`);
+    const field = page.locator('#psc-edit-sepa-iban');
+    await field.fill('TN59 1000 6035 1835 9847 8831');
+    expect(await field.evaluate((el: HTMLInputElement) => el.checkValidity())).toBe(false);
+    // POST direct, sans le contrôle du navigateur : refus côté serveur.
+    // (copie du champ sans ses écouteurs ; l'original, vidé, ne bloque plus l'envoi).
+    await field.evaluate((el: HTMLInputElement) => {
+      const copy = el.cloneNode() as HTMLInputElement;
+      copy.value = el.value;
+      el.value = '';
+      el.replaceWith(copy);
+    });
+    await page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+    await page.waitForURL(/psc_msg=bad_iban/);
+    await expect(page.locator('.notice-error')).toContainText('hors zone SEPA');
     expect(storedIban()).toBe(IBAN);
   });
 

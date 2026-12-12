@@ -532,7 +532,7 @@ class Psc_Requests {
         }
 
         $payment['iban'] = psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? ''));
-        if (!$payment['iban']) {
+        if (!$payment['iban'] || !psc_iban_in_sepa_zone($payment['iban'])) {
             return new WP_Error('bad_iban');
         }
         $payment['bic'] = psc_valid_bic(psc_post('sepa_bic'));

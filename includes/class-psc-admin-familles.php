@@ -509,15 +509,29 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             }
         }
 
+        $can_billing = current_user_can('psc_manage_billing');
+        // IBAN structurellement valide mais hors zone SEPA : le prélèvement
+        // serait refusé à l'export, pour tout le lot du mois.
+        $psc_edit_iban = $can_billing && empty($_POST['sepa_supprimer']) ? psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? '')) : false;
+        if ($psc_edit_iban && !psc_iban_in_sepa_zone($psc_edit_iban)) {
+            wp_safe_redirect(add_query_arg(array('page' => 'psc_parents', 'edit' => $id, 'psc_msg' => 'bad_iban'), admin_url('admin.php')));
+            exit;
+        }
+
         $data = array(
             'nom'              => psc_post('nom'),
             'adresse'          => psc_post('adresse'),
             'code_postal'      => psc_post('code_postal'),
             'ville'            => psc_post('ville'),
-            'payment_mode'     => psc_post('payment_mode'),
             'menu_emails'      => !empty($_POST['menu_emails']) ? 1 : 0,
         );
-        $data = array_merge($data, self::bank_fields_from_request(current_user_can('psc_manage_billing')));
+        // Le mode de paiement relève de l'habilitation « Facturation »,
+        // comme les coordonnées bancaires : sans elle, la clé est absente
+        // et le mode enregistré reste inchangé.
+        if ($can_billing) {
+            $data['payment_mode'] = psc_post('payment_mode');
+        }
+        $data = array_merge($data, self::bank_fields_from_request($can_billing));
         $result = Psc_Parents::update($id, $data);
         if (is_wp_error($result)) {
             wp_safe_redirect(add_query_arg(

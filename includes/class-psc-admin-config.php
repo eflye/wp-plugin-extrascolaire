@@ -137,10 +137,11 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         $org_bic_raw = wp_unslash($_POST['org_bic'] ?? '');
         $org_ics_raw = wp_unslash($_POST['org_ics'] ?? '');
         $org_iban = $org_iban_raw === '' ? '' : psc_valid_iban($org_iban_raw);
+        if ($org_iban && !psc_iban_in_sepa_zone($org_iban)) $org_iban = false;
         $org_bic = $org_bic_raw === '' ? '' : psc_valid_bic($org_bic_raw);
         $org_ics = $org_ics_raw === '' ? '' : Psc_Sepa_Export::valid_ics($org_ics_raw);
         if ($org_iban === false || $org_bic === false || $org_ics === false) {
-            wp_die(esc_html__('Coordonnées du créancier invalides : vérifiez l’IBAN, le BIC et l’ICS. Aucun réglage n’a été modifié.', 'periscolaire-registration'), '', array('response' => 400, 'back_link' => true));
+            wp_die(esc_html__('Coordonnées du créancier invalides : vérifiez l’IBAN (zone SEPA), le BIC et l’ICS. Aucun réglage n’a été modifié.', 'periscolaire-registration'), '', array('response' => 400, 'back_link' => true));
         }
         $org_iban_encrypted = psc_encrypt($org_iban === '' ? null : $org_iban);
         if (is_wp_error($org_iban_encrypted)) wp_die(esc_html($org_iban_encrypted->get_error_message()), '', array('response' => 500, 'back_link' => true));

@@ -4,8 +4,7 @@ if (!defined('ABSPATH')) exit;
 /** Remise SEPA CORE récurrente, CFONB pain.008.001.02, guide v1.7 (02/2023). */
 class Psc_Sepa_Export {
     const NS = 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.02';
-    // Périmètre EPC v8.0, incluant la Serbie (mai 2026) ; GB couvre les dépendances.
-    const SEPA = 'AD AL AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM VA';
+    // Zone SEPA : psc_sepa_countries() (helpers/banking.php), partagée avec les formulaires.
     const EEA = 'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK';
 
     public static function valid_date($value) {
@@ -77,7 +76,7 @@ class Psc_Sepa_Export {
         $bic = $bic_raw === '' ? '' : psc_valid_bic($bic_raw);
         if (!$name) $errors[] = __('Réglages : nom du créancier requis, 70 caractères latins maximum.', 'periscolaire-registration');
         if (!$ics) $errors[] = __('Réglages : ICS français absent ou invalide.', 'periscolaire-registration');
-        if (!$iban || !self::in_area($iban, self::SEPA)) $errors[] = __('Réglages : IBAN du créancier absent, illisible ou hors zone SEPA.', 'periscolaire-registration');
+        if (!$iban || !psc_iban_in_sepa_zone($iban)) $errors[] = __('Réglages : IBAN du créancier absent, illisible ou hors zone SEPA.', 'periscolaire-registration');
         if ($bic === false || ($iban && !self::in_area($iban, self::EEA) && !$bic)) $errors[] = __('Réglages : BIC du créancier invalide ou requis pour un compte hors EEE.', 'periscolaire-registration');
         $transactions = array(); $seen = array(); $total = 0;
         foreach ($rows as $row) {
@@ -95,7 +94,7 @@ class Psc_Sepa_Export {
             $rum = $row['mandate_ref'] ?? '';
             $signed = substr((string) ($row['mandate_accepted_at'] ?? ''), 0, 10);
             if (!$debtor) $errors[] = $label . __('titulaire requis, 70 caractères latins maximum.', 'periscolaire-registration');
-            if (!$debtor_iban || !self::in_area($debtor_iban, self::SEPA)) $errors[] = $label . __('IBAN absent, invalide, illisible ou hors zone SEPA.', 'periscolaire-registration');
+            if (!$debtor_iban || !psc_iban_in_sepa_zone($debtor_iban)) $errors[] = $label . __('IBAN absent, invalide, illisible ou hors zone SEPA.', 'periscolaire-registration');
             if (!self::reference($rum)) $errors[] = $label . __('référence unique de mandat (RUM) absente ou invalide.', 'periscolaire-registration');
             if (!self::valid_date($signed) || $signed > $today || $signed > $collection_date) $errors[] = $label . __('date d’acceptation du prélèvement absente ou invalide.', 'periscolaire-registration');
             $outside_eea = ($iban && !self::in_area($iban, self::EEA)) || ($debtor_iban && !self::in_area($debtor_iban, self::EEA));

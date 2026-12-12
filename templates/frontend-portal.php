@@ -135,7 +135,7 @@
         'profil_sepa_enabled'          => array('ok',  __('Le prélèvement automatique SEPA est activé. Un e-mail de confirmation vous a été envoyé.', 'periscolaire-registration')),
         'profil_sepa_reglement_required' => array('err', __('Vous devez accepter le règlement du prélèvement automatique.', 'periscolaire-registration')),
         'profil_sepa_missing'          => array('err', __('Le titulaire du compte est obligatoire.', 'periscolaire-registration')),
-        'profil_sepa_bad_iban'         => array('err', __('L’IBAN renseigné n’est pas valide.', 'periscolaire-registration')),
+        'profil_sepa_bad_iban'         => array('err', __('L’IBAN renseigné n’est pas valide ou n’appartient pas à la zone SEPA (prélèvement impossible).', 'periscolaire-registration')),
         'profil_sepa_bad_bic'          => array('err', __('Le BIC renseigné n’est pas valide.', 'periscolaire-registration')),
         'profil_sepa_bad_postcode'     => array('err', __('Le code postal du titulaire doit contenir 5 chiffres.', 'periscolaire-registration')),
         'profil_sepa_error'            => array('err', __('Le prélèvement automatique n’a pas pu être activé. Vérifiez votre saisie.', 'periscolaire-registration')),

@@ -897,16 +897,23 @@ class Psc_Invoices {
 
         $out = array();
         foreach ($rows as $r) {
-            // IBAN déchiffré : la banque a besoin du numéro complet. Une
-            // clé de chiffrement tournée rend le déchiffrement impossible :
-            // la cellule porte une mention visible, jamais un IBAN vide
-            // qui passerait inaperçu dans un lot de prélèvements.
-            $iban = psc_decrypt($r->sepa_iban);
+            // IBAN déchiffré : la banque a besoin du numéro complet. Un
+            // IBAN jamais saisi, ou qu'une clé de chiffrement tournée rend
+            // indéchiffrable, laisse une mention visible qui dit lequel des
+            // deux — jamais un IBAN vide qui passerait inaperçu.
+            if ((string) $r->sepa_iban === '') {
+                $iban = __('ABSENT — aucun IBAN enregistré pour cette famille', 'periscolaire-registration');
+            } else {
+                $iban = psc_decrypt($r->sepa_iban);
+                if ($iban === null || $iban === '') {
+                    $iban = __('ILLISIBLE — ressaisir (clé de chiffrement changée)', 'periscolaire-registration');
+                }
+            }
             $out[] = array(
                 'invoice_id'   => (int) $r->invoice_id,
                 'titulaire'    => trim((string) $r->sepa_titulaire) !== '' ? $r->sepa_titulaire : trim($r->prenom . ' ' . $r->nom),
                 'email'        => $r->email,
-                'iban'         => $iban !== null ? $iban : __('ILLISIBLE — ressaisir (clé de chiffrement changée)', 'periscolaire-registration'),
+                'iban'         => $iban,
                 'bic'          => (string) $r->sepa_bic,
                 'adresse'      => (string) $r->sepa_adresse,
                 'code_postal'  => (string) $r->sepa_code_postal,

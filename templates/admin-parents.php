@@ -16,7 +16,7 @@ $psc_notices = array(
     'reactivated' => array('success', __('Accès réactivé.', 'periscolaire-registration')),
     'updated'     => array('success', __('Informations de la famille mises à jour.', 'periscolaire-registration')),
     'bad_country' => array('error', __('Pays du titulaire invalide : utilisez un code ISO de deux lettres.', 'periscolaire-registration')),
-    'bad_iban'    => array('error', __('IBAN invalide.', 'periscolaire-registration')),
+    'bad_iban'    => array('error', __('IBAN invalide ou hors zone SEPA : le prélèvement est impossible.', 'periscolaire-registration')),
     'bad_bic'     => array('error', __('BIC invalide.', 'periscolaire-registration')),
     'bad_code_postal' => array('error', __('Code postal invalide.', 'periscolaire-registration')),
     'family_deleted' => array('success', __('Famille supprimée définitivement, avec ses enfants, inscriptions et justificatifs. Elle n’avait aucune facture à conserver.', 'periscolaire-registration')),
@@ -64,11 +64,17 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <tr><th scope="row"><label for="psc-edit-ville"><?php esc_html_e('Ville', 'periscolaire-registration'); ?></label></th>
 <td><input id="psc-edit-ville" type="text" name="ville" class="regular-text" maxlength="100"
     value="<?php echo esc_attr($edit_parent->ville ?? ''); ?>"></td></tr>
+<?php if (current_user_can('psc_manage_billing')): ?>
 <tr><th scope="row"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></th>
-<td>
+<td><fieldset><legend class="screen-reader-text"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></legend>
     <label><input type="radio" name="payment_mode" value="autre" <?php checked(($edit_parent->payment_mode ?? 'autre') !== 'prelevement'); ?>> <?php esc_html_e('Chèque ou espèces', 'periscolaire-registration'); ?></label><br>
     <label><input type="radio" name="payment_mode" value="prelevement" <?php checked(($edit_parent->payment_mode ?? 'autre') === 'prelevement'); ?>> <?php esc_html_e('Prélèvement automatique (SEPA)', 'periscolaire-registration'); ?></label>
-</td></tr>
+</fieldset></td></tr>
+<?php else: ?>
+<tr><th scope="row"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></th>
+<td data-testid="edit-parent-payment-mode-readonly"><?php echo ($edit_parent->payment_mode ?? 'autre') === 'prelevement' ? esc_html__('Prélèvement automatique (SEPA)', 'periscolaire-registration') : esc_html__('Chèque ou espèces', 'periscolaire-registration'); ?>
+<p class="description"><?php esc_html_e('Le mode de paiement n’est modifiable qu’avec l’habilitation « Facturation et prélèvements ».', 'periscolaire-registration'); ?></p></td></tr>
+<?php endif; ?>
 <tr><th scope="row"><?php esc_html_e('Menus de la cantine', 'periscolaire-registration'); ?></th>
 <td><input type="checkbox" id="psc-edit-menu-emails" name="menu_emails" value="1" aria-describedby="psc-edit-menu-emails-help" data-testid="edit-parent-menu-emails" <?php checked((int) ($edit_parent->menu_emails ?? 1), 1); ?>>
 <label for="psc-edit-menu-emails"><?php esc_html_e('Envoyer le menu par e-mail à cette famille', 'periscolaire-registration'); ?></label>
@@ -95,14 +101,14 @@ if (current_user_can('psc_manage_billing')): ?>
 <td><input id="psc-edit-sepa-country" type="text" name="sepa_country" maxlength="2" pattern="[A-Za-z]{2}" required class="small-text" value="<?php echo esc_attr($edit_parent->sepa_country ?? 'FR'); ?>">
 <p class="description"><?php esc_html_e('Code ISO : FR pour la France. Indiquez le pays de l’adresse du titulaire, même si sa banque est à l’étranger.', 'periscolaire-registration'); ?></p></td></tr>
 <tr><th scope="row"><label for="psc-edit-sepa-iban"><?php esc_html_e('IBAN', 'periscolaire-registration'); ?></label></th>
-<td><input id="psc-edit-sepa-iban" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" class="large-text" maxlength="42"
+<td><input id="psc-edit-sepa-iban" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" class="large-text" maxlength="42"
     value="" aria-describedby="psc-edit-sepa-iban-help" placeholder="<?php echo esc_attr($psc_masked_iban !== '' ? $psc_masked_iban : 'FR76 XXXX XXXX XXXX XXXX XXXX XXX'); ?>" autocomplete="off">
 <p class="description" id="psc-edit-sepa-iban-help"><?php echo esc_html($psc_masked_iban !== ''
     /* translators: %s: IBAN masqué */
     ? sprintf(__('IBAN enregistré : %s. Laissez vide pour le conserver ; saisissez un nouvel IBAN pour le remplacer.', 'periscolaire-registration'), $psc_masked_iban)
     : __('Aucun IBAN enregistré.', 'periscolaire-registration')); ?></p></td></tr>
 <tr><th scope="row"><label for="psc-edit-sepa-bic"><?php esc_html_e('BIC', 'periscolaire-registration'); ?></label></th>
-<td><input id="psc-edit-sepa-bic" type="text" name="sepa_bic" class="regular-text" maxlength="11"
+<td><input id="psc-edit-sepa-bic" type="text" name="sepa_bic" data-bank-validation="bic" data-bank-error="<?php esc_attr_e('Le BIC doit contenir 8 ou 11 caractères : 6 lettres, puis 2 ou 5 lettres ou chiffres.', 'periscolaire-registration'); ?>" class="regular-text" maxlength="11"
     value="<?php echo esc_attr($edit_parent->sepa_bic ?? ''); ?>" placeholder="XXXXFRPPXXX"></td></tr>
 <?php if ($psc_masked_iban !== '' || !empty($edit_parent->sepa_bic) || !empty($edit_parent->sepa_titulaire)): ?>
 <tr><th scope="row"><?php esc_html_e('Suppression', 'periscolaire-registration'); ?></th>

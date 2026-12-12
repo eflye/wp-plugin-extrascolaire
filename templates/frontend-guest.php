@@ -36,7 +36,7 @@
         'reglement_required'      => array('err', __('Merci de prendre connaissance du règlement intérieur et de cocher la case d\'approbation.', 'periscolaire-registration')),
         'sepa_reglement_required' => array('err', __('Merci de prendre connaissance du règlement concernant le prélèvement et de cocher la case d\'approbation.', 'periscolaire-registration')),
         'sepa_missing'            => array('err', __('Merci de renseigner le titulaire du compte à débiter.', 'periscolaire-registration')),
-        'bad_iban'                => array('err', __('L\'IBAN saisi n\'est pas valide. Vérifiez sa saisie.', 'periscolaire-registration')),
+        'bad_iban'                => array('err', __('L\'IBAN saisi n\'est pas valide ou n\'appartient pas à la zone SEPA (prélèvement impossible). Vérifiez sa saisie.', 'periscolaire-registration')),
         'bad_bic'                 => array('err', __('Le BIC saisi n\'est pas valide. Vérifiez sa saisie.', 'periscolaire-registration')),
         'bad_code_postal'         => array('err', __('Le code postal saisi n\'est pas valide. Vérifiez sa saisie.', 'periscolaire-registration')),
         'crypto_unavailable'      => array('err', __('Le chiffrement de vos coordonnées bancaires est momentanément indisponible sur le serveur : votre demande n\'a pas été envoyée, aucune donnée n\'a été enregistrée. Réessayez plus tard ou contactez la mairie.', 'periscolaire-registration')),
