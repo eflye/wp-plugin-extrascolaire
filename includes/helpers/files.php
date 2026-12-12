@@ -221,6 +221,56 @@ function psc_private_dir_url() {
 }
 
 /**
+ * Un PDF déclare-t-il du JavaScript, une action de lancement ou un fichier
+ * embarqué dans sa structure en clair ?
+ *
+ * Les données binaires des flux (images, texte compressé) sont écartées :
+ * trois octets « /JS » y apparaissent par hasard, et refuser pour cela un
+ * PDF scanné légitime n'apporte rien, un flux compressé échappant de toute
+ * façon à la recherche. Un flux n'est écarté que s'il est délimité sans
+ * ambiguïté : dictionnaire ouvrant l'objet, sans chaîne ni commentaire,
+ * /Length direct et unique, « endstream » juste après, et aucun
+ * « endstream » plus tôt. Sinon ses octets sont examinés
+ * comme le reste (refus possible, jamais d'acceptation par défaut).
+ *
+ * @param string $body Contenu brut du fichier.
+ * @return bool
+ */
+function psc_pdf_declares_active_content($body) {
+    $body = (string) $body;
+    $plain = '';
+    $pos = 0;
+    while (preg_match('~>>\s*stream(?:\r\n|\n)~', $body, $m, PREG_OFFSET_CAPTURE, $pos)) {
+        $start = $m[0][1];
+        $data = $start + strlen($m[0][0]);
+        $before = substr($body, $pos, $start - $pos);
+        $plain .= $before . '>>';
+
+        // Le dictionnaire doit ouvrir l'objet, sans chaîne ni commentaire
+        // qui pourrait faire passer « >> stream » pour autre chose.
+        $obj = strrpos($before, ' obj');
+        $dict = $obj === false ? '' : substr($before, $obj);
+        $length = null;
+        if (preg_match('~\A obj\s*<<[^()%]*\z~', $dict)
+            && preg_match_all('~/Length\s+(\d+)(?!\s+\d+\s+R)~', $dict, $lm) === 1) {
+            $length = (int) $lm[1][0];
+        }
+
+        if ($length !== null
+            && $data + $length <= strlen($body)
+            && strpos(substr($body, $data, $length), 'endstream') === false
+            && preg_match('~\A\s*endstream~', substr($body, $data + $length, 64))) {
+            $pos = $data + $length;
+        } else {
+            $pos = $data;
+        }
+    }
+    $plain .= substr($body, $pos);
+
+    return (bool) preg_match('~/(JavaScript|JS|Launch|EmbeddedFile)\b~', $plain);
+}
+
+/**
  * Vérifie qu'un document déposé est bien ce que son nom annonce : un PDF,
  * un JPEG ou un PNG réel, entier et sans contenu actif visible.
  *
@@ -236,9 +286,9 @@ function psc_private_dir_url() {
  *  - PDF : traité comme contenu non fiable — refusé s'il déclare du
  *    JavaScript, une action de lancement ou des fichiers embarqués (les
  *    formulaires XFA restent admis : des attestations d'assureurs en
- *    portent). La
- *    recherche porte sur la structure en clair : un marqueur caché dans un
- *    flux compressé lui échappe, d'où les défenses qui restent en aval
+ *    portent). La recherche porte sur la structure en clair
+ *    (psc_pdf_declares_active_content()) : un marqueur caché dans un flux
+ *    compressé lui échappe, d'où les défenses qui restent en aval
  *    (stockage privé, contrôle d'accès, nosniff).
  *
  * Un analyseur antivirus éventuel de l'hébergement se branche sur le
@@ -275,7 +325,7 @@ function psc_validate_document_file($path, $name, $max_size) {
         // norme dans le premier kilo-octet) ; la fin doit porter %%EOF.
         if (strpos($head, '%PDF-') === false || strpos($tail, '%%EOF') === false) return 'invalid_type';
         $body = (string) file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        if (preg_match('~/(JavaScript|JS|Launch|EmbeddedFile)\b~', $body)) return 'invalid_type';
+        if (psc_pdf_declares_active_content($body)) return 'invalid_type';
     } elseif ($expected === 'jpeg') {
         if (strncmp($head, "\xFF\xD8\xFF", 3) !== 0) return 'invalid_type';
     } else {

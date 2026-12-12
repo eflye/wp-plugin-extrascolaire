@@ -676,6 +676,47 @@ foreach ($psc_templates as $psc_tpl) {
 require __DIR__ . '/messages-portail.php';
 
 /* ---------------------------------------------------------------- */
+/* PDF : marqueurs actifs cherchés hors des données des flux (SFI-01) */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/files.php';
+$pdf_obj = function ($n, $dict, $data = null) {
+    $out = "$n 0 obj\n<<" . $dict;
+    if ($data === null) return $out . ">>\nendobj\n";
+    return $out . ' /Length ' . strlen($data) . ">>\nstream\n" . $data . "\nendstream\nendobj\n";
+};
+$pdf_doc = function ($objs) { return "%PDF-1.4\n" . implode('', $objs) . "trailer\n<< /Root 1 0 R >>\n%%EOF\n"; };
+$catalog = $pdf_obj(1, ' /Type /Catalog /Pages 2 0 R ');
+$pdf_cases = array(
+    'flux binaire contenant /JS par hasard'   => array($pdf_doc(array($catalog, $pdf_obj(3, ' /Filter /FlateDecode', "x\x9c/JS\xff/Launch\x00"))), false),
+    'flux CRLF contenant /JavaScript'         => array($pdf_doc(array($catalog, str_replace(">>\nstream\n", ">>\r\nstream\r\n", $pdf_obj(3, '', "/JavaScript ")))), false),
+    'action JavaScript en clair'              => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /JavaScript /JS (x) >> '))), true),
+    'action dans le dictionnaire d’un flux'   => array($pdf_doc(array($catalog, $pdf_obj(3, ' /AA << /O << /S /Launch >> >>', 'abc'))), true),
+    'marqueur après un flux'                  => array($pdf_doc(array($pdf_obj(3, '', 'abc'), $pdf_obj(1, ' /Names << /EmbeddedFile 9 0 R >> '))), true),
+    '/Length indirect : flux examiné'         => array($pdf_doc(array("3 0 obj\n<< /Length 4 0 R >>\nstream\n/JS \nendstream\nendobj\n")), true),
+    '/Length faux : flux examiné'             => array($pdf_doc(array("3 0 obj\n<< /Length 2 >>\nstream\n/JS \nendstream\nendobj\n")), true),
+    'endstream anticipé : flux examiné'       => array($pdf_doc(array("3 0 obj\n<< /Length 26 >>\nstream\nendstream\n/OpenAction /JS \nendstream\nendobj\n")), true),
+    'faux flux dans une chaîne : examiné'     => array($pdf_doc(array("3 0 obj\n<< /Length 18 /T (>>\nstream\n) /JS (x) (\nendstream) >>\nendobj\n")), true),
+    'faux flux après un commentaire : examiné' => array($pdf_doc(array("3 0 obj\n<< /Length 6 % >>\nstream\n/JS (\nendstream\nendobj\n")), true),
+    'sans aucun flux ni marqueur'             => array($pdf_doc(array($catalog)), false),
+);
+foreach ($pdf_cases as $label => list($body, $expected)) {
+    $checks++;
+    if (psc_pdf_declares_active_content($body) !== $expected) {
+        $failures[] = "psc_pdf_declares_active_content : $label (attendu " . var_export($expected, true) . ')';
+    }
+}
+// Un flux aléatoire de 2 Mo ne fait plus refuser le document.
+mt_srand(20261211);
+$noise = '';
+for ($i = 0; $i < 2 * 1024 * 1024; $i++) $noise .= chr(mt_rand(0, 255));
+$noise = str_replace('endstream', 'endstreaX', $noise);
+$checks++;
+if (psc_pdf_declares_active_content($pdf_doc(array($catalog, $pdf_obj(3, ' /Filter /FlateDecode', $noise))))) {
+    $failures[] = 'psc_pdf_declares_active_content : flux aléatoire de 2 Mo refusé';
+}
+
+/* ---------------------------------------------------------------- */
 
 if ($failures) {
     foreach ($failures as $f) {
