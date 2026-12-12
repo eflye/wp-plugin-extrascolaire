@@ -242,7 +242,9 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
 
     await expect(page.getByTestId('notice-profil_sepa_enabled')).toBeVisible();
     // FAC-14 : plus de champ bancaire, donc plus de règles IBAN dans la page.
-    await page.reload();
+    // Retour explicite à l'onglet Mon profil : la page qui suit l'envoi
+    // n'y est pas forcément, et ses cartes de paiement y seraient masquées.
+    await page.goto(profileUrl);
     expect(await page.evaluate(() => typeof (window as unknown as { PSC_BANK?: unknown }).PSC_BANK)).toBe('undefined');
     const resubmitted = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: sepaForm });
     expect(resubmitted.url()).toContain('psc_msg=profil_sepa_already');
