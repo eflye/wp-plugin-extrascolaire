@@ -24,6 +24,14 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
         defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
     ), 'error', true, 'sidscm-code-refused');
 }
+if (get_transient('psc_sidscm_shared_rejected_' . get_current_user_id())) {
+    delete_transient('psc_sidscm_shared_rejected_' . get_current_user_id());
+    psc_admin_notice(sprintf(
+        /* translators: %d: longueur minimale du code. */
+        __('Code d’accès partagé refusé : %d caractères minimum. Le code précédent est conservé.', 'periscolaire-registration'),
+        defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
+    ), 'error', true, 'sidscm-shared-code-refused');
+}
 ?>
 
 <div class="psc-box" id="psc-tarifs">
@@ -544,7 +552,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 
 <h2><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
 <p>
-  <?php esc_html_e("Page publique dédiée pour les intervenants sur le terrain (garderie/cantine), protégée par un simple code d'accès — pas de compte à créer. Insérez le shortcode", 'periscolaire-registration'); ?>
+  <?php esc_html_e("Page publique dédiée pour les intervenants sur le terrain (garderie/cantine), protégée par un code individuel par intervenant — pas de compte WordPress à créer. Insérez le shortcode", 'periscolaire-registration'); ?>
   <code>[periscolaire_sidscm]</code>
   <?php esc_html_e("sur une page WordPress dédiée pour l'activer.", 'periscolaire-registration'); ?>
 </p>
@@ -570,11 +578,20 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 <tr>
 <th scope="row"><label for="psc-sidscm-code"><?php esc_html_e("Code d'accès intervenantes SIDSCM", 'periscolaire-registration'); ?></label></th>
 <td>
+  <?php $psc_sidscm_has_identities = class_exists('Psc_Sidscm') && Psc_Sidscm::intervenants(); ?>
   <input id="psc-sidscm-code" type="text" name="sidscm_access_code" class="regular-text" maxlength="40"
          value="<?php echo esc_attr(get_option('psc_sidscm_access_code', '')); ?>"
-         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off">
-  <p class="description">
-    <?php esc_html_e("Laisser vide désactive complètement l'accès à cette page (personne ne peut la déverrouiller). La comparaison ignore la casse. Ce code n'est pas un mot de passe individuel : communiquez-le directement aux intervenants concernés.", 'periscolaire-registration'); ?>
+         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off"
+         aria-describedby="psc-sidscm-code-help">
+  <p class="description" id="psc-sidscm-code-help">
+    <?php if ($psc_sidscm_has_identities): ?>
+      <strong><?php esc_html_e('Ignoré : des identités intervenantes sont enregistrées, seuls leurs codes individuels ouvrent l’écran.', 'periscolaire-registration'); ?></strong>
+    <?php endif; ?>
+    <?php esc_html_e("Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse.", 'periscolaire-registration'); ?>
+    <?php
+    /* translators: %d: longueur minimale d'un code d'accès. */
+    echo esc_html(sprintf(__('Un code modifié compte au moins %d caractères.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
+    ?>
   </p>
 </td>
 </tr>

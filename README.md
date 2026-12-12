@@ -102,7 +102,7 @@ Le service couvre aussi les fratries, les régimes alimentaires, les allergies, 
 3. Créer et activer l’année dans **Périscolaire > Année scolaire**, puis vérifier vacances, jours fériés, fermetures et préavis.
 4. Compléter les tarifs (datés), coordonnées, e-mails, documents et informations SEPA dans **Périscolaire > Réglages**, et déclarer la clé de chiffrement des IBAN hors de la base (variable d’environnement ou `wp-config.php`) : voir [Clé de chiffrement des IBAN](https://eflye.github.io/wp-plugin-extrascolaire/installation/cle-chiffrement/).
 5. Créer une page WordPress contenant le shortcode `[periscolaire_form]` et communiquer son URL aux familles.
-6. Pour l’espace terrain, créer une seconde page avec `[periscolaire_sidscm]`, la sélectionner dans les réglages et définir son code d’accès.
+6. Pour l’espace terrain, créer une seconde page avec `[periscolaire_sidscm]`, la sélectionner dans les réglages et créer une identité par intervenant, chacune avec son code individuel (8 caractères minimum).
 7. Tester la réception des e-mails et la protection des documents avant d’ouvrir le service, en déroulant la [fiche de recette de l’hébergement](https://eflye.github.io/wp-plugin-extrascolaire/installation/fiche-recette-p1/).
 
 ## Confidentialité et sécurité

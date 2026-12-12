@@ -176,8 +176,17 @@ class Psc_Admin_Config extends Psc_Admin_Base {
 
     /** Écran des intervenants : code partagé, intervenants nommés, page. */
     private static function save_sidscm() {
-        $sidscm_code = isset($_POST['sidscm_access_code']) ? sanitize_text_field(wp_unslash($_POST['sidscm_access_code'])) : '';
-        update_option('psc_sidscm_access_code', mb_substr(trim($sidscm_code), 0, 40));
+        $sidscm_code = isset($_POST['sidscm_access_code']) ? mb_substr(trim(sanitize_text_field(wp_unslash($_POST['sidscm_access_code']))), 0, 40) : '';
+        $previous = (string) get_option('psc_sidscm_access_code', '');
+        // Le champ revient à chaque enregistrement : la longueur minimale
+        // (SEC-03) ne vise qu'un code modifié, un ancien code court reste
+        // valable. Vider le champ reste possible.
+        $min = class_exists('Psc_Sidscm') ? Psc_Sidscm::MIN_CODE_LENGTH : 8;
+        if ($sidscm_code !== $previous && $sidscm_code !== '' && mb_strlen($sidscm_code) < $min) {
+            set_transient('psc_sidscm_shared_rejected_' . get_current_user_id(), 1, 5 * MINUTE_IN_SECONDS);
+        } else {
+            update_option('psc_sidscm_access_code', $sidscm_code);
+        }
         if (class_exists('Psc_Sidscm')) {
             $rows = isset($_POST['sidscm_intervenants']) && is_array($_POST['sidscm_intervenants']) ? wp_unslash($_POST['sidscm_intervenants']) : array();
             update_option('psc_sidscm_intervenants', Psc_Sidscm::sanitize_intervenants($rows));

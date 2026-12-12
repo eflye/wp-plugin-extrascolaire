@@ -150,6 +150,9 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await expect(page.getByTestId('sidscm-root')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeVisible();
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
+  // Code partagé seul (aucune identité) : pas de liste, l'intro n'en parle pas (INT-06).
+  await expect(page.getByTestId('sidscm-intervenant-id')).toHaveCount(0);
+  await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Saisissez le code/);
 
   // Un seul essai erroné : il alimente le seau partagé des mauvais codes
   // (20/h par IP, tous endpoints confondus, cf. Psc_Sidscm::require_code())
