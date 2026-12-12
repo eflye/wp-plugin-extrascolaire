@@ -9,11 +9,16 @@ $psc_notices = array(
     'request_delete_failed' => array('error', __('La suppression de la demande a échoué.', 'periscolaire-registration')),
     'added'       => array('success', __('Famille enregistrée. Vous pouvez maintenant lui envoyer son lien d\'accès.', 'periscolaire-registration')),
     'exists'      => array('error', __('Cette adresse e-mail est déjà enregistrée.', 'periscolaire-registration')),
-    'invalid'     => array('error', __('Adresse e-mail invalide ou famille introuvable.', 'periscolaire-registration')),
+    'invalid'     => array('error', __('Adresse e-mail invalide.', 'periscolaire-registration')),
+    'not_found'   => array('error', __('Famille introuvable : elle a peut-être été supprimée. Actualisez la liste.', 'periscolaire-registration')),
+    'busy'        => array('error', __('Enregistrement momentanément impossible, merci de réessayer.', 'periscolaire-registration')),
+    'save_failed' => array('error', __('Enregistrement impossible : rien n’a été modifié. Réessayez, puis prévenez l’administrateur du site si le problème persiste.', 'periscolaire-registration')),
+    'crypto_failed' => array('error', __('Le chiffrement des données bancaires a échoué : enregistrement refusé.', 'periscolaire-registration')),
+    'crypto_unavailable' => array('error', __('Aucune primitive de chiffrement disponible sur le serveur : enregistrement refusé. Contactez l\'hébergeur (extension sodium ou OpenSSL requise).', 'periscolaire-registration')),
     'link_sent'   => array('success', __("Lien d'accès envoyé.", 'periscolaire-registration')),
     'mail_failed' => array('error', __("L'envoi a échoué. Vérifiez la configuration e-mail du site (une extension SMTP est souvent nécessaire).", 'periscolaire-registration')),
-    'deactivated' => array('success', __('Accès désactivé.', 'periscolaire-registration')),
-    'reactivated' => array('success', __('Accès réactivé.', 'periscolaire-registration')),
+    'deactivated' => array('success', __('Famille désactivée : elle ne peut plus se connecter et n’entre plus dans les factures, les prélèvements ni la commande de repas.', 'periscolaire-registration')),
+    'reactivated' => array('success', __('Famille réactivée.', 'periscolaire-registration')),
     'updated'     => array('success', __('Informations de la famille mises à jour.', 'periscolaire-registration')),
     'bad_country' => array('error', __('Pays du titulaire invalide : utilisez un code ISO de deux lettres.', 'periscolaire-registration')),
     'bad_iban'    => array('error', __('IBAN invalide ou hors zone SEPA : le prélèvement est impossible.', 'periscolaire-registration')),
@@ -22,6 +27,7 @@ $psc_notices = array(
     'family_deleted' => array('success', __('Famille supprimée définitivement, avec ses enfants, inscriptions et justificatifs. Elle n’avait aucune facture à conserver.', 'periscolaire-registration')),
     'family_anonymized' => array('success', __('Famille supprimée : enfants, inscriptions, justificatifs et échanges effacés. Ses factures sont conservées au titre de l’obligation comptable, et la fiche reste dans la liste sous une identité anonymisée pour qu’elles restent rattachées.', 'periscolaire-registration')),
     'impersonation_stopped' => array('success', __('Consultation terminée.', 'periscolaire-registration')),
+    'anonymized_locked' => array('error', __('Cette fiche a été anonymisée à la suppression de la famille : elle ne sert plus qu’à rattacher ses factures conservées et ne peut être ni modifiée ni réactivée.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
 
@@ -29,7 +35,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <p>
   <?php esc_html_e('Les familles ne sont', 'periscolaire-registration'); ?>
   <strong><?php esc_html_e('pas', 'periscolaire-registration'); ?></strong>
-  <?php esc_html_e("des comptes WordPress : elles accèdent au formulaire via un lien envoyé par e-mail, sans mot de passe. Enregistrez ici les adresses communiquées par les familles, puis rattachez-leur les enfants dans l'onglet « Enfants ».", 'periscolaire-registration'); ?>
+  <?php esc_html_e("des comptes WordPress : elles accèdent au formulaire via un lien envoyé par e-mail, sans mot de passe. Enregistrez ici les adresses communiquées par les familles, puis rattachez-leur les enfants depuis l'écran « Enfants ».", 'periscolaire-registration'); ?>
 </p>
 </div>
 
@@ -206,7 +212,7 @@ if (current_user_can('psc_manage_billing')): ?>
 <tbody>
 <?php if (empty($parents) && empty($awaiting_confirmation)): ?>
 <tr><td colspan="7"><?php esc_html_e('Aucune famille enregistrée.', 'periscolaire-registration'); ?></td></tr>
-<?php else: foreach ($parents as $p): ?>
+<?php else: foreach ($parents as $p): $psc_anonymized = Psc_Privacy::is_anonymized_parent($p); ?>
 <tr>
 <td><?php echo $p->nom ? esc_html($p->nom) : '—'; ?></td>
 <td><?php echo esc_html($p->email); ?></td>
@@ -219,8 +225,11 @@ if (current_user_can('psc_manage_billing')): ?>
   <?php endif; ?>
 </td>
 <td><?php echo $p->last_login ? esc_html(date_i18n('d/m/Y H:i', strtotime($p->last_login))) : '<em>' . esc_html__('jamais', 'periscolaire-registration') . '</em>'; ?></td>
-<td><?php echo $p->active ? '<span class="psc-active">' . esc_html__('Actif', 'periscolaire-registration') . '</span>' : '<em>' . esc_html__('désactivé', 'periscolaire-registration') . '</em>'; ?></td>
+<td><?php echo $p->active ? '<span class="psc-active">' . esc_html__('Actif', 'periscolaire-registration') . '</span>' : '<em>' . ($psc_anonymized ? esc_html__('anonymisée (factures conservées)', 'periscolaire-registration') : esc_html__('désactivé', 'periscolaire-registration')) . '</em>'; ?></td>
 <td>
+  <?php if ($psc_anonymized): ?>
+  <span class="description"><?php esc_html_e('Aucune action : fiche conservée pour ses factures.', 'periscolaire-registration'); ?></span>
+  <?php else: ?>
   <a href="<?php echo esc_url(add_query_arg(array('page' => 'psc_parents', 'edit' => $p->id), admin_url('admin.php'))); ?>"
      class="button"><?php esc_html_e('Éditer', 'periscolaire-registration'); ?></a>
   <?php if ($p->active): ?>
@@ -236,19 +245,20 @@ if (current_user_can('psc_manage_billing')): ?>
   </form>
   <?php endif; ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline"
-        onsubmit="return confirm('<?php echo $p->active ? esc_js(__("Désactiver l'accès de cette famille ?", 'periscolaire-registration')) : esc_js(__('Réactiver cette famille ?', 'periscolaire-registration')); ?>');">
+        onsubmit="return confirm('<?php echo $p->active ? esc_js(__("Désactiver cette famille ? Elle ne pourra plus se connecter ni recevoir les menus, et n'entrera plus dans la génération des factures, l'export des prélèvements ni la commande de repas tant qu'elle reste désactivée ; ses enfants restent sur la liste des intervenants. Générez d'abord la facture du mois en cours.", 'periscolaire-registration')) : esc_js(__('Réactiver cette famille ?', 'periscolaire-registration')); ?>');">
     <?php wp_nonce_field('psc_toggle_parent'); ?>
     <input type="hidden" name="action" value="psc_toggle_parent">
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">
     <button class="button"><?php echo $p->active ? esc_html__('Désactiver', 'periscolaire-registration') : esc_html__('Réactiver', 'periscolaire-registration'); ?></button>
   </form>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline"
-        onsubmit="return confirm('<?php echo esc_js(__("Supprimer définitivement cette famille : ses enfants, leurs inscriptions, justificatifs d'assurance, personnes autorisées et factures ? Cette action est irréversible.", 'periscolaire-registration')); ?>');">
+        onsubmit="return confirm('<?php echo esc_js(__("Supprimer définitivement cette famille : ses enfants, leurs inscriptions et déclarations, justificatifs d'assurance, personnes autorisées et échanges ? Ses factures sont conservées, et sa fiche anonymisée s'il en existe. Générez d'abord la facture du mois en cours : les déclarations non encore facturées seront perdues. Cette action est irréversible.", 'periscolaire-registration')); ?>');">
     <?php wp_nonce_field('psc_delete_family'); ?>
     <input type="hidden" name="action" value="psc_delete_family">
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">
     <button class="button button-link-delete"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
   </form>
+  <?php endif; ?>
 </td>
 </tr>
 <?php endforeach; endif; ?>

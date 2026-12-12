@@ -6,7 +6,7 @@ Attendez quelques minutes et vérifiez vos courriers indésirables. Vérifiez au
 
 ## Mon lien ne fonctionne plus
 
-Un lien de connexion est valable 30 minutes. Passé ce délai, demandez-en un nouveau depuis la page d'accueil.
+Un lien de connexion est valable un temps limité, fixé par la mairie (30 minutes par défaut). Passé ce délai, demandez-en un nouveau depuis la page d'accueil.
 
 ## Je ne peux plus modifier un jour
 

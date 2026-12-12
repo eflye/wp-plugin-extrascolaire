@@ -163,6 +163,17 @@ test.describe('Consultation d’un espace famille', () => {
     expect(Number.parseFloat(focus.width)).toBeGreaterThan(0);
   });
 
+  test('un détail court n’empêche pas un motif autre que « Autre » (CPT-14)', async ({ page }) => {
+    const { familyId } = seedFamily();
+    await loginAsAdmin(page);
+    await openConfirmation(page, familyId);
+    await page.getByTestId('impersonate-motif-reclamation').check();
+    await page.getByTestId('impersonate-motif-detail').fill('abc');
+    await page.getByTestId('impersonate-submit').click();
+    await expect(page.getByTestId('portal-root')).toHaveAttribute('data-psc-readonly', '1');
+    expect(wpEval(`global $wpdb; echo (string)$wpdb->get_var($wpdb->prepare("SELECT COALESCE(motif_detail,'NULL') FROM {$wpdb->prefix}psc_impersonations WHERE family_id=%d ORDER BY id DESC LIMIT 1",${familyId}));`)).toBe('NULL');
+  });
+
   test('bloque le planning avant le réseau et conserve la base inchangée', async ({ page }) => {
     const { familyId, childId } = seedFamily();
     await loginAsAdmin(page);

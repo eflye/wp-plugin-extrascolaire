@@ -127,13 +127,17 @@ class Psc_Parents {
         return false;
     }
 
-    public static function get_by_id($id) {
+    /**
+     * Foyer par identifiant ; actif seulement, sauf $include_inactive (fiche
+     * mairie d'une famille désactivée ou anonymisée).
+     */
+    public static function get_by_id($id, $include_inactive = false) {
         global $wpdb;
         $id = absint($id);
         if (!$id) return null;
         $t = psc_table('parents');
         return $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM $t WHERE id = %d AND active = 1", $id
+            "SELECT * FROM $t WHERE id = %d" . ($include_inactive ? '' : ' AND active = 1'), $id
         ));
     }
 

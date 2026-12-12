@@ -10,22 +10,25 @@ $psc_notices = array(
     'marked_actif' => array('success', __('Enfant inscrit pour cette année.', 'periscolaire-registration')),
     'csr_on'       => array('success', __('Cantine sans repas à partir de la date choisie : ses déclarations de cantine valent « midi sans repas » (tarif MSR, aucun repas commandé). Les jours précédents ne changent pas.', 'periscolaire-registration')),
     'csr_off'      => array('success', __('Repas rétablis à partir de la date choisie : les déclarations de cantine de cet enfant comptent à nouveau comme des repas. Les jours précédents ne changent pas.', 'periscolaire-registration')),
-    'nouser'       => array('error', __("Famille introuvable. Enregistrez-la d'abord dans l'onglet « Familles ».", 'periscolaire-registration')),
+    'nouser'       => array('error', __("Famille introuvable ou désactivée. Enregistrez-la d'abord dans « Fiches familles ».", 'periscolaire-registration')),
     'invalid'      => array('error', __('Merci de choisir une famille et de renseigner le nom et le prénom.', 'periscolaire-registration')),
+    'child_not_found' => array('error', __('Enfant introuvable : il a peut-être été supprimé. Actualisez la liste.', 'periscolaire-registration')),
+    'year_not_found'  => array('error', __('Année scolaire introuvable. Actualisez la liste.', 'periscolaire-registration')),
+    'save_failed'  => array('error', __('Enregistrement impossible : rien n’a été modifié. Réessayez, puis prévenez l’administrateur du site si le problème persiste.', 'periscolaire-registration')),
     'child_bad_birthdate' => array('error', __('Date de naissance incohérente : jamais dans le futur, et au moins 3 ans au 1er septembre de l\'année en cours.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
 
 <div class="psc-box">
 <h2><?php esc_html_e('Rattacher un enfant à un parent existant', 'periscolaire-registration'); ?></h2>
-<p><?php esc_html_e("Rattachez chaque enfant à une famille enregistrée. Les familles ne peuvent pas ajouter d'enfant elles-mêmes : c'est la mairie qui tient cette liste.", 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e("Les familles ajoutent leurs enfants depuis leur espace ; utilisez ce formulaire pour le faire à leur place. L'enfant est rattaché à une famille enregistrée et active.", 'periscolaire-registration'); ?></p>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 <?php wp_nonce_field('psc_add_child'); ?>
 <input type="hidden" name="action" value="psc_add_child">
 <table class="form-table">
 <tr><th scope="row"><label for="psc-parent"><?php esc_html_e('Famille', 'periscolaire-registration'); ?></label></th><td>
 <?php if (empty($parents)): ?>
-  <em><?php esc_html_e("Enregistrez d'abord une famille dans l'onglet « Familles ».", 'periscolaire-registration'); ?></em>
+  <em><?php esc_html_e("Enregistrez d'abord une famille dans « Fiches familles ».", 'periscolaire-registration'); ?></em>
 <?php else: ?>
 <select id="psc-parent" name="parent_id" required>
 <option value=""><?php esc_html_e('— Choisir —', 'periscolaire-registration'); ?></option>
@@ -75,7 +78,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 </form>
 <table class="widefat striped">
 <caption class="screen-reader-text"><?php esc_html_e('Liste des enfants', 'periscolaire-registration'); ?></caption>
-<thead><tr><th scope="col"><?php esc_html_e('Nom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Prénom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Classe', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Naissance', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Régime cantine', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Allergies alimentaires', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Cantine', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Statut', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Famille', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Assurance', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Action', 'periscolaire-registration'); ?></th></tr></thead>
+<thead><tr><th scope="col"><?php esc_html_e('Nom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Prénom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Classe', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Naissance', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Régime cantine', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Signalement alimentaire', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Cantine', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Statut', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Famille', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Assurance', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Action', 'periscolaire-registration'); ?></th></tr></thead>
 <tbody>
 <?php if (empty($children)): ?>
 <tr><td colspan="11"><?php esc_html_e('Aucun enfant enregistré', 'periscolaire-registration'); ?><?php echo $selected_year_id ? ' ' . esc_html__('pour cette année', 'periscolaire-registration') : ' ' . esc_html__(" (créez d'abord une année scolaire)", 'periscolaire-registration'); ?>.</td></tr>
@@ -139,7 +142,7 @@ if ($c->statut_annee === 'inscrit') {
 <td><?php echo $c->parent_email ? esc_html($c->parent_nom ?: $c->parent_email) : '<em>' . esc_html__('famille supprimée', 'periscolaire-registration') . '</em>'; ?></td>
 <td>
 <?php if ($c->assurance_uploaded_at): ?>
-<?php if ((int) $selected_year_id === (int) $psc_active_year_id): ?><a class="button button-small" href="<?php echo esc_url(admin_url('admin.php?page=psc_assurances&child_id=' . (int) $c->id)); ?>">Examiner</a><?php endif; ?>
+<?php if ((int) $selected_year_id === (int) $psc_active_year_id): ?><a class="button button-small" href="<?php echo esc_url(admin_url('admin.php?page=psc_assurances&child_id=' . (int) $c->id)); ?>"><?php esc_html_e('Examiner', 'periscolaire-registration'); ?></a><?php endif; ?>
 <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=psc_download_assurance&child_id=' . $c->id . '&school_year_id=' . $selected_year_id), 'psc_download_assurance_' . $c->id)); ?>" target="_blank" rel="noopener">
 <?php echo esc_html(Psc_Assurances::status_label(Psc_Assurances::status($c))); ?> — <?php esc_html_e('Fournie le', 'periscolaire-registration'); ?> <?php echo esc_html(date_i18n('d/m/Y', strtotime($c->assurance_uploaded_at))); ?>
 </a>

@@ -47,20 +47,25 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
         $classe = Psc_School_Years::valid_classe($classe);
 
-        $wpdb->insert(psc_table('children'), array(
+        // Fiche et inscription à l'année : tout ou rien, comme l'ajout par
+        // la famille (Psc_Frontend_Enfants::create_child_with_document()).
+        $wpdb->query('START TRANSACTION');
+        $inserted = $wpdb->insert(psc_table('children'), array(
             'parent_id'      => $parent_id,
             'nom'            => mb_substr($nom, 0, 190),
             'prenom'         => mb_substr($prenom, 0, 190),
             'date_naissance' => $naissance ?: null,
             'created_at'     => current_time('mysql'),
         ), array('%d', '%s', '%s', '%s', '%s'));
-        $child_id = (int) $wpdb->insert_id;
+        $child_id = false === $inserted ? 0 : (int) $wpdb->insert_id;
 
         // Un enfant n'est actif qu'inscrit à une année : inscrit à l'année
         // active, avec ou sans classe connue.
         $year_id = Psc_School_Years::active_id();
-        if ($year_id) {
-            Psc_School_Years::enroll($child_id, $year_id, $classe !== '' ? $classe : null, 'inscrit');
+        $ok = $child_id && (!$year_id || Psc_School_Years::enroll($child_id, $year_id, $classe !== '' ? $classe : null, 'inscrit'));
+        if (!$ok || false === $wpdb->query('COMMIT')) {
+            $wpdb->query('ROLLBACK');
+            self::redirect('psc_children', 'save_failed');
         }
 
         Psc_Audit::log('enfant.creation', array(
@@ -75,10 +80,10 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
     public static function handle_delete_child() {
         self::guard('psc_delete_child');
-        global $wpdb;
         $id = psc_post_int('id');
-        if (!$id) self::redirect('psc_children', 'invalid');
-        $parent_id = (int) $wpdb->get_var($wpdb->prepare('SELECT parent_id FROM ' . psc_table('children') . ' WHERE id = %d', $id));
+        $child = self::child_row($id);
+        if (!$child) self::redirect('psc_children', 'child_not_found');
+        $parent_id = (int) $child->parent_id;
         self::purge_child($id);
         // Trace sans identité (RGPD-04) : la fiche vient d'être effacée,
         // le journal ne doit pas en garder une copie (nom, date de naissance).
@@ -155,7 +160,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         self::guard('psc_delete_family');
 
         $result = self::delete_family(psc_post_int('id'));
-        if ($result === null) self::redirect('psc_parents', 'invalid');
+        if ($result === null) self::redirect('psc_parents', 'not_found');
 
         self::redirect('psc_parents', $result['invoices_retained'] > 0 ? 'family_anonymized' : 'family_deleted');
     }
@@ -257,8 +262,11 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         self::guard('psc_mark_child_sorti');
         $id = psc_post_int('id');
         $year_id = psc_post_int('school_year_id') ?: Psc_School_Years::active_id();
-        if (!Psc_School_Years::get($year_id) || !Psc_School_Years::mark_sorti($id, $year_id)) self::redirect('psc_children', 'invalid');
-        Psc_Audit::log('enfant.sortie', array('objet_type' => 'enfant', 'objet_id' => $id, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
+        $child = self::child_row($id);
+        if (!$child) self::redirect('psc_children', 'child_not_found');
+        if (!Psc_School_Years::get($year_id)) self::redirect('psc_children', 'year_not_found');
+        if (!Psc_School_Years::mark_sorti($id, $year_id)) self::redirect('psc_children', 'save_failed');
+        Psc_Audit::log('enfant.sortie', array('objet_type' => 'enfant', 'objet_id' => $id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
         self::redirect('psc_children', 'marked_sorti');
     }
 
@@ -273,20 +281,18 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
      */
     public static function handle_toggle_cantine_sans_repas() {
         self::guard('psc_toggle_cantine_sans_repas');
-        global $wpdb;
 
         $child_id = psc_post_int('id');
         $on = psc_post('sans_repas') === '1';
         $from = psc_valid_date(psc_post('a_partir_du')) ?: psc_today();
-        if (!$child_id || !$wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('children') . ' WHERE id = %d', $child_id))) {
-            self::redirect('psc_children', 'invalid');
-        }
+        $child = self::child_row($child_id);
+        if (!$child) self::redirect('psc_children', 'child_not_found');
 
         $result = Psc_Sans_Repas::set($child_id, $on, $from);
-        if (is_wp_error($result)) self::redirect('psc_children', 'invalid');
+        if (is_wp_error($result)) self::redirect('psc_children', 'save_failed');
 
         Psc_Audit::log('enfant.modification', array(
-            'objet_type' => 'enfant', 'objet_id' => $child_id, 'enfant_id' => $child_id,
+            'objet_type' => 'enfant', 'objet_id' => $child_id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $child_id,
             'meta' => array('cantine_sans_repas' => $on ? 1 : 0, 'a_partir_du' => $from, 'periodes' => $result['apres']),
             'resume' => $on
                 /* translators: %s: date de début (jj/mm/aaaa) */
@@ -302,9 +308,19 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         self::guard('psc_mark_child_actif');
         $id = psc_post_int('id');
         $year_id = psc_post_int('school_year_id') ?: Psc_School_Years::active_id();
-        if (!Psc_School_Years::get($year_id) || !Psc_School_Years::mark_actif($id, $year_id)) self::redirect('psc_children', 'invalid');
-        Psc_Audit::log('enfant.reactivation', array('objet_type' => 'enfant', 'objet_id' => $id, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
+        $child = self::child_row($id);
+        if (!$child) self::redirect('psc_children', 'child_not_found');
+        if (!Psc_School_Years::get($year_id)) self::redirect('psc_children', 'year_not_found');
+        if (!Psc_School_Years::mark_actif($id, $year_id)) self::redirect('psc_children', 'save_failed');
+        Psc_Audit::log('enfant.reactivation', array('objet_type' => 'enfant', 'objet_id' => $id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
         self::redirect('psc_children', 'marked_actif');
+    }
+
+    /** Identifiant et famille d'un enfant, ou null s'il n'existe pas. */
+    private static function child_row($child_id) {
+        global $wpdb;
+        $child_id = (int) $child_id;
+        return $child_id ? $wpdb->get_row($wpdb->prepare('SELECT id, parent_id FROM ' . psc_table('children') . ' WHERE id = %d', $child_id)) : null;
     }
 
     /**
@@ -391,7 +407,8 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         Psc_Sans_Repas::annotate($children);
         $psc_sans_repas = Psc_Sans_Repas::periods(wp_list_pluck($children, 'id'));
 
-        $parents = Psc_Parents::all();
+        // Seules les familles actives peuvent recevoir un enfant (cf. handle_add_child()).
+        $parents = array_values(array_filter(Psc_Parents::all(), function ($p) { return (int) $p->active === 1; }));
         // Lu une fois pour toute la liste : le gabarit le relisait par enfant.
         $psc_active_year_id = Psc_School_Years::active_id();
         $psc_classe_labels = Psc_School_Years::classe_options();
@@ -441,7 +458,8 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
         $result = Psc_Parents::create($email, $nom);
         if (is_wp_error($result)) {
-            self::redirect('psc_parents', $result->get_error_code() === 'psc_exists' ? 'exists' : 'invalid');
+            $codes = array('psc_exists' => 'exists', 'psc_bad_email' => 'invalid', 'psc_identity_busy' => 'busy');
+            self::redirect('psc_parents', $codes[$result->get_error_code()] ?? 'save_failed');
         }
         self::redirect('psc_parents', 'added');
     }
@@ -454,15 +472,17 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $parent = $id ? $wpdb->get_row($wpdb->prepare(
             'SELECT * FROM ' . psc_table('parents') . ' WHERE id = %d', $id
         )) : null;
-        if (!$parent) self::redirect('psc_parents', 'invalid');
+        if (!$parent) self::redirect('psc_parents', 'not_found');
+        if (Psc_Privacy::is_anonymized_parent($parent)) self::redirect('psc_parents', 'anonymized_locked');
 
-        $wpdb->update(
+        $updated = $wpdb->update(
             psc_table('parents'),
             array('active' => $parent->active ? 0 : 1),
             array('id' => $id),
             array('%d'),
             array('%d')
         );
+        if ($updated === false) self::redirect('psc_parents', 'save_failed');
         Psc_Audit::log('famille.desactivation', array(
             'objet_type' => 'famille', 'objet_id' => $id, 'famille_id' => $id,
             'avant' => array('active' => (int) $parent->active), 'apres' => array('active' => $parent->active ? 0 : 1),
@@ -485,7 +505,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
         $id = psc_post_int('id');
         $parent = Psc_Parents::get_by_id($id);
-        if (!$parent) self::redirect('psc_parents', 'invalid');
+        if (!$parent) self::redirect('psc_parents', 'not_found');
 
         $ok = Psc_Parents::send_login_link($parent->email);
         self::redirect('psc_parents', $ok ? 'link_sent' : 'mail_failed');
@@ -495,7 +515,9 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         self::guard('psc_edit_parent');
 
         $id = psc_post_int('id');
-        if (!$id) self::redirect('psc_parents', 'invalid');
+        $parent = Psc_Parents::get_by_id($id, true);
+        if (!$parent) self::redirect('psc_parents', 'not_found');
+        if (Psc_Privacy::is_anonymized_parent($parent)) self::redirect('psc_parents', 'anonymized_locked');
 
         // Formats contrôlés ici et pas dans Psc_Parents::update() : la
         // même méthode écrit les coordonnées depuis l'approbation d'une
@@ -504,7 +526,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // renseignées sont contrôlées.
         foreach (array(psc_post('code_postal'), current_user_can('psc_manage_billing') && empty($_POST['sepa_supprimer']) ? psc_post('sepa_code_postal') : '') as $psc_edit_cp) {
             if ($psc_edit_cp !== '' && !psc_valid_postcode($psc_edit_cp)) {
-                self::redirect('psc_parents', 'bad_code_postal');
+                self::redirect('psc_parents', 'bad_code_postal', array('edit' => $id));
             }
         }
 
@@ -532,12 +554,17 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         }
         $data = array_merge($data, self::bank_fields_from_request($can_billing));
         $result = Psc_Parents::update($id, $data);
-        if (is_wp_error($result)) {
-            wp_safe_redirect(add_query_arg(
-                array('page' => 'psc_parents', 'edit' => $id, 'psc_msg' => $result->get_error_code() === 'psc_bad_country' ? 'bad_country' : ($result->get_error_code() === 'psc_bad_iban' ? 'bad_iban' : 'bad_bic')),
-                admin_url('admin.php')
-            ));
-            exit;
+        if (is_wp_error($result) || $result === false) {
+            $codes = array(
+                'psc_bad_country'        => 'bad_country',
+                'psc_bad_iban'           => 'bad_iban',
+                'psc_bad_bic'            => 'bad_bic',
+                'psc_crypto_failed'      => 'crypto_failed',
+                'psc_crypto_unavailable' => 'crypto_unavailable',
+                'psc_identity_busy'      => 'busy',
+            );
+            $code = is_wp_error($result) ? $result->get_error_code() : '';
+            self::redirect('psc_parents', $codes[$code] ?? 'save_failed', array('edit' => $id));
         }
         self::redirect('psc_parents', 'updated');
     }
@@ -585,7 +612,11 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $awaiting_confirmation = Psc_Requests::awaiting_confirmation();
         $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $edit_id     = psc_get_int('edit');
-        $edit_parent = $edit_id ? Psc_Parents::get_by_id($edit_id) : null;
+        $edit_parent = $edit_id ? Psc_Parents::get_by_id($edit_id, true) : null;
+        if (Psc_Privacy::is_anonymized_parent($edit_parent)) {
+            $edit_parent = null;
+            if ($psc_msg === '') $psc_msg = 'anonymized_locked';
+        }
         $impersonation_history = $edit_parent ? $wpdb->get_results($wpdb->prepare(
             'SELECT i.*, u.display_name AS agent_name, u.user_login AS agent_login
              FROM ' . psc_table('impersonations') . " i
@@ -635,7 +666,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         }
 
         if (isset($_GET['revision']) && psc_get('revision') !== (string) $doc->assurance_revision) {
-            wp_die('Ce justificatif a été remplacé. Rechargez la page de revue.', '', array('response' => 409));
+            wp_die(esc_html__('Ce justificatif a été remplacé. Rechargez la page de revue.', 'periscolaire-registration'), '', array('response' => 409));
         }
 
         Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename);

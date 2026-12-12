@@ -221,6 +221,33 @@ $assert('mois : un chiffre -> false', psc_valid_month('2026-9'), false);
 $assert('mois : hors bornes -> false', psc_valid_month('1999-12'), false);
 $assert('mois : non chaîne -> false', psc_valid_month(array('2026-10')), false);
 
+// Lecteurs d'entrées (CPT-14) : un tableau renvoie la valeur par défaut,
+// jamais l'enregistrement n° 1. Stubs des trois fonctions WordPress lues.
+if (!function_exists('absint')) {
+    function absint($v) { return abs((int) $v); }
+}
+if (!function_exists('wp_unslash')) {
+    function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
+}
+if (!function_exists('sanitize_text_field')) {
+    function sanitize_text_field($v) { return is_scalar($v) ? trim(strip_tags((string) $v)) : ''; }
+}
+$psc_saved_get = $_GET;
+$psc_saved_post = $_POST;
+$_GET = array('id' => '42', 'ids' => array('x'), 'neg' => '-7');
+$_POST = array('id' => '12', 'ids' => array('x', 'y'), 'nom' => "O\\'Brien", 'liste' => array('a'));
+$assert('psc_get_int : entier', psc_get_int('id'), 42);
+$assert('psc_get_int : tableau -> défaut', psc_get_int('ids'), 0);
+$assert('psc_get_int : tableau -> défaut explicite', psc_get_int('ids', 5), 5);
+$assert('psc_get_int : absent -> défaut', psc_get_int('absent'), 0);
+$assert('psc_get_int : négatif -> absolu', psc_get_int('neg'), 7);
+$assert('psc_post_int : entier', psc_post_int('id'), 12);
+$assert('psc_post_int : tableau -> défaut', psc_post_int('ids'), 0);
+$assert('psc_post : texte déséchappé', psc_post('nom'), "O'Brien");
+$assert('psc_post : tableau -> défaut', psc_post('liste', 'defaut'), 'defaut');
+$_GET = $psc_saved_get;
+$_POST = $psc_saved_post;
+
 // Le 1er septembre de l'année en cours sert de référence : les cas de
 // bordure sont calculés pour rester justes quelle que soit la date
 // d'exécution (CI comprise, été inclus).
