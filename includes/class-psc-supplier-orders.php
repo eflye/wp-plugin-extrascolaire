@@ -88,12 +88,14 @@ class Psc_Supplier_Orders {
         if (!empty($jours_dates)) {
             // Familles désactivées comprises : leurs enfants restent
             // attendus et facturés, seuls la connexion et les e-mails sont
-            // coupés.
+            // coupés. L'année est celle du premier jour ouvert et non du
+            // lundi : la semaine de la rentrée commence souvent avant la
+            // date de début de l'année (RES-06).
             $children = $wpdb->get_results(
                 "SELECT c.id, c.sans_porc, c.vegan
                  FROM $t_child c
                  JOIN $t_par p ON p.id = c.parent_id
-                 WHERE " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($semaine))
+                 WHERE " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date(reset($jours_dates)))
             );
             if ($children) {
                 $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
