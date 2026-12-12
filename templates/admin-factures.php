@@ -76,7 +76,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
 <?php endif; ?>
 
 <?php if (empty($all_months)): ?>
-<p><?php esc_html_e('Aucune inscription enregistrée. Les factures seront disponibles dès que des familles auront des inscriptions.', 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e('Aucune année scolaire ni aucune facture enregistrée. Créez une année scolaire pour pouvoir facturer ses mois.', 'periscolaire-registration'); ?></p>
 <?php else: ?>
 
 <!-- Sélection du mois + génération -->
@@ -100,7 +100,11 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
         <input type="hidden" name="mois" value="<?php echo esc_attr($selected_mois); ?>">
         <?php wp_nonce_field('psc_generate_invoices'); ?>
         <button type="submit" class="button button-primary"
-                onclick="return confirm('<?php echo esc_js(__('Générer ou régénérer les factures de', 'periscolaire-registration')); ?> <?php echo esc_js(Psc_Invoices::month_label($selected_mois)); ?> <?php echo esc_js(__('? Les PDF existants seront remplacés ; le statut d\'envoi est conservé.', 'periscolaire-registration')); ?>');">
+                onclick="return confirm('<?php echo esc_js(sprintf(
+                    /* translators: %s: mois facturé, ex. « Octobre 2026 ». */
+                    __('Générer ou régénérer les factures de %s ? Les factures non envoyées sont recalculées. Une facture envoyée dont le calcul n’a pas changé n’est pas touchée ; si son calcul a changé, la version reçue par la famille est archivée et une version rectifiée est à renvoyer.', 'periscolaire-registration'),
+                    Psc_Invoices::month_label($selected_mois)
+                )); ?>');">
             &#8635; <?php esc_html_e('Générer / Regénérer les factures de', 'periscolaire-registration'); ?> <?php echo esc_html(Psc_Invoices::month_label($selected_mois)); ?>
         </button>
     </form>
