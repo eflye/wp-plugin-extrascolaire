@@ -10,8 +10,8 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Demandez à la 
 
 ## Étapes
 
-1. Côté famille, le responsable accepte le [mandat SEPA](../glossaire.md#mandat-sepa) lors de son inscription ou depuis **Mon profil**, renseigne ses coordonnées bancaires et télécharge le mandat généré. Cette étape est réalisée par la famille ; la mairie ne la saisit pas à sa place.
-2. Dans **Périscolaire › Réglages**, renseignez une fois **Identifiant créancier SEPA (ICS)**, **IBAN du compte créancier** et, de préférence, **BIC de la banque du créancier**. L'IBAN de la collectivité est enregistré chiffré.
+1. Avant d'ouvrir le prélèvement aux familles, dans **Périscolaire › Réglages**, renseignez une fois **Identifiant créancier SEPA (ICS)**, **IBAN du compte créancier** et, de préférence, **BIC de la banque du créancier**. L'IBAN de la collectivité est enregistré chiffré. Sans ICS, aucun mandat n'est généré : l'écran **Factures** le signale tant qu'une famille est en prélèvement, et le journal d'audit garde chaque mandat non généré.
+2. Côté famille, le responsable accepte le [mandat SEPA](../glossaire.md#mandat-sepa) lors de son inscription ou depuis **Mon profil** et renseigne ses coordonnées bancaires (titulaire, IBAN et BIC). Le mandat généré lui est envoyé en pièce jointe de l'e-mail de confirmation ; il n'est pas conservé sur le serveur. Cette étape est réalisée par la famille ; la mairie ne la saisit pas à sa place.
 3. Dans **Périscolaire › Factures**, sélectionnez le mois et ouvrez **Exports par mois**. Vérifiez d'abord que les factures du mois ont été générées et que les familles en prélèvement disposent d'un mandat accepté.
 4. Choisissez la **Date de prélèvement :** convenue avec votre banque, puis cliquez sur **Export fichier pain.008**.
 

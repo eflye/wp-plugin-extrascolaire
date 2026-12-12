@@ -167,6 +167,9 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             'resume' => sprintf(__('Prélèvement SEPA activé pour la famille #%d.', 'periscolaire-registration'), (int) $parent->id),
         ));
 
+        if (!$mandate) {
+            Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'famille_id' => (int) $parent->id));
+        }
         Psc_Mailer::send_sepa_enabled($parent, $mandate ? array($mandate) : array());
         if ($mandate && file_exists($mandate)) unlink($mandate);
         self::parent_form_redirect('profil_sepa_enabled');

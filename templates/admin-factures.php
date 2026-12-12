@@ -23,6 +23,12 @@ $psc_notices = array(
     'payment_failed'  => array('error', __('Enregistrement du paiement impossible.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
+if (!empty($psc_ics_missing)): ?>
+<div class="notice notice-warning" data-testid="notice-ics-missing"><p>
+<?php esc_html_e('Des familles sont en prélèvement mais l’identifiant créancier SEPA (ICS) n’est pas renseigné : leurs mandats ne sont pas générés et l’export pain.008 est impossible.', 'periscolaire-registration'); ?>
+<a href="<?php echo esc_url(admin_url('admin.php?page=psc_settings#psc-org-ics')); ?>"><?php esc_html_e('Renseigner l’ICS', 'periscolaire-registration'); ?></a>
+</p></div>
+<?php endif;
 if ($psc_msg === 'pain008_invalid'):
     $psc_pain008_errors = Psc_Admin_Invoices::take_pain008_errors();
 ?>

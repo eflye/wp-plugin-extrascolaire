@@ -382,6 +382,16 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $psc_st = isset($_GET['psc_st']) ? absint($_GET['psc_st']) : 0;
         $psc_msg  = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
 
+        // Sans ICS, les familles qui activent le prélèvement ne reçoivent
+        // aucun mandat et l'export pain.008 est refusé : le dire ici.
+        $psc_ics_missing = false;
+        if (get_option('psc_billing_org_ics', '') === '') {
+            global $wpdb;
+            $psc_ics_missing = (bool) $wpdb->get_var(
+                'SELECT 1 FROM ' . psc_table('parents') . " WHERE active = 1 AND payment_mode = 'prelevement' LIMIT 1"
+            );
+        }
+
         include PSC_PATH . 'templates/admin-factures.php';
     }
 }

@@ -627,7 +627,11 @@ class Psc_Requests {
                 'iban'        => $payment['iban'],
                 'bic'         => $payment['bic'],
             ));
-            if ($tmp) $mandate_attachments[] = $tmp;
+            if ($tmp) {
+                $mandate_attachments[] = $tmp;
+            } else {
+                Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'demande', 'objet_id' => $request_id));
+            }
         }
 
         $url = add_query_arg(

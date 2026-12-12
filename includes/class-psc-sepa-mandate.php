@@ -32,6 +32,24 @@ class Psc_Sepa_Mandate {
         return file_exists($path) ? $path : null;
     }
 
+    /**
+     * Trace un prélèvement activé sans mandat joint, pour que la mairie le
+     * voie au journal : ICS non renseigné, ou PDF impossible à construire.
+     * Aucune donnée bancaire dans la ligne.
+     *
+     * @param array $ctx objet_type, objet_id, famille_id (facultatifs).
+     */
+    public static function log_not_generated(array $ctx) {
+        if (!class_exists('Psc_Audit')) return;
+        $cause = get_option('psc_billing_org_ics', '') === '' ? 'ics_absent' : 'pdf_impossible';
+        Psc_Audit::log('sepa.mandat_non_genere', array_merge($ctx, array(
+            'meta'   => array('cause' => $cause),
+            'resume' => $cause === 'ics_absent'
+                ? __('Prélèvement activé sans mandat joint : identifiant créancier (ICS) non renseigné dans les réglages.', 'periscolaire-registration')
+                : __('Prélèvement activé sans mandat joint : construction du PDF impossible.', 'periscolaire-registration'),
+        )));
+    }
+
     private static function build_pdf($rum, $ics, $debtor, $path) {
         require_once PSC_PATH . 'includes/fpdf/fpdf.php';
 

@@ -58,6 +58,17 @@ test.describe('Export bancaire pain.008', () => {
     const rejected = await page.request.post(base + '/wp-admin/admin-post.php', { form: { action: 'psc_download_pain008', mois: '2099-11', collection_date: '2099-12-05', _wpnonce: nonce } });
     expect(rejected.url()).toContain('psc_msg=pain008_invalid');
     expect(await rejected.text()).toContain('date d’acceptation');
+
+    // FAC-10 : familles en prélèvement sans ICS renseigné → avertissement.
+    await expect(page.getByTestId('notice-ics-missing')).toHaveCount(0);
+    const ics = wp(['eval', 'echo get_option("psc_billing_org_ics", "");']).trim();
+    wp(['eval', 'update_option("psc_billing_org_ics", "");']);
+    try {
+      await page.goto(base + '/wp-admin/admin.php?page=psc_factures&mois=2099-11');
+      await expect(page.getByTestId('notice-ics-missing')).toContainText('identifiant créancier SEPA (ICS)');
+    } finally {
+      wp(['eval', `update_option("psc_billing_org_ics", ${JSON.stringify(ics)});`]);
+    }
   });
   test('exports mensuels et pointage indépendant des paiements', async ({ page }) => {
     wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("parents"),array("payment_mode"=>"autre"),array("id"=>$b["parent_id"]));$wpdb->insert(psc_table("invoices"),array("parent_id"=>$b["parent_id"],"mois"=>"2099-10","total"=>"25.00","created_at"=>current_time("mysql")));']);

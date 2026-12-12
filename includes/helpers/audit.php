@@ -585,6 +585,9 @@ function psc_audit_semantic_extra() {
         // admin_post : une facture déjà envoyée dont le calcul change
         // devient une nouvelle version, l'ancienne étant archivée.
         'facture.rectification'         => array('categorie' => 'facturation', 'niveau' => 'critique'),
+        // Prélèvement activé sans mandat joint (ICS de la mairie absent ou
+        // PDF impossible à construire) : à régulariser, aucune donnée bancaire.
+        'sepa.mandat_non_genere'        => array('categorie' => 'bancaire', 'niveau' => 'critique'),
         'systeme.montee_de_version'     => array('categorie' => 'systeme', 'niveau' => 'normal'),
         // Montée de version arrêtée à une étape (Psc_Installer::run_migrations()).
         'systeme.montee_de_version_echec' => array('categorie' => 'systeme', 'niveau' => 'critique'),
