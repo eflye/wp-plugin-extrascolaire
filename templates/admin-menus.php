@@ -10,6 +10,7 @@ $psc_notices = array(
     'sent_partial' => array('error', __('Le menu n’a pas pu être envoyé à toutes les familles : consultez le bilan dans la liste et relancez les échecs.', 'periscolaire-registration')),
     'deleted'   => array('updated',  __('Menu supprimé.', 'periscolaire-registration')),
     'invalid'   => array('error',    __('Paramètre invalide.', 'periscolaire-registration')),
+    'not_saved' => array('error',    __('Le menu n’a pas pu être enregistré : vos modifications ne sont pas prises en compte, saisissez-les de nouveau.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
 if ($psc_msg === 'sent_queued'):

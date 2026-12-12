@@ -65,6 +65,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $origin = isset($_POST['origine_viande']) && is_string($_POST['origine_viande']) ? wp_unslash($_POST['origine_viande']) : null;
         $result = Psc_Menus::save($id, $semaine, $jours, $origin);
         if (is_wp_error($result)) {
+            if ($result->get_error_code() === 'psc_menu_stockage') self::redirect_to_menu(psc_week_start($semaine), 'not_saved');
             self::redirect('psc_menus', 'invalid');
         }
         self::redirect_to_menu(psc_week_start($semaine), 'saved');
