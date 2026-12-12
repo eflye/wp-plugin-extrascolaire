@@ -1,8 +1,8 @@
 # Feuille de route — ce qui reste ouvert
 
-**Rôle de ce fichier :** la seule liste vivante de ce qui reste à faire sur le plugin. Elle reprend fidèlement les points restés ouverts, partiels, mis de côté ou en risque accepté des campagnes d'audit archivées dans [`docs/audits/`](audits/), plus les points de l'audit du 27/10/2026.
+**Rôle de ce fichier :** la seule liste vivante de ce qui reste à faire sur le plugin. Elle reprend fidèlement les points restés ouverts, partiels, mis de côté ou en risque accepté des campagnes d'audit archivées dans [`docs/audits/`](audits/), plus les points de l'audit du 27/10/2026 et le backlog de l'audit du 11/12/2026.
 
-**Date :** 30/11/2026 (plugin 5.46.0, schéma 4.25.0).
+**Date :** 12/12/2026 (plugin 5.46.0, schéma 4.25.0).
 
 **Règle :** on met à jour **ici**, jamais dans les archives. Un point traité est retiré de ce fichier (ou déplacé dans « Décisions à ne pas rouvrir » si c'est un arbitrage) ; les archives gardent leur état figé et ne sont pas réécrites.
 
@@ -115,7 +115,250 @@ Fonctionnalité développée le 21/11/2026 (schéma 4.23.0, table `psc_menu_prop
 | Piste | Types de plat (schéma 4.25.0, colonnes `<jour>_types`, `bin/verify-menu-types.php`, `tests/menu-types-de-plats.spec.ts`) : les menus saisis avant les types restent affichés sans type tant que la mairie ne les a pas rouverts et enregistrés ; aucune reprise automatique n'est faite. Sur mobile, le type passe au-dessus du plat quand la largeur manque. | mairie | piste |
 | Piste | « Menu actuel » de l'écran d'une note du fournisseur : liste simple, sans les types (seul le menu corrigé est présenté par type). | développement | piste |
 
-## 6. Décisions à ne pas rouvrir
+## 6. Audit du 11/12/2026 — backlog
+
+Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redondances, commentaires, sécurité. Synthèse, méthode et limites dans [l'audit archivé](audits/2026-12-11-audit.md) ; détail de chaque constat (emplacements, preuve, correction proposée, verdict de contre-vérification) dans [`audits/2026-12-11/`](audits/2026-12-11/), un fichier par périmètre.
+
+**421 constats distincts** : 244 sur le code (1 critique, 10 hauts, 60 moyens, 173 bas) et 177 sur les commentaires. Aucune faille de sécurité critique.
+
+**Lecture des tableaux.** La référence renvoie à la fiche du constat. Effort : S (moins d'une heure), M (une demi-journée), L (plus). Vérification : « confirmé » = relu et confirmé par un second agent ; « non contre-vérifié » = constat du seul lecteur, à relire avant de corriger. Un point traité est retiré d'ici.
+
+**Ordre conseillé.** 6.1 dans une version corrective, sans attendre. Puis 6.2, en commençant par les quatre points qui demandent une décision de la mairie. 6.3 et 6.4 par domaine, au fil des évolutions. 6.5 et 6.6 par lots de nettoyage, un domaine à la fois.
+
+**Consigne d'exploitation tant que RES-01 n'est pas corrigé** (installation en 5.39.0 ou plus) : ne pas enregistrer l'écran « Présences déclarées » pour un mois où un enfant de la famille a des journées au forfait.
+
+### 6.1 À corriger en premier : défaut critique
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [RES-01](audits/2026-12-11/res.md#res-01) | Correction mairie « Présences déclarées » : enregistrer sans rien changer vide les journées au forfait *(vu aussi en [ANN-01](audits/2026-12-11/ann.md#ann-01))* | M | confirmé | développement | ouvert |
+
+### 6.2 Défauts de gravité haute
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [FAC-01](audits/2026-12-11/fac.md#fac-01) | La régénération ne corrige jamais une facture dont les déclarations sont retombées à zéro | M | confirmé | mairie (facture retombée à zéro : rectification à 0 € ou avoir), puis développement | ouvert |
+| [RES-02](audits/2026-12-11/res.md#res-02) | Enfant « cantine sans repas » : un changement de rythme retire son midi des jours verrouillés | M | confirmé | développement | ouvert |
+| [RES-04](audits/2026-12-11/res.md#res-04) | Délai de modification : deux réglages concurrents, et une année créée sans préavis se déverrouille au premier enregistrement du calendrier *(vu aussi en [ADM-02](audits/2026-12-11/adm.md#adm-02), [ANN-05](audits/2026-12-11/ann.md#ann-05), [COH-03](audits/2026-12-11/coh.md#coh-03), [COM-12](audits/2026-12-11/com.md#com-12), [CSS-05](audits/2026-12-11/css.md#css-05), [RED-02](audits/2026-12-11/red.md#red-02))* | M | confirmé | mairie (un seul écran pour le préavis), puis développement | ouvert |
+| [ANN-03](audits/2026-12-11/ann.md#ann-03) | Enfant « sorti » : retiré des commandes et des listes, mais toujours facturé selon son rythme ; le passage d'année sort les fins de cycle tout de suite *(vu aussi en [COH-01](audits/2026-12-11/coh.md#coh-01))* | M | confirmé | mairie (jusqu'à quelle date facturer un enfant sorti), puis développement | ouvert |
+| [ANN-04](audits/2026-12-11/ann.md#ann-04) | Jours hors bornes de l'année : jours d'école déclarés et facturés dès que des plages de vacances sont saisies | M | confirmé | développement | ouvert |
+| [CPT-01](audits/2026-12-11/cpt.md#cpt-01) | « Désactiver l'accès » retire aussi la famille de la facturation et de la commande de repas, mais pas de la liste des intervenants | M | confirmé | mairie (ce que « désactiver » doit couper), puis développement | ouvert |
+| [FAM-01](audits/2026-12-11/fam.md#fam-01) | Le téléphone du titulaire, obligatoire à l'inscription, n'est jamais reporté sur la fiche du foyer | M | confirmé | développement | ouvert |
+| [COM-01](audits/2026-12-11/com.md#com-01) | Édition d'un message : la saisie est perdue après « M'envoyer un test » et après toute erreur de validation | M | confirmé | développement | ouvert |
+| [COM-03](audits/2026-12-11/com.md#com-03) | Pièce jointe d'un échange : refus ou échec de stockage silencieux à la réponse, traité différemment à la création *(vu aussi en [SFI-02](audits/2026-12-11/sfi.md#sfi-02))* | M | confirmé | développement | ouvert |
+| [SAC-01](audits/2026-12-11/sac.md#sac-01) | Écran intervenants : les limites anti-force brute du code ne bloquent rien hors du déverrouillage *(vu aussi en [INT-01](audits/2026-12-11/int.md#int-01), [SAU-01](audits/2026-12-11/sau.md#sau-01))* | S | confirmé | développement | ouvert |
+
+### 6.3 Sécurité et données personnelles, gravité moyenne
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [FAM-08](audits/2026-12-11/fam.md#fam-08) | Journal d'audit des personnes autorisées : nom et e-mail du titulaire écrits dans le résumé, même quand le second parent agit *(vu aussi en [SDO-04](audits/2026-12-11/sdo.md#sdo-04))* | S | confirmé | développement | ouvert |
+| [CPT-09](audits/2026-12-11/cpt.md#cpt-09) | Désactiver puis réactiver une famille rend leur validité aux sessions et aux liens émis avant la désactivation | S | confirmé | développement | ouvert |
+| [ADM-05](audits/2026-12-11/adm.md#adm-05) | Habilitations : enregistrer le profil d'un administrateur lui fixe les sept capacités à titre individuel | S | confirmé | développement | ouvert |
+| [RGP-01](audits/2026-12-11/rgp.md#rgp-01) | L'effacement RGPD du second parent ne révoque ni ses sessions ni son lien de connexion, contrairement au retrait depuis le portail *(vu aussi en [SAU-04](audits/2026-12-11/sau.md#sau-04), [SDO-05](audits/2026-12-11/sdo.md#sdo-05))* | S | confirmé | développement | ouvert |
+| [RGP-02](audits/2026-12-11/rgp.md#rgp-02) | Export RGPD incomplet : colonnes personnelles absentes (demandes d'inscription, profil, scolarité, journal d'audit) *(vu aussi en [SDO-07](audits/2026-12-11/sdo.md#sdo-07))* | M | confirmé | DPO, puis développement | ouvert |
+| [SAC-02](audits/2026-12-11/sac.md#sac-02) | Un visiteur anonyme peut empêcher un intervenant de déverrouiller son écran | M | confirmé | développement | ouvert |
+| [SAC-03](audits/2026-12-11/sac.md#sac-03) | Un agent habilité « Configuration » peut s'attribuer toutes les autres habilitations depuis son propre profil | S | confirmé | développement | ouvert |
+| [SAC-04](audits/2026-12-11/sac.md#sac-04) | La validation d'une demande réécrit un foyer existant retrouvé par l'adresse de son second parent | M | confirmé | mairie, puis développement | ouvert |
+| [SIN-01](audits/2026-12-11/sin.md#sin-01) | XSS stocké : esc_js() dans un attribut onclick avec le nom d'une personne autorisée | S | confirmé | développement | ouvert |
+| [SFI-01](audits/2026-12-11/sfi.md#sfi-01) | Le filtre anti-JavaScript des PDF refuse à tort des PDF légitimes (≈4 % à 1 Mo, ≈20 % à 5 Mo) | M | confirmé | développement | ouvert |
+| [SAU-02](audits/2026-12-11/sau.md#sau-02) | Énumération des adresses e-mail des familles par le formulaire public et par le profil | M | confirmé | développement | ouvert |
+| [SAU-05](audits/2026-12-11/sau.md#sau-05) | Deux liens de confirmation à usage unique agissent dès le GET | M | confirmé | développement | ouvert |
+| [SDO-01](audits/2026-12-11/sdo.md#sdo-01) | Pièces jointes des diffusions stockées dans la médiathèque publique, y compris pour un envoi ciblé sur des familles *(vu aussi en [SFI-04](audits/2026-12-11/sfi.md#sfi-04))* | M | confirmé | DPO, puis développement | ouvert |
+| [SDO-02](audits/2026-12-11/sdo.md#sdo-02) | Accès de la mairie aux données d'enfants non journalisés : écrans de lecture et export CSV du planning | M | confirmé | DPO, puis développement | ouvert |
+
+### 6.4 Incohérences fonctionnelles et dette, gravité moyenne
+
+**Facturation**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [FAC-02](audits/2026-12-11/fac.md#fac-02) | Après rectification, la version reçue par la famille n'est plus consultable nulle part, contrairement à la documentation et à l'infobulle | M | confirmé | développement | ouvert |
+| [FAC-03](audits/2026-12-11/fac.md#fac-03) | Le pointage « paiement reçu » survit à une rectification : le nouveau montant est compté comme payé | M | confirmé | développement (changement de schéma : point d'arrêt AGENTS §3.1) | ouvert |
+| [FAC-04](audits/2026-12-11/fac.md#fac-04) | Facture sans PDF : erreurs FPDF non interceptées, puis envoi « réussi » sans pièce jointe *(vu aussi en [SFI-05](audits/2026-12-11/sfi.md#sfi-05), [SLI-01](audits/2026-12-11/sli.md#sli-01))* | S | confirmé | développement | ouvert |
+| [FAC-05](audits/2026-12-11/fac.md#fac-05) | Les formulaires acceptent des coordonnées bancaires que l'export pain.008 refuse, et une seule famille bloque tout le lot | M | confirmé | développement | ouvert |
+| [FAC-06](audits/2026-12-11/fac.md#fac-06) | Une facture émise est rectifiée pour un simple changement de nom ou de fratrie, hors des cas décidés | M | confirmé | facturation, puis développement | ouvert |
+| [FAC-07](audits/2026-12-11/fac.md#fac-07) | État des comptes : « payé » dépend du mode de paiement du jour, modifiable sans habilitation Facturation | M | confirmé | développement | ouvert |
+| [FAC-08](audits/2026-12-11/fac.md#fac-08) | Deux numérotations pour une même facture : PDF « AA-MM-NNN-Rn », exports « FC-AAAAMM-id » | S | confirmé | développement | ouvert |
+| [FAC-09](audits/2026-12-11/fac.md#fac-09) | Les erreurs de génération par famille sont avalées : l'écran annonce toujours un succès | M | confirmé | développement | ouvert |
+
+**Réservations et planning**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [RES-03](audits/2026-12-11/res.md#res-03) | Annulation de prestation : réussie mais affichée en erreur, sans notification mairie ni journal, quand la prestation venait d'un ajout ponctuel *(vu aussi en [COH-02](audits/2026-12-11/coh.md#coh-02))* | S | confirmé | développement | ouvert |
+| [RES-05](audits/2026-12-11/res.md#res-05) | Demande d'inscription : second parent avec l'e-mail du demandeur acceptée au dépôt, impossible à valider, erreur affichée trompeuse | S | confirmé | développement | ouvert |
+| [RES-06](audits/2026-12-11/res.md#res-06) | Deux définitions du « jour ouvert » : planning et facturation d'un côté, menus, commande fournisseur et pointage de l'autre *(vu aussi en [ANN-07](audits/2026-12-11/ann.md#ann-07), [COH-04](audits/2026-12-11/coh.md#coh-04), [RED-01](audits/2026-12-11/red.md#red-01))* | M | confirmé | développement | ouvert |
+| [RES-07](audits/2026-12-11/res.md#res-07) | Planning-2 : l'affichage change après le premier clic (jours verrouillés sans coche, infobulle d'échéance fausse) *(vu aussi en [CSS-04](audits/2026-12-11/css.md#css-04))* | S | confirmé | développement | ouvert |
+| [RES-08](audits/2026-12-11/res.md#res-08) | Planning-2 : colonnes Cantine / Cantine sans repas choisies d'après le statut du jour courant et non du mois affiché *(vu aussi en [COH-05](audits/2026-12-11/coh.md#coh-05))* | M | confirmé | développement | ouvert |
+| [RES-09](audits/2026-12-11/res.md#res-09) | Planning-1 : cocher une unité sur un jour au forfait vide la journée ; cases actives alors que le serveur refuse | S | confirmé | développement | ouvert |
+| [RES-15](audits/2026-12-11/res.md#res-15) | Règle de résolution du planning recopiée dans six fonctions et deux lectures du calendrier d'ouverture | L | confirmé | développement | ouvert |
+
+**Espace familles**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [FAM-02](audits/2026-12-11/fam.md#fam-02) | Retours de formulaire sans aucun message : confirmation du changement d'e-mail, session expirée, codes non déclarés | M | confirmé | développement | ouvert |
+| [FAM-05](audits/2026-12-11/fam.md#fam-05) | Fiche enfant : règles de validation différentes entre le formulaire public et le portail | M | confirmé | développement | ouvert |
+| [FAM-07](audits/2026-12-11/fam.md#fam-07) | Personnes autorisées : ajout « pour tous vos enfants » non tenu dans le temps, succès annoncé sur échec partiel | M | confirmé | développement | ouvert |
+| [FAM-09](audits/2026-12-11/fam.md#fam-09) | Assurance : un justificatif en attente ou refusé est annoncé « manquant », libellés et formats divergents, refus sans notification | M | confirmé | développement | ouvert |
+| [FAM-13](audits/2026-12-11/fam.md#fam-13) | Configuration à une seule variante de planning : données nulles lues et popin d'annulation toujours vide | S | non contre-vérifié | développement | ouvert |
+| [FAM-14](audits/2026-12-11/fam.md#fam-14) | Vestiges du dépôt d'assurance et des personnes autorisées dans le formulaire public (retirés le 10/09/2026) *(vu aussi en [RES-17](audits/2026-12-11/res.md#res-17), [SFI-11](audits/2026-12-11/sfi.md#sfi-11))* | M | non contre-vérifié | développement | ouvert |
+
+**Comptes et gestion des familles**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [CPT-03](audits/2026-12-11/cpt.md#cpt-03) | Mode de paiement d'une famille : le backoffice passe en prélèvement sans IBAN, sans mandat et sans l'habilitation Facturation | M | confirmé | développement | ouvert |
+
+**Années et calendrier**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [ANN-02](audits/2026-12-11/ann.md#ann-02) | Réinscription : un enfant sans case à cocher est désinscrit de l'année cible à l'envoi du formulaire | M | confirmé | mairie, puis développement | ouvert |
+| [ANN-06](audits/2026-12-11/ann.md#ann-06) | Passage d'année : réinscrit les enfants que la famille a décochés, sans croisement avec la campagne | M | confirmé | mairie, puis développement | ouvert |
+| [ANN-08](audits/2026-12-11/ann.md#ann-08) | Un jour férié retiré revient à chaque enregistrement de la configuration de l'année | S | confirmé | développement | ouvert |
+| [ANN-09](audits/2026-12-11/ann.md#ann-09) | Deux définitions de l'année courante mêlées dans les mêmes écrans *(vu aussi en [ADM-08](audits/2026-12-11/adm.md#adm-08))* | L | confirmé | développement | ouvert |
+| [ANN-10](audits/2026-12-11/ann.md#ann-10) | L'année active peut être archivée ; l'archivage ne met rien en lecture seule | S | confirmé | développement | ouvert |
+| [ANN-13](audits/2026-12-11/ann.md#ann-13) | Effectifs de l'onglet Calendrier : les enfants en journée complète ne sont comptés dans aucune prestation | S | confirmé | développement | ouvert |
+| [ANN-14](audits/2026-12-11/ann.md#ann-14) | Bouton « Préremplir le formulaire » cassé ; « Déjà créée » comparé sur les dates exactes | S | confirmé | développement | ouvert |
+| [ANN-15](audits/2026-12-11/ann.md#ann-15) | Deux formulaires modifient les dates d'une même année avec des règles différentes | M | confirmé | développement | ouvert |
+
+**Cantine et menus**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [MEN-01](audits/2026-12-11/men.md#men-01) | Tableau de bord : une commande fournisseur en échec ou en attente est affichée « envoyée » *(vu aussi en [ADM-03](audits/2026-12-11/adm.md#adm-03))* | S | confirmé | développement | ouvert |
+
+**E-mails, diffusions, échanges**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [COM-02](audits/2026-12-11/com.md#com-02) | Le nettoyage des accusés de lecture remet les anciennes diffusions en « non lu » (badge et alerte « Urgent ») ; les diffusions ne sont jamais purgées | M | confirmé | développement | ouvert |
+| [COM-04](audits/2026-12-11/com.md#com-04) | Échanges côté famille : codes d'erreur sans libellé (limite de fréquence, session expirée) et brouillon perdu | S | confirmé | développement | ouvert |
+| [COM-05](audits/2026-12-11/com.md#com-05) | Échanges côté mairie : notice de succès « Action effectuée. » affichée aussi pour les erreurs, saisie perdue *(vu aussi en [RED-03](audits/2026-12-11/red.md#red-03))* | S | confirmé | développement | ouvert |
+| [COM-06](audits/2026-12-11/com.md#com-06) | Notification d'échange : un message écrit dans les 15 minutes qui suivent une notification n'est jamais annoncé | S | confirmé | développement | ouvert |
+| [COM-07](audits/2026-12-11/com.md#com-07) | Message envoyé : libellés d'édition et de relance qui contredisent le comportement | S | confirmé | développement | ouvert |
+| [COM-08](audits/2026-12-11/com.md#com-08) | Une diffusion sans destinataire passe à « envoyé » et devient non modifiable | S | confirmé | développement | ouvert |
+| [COM-09](audits/2026-12-11/com.md#com-09) | Destinataires des e-mails aux familles : le second parent ne reçoit que les notifications d'échange | M | confirmé | mairie (le second parent reçoit-il tout ?), puis développement | ouvert |
+| [COM-10](audits/2026-12-11/com.md#com-10) | Deux files d'envoi : les diffusions restent hors Psc_Envois, sans reprise ni relance des seuls échecs | L | confirmé | développement | ouvert |
+
+**Socle et réglages**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [ADM-01](audits/2026-12-11/adm.md#adm-01) | L'activation marque le schéma à jour sans jouer les migrations 4.20.0 et 4.22.0 | M | confirmé | développement | ouvert |
+
+**RGPD et journal**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [RGP-04](audits/2026-12-11/rgp.md#rgp-04) | Durées de rétention du journal : un champ vidé enregistre 30 jours au lieu de la valeur par défaut | S | confirmé | développement | ouvert |
+
+**Intervenants et thème**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [INT-02](audits/2026-12-11/int.md#int-02) | Le navigateur ignore les codes d'erreur du serveur : un intervenant bloqué lit « Code incorrect » | M | confirmé | développement | ouvert |
+| [INT-03](audits/2026-12-11/int.md#int-03) | La vue Jour s'ouvre sur le premier jour ouvert de la semaine, pas sur aujourd'hui | S | confirmé | développement | ouvert |
+
+**Feuilles de style**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [CSS-01](audits/2026-12-11/css.md#css-01) | Thème Montgeroult : focus clavier invisible sur le champ de connexion et les champs texte de la demande d'inscription | S | confirmé | développement | ouvert |
+| [CSS-08](audits/2026-12-11/css.md#css-08) | Abricot et sable employés comme couleur de texte ou de focus sur fond blanc, alors que les commentaires des mêmes feuilles l'interdisent | S | confirmé | développement | ouvert |
+
+**Outillage et dépôt**
+
+| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
+|---|---|---|---|---|---|
+| [OUT-01](audits/2026-12-11/out.md#out-01) | Quatorze scripts de test ne sont lancés par aucun workflow ni aucune spec | M | confirmé | développement | ouvert |
+
+### 6.5 Nettoyage, gravité basse
+
+Un lot par domaine et par nature. Chaque référence renvoie au détail (emplacements, preuve, correction proposée). Les constats de qualité de ce lot n'ont pas été contre-vérifiés ; ceux de sécurité l'ont été.
+
+| Domaine | Nature | Nombre | Effort (S / M / L) | Références |
+|---|---|---|---|---|
+| Facturation | incohérences mineures, libellés et documentation | 5 | 5 / 0 / 0 | [FAC-10](audits/2026-12-11/fac.md#fac-10), [FAC-11](audits/2026-12-11/fac.md#fac-11), [FAC-12](audits/2026-12-11/fac.md#fac-12), [FAC-13](audits/2026-12-11/fac.md#fac-13), [FAC-14](audits/2026-12-11/fac.md#fac-14) |
+| Facturation | redondances | 1 | 0 / 1 / 0 | [FAC-15](audits/2026-12-11/fac.md#fac-15) |
+| Facturation | code mort | 1 | 1 / 0 / 0 | [FAC-16](audits/2026-12-11/fac.md#fac-16) |
+| Réservations et planning | incohérences mineures, libellés et documentation | 6 | 6 / 0 / 0 | [RES-10](audits/2026-12-11/res.md#res-10), [RES-11](audits/2026-12-11/res.md#res-11), [RES-13](audits/2026-12-11/res.md#res-13), [RES-14](audits/2026-12-11/res.md#res-14), [RES-19](audits/2026-12-11/res.md#res-19), [RES-20](audits/2026-12-11/res.md#res-20) |
+| Réservations et planning | code mort | 2 | 1 / 1 / 0 | [RES-16](audits/2026-12-11/res.md#res-16), [RES-18](audits/2026-12-11/res.md#res-18) |
+| Espace familles | incohérences mineures, libellés et documentation | 7 | 5 / 2 / 0 | [FAM-03](audits/2026-12-11/fam.md#fam-03), [FAM-04](audits/2026-12-11/fam.md#fam-04), [FAM-06](audits/2026-12-11/fam.md#fam-06), [FAM-10](audits/2026-12-11/fam.md#fam-10), [FAM-11](audits/2026-12-11/fam.md#fam-11), [FAM-15](audits/2026-12-11/fam.md#fam-15), [FAM-19](audits/2026-12-11/fam.md#fam-19) |
+| Espace familles | redondances | 1 | 0 / 1 / 0 | [FAM-18](audits/2026-12-11/fam.md#fam-18) |
+| Espace familles | code mort | 1 | 1 / 0 / 0 | [FAM-17](audits/2026-12-11/fam.md#fam-17) |
+| Comptes et gestion des familles | incohérences mineures, libellés et documentation | 8 | 5 / 3 / 0 | [CPT-04](audits/2026-12-11/cpt.md#cpt-04), [CPT-05](audits/2026-12-11/cpt.md#cpt-05), [CPT-06](audits/2026-12-11/cpt.md#cpt-06), [CPT-07](audits/2026-12-11/cpt.md#cpt-07), [CPT-08](audits/2026-12-11/cpt.md#cpt-08), [CPT-10](audits/2026-12-11/cpt.md#cpt-10), [CPT-14](audits/2026-12-11/cpt.md#cpt-14), [CPT-15](audits/2026-12-11/cpt.md#cpt-15) |
+| Comptes et gestion des familles | redondances | 2 | 1 / 1 / 0 | [CPT-11](audits/2026-12-11/cpt.md#cpt-11), [CPT-12](audits/2026-12-11/cpt.md#cpt-12) |
+| Comptes et gestion des familles | code mort | 1 | 1 / 0 / 0 | [CPT-13](audits/2026-12-11/cpt.md#cpt-13) |
+| Années et calendrier | incohérences mineures, libellés et documentation | 9 | 9 / 0 / 0 | [ANN-11](audits/2026-12-11/ann.md#ann-11), [ANN-12](audits/2026-12-11/ann.md#ann-12), [ANN-16](audits/2026-12-11/ann.md#ann-16), [ANN-18](audits/2026-12-11/ann.md#ann-18), [ANN-19](audits/2026-12-11/ann.md#ann-19), [ANN-20](audits/2026-12-11/ann.md#ann-20), [ANN-21](audits/2026-12-11/ann.md#ann-21), [ANN-22](audits/2026-12-11/ann.md#ann-22), [ANN-26](audits/2026-12-11/ann.md#ann-26) |
+| Années et calendrier | redondances | 2 | 0 / 1 / 1 | [ANN-17](audits/2026-12-11/ann.md#ann-17), [ANN-24](audits/2026-12-11/ann.md#ann-24) |
+| Années et calendrier | code mort | 1 | 1 / 0 / 0 | [ANN-23](audits/2026-12-11/ann.md#ann-23) |
+| Cantine et menus | incohérences mineures, libellés et documentation | 9 | 6 / 3 / 0 | [MEN-02](audits/2026-12-11/men.md#men-02), [MEN-03](audits/2026-12-11/men.md#men-03), [MEN-04](audits/2026-12-11/men.md#men-04), [MEN-05](audits/2026-12-11/men.md#men-05), [MEN-06](audits/2026-12-11/men.md#men-06), [MEN-09](audits/2026-12-11/men.md#men-09), [MEN-10](audits/2026-12-11/men.md#men-10), [MEN-11](audits/2026-12-11/men.md#men-11), [MEN-16](audits/2026-12-11/men.md#men-16) |
+| Cantine et menus | redondances | 5 | 2 / 3 / 0 | [MEN-07](audits/2026-12-11/men.md#men-07), [MEN-08](audits/2026-12-11/men.md#men-08), [MEN-12](audits/2026-12-11/men.md#men-12), [MEN-13](audits/2026-12-11/men.md#men-13), [MEN-14](audits/2026-12-11/men.md#men-14) |
+| E-mails, diffusions, échanges | incohérences mineures, libellés et documentation | 5 | 5 / 0 / 0 | [COM-11](audits/2026-12-11/com.md#com-11), [COM-13](audits/2026-12-11/com.md#com-13), [COM-14](audits/2026-12-11/com.md#com-14), [COM-17](audits/2026-12-11/com.md#com-17), [COM-18](audits/2026-12-11/com.md#com-18) |
+| E-mails, diffusions, échanges | redondances | 1 | 0 / 1 / 0 | [COM-15](audits/2026-12-11/com.md#com-15) |
+| E-mails, diffusions, échanges | code mort | 1 | 1 / 0 / 0 | [COM-16](audits/2026-12-11/com.md#com-16) |
+| Socle et réglages | incohérences mineures, libellés et documentation | 6 | 5 / 1 / 0 | [ADM-04](audits/2026-12-11/adm.md#adm-04), [ADM-06](audits/2026-12-11/adm.md#adm-06), [ADM-07](audits/2026-12-11/adm.md#adm-07), [ADM-09](audits/2026-12-11/adm.md#adm-09), [ADM-11](audits/2026-12-11/adm.md#adm-11), [ADM-13](audits/2026-12-11/adm.md#adm-13) |
+| Socle et réglages | redondances | 1 | 1 / 0 / 0 | [ADM-10](audits/2026-12-11/adm.md#adm-10) |
+| Socle et réglages | code mort | 1 | 1 / 0 / 0 | [ADM-12](audits/2026-12-11/adm.md#adm-12) |
+| RGPD et journal | incohérences mineures, libellés et documentation | 9 | 8 / 1 / 0 | [RGP-03](audits/2026-12-11/rgp.md#rgp-03), [RGP-05](audits/2026-12-11/rgp.md#rgp-05), [RGP-06](audits/2026-12-11/rgp.md#rgp-06), [RGP-07](audits/2026-12-11/rgp.md#rgp-07), [RGP-08](audits/2026-12-11/rgp.md#rgp-08), [RGP-09](audits/2026-12-11/rgp.md#rgp-09), [RGP-10](audits/2026-12-11/rgp.md#rgp-10), [RGP-11](audits/2026-12-11/rgp.md#rgp-11), [RGP-12](audits/2026-12-11/rgp.md#rgp-12) |
+| RGPD et journal | redondances | 1 | 1 / 0 / 0 | [RGP-15](audits/2026-12-11/rgp.md#rgp-15) |
+| RGPD et journal | code mort | 1 | 1 / 0 / 0 | [RGP-14](audits/2026-12-11/rgp.md#rgp-14) |
+| RGPD et journal | données personnelles | 1 | 1 / 0 / 0 | [RGP-13](audits/2026-12-11/rgp.md#rgp-13) |
+| Intervenants et thème | incohérences mineures, libellés et documentation | 5 | 5 / 0 / 0 | [INT-04](audits/2026-12-11/int.md#int-04), [INT-06](audits/2026-12-11/int.md#int-06), [INT-09](audits/2026-12-11/int.md#int-09), [INT-15](audits/2026-12-11/int.md#int-15), [INT-16](audits/2026-12-11/int.md#int-16) |
+| Intervenants et thème | redondances | 3 | 1 / 2 / 0 | [INT-11](audits/2026-12-11/int.md#int-11), [INT-12](audits/2026-12-11/int.md#int-12), [INT-13](audits/2026-12-11/int.md#int-13) |
+| Intervenants et thème | code mort | 2 | 2 / 0 / 0 | [INT-08](audits/2026-12-11/int.md#int-08), [INT-14](audits/2026-12-11/int.md#int-14) |
+| Intervenants et thème | données personnelles | 2 | 2 / 0 / 0 | [INT-05](audits/2026-12-11/int.md#int-05), [INT-07](audits/2026-12-11/int.md#int-07) |
+| Redondances transverses | incohérences mineures, libellés et documentation | 3 | 3 / 0 / 0 | [RED-05](audits/2026-12-11/red.md#red-05), [RED-06](audits/2026-12-11/red.md#red-06), [RED-16](audits/2026-12-11/red.md#red-16) |
+| Redondances transverses | redondances | 8 | 3 / 5 / 0 | [RED-09](audits/2026-12-11/red.md#red-09), [RED-10](audits/2026-12-11/red.md#red-10), [RED-11](audits/2026-12-11/red.md#red-11), [RED-12](audits/2026-12-11/red.md#red-12), [RED-13](audits/2026-12-11/red.md#red-13), [RED-14](audits/2026-12-11/red.md#red-14), [RED-15](audits/2026-12-11/red.md#red-15), [RED-17](audits/2026-12-11/red.md#red-17) |
+| Redondances transverses | code mort | 2 | 1 / 1 / 0 | [RED-07](audits/2026-12-11/red.md#red-07), [RED-08](audits/2026-12-11/red.md#red-08) |
+| Cohérence transverse | incohérences mineures, libellés et documentation | 5 | 5 / 0 / 0 | [COH-06](audits/2026-12-11/coh.md#coh-06), [COH-07](audits/2026-12-11/coh.md#coh-07), [COH-08](audits/2026-12-11/coh.md#coh-08), [COH-09](audits/2026-12-11/coh.md#coh-09), [COH-10](audits/2026-12-11/coh.md#coh-10) |
+| Cohérence transverse | redondances | 1 | 1 / 0 / 0 | [COH-11](audits/2026-12-11/coh.md#coh-11) |
+| Feuilles de style | incohérences mineures, libellés et documentation | 6 | 5 / 1 / 0 | [CSS-02](audits/2026-12-11/css.md#css-02), [CSS-03](audits/2026-12-11/css.md#css-03), [CSS-07](audits/2026-12-11/css.md#css-07), [CSS-09](audits/2026-12-11/css.md#css-09), [CSS-13](audits/2026-12-11/css.md#css-13), [CSS-16](audits/2026-12-11/css.md#css-16) |
+| Feuilles de style | redondances | 4 | 1 / 3 / 0 | [CSS-10](audits/2026-12-11/css.md#css-10), [CSS-11](audits/2026-12-11/css.md#css-11), [CSS-14](audits/2026-12-11/css.md#css-14), [CSS-15](audits/2026-12-11/css.md#css-15) |
+| Feuilles de style | code mort | 2 | 1 / 1 / 0 | [CSS-06](audits/2026-12-11/css.md#css-06), [CSS-12](audits/2026-12-11/css.md#css-12) |
+| Outillage et dépôt | incohérences mineures, libellés et documentation | 4 | 3 / 1 / 0 | [OUT-06](audits/2026-12-11/out.md#out-06), [OUT-09](audits/2026-12-11/out.md#out-09), [OUT-10](audits/2026-12-11/out.md#out-10), [OUT-13](audits/2026-12-11/out.md#out-13) |
+| Outillage et dépôt | redondances | 2 | 0 / 1 / 1 | [OUT-03](audits/2026-12-11/out.md#out-03), [OUT-08](audits/2026-12-11/out.md#out-08) |
+| Outillage et dépôt | outillage | 6 | 5 / 1 / 0 | [OUT-02](audits/2026-12-11/out.md#out-02), [OUT-04](audits/2026-12-11/out.md#out-04), [OUT-05](audits/2026-12-11/out.md#out-05), [OUT-07](audits/2026-12-11/out.md#out-07), [OUT-11](audits/2026-12-11/out.md#out-11), [OUT-12](audits/2026-12-11/out.md#out-12) |
+| Sécurité : accès | incohérences mineures, libellés et documentation | 1 | 1 / 0 / 0 | [SAC-06](audits/2026-12-11/sac.md#sac-06) |
+| Sécurité : accès | défense en profondeur | 1 | 1 / 0 / 0 | [SAC-05](audits/2026-12-11/sac.md#sac-05) |
+| Sécurité : injections | défense en profondeur | 4 | 4 / 0 / 0 | [SIN-02](audits/2026-12-11/sin.md#sin-02), [SIN-03](audits/2026-12-11/sin.md#sin-03), [SIN-04](audits/2026-12-11/sin.md#sin-04), [SIN-05](audits/2026-12-11/sin.md#sin-05) |
+| Sécurité : fichiers | défense en profondeur | 4 | 4 / 0 / 0 | [SFI-03](audits/2026-12-11/sfi.md#sfi-03), [SFI-06](audits/2026-12-11/sfi.md#sfi-06), [SFI-07](audits/2026-12-11/sfi.md#sfi-07), [SFI-10](audits/2026-12-11/sfi.md#sfi-10) |
+| Sécurité : authentification | code mort | 1 | 1 / 0 / 0 | [SAU-12](audits/2026-12-11/sau.md#sau-12) |
+| Sécurité : authentification | défense en profondeur | 5 | 2 / 3 / 0 | [SAU-06](audits/2026-12-11/sau.md#sau-06), [SAU-07](audits/2026-12-11/sau.md#sau-07), [SAU-09](audits/2026-12-11/sau.md#sau-09), [SAU-10](audits/2026-12-11/sau.md#sau-10), [SAU-11](audits/2026-12-11/sau.md#sau-11) |
+| Sécurité : authentification | outillage | 1 | 1 / 0 / 0 | [SAU-03](audits/2026-12-11/sau.md#sau-03) |
+| Sécurité : authentification | commentaires | 1 | 1 / 0 / 0 | [SAU-13](audits/2026-12-11/sau.md#sau-13) |
+| Sécurité : données | données personnelles | 5 | 5 / 0 / 0 | [SDO-03](audits/2026-12-11/sdo.md#sdo-03), [SDO-08](audits/2026-12-11/sdo.md#sdo-08), [SDO-09](audits/2026-12-11/sdo.md#sdo-09), [SDO-11](audits/2026-12-11/sdo.md#sdo-11), [SDO-12](audits/2026-12-11/sdo.md#sdo-12) |
+| Sécurité : livraison | incohérences mineures, libellés et documentation | 1 | 1 / 0 / 0 | [SLI-09](audits/2026-12-11/sli.md#sli-09) |
+| Sécurité : livraison | défense en profondeur | 2 | 2 / 0 / 0 | [SLI-05](audits/2026-12-11/sli.md#sli-05), [SLI-11](audits/2026-12-11/sli.md#sli-11) |
+| Sécurité : livraison | données personnelles | 1 | 0 / 1 / 0 | [SLI-08](audits/2026-12-11/sli.md#sli-08) |
+| Sécurité : livraison | outillage | 3 | 3 / 0 / 0 | [SLI-03](audits/2026-12-11/sli.md#sli-03), [SLI-06](audits/2026-12-11/sli.md#sli-06), [SLI-07](audits/2026-12-11/sli.md#sli-07) |
+
+### 6.6 Commentaires
+
+Règle retenue : un commentaire n'a sa place que s'il explique un pourquoi que le code ne dit pas. Constats non contre-vérifiés (jugement de lecture).
+
+| Périmètre | Nature | Nombre | Références |
+|---|---|---|---|
+| includes 1 | faux ou périmés, sur une règle métier ou de sécurité | 2 | [CMA-01](audits/2026-12-11/cma.md#cma-01), [CMA-02](audits/2026-12-11/cma.md#cma-02) |
+| includes 1 | faux ou périmés | 19 | [CMA-03](audits/2026-12-11/cma.md#cma-03), [CMA-04](audits/2026-12-11/cma.md#cma-04), [CMA-05](audits/2026-12-11/cma.md#cma-05), [CMA-06](audits/2026-12-11/cma.md#cma-06), [CMA-07](audits/2026-12-11/cma.md#cma-07), [CMA-08](audits/2026-12-11/cma.md#cma-08), [CMA-09](audits/2026-12-11/cma.md#cma-09), [CMA-10](audits/2026-12-11/cma.md#cma-10), [CMA-11](audits/2026-12-11/cma.md#cma-11), [CMA-12](audits/2026-12-11/cma.md#cma-12), [CMA-13](audits/2026-12-11/cma.md#cma-13), [CMA-14](audits/2026-12-11/cma.md#cma-14), [CMA-15](audits/2026-12-11/cma.md#cma-15), [CMA-16](audits/2026-12-11/cma.md#cma-16), [CMA-17](audits/2026-12-11/cma.md#cma-17), [CMA-18](audits/2026-12-11/cma.md#cma-18), [CMA-19](audits/2026-12-11/cma.md#cma-19), [CMA-20](audits/2026-12-11/cma.md#cma-20), [CMA-21](audits/2026-12-11/cma.md#cma-21) |
+| includes 1 | superflus (par fichier) ou manquants | 12 | [CMA-22](audits/2026-12-11/cma.md#cma-22), [CMA-23](audits/2026-12-11/cma.md#cma-23), [CMA-24](audits/2026-12-11/cma.md#cma-24), [CMA-25](audits/2026-12-11/cma.md#cma-25), [CMA-26](audits/2026-12-11/cma.md#cma-26), [CMA-27](audits/2026-12-11/cma.md#cma-27), [CMA-28](audits/2026-12-11/cma.md#cma-28), [CMA-29](audits/2026-12-11/cma.md#cma-29), [CMA-30](audits/2026-12-11/cma.md#cma-30), [CMA-31](audits/2026-12-11/cma.md#cma-31), [CMA-32](audits/2026-12-11/cma.md#cma-32), [CMA-33](audits/2026-12-11/cma.md#cma-33) |
+| includes 2 | faux ou périmés, sur une règle métier ou de sécurité | 2 | [CMB-01](audits/2026-12-11/cmb.md#cmb-01), [CMB-02](audits/2026-12-11/cmb.md#cmb-02) |
+| includes 2 | faux ou périmés | 17 | [CMB-03](audits/2026-12-11/cmb.md#cmb-03), [CMB-04](audits/2026-12-11/cmb.md#cmb-04), [CMB-05](audits/2026-12-11/cmb.md#cmb-05), [CMB-06](audits/2026-12-11/cmb.md#cmb-06), [CMB-07](audits/2026-12-11/cmb.md#cmb-07), [CMB-08](audits/2026-12-11/cmb.md#cmb-08), [CMB-09](audits/2026-12-11/cmb.md#cmb-09), [CMB-10](audits/2026-12-11/cmb.md#cmb-10), [CMB-11](audits/2026-12-11/cmb.md#cmb-11), [CMB-12](audits/2026-12-11/cmb.md#cmb-12), [CMB-13](audits/2026-12-11/cmb.md#cmb-13), [CMB-14](audits/2026-12-11/cmb.md#cmb-14), [CMB-15](audits/2026-12-11/cmb.md#cmb-15), [CMB-16](audits/2026-12-11/cmb.md#cmb-16), [CMB-17](audits/2026-12-11/cmb.md#cmb-17), [CMB-18](audits/2026-12-11/cmb.md#cmb-18), [CMB-19](audits/2026-12-11/cmb.md#cmb-19) |
+| includes 2 | superflus (par fichier) ou manquants | 7 | [CMB-20](audits/2026-12-11/cmb.md#cmb-20), [CMB-21](audits/2026-12-11/cmb.md#cmb-21), [CMB-22](audits/2026-12-11/cmb.md#cmb-22), [CMB-23](audits/2026-12-11/cmb.md#cmb-23), [CMB-24](audits/2026-12-11/cmb.md#cmb-24), [CMB-25](audits/2026-12-11/cmb.md#cmb-25), [CMB-26](audits/2026-12-11/cmb.md#cmb-26) |
+| includes 3 | faux ou périmés, sur une règle métier ou de sécurité | 3 | [CMC-01](audits/2026-12-11/cmc.md#cmc-01), [CMC-02](audits/2026-12-11/cmc.md#cmc-02), [CMC-03](audits/2026-12-11/cmc.md#cmc-03) |
+| includes 3 | faux ou périmés | 21 | [CMC-04](audits/2026-12-11/cmc.md#cmc-04), [CMC-05](audits/2026-12-11/cmc.md#cmc-05), [CMC-06](audits/2026-12-11/cmc.md#cmc-06), [CMC-07](audits/2026-12-11/cmc.md#cmc-07), [CMC-08](audits/2026-12-11/cmc.md#cmc-08), [CMC-09](audits/2026-12-11/cmc.md#cmc-09), [CMC-10](audits/2026-12-11/cmc.md#cmc-10), [CMC-11](audits/2026-12-11/cmc.md#cmc-11), [CMC-12](audits/2026-12-11/cmc.md#cmc-12), [CMC-13](audits/2026-12-11/cmc.md#cmc-13), [CMC-14](audits/2026-12-11/cmc.md#cmc-14), [CMC-15](audits/2026-12-11/cmc.md#cmc-15), [CMC-16](audits/2026-12-11/cmc.md#cmc-16), [CMC-17](audits/2026-12-11/cmc.md#cmc-17), [CMC-18](audits/2026-12-11/cmc.md#cmc-18), [CMC-19](audits/2026-12-11/cmc.md#cmc-19), [CMC-20](audits/2026-12-11/cmc.md#cmc-20), [CMC-21](audits/2026-12-11/cmc.md#cmc-21), [CMC-22](audits/2026-12-11/cmc.md#cmc-22), [CMC-23](audits/2026-12-11/cmc.md#cmc-23), [CMC-24](audits/2026-12-11/cmc.md#cmc-24) |
+| includes 3 | superflus (par fichier) ou manquants | 14 | [CMC-25](audits/2026-12-11/cmc.md#cmc-25), [CMC-26](audits/2026-12-11/cmc.md#cmc-26), [CMC-27](audits/2026-12-11/cmc.md#cmc-27), [CMC-28](audits/2026-12-11/cmc.md#cmc-28), [CMC-29](audits/2026-12-11/cmc.md#cmc-29), [CMC-30](audits/2026-12-11/cmc.md#cmc-30), [CMC-31](audits/2026-12-11/cmc.md#cmc-31), [CMC-32](audits/2026-12-11/cmc.md#cmc-32), [CMC-33](audits/2026-12-11/cmc.md#cmc-33), [CMC-34](audits/2026-12-11/cmc.md#cmc-34), [CMC-35](audits/2026-12-11/cmc.md#cmc-35), [CMC-36](audits/2026-12-11/cmc.md#cmc-36), [CMC-37](audits/2026-12-11/cmc.md#cmc-37), [CMC-38](audits/2026-12-11/cmc.md#cmc-38) |
+| templates, JS, CSS | faux ou périmés, sur une règle métier ou de sécurité | 1 | [CMD-01](audits/2026-12-11/cmd.md#cmd-01) |
+| templates, JS, CSS | faux ou périmés | 13 | [CMD-02](audits/2026-12-11/cmd.md#cmd-02), [CMD-03](audits/2026-12-11/cmd.md#cmd-03), [CMD-04](audits/2026-12-11/cmd.md#cmd-04), [CMD-05](audits/2026-12-11/cmd.md#cmd-05), [CMD-06](audits/2026-12-11/cmd.md#cmd-06), [CMD-07](audits/2026-12-11/cmd.md#cmd-07), [CMD-08](audits/2026-12-11/cmd.md#cmd-08), [CMD-09](audits/2026-12-11/cmd.md#cmd-09), [CMD-10](audits/2026-12-11/cmd.md#cmd-10), [CMD-11](audits/2026-12-11/cmd.md#cmd-11), [CMD-12](audits/2026-12-11/cmd.md#cmd-12), [CMD-13](audits/2026-12-11/cmd.md#cmd-13), [CMD-14](audits/2026-12-11/cmd.md#cmd-14) |
+| templates, JS, CSS | superflus (par fichier) ou manquants | 17 | [CMD-15](audits/2026-12-11/cmd.md#cmd-15), [CMD-16](audits/2026-12-11/cmd.md#cmd-16), [CMD-17](audits/2026-12-11/cmd.md#cmd-17), [CMD-18](audits/2026-12-11/cmd.md#cmd-18), [CMD-19](audits/2026-12-11/cmd.md#cmd-19), [CMD-20](audits/2026-12-11/cmd.md#cmd-20), [CMD-21](audits/2026-12-11/cmd.md#cmd-21), [CMD-22](audits/2026-12-11/cmd.md#cmd-22), [CMD-23](audits/2026-12-11/cmd.md#cmd-23), [CMD-24](audits/2026-12-11/cmd.md#cmd-24), [CMD-25](audits/2026-12-11/cmd.md#cmd-25), [CMD-26](audits/2026-12-11/cmd.md#cmd-26), [CMD-27](audits/2026-12-11/cmd.md#cmd-27), [CMD-28](audits/2026-12-11/cmd.md#cmd-28), [CMD-29](audits/2026-12-11/cmd.md#cmd-29), [CMD-30](audits/2026-12-11/cmd.md#cmd-30), [CMD-31](audits/2026-12-11/cmd.md#cmd-31) |
+| bin, tests, CI | faux ou périmés, sur une règle métier ou de sécurité | 2 | [CME-01](audits/2026-12-11/cme.md#cme-01), [CME-02](audits/2026-12-11/cme.md#cme-02) |
+| bin, tests, CI | faux ou périmés | 18 | [CME-03](audits/2026-12-11/cme.md#cme-03), [CME-04](audits/2026-12-11/cme.md#cme-04), [CME-05](audits/2026-12-11/cme.md#cme-05), [CME-06](audits/2026-12-11/cme.md#cme-06), [CME-07](audits/2026-12-11/cme.md#cme-07), [CME-08](audits/2026-12-11/cme.md#cme-08), [CME-09](audits/2026-12-11/cme.md#cme-09), [CME-10](audits/2026-12-11/cme.md#cme-10), [CME-11](audits/2026-12-11/cme.md#cme-11), [CME-12](audits/2026-12-11/cme.md#cme-12), [CME-13](audits/2026-12-11/cme.md#cme-13), [CME-14](audits/2026-12-11/cme.md#cme-14), [CME-15](audits/2026-12-11/cme.md#cme-15), [CME-16](audits/2026-12-11/cme.md#cme-16), [CME-17](audits/2026-12-11/cme.md#cme-17), [CME-18](audits/2026-12-11/cme.md#cme-18), [CME-19](audits/2026-12-11/cme.md#cme-19), [CME-20](audits/2026-12-11/cme.md#cme-20) |
+| bin, tests, CI | superflus (par fichier) ou manquants | 29 | [CME-21](audits/2026-12-11/cme.md#cme-21), [CME-22](audits/2026-12-11/cme.md#cme-22), [CME-23](audits/2026-12-11/cme.md#cme-23), [CME-24](audits/2026-12-11/cme.md#cme-24), [CME-25](audits/2026-12-11/cme.md#cme-25), [CME-26](audits/2026-12-11/cme.md#cme-26), [CME-27](audits/2026-12-11/cme.md#cme-27), [CME-28](audits/2026-12-11/cme.md#cme-28), [CME-29](audits/2026-12-11/cme.md#cme-29), [CME-30](audits/2026-12-11/cme.md#cme-30), [CME-31](audits/2026-12-11/cme.md#cme-31), [CME-32](audits/2026-12-11/cme.md#cme-32), [CME-33](audits/2026-12-11/cme.md#cme-33), [CME-34](audits/2026-12-11/cme.md#cme-34), [CME-35](audits/2026-12-11/cme.md#cme-35), [CME-36](audits/2026-12-11/cme.md#cme-36), [CME-37](audits/2026-12-11/cme.md#cme-37), [CME-38](audits/2026-12-11/cme.md#cme-38), [CME-39](audits/2026-12-11/cme.md#cme-39), [CME-40](audits/2026-12-11/cme.md#cme-40), [CME-41](audits/2026-12-11/cme.md#cme-41), [CME-42](audits/2026-12-11/cme.md#cme-42), [CME-43](audits/2026-12-11/cme.md#cme-43), [CME-44](audits/2026-12-11/cme.md#cme-44), [CME-45](audits/2026-12-11/cme.md#cme-45), [CME-46](audits/2026-12-11/cme.md#cme-46), [CME-47](audits/2026-12-11/cme.md#cme-47), [CME-48](audits/2026-12-11/cme.md#cme-48), [CME-49](audits/2026-12-11/cme.md#cme-49) |
+
+## 7. Décisions à ne pas rouvrir
 
 Arbitrages explicites, repris tels qu'écrits dans les archives et dans [AGENTS.md](../AGENTS.md). Une nouvelle décision de la mairie ou du DPO est nécessaire pour en changer.
 
