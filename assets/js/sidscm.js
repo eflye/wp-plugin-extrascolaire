@@ -505,7 +505,8 @@
             body = '<div class="psc-sidscm-auth-empty">' + escapeHtml(t('emergency_loading')) + '</div>';
         } else if (entry.status === 'error') {
             body = '<div class="psc-sidscm-auth-empty" role="alert">' + escapeHtml(t('load_error')) + '</div>';
-        } else if (!entry.list.length) {
+        } else if (!entry.list.some(function (p) { return p.phones.length; })) {
+            // Aucun numéro joignable : la fiche famille seule n'aide pas.
             body = '<div class="psc-sidscm-auth-empty">' + escapeHtml(t('emergency_none')) + '</div>';
         } else {
             body = '<ul class="psc-sidscm-contacts-list">' + entry.list.map(function (p) {

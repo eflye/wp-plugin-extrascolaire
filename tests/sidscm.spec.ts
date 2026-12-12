@@ -645,6 +645,20 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   expect(await notExpected.json()).toEqual({ success: false, data: { code: 'not_expected' } });
 });
 
+test('contact d’urgence — foyer sans aucun numéro : renvoi vers la mairie (INT-09)', async ({ page }) => {
+  const data = seed();
+  wpCliEval(
+    `global $wpdb; $t = psc_table('parents');
+     $wpdb->update($t, array('telephone_mobile' => '', 'telephone_fixe' => '', 'second_parent_telephone' => ''), array('email' => 'sidscm.e2e@example.test'));
+     echo 'ok';`
+  );
+  await openDay(page, data, 'GM');
+  await page.getByTestId(`sidscm-contacts-toggle-${data.enfant_a_id}`).click();
+  const panel = page.getByTestId(`sidscm-contacts-panel-${data.enfant_a_id}`);
+  await expect(panel).toContainText('Aucun numéro renseigné : contactez la mairie.');
+  await expect(panel.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
 test('journal — un pointage reste attribué à l’intervenant malgré une session WordPress ouverte (INT-04)', async ({ page }) => {
   const data = seed();
   const user = 'psc-sidscm-e2e-acteur';
