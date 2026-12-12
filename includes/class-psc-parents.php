@@ -31,7 +31,11 @@ class Psc_Parents {
 
     public static function init() {
         add_action('init', array(__CLASS__, 'maybe_consume_token'), 5);
+        // Lien de confirmation envoyé à la nouvelle adresse : page en GET,
+        // bascule en POST.
         add_action('init', array(__CLASS__, 'maybe_consume_email_change'), 5);
+        add_action('admin_post_nopriv_psc_confirm_email_change', array(__CLASS__, 'handle_confirm_email_change'));
+        add_action('admin_post_psc_confirm_email_change', array(__CLASS__, 'handle_confirm_email_change'));
         add_action('admin_post_nopriv_psc_request_link', array(__CLASS__, 'handle_request_link'));
         add_action('admin_post_psc_request_link', array(__CLASS__, 'handle_request_link'));
         add_action('admin_post_nopriv_psc_logout', array(__CLASS__, 'handle_logout'));
@@ -602,32 +606,70 @@ class Psc_Parents {
     }
 
     /**
-     * Si l'URL contient un jeton de changement d'e-mail valide, bascule
-     * l'adresse de connexion. Jeton et logique séparés de
-     * maybe_consume_token() (lien de connexion) : les deux ne doivent
-     * jamais interférer l'un avec l'autre.
+     * Foyer dont le jeton de changement d'e-mail est valide, ou code
+     * d'erreur (bad_email_token, expired_email_token). Jeton et logique
+     * séparés de maybe_consume_token() (lien de connexion) : les deux ne
+     * doivent jamais interférer l'un avec l'autre.
+     */
+    private static function email_change_target($pid, $token) {
+        $parent = self::get_by_id(absint($pid));
+        if (!$parent || empty($parent->pending_email_token_hash) || empty($parent->pending_email_token_expires)) {
+            return 'bad_email_token';
+        }
+        if (strtotime($parent->pending_email_token_expires . ' UTC') < time()) {
+            return 'expired_email_token';
+        }
+        if (!hash_equals($parent->pending_email_token_hash, psc_hash_token((string) $token))) {
+            return 'bad_email_token';
+        }
+        return $parent;
+    }
+
+    /**
+     * Lien de confirmation envoyé à la nouvelle adresse : ne bascule rien
+     * en GET (les passerelles de sécurité des messageries suivent les
+     * liens), affiche une page dont le bouton confirme en POST.
      */
     public static function maybe_consume_email_change() {
-        if (empty($_GET['psc_email_token']) || empty($_GET['psc_pid'])) {
+        if (empty($_GET['psc_email_token']) || empty($_GET['psc_pid'])
+            || (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'GET')) {
             return;
         }
 
+        $pid    = absint($_GET['psc_pid']);
+        $token  = sanitize_text_field(wp_unslash($_GET['psc_email_token']));
+        $target = self::email_change_target($pid, $token);
+        if (!is_object($target)) {
+            wp_safe_redirect(add_query_arg('psc_msg', $target, remove_query_arg(array('psc_email_token', 'psc_pid'))));
+            exit;
+        }
+
+        $title = __('Confirmer la nouvelle adresse e-mail', 'periscolaire-registration');
+        $form = '<p>' . esc_html(sprintf(
+                /* translators: %s: nouvelle adresse e-mail */
+                __('Confirmez que %s devient l’adresse de connexion de votre espace famille. Les sessions ouvertes seront fermées : vous recevrez vos prochains liens de connexion à cette adresse.', 'periscolaire-registration'),
+                $target->pending_email
+            )) . '</p>'
+            . '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">'
+            . wp_nonce_field('psc_confirm_email_change', '_wpnonce', true, false)
+            . '<input type="hidden" name="action" value="psc_confirm_email_change">'
+            . '<input type="hidden" name="psc_pid" value="' . esc_attr((string) $pid) . '">'
+            . '<input type="hidden" name="psc_email_token" value="' . esc_attr($token) . '">'
+            . '<p><button type="submit" class="button button-primary" data-testid="email-change-confirm">' . esc_html__('Confirmer la nouvelle adresse', 'periscolaire-registration') . '</button></p>'
+            . '</form>';
+        self::email_cancel_page($title, $form);
+    }
+
+    /** Bascule de l'adresse de connexion, confirmée depuis la page du lien. */
+    public static function handle_confirm_email_change() {
+        check_admin_referer('psc_confirm_email_change');
         global $wpdb;
 
-        $parent   = self::get_by_id(absint($_GET['psc_pid']));
-        $token    = sanitize_text_field(wp_unslash($_GET['psc_email_token']));
-        $redirect = remove_query_arg(array('psc_email_token', 'psc_pid'));
-
-        if (!$parent || empty($parent->pending_email_token_hash) || empty($parent->pending_email_token_expires)) {
-            wp_safe_redirect(add_query_arg('psc_msg', 'bad_email_token', $redirect));
-            exit;
-        }
-        if (strtotime($parent->pending_email_token_expires . ' UTC') < time()) {
-            wp_safe_redirect(add_query_arg('psc_msg', 'expired_email_token', $redirect));
-            exit;
-        }
-        if (!hash_equals($parent->pending_email_token_hash, psc_hash_token($token))) {
-            wp_safe_redirect(add_query_arg('psc_msg', 'bad_email_token', $redirect));
+        $redirect = Psc_Mailer::form_page_url();
+        $token    = isset($_POST['psc_email_token']) ? sanitize_text_field(wp_unslash($_POST['psc_email_token'])) : '';
+        $parent   = self::email_change_target(isset($_POST['psc_pid']) ? absint($_POST['psc_pid']) : 0, $token);
+        if (!is_object($parent)) {
+            wp_safe_redirect(add_query_arg('psc_msg', $parent, $redirect));
             exit;
         }
 
