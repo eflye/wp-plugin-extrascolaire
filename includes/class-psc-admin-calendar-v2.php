@@ -198,10 +198,11 @@ class Psc_Admin_Calendar_V2 {
         }
 
         // Effectifs déclarés de la période : un seul lot de résolution.
-        // Familles actives seulement, comme l'aperçu de fermeture et l'export.
+        // Familles désactivées comprises, comme la commande de repas : leurs
+        // enfants restent attendus.
         $children = $wpdb->get_results(
             'SELECT c.id FROM ' . psc_table('children') . ' c JOIN ' . psc_table('parents') . ' p ON p.id = c.parent_id'
-            . ' WHERE p.active = 1 AND (' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($start))
+            . ' WHERE (' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($start))
             . ' OR ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($end)) . ')'
         );
         $child_ids = $children ? array_map(function ($c) { return (int) $c->id; }, $children) : array();

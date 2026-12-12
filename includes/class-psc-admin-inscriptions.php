@@ -236,7 +236,6 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
              FROM $t_child c
              INNER JOIN $t_cy cy ON cy.child_id = c.id AND cy.school_year_id = " . (int) $year_id . " AND cy.statut = 'inscrit'
              LEFT JOIN " . psc_table('parents') . " p ON p.id = c.parent_id
-             WHERE p.active = 1
              ORDER BY c.nom, c.prenom"
         );
         if (!$children) {

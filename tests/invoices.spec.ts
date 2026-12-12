@@ -147,6 +147,10 @@ function invoiceState(): { version: number; total: string; sent: boolean; archiv
   ).trim().split('\n').pop() ?? '{}');
 }
 
+function setFamilyActive(active: 0 | 1): void {
+  wpCliEval(`global $wpdb; $wpdb->update($wpdb->prefix.'psc_parents', array('active' => ${active}), array('email' => '${EMAIL}'));`);
+}
+
 function invoiceCount(): string {
   return wpCliEval(
     `global $wpdb;
@@ -309,6 +313,48 @@ test.describe('Facturation libre + export prélèvements', () => {
     expect(invoiceState()).toEqual({ version: 2, total: '0.00', sent: false, archived: 1 });
   });
 
+
+  test('famille désactivée : facturée et prélevée, jamais envoyée par e-mail (CPT-01, FAC-01)', async ({ page }) => {
+    page.on('dialog', (d) => d.accept());
+    setFamilyActive(0);
+    await loginAsAdmin(page);
+    await page.goto(facturesUrl());
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
+    expect(invoiceCount()).toBe('1');
+
+    // Export des prélèvements : la famille désactivée y figure.
+    const inSepa = wpCliEval(
+      `$rows = Psc_Invoices::sepa_rows('${MOIS}');
+       echo is_wp_error($rows) ? 'erreur' : (in_array('${EMAIL}', wp_list_pluck($rows, 'email'), true) ? 'oui' : 'non');`
+    ).trim().split('\n').pop();
+    expect(inSepa).toBe('oui');
+
+    const row = page.locator('tr:has-text("FacturesE2E")');
+    await expect(row.getByText('Famille désactivée : pas d’envoi par e-mail')).toBeVisible();
+    await expect(row.getByRole('button', { name: /Envoyer/ })).toHaveCount(0);
+    await expect(page.getByTestId('factures-familles-desactivees')).toBeVisible();
+
+    // Envoi groupé : la facture reste non envoyée. D'autres foyers actifs
+    // du mois peuvent exister sur le banc : le bouton n'est cliqué que
+    // s'il est proposé, et le bilan signale alors la famille écartée.
+    const sendAll = page.locator('button:has-text("Envoyer toutes les factures non envoyées")');
+    if (await sendAll.count()) {
+      await sendAll.click();
+      await expect(page.getByTestId('notice-sent-all-inactive')).toBeVisible();
+    }
+    expect(invoiceState().sent).toBe(false);
+
+    // Envoi unitaire forcé : refusé côté serveur.
+    const invoiceId = wpCliEval(
+      `global $wpdb;
+       $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
+       echo (string) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_invoices WHERE parent_id = %d AND mois = %s", $pid, '${MOIS}'));`
+    ).trim().split('\n').pop();
+    const refused = wpCliEval(`$r = Psc_Invoices::send(${invoiceId}, 'e2e-famille-desactivee'); echo is_wp_error($r) ? $r->get_error_code() : 'envoyee';`).trim().split('\n').pop();
+    expect(refused).toBe('family_inactive');
+    expect(invoiceState().sent).toBe(false);
+  });
 
   test('portail famille : facture invisible avant envoi, visible et téléchargeable après', async ({ page }) => {
     page.on('dialog', (d) => d.accept());

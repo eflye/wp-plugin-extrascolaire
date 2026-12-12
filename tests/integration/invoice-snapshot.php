@@ -224,6 +224,13 @@ try {
         Psc_Planning::toggle_exception($child_id, $date, 'CANT', false, true);
     }
     Psc_Planning::flush_cache();
+    // Famille supprimée (fiche anonymisée) : sa facture conservée n'est
+    // jamais rectifiée.
+    $wpdb->update(psc_table('parents'), array('email' => 'famille-supprimee-' . $parent_id . '@invalide.local'), array('id' => $parent_id));
+    Psc_Invoices::generate_one($parent_id, $mois);
+    $assert((int) $wpdb->get_var($wpdb->prepare("SELECT version FROM $t_inv WHERE id = %d", $invoice_id)) === 3,
+        'La facture d’une famille supprimée a été rectifiée.');
+    $wpdb->update(psc_table('parents'), array('email' => 'sonde-facture@example.invalid'), array('id' => $parent_id));
     $zeroed = Psc_Invoices::generate_one($parent_id, $mois);
     $assert((int) $zeroed === (int) $invoice_id, 'La facture sans déclaration n’a pas été rectifiée en place.');
     $v4 = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_inv WHERE id = %d", $invoice_id));

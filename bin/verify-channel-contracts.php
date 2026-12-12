@@ -142,6 +142,17 @@ WP_CLI::add_command('verify-channel-contracts', function () {
         $check(($row['midi'] ?? -1) === 1, 'commande : ' . ($row['midi'] ?? '?') . ' repas au lieu de 1');
         $check(($row['gouter'] ?? -1) === 2, 'commande : ' . ($row['gouter'] ?? '?') . ' goûters au lieu de 2');
 
+        // 2 bis. Famille désactivée (CPT-01) : la désactivation ne coupe que
+        //    la connexion et les e-mails, le repas reste commandé et
+        //    l'enfant reste concerné par une annulation de classe.
+        $wpdb->update(psc_table('parents'), array('active' => 0), array('id' => $kids['forfait']['pid']));
+        $counts = Psc_Supplier_Orders::compute_counts($lundi);
+        $row = $counts['rows'][array_search($lundi, $counts['jours'], true)] ?? array();
+        $check(($row['midi'] ?? -1) === 1, 'famille désactivée : son repas n’est plus commandé');
+        $check(in_array($kids['forfait']['cid'], array_map('intval', wp_list_pluck(Psc_Supplier_Orders::cantine_registrations_for_class_day($lundi, 'CE1'), 'child_id')), true),
+            'famille désactivée : son enfant échappe à l’annulation de la cantine de sa classe');
+        $wpdb->update(psc_table('parents'), array('active' => 1), array('id' => $kids['forfait']['pid']));
+
         // 3. Avis de fermeture du jour : les créneaux de présence.
         $aff = Psc_School_Calendar::affected_families($lundi);
         foreach ($lignes as $key => $ligne) {

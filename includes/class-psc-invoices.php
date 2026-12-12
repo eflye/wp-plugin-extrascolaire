@@ -62,13 +62,13 @@ class Psc_Invoices {
         // Sélection par déclarations réelles du mois, pas par statut
         // actuel : un enfant sorti depuis reste facturé sur son mois
         // passé, un enfant inscrit mais sans déclaration ce mois-là n'a
-        // rien à facturer. Les familles désactivées ne reçoivent rien.
+        // rien à facturer. Une famille désactivée reste facturée : la
+        // désactivation ne coupe que la connexion et les e-mails.
         $t_child = psc_table('children');
         $t_par   = psc_table('parents');
         $children = $wpdb->get_results(
             "SELECT c.id, c.parent_id FROM $t_child c
-             JOIN $t_par p ON p.id = c.parent_id
-             WHERE p.active = 1"
+             JOIN $t_par p ON p.id = c.parent_id"
         );
 
         $child_ids = array();
@@ -98,7 +98,7 @@ class Psc_Invoices {
         $already = $wpdb->get_col($wpdb->prepare(
             "SELECT i.parent_id FROM " . psc_table('invoices') . " i
              JOIN $t_par p ON p.id = i.parent_id
-             WHERE i.mois = %s AND p.active = 1",
+             WHERE i.mois = %s",
             $mois
         ));
         foreach ((array) $already as $pid) {
@@ -166,6 +166,13 @@ class Psc_Invoices {
             "SELECT * FROM $t_inv WHERE parent_id = %d AND mois = %s",
             $parent_id, $mois
         ));
+
+        // Famille supprimée (fiche anonymisée) : ses factures ne sont
+        // conservées que pour l'obligation comptable, sans enfant ni
+        // déclaration ; les rectifier les ramènerait à 0 €.
+        if ($existing && Psc_Privacy::is_anonymized_parent($parent)) {
+            return array('id' => (int) $existing->id, 'outcome' => 'unchanged');
+        }
 
         $regle    = self::billing_rule_for($existing);
         $computed = self::compute_lines($declared, $child_ids, $regle);
@@ -886,12 +893,12 @@ class Psc_Invoices {
 
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT i.id AS invoice_id, i.total, i.version,
-                    p.nom, p.prenom, p.email, p.sepa_iban, p.sepa_bic,
+                    p.id AS parent_id, p.nom, p.prenom, p.email, p.sepa_iban, p.sepa_bic,
                     p.sepa_titulaire, p.sepa_adresse, p.sepa_code_postal,
                     p.sepa_ville, p.sepa_mandate_ref, p.sepa_reglement_accepted_at, p.sepa_country
              FROM $t_inv i
              JOIN $t_par p ON p.id = i.parent_id
-             WHERE i.mois = %s AND p.payment_mode = 'prelevement' AND p.active = 1
+             WHERE i.mois = %s AND p.payment_mode = 'prelevement'
              ORDER BY p.nom, p.prenom",
             $mois
         ));
@@ -899,6 +906,10 @@ class Psc_Invoices {
 
         $out = array();
         foreach ($rows as $r) {
+            // Famille supprimée : plus de mandat ni d'IBAN, rien à prélever.
+            if (Psc_Privacy::is_anonymized_parent((object) array('id' => $r->parent_id, 'email' => $r->email))) {
+                continue;
+            }
             // IBAN déchiffré : la banque a besoin du numéro complet. Un
             // IBAN jamais saisi, ou qu'une clé de chiffrement tournée rend
             // indéchiffrable, laisse une mention visible qui dit lequel des

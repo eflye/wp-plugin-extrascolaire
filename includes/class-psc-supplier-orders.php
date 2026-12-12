@@ -86,11 +86,14 @@ class Psc_Supplier_Orders {
         }
 
         if (!empty($jours_dates)) {
+            // Familles désactivées comprises : leurs enfants restent
+            // attendus et facturés, seuls la connexion et les e-mails sont
+            // coupés.
             $children = $wpdb->get_results(
                 "SELECT c.id, c.sans_porc, c.vegan
                  FROM $t_child c
                  JOIN $t_par p ON p.id = c.parent_id
-                 WHERE p.active = 1 AND " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($semaine))
+                 WHERE " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($semaine))
             );
             if ($children) {
                 $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
@@ -265,12 +268,12 @@ class Psc_Supplier_Orders {
 
         $children = $wpdb->get_results($wpdb->prepare(
             "SELECT c.id AS child_id, c.nom AS child_nom, c.prenom AS child_prenom,
-                    p.id AS parent_id, p.email, p.nom AS parent_nom
+                    p.id AS parent_id, p.email, p.nom AS parent_nom, p.active AS parent_active
              FROM $t_child c
              JOIN $t_par p ON p.id = c.parent_id
              JOIN $t_cy cy ON cy.child_id = c.id AND cy.school_year_id = %d
              WHERE cy.classe = %s
-               AND cy.statut = 'inscrit' AND p.active = 1
+               AND cy.statut = 'inscrit'
              ORDER BY p.email, c.nom",
             $year_id, $classe
         ));
@@ -328,6 +331,9 @@ class Psc_Supplier_Orders {
                 continue;
             }
             $result['annules']++;
+            // Repas retiré aussi pour une famille désactivée (il était
+            // commandé), sans e-mail.
+            if (empty($r->parent_active)) continue;
             if (!isset($by_family[$r->parent_id])) {
                 $by_family[$r->parent_id] = array(
                     'email' => $r->email,
