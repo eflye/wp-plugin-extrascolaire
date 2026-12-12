@@ -321,14 +321,29 @@ class Psc_School_Years {
         return true;
     }
 
+    /**
+     * Archive une année. Jamais l'année active, comme delete() : le site
+     * resterait sans année active (portail des familles vide, assurances
+     * manquantes). L'archivage retire l'année des années ouvertes aux
+     * familles (inscrit_ouvert_sql()) ; il ne la met pas en lecture seule.
+     *
+     * @return true|WP_Error
+     */
     public static function archive($id) {
         global $wpdb;
         $id = absint($id);
         $t_years = psc_table('school_years');
-        $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_years WHERE id = %d", $id));
-        if (!$exists) return false;
+        $statut = $id ? $wpdb->get_var($wpdb->prepare("SELECT statut FROM $t_years WHERE id = %d", $id)) : null;
+        if (!$statut) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        if ($statut === 'active') {
+            return new WP_Error('active_year_archive', __('Impossible d’archiver l’année active : activez-en une autre au préalable.', 'periscolaire-registration'));
+        }
 
-        $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => $id), array('%s'), array('%d'));
+        $updated = $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => $id), array('%s'), array('%d'));
+        Psc_School_Year::flush_cache();
+        if (false === $updated) {
+            return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
+        }
         return true;
     }
 

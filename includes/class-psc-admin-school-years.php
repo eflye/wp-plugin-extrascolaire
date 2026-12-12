@@ -60,7 +60,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     public static function handle_archive_school_year() {
         self::guard('psc_archive_school_year');
-        if (!Psc_School_Years::archive(psc_post_int('id'))) self::redirect_years('invalid');
+        $result = Psc_School_Years::archive(psc_post_int('id'));
+        if (is_wp_error($result)) self::redirect_years($result->get_error_code());
         self::redirect_years('archived');
     }
 

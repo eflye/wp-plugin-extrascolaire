@@ -21,7 +21,7 @@ Connectez-vous avec un rôle autorisé à gérer le périscolaire. Préparez les
 
    ![Tableau « Années existantes » affichant l'année, ses dates, son statut et les actions disponibles](../assets/screenshots/annee-scolaire-liste.png)
 
-4. Pour retirer une année du fonctionnement courant tout en la conservant en lecture seule, cliquez sur **Archiver** et confirmez.
+4. Pour retirer une année en préparation que vous n'utiliserez pas, cliquez sur **Archiver** et confirmez : elle n'est plus proposée aux familles, mais reste modifiable et peut être réactivée. L'année active ne s'archive pas : l'activation d'une autre année l'archive automatiquement.
 5. Pour corriger une année existante, modifiez sa **Date de début** ou sa **Date de fin** directement dans **Années existantes**, puis cliquez sur **Enregistrer**. Le nom de l'année suit sa date de début.
 6. Pour supprimer une année qui n'est pas active, cliquez sur **Supprimer** et confirmez.
 

@@ -16,6 +16,9 @@ $psc_notices = array(
     'year_exists'         => array('error', __('Une année existe déjà pour cette rentrée : une seule année par rentrée. Corrigez plutôt les dates de l’année existante.', 'periscolaire-registration')),
     'order_dates'         => array('error', __('La date de fin doit être postérieure à la date de début.', 'periscolaire-registration')),
     'active_year'         => array('error', __("Impossible de supprimer l'année active : activez-en une autre au préalable.", 'periscolaire-registration')),
+    'active_year_archive' => array('error', __('Impossible d’archiver l’année active : activez-en une autre au préalable.', 'periscolaire-registration')),
+    'psc_year_update'     => array('error', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration')),
+    'psc_year_create'     => array('error', __('L’année scolaire n’a pas pu être créée.', 'periscolaire-registration')),
     'imported'            => array('success', ((int) $imported_n) . ' ' . __('jour(s) importé(s)/mis à jour depuis le calendrier officiel.', 'periscolaire-registration')),
     'import_failed'       => array('error', __("Le calendrier officiel n'a pas pu être téléchargé. Réessayez plus tard, ou chargez le fichier manuellement ci-dessous.", 'periscolaire-registration')),
     'uploaded'            => array('success', ((int) $imported_n) . ' ' . __('jour(s) importé(s)/mis à jour depuis le fichier envoyé.', 'periscolaire-registration')),
@@ -297,12 +300,12 @@ if ($planning_year):
 <button class="button" data-testid="year-activate-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Activer', 'periscolaire-registration'); ?></button>
 </form>
 <?php endif; ?>
-<?php if ($y->statut !== 'archivee'): ?>
+<?php if ($y->statut === 'preparation'): ?>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline">
 <?php wp_nonce_field('psc_archive_school_year'); ?>
 <input type="hidden" name="action" value="psc_archive_school_year">
 <input type="hidden" name="id" value="<?php echo esc_attr($y->id); ?>">
-<button class="button" onclick="return confirm('<?php echo esc_js(__('Archiver cette année ? Elle restera consultable en lecture seule.', 'periscolaire-registration')); ?>');" data-testid="year-archive-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Archiver', 'periscolaire-registration'); ?></button>
+<button class="button" onclick="return confirm('<?php echo esc_js(__('Archiver cette année ? Elle ne sera plus proposée aux familles ; vous pourrez la réactiver.', 'periscolaire-registration')); ?>');" data-testid="year-archive-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Archiver', 'periscolaire-registration'); ?></button>
 </form>
 <?php endif; ?>
 <?php if ($y->statut !== 'active'): ?>
