@@ -53,7 +53,7 @@ class Psc_Frontend_Pickup extends Psc_Frontend_Base {
         }
 
         $result = Psc_Pickup_Persons::update($pickup_id, self::pickup_fields_from_post(), 'parent');
-        if (is_wp_error($result)) self::parent_form_redirect('pickup_invalid');
+        if (is_wp_error($result)) self::parent_form_redirect($result->get_error_code() === 'psc_failed' ? 'pickup_failed' : 'pickup_invalid');
 
         self::parent_form_redirect('pickup_updated');
     }
@@ -78,8 +78,10 @@ class Psc_Frontend_Pickup extends Psc_Frontend_Base {
     /**
      * Ajoute un tiers autorisé depuis « Habilitations » : l'ajout
      * s'applique à tous les enfants actifs du foyer d'un coup — une
-     * seule déclaration vaut pour toute la fratrie. Un échec sur un
-     * enfant (ex. plafond atteint) n'empêche pas l'ajout pour les autres.
+     * seule déclaration vaut pour la fratrie inscrite à ce jour. Un
+     * enfant qui l'a déjà n'en reçoit pas une seconde ligne ; un échec
+     * sur un enfant (ex. plafond atteint) n'empêche pas l'ajout pour les
+     * autres, mais il est annoncé.
      */
     public static function handle_parent_add_household_pickup_person() {
         // Même nonce que modification/retrait : la popin unique bascule
@@ -93,14 +95,32 @@ class Psc_Frontend_Pickup extends Psc_Frontend_Base {
         }
 
         $children = self::children_of($parent->id, true);
-        if (empty($children)) self::parent_form_redirect('household_pickup_invalid');
+        if (empty($children)) self::parent_form_redirect('household_pickup_no_child');
 
-        $any_ok = false;
+        $added = 0;
+        $already = 0;
+        $limit = 0;
+        $failed = 0;
         foreach ($children as $child) {
+            if (Psc_Pickup_Persons::is_already_authorized($child->id, $fields)) {
+                $already++;
+                continue;
+            }
             $result = Psc_Pickup_Persons::add($child->id, $fields, 'parent');
-            if (!is_wp_error($result)) $any_ok = true;
+            if (!is_wp_error($result)) {
+                $added++;
+            } elseif ($result->get_error_code() === 'psc_limit') {
+                $limit++;
+            } elseif ($result->get_error_code() === 'psc_invalid') {
+                self::parent_form_redirect('household_pickup_invalid');
+            } else {
+                $failed++;
+            }
         }
 
-        self::parent_form_redirect($any_ok ? 'household_pickup_added' : 'household_pickup_invalid');
+        if ($limit || $failed) {
+            self::parent_form_redirect($added || $already ? 'household_pickup_partial' : ($limit ? 'household_pickup_limit' : 'household_pickup_failed'));
+        }
+        self::parent_form_redirect($added ? 'household_pickup_added' : 'household_pickup_exists');
     }
 }

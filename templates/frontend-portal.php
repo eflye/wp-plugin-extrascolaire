@@ -46,7 +46,7 @@
 
       <div class="psc-onboarding-step" data-step="3">
         <p class="psc-portal-modal-title"><?php esc_html_e('Mes enfants', 'periscolaire-registration'); ?></p>
-        <p class="psc-onboarding-text"><?php esc_html_e("Ajoutez un enfant, déposez son justificatif d'assurance scolaire, et déclarez les personnes autorisées à venir le récupérer au départ de la", 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e(' — vous et l\'autre parent y figurez toujours automatiquement.', 'periscolaire-registration'); ?></p>
+        <p class="psc-onboarding-text"><?php esc_html_e("Ajoutez un enfant et déposez son justificatif d'assurance scolaire. Les personnes autorisées à venir le récupérer au départ de la", 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e('se déclarent dans l’onglet « Habilitations » — vous et l’autre parent y figurez toujours automatiquement.', 'periscolaire-registration'); ?></p>
       </div>
 
       <div class="psc-onboarding-step" data-step="4">
@@ -175,6 +175,14 @@
 
         'household_pickup_added'   => array('ok',  __('Personne autorisée ajoutée (départ de garderie du soir).', 'periscolaire-registration')),
         'household_pickup_invalid' => array('err', __('Nom, prénom et téléphone sont obligatoires, et le numéro de téléphone doit être valide.', 'periscolaire-registration')),
+        'household_pickup_no_child' => array('err', __('Aucun enfant n’est inscrit cette année : ajoutez d’abord un enfant dans « Mes enfants ».', 'periscolaire-registration')),
+        'household_pickup_exists'   => array('ok',  __('Cette personne est déjà autorisée pour tous vos enfants : rien n’a été ajouté.', 'periscolaire-registration')),
+        /* translators: %d: nombre maximum de personnes autorisées par enfant */
+        'household_pickup_partial'  => array('err', sprintf(__('La personne n’a pas été ajoutée pour tous vos enfants : certains ont déjà %d personnes autorisées, ou l’enregistrement a échoué. Vérifiez la liste de chaque enfant ci-dessous.', 'periscolaire-registration'), psc_max_pickup_persons_per_child())),
+        /* translators: %d: nombre maximum de personnes autorisées par enfant */
+        'household_pickup_limit'    => array('err', sprintf(__('Personne non ajoutée : vos enfants ont déjà %d personnes autorisées. Retirez-en une avant d’en ajouter une autre.', 'periscolaire-registration'), psc_max_pickup_persons_per_child())),
+        'household_pickup_failed'   => array('err', __('L’ajout a échoué : rien n’a été enregistré. Merci de réessayer.', 'periscolaire-registration')),
+        'pickup_failed'             => array('err', __('La modification n’a pas pu être enregistrée. Merci de réessayer.', 'periscolaire-registration')),
     );
     // Confirmations : popin auto-masquée (cf. assets/js/frontend.js).
     // Erreurs à corriger : bandeau classique, le temps de lire et d'agir.

@@ -11,7 +11,7 @@ Cette liste concerne uniquement le départ de la **garderie du soir**, ni la can
 ## Étapes
 
 1. Ouvrez **Habilitations**, rubrique **Personnes autorisées à récupérer les enfants — garderie du soir**.
-2. Cliquez sur **+ Ajouter une personne**, puis renseignez son prénom, son nom, son téléphone et son lien avec l'enfant. Une personne ajoutée ici est autorisée pour tous vos enfants.
+2. Cliquez sur **+ Ajouter une personne**, puis renseignez son prénom, son nom, son téléphone et son lien avec l'enfant. Une personne ajoutée ici est autorisée pour tous les enfants inscrits à ce moment-là ; pour un enfant ajouté plus tard, ajoutez-la de nouveau (elle n'est pas enregistrée deux fois pour les autres).
 3. Pour mettre à jour un numéro, cliquez sur **Modifier**. Pour retirer une personne, cliquez sur **Retirer** et confirmez.
 
 ## Résultat attendu

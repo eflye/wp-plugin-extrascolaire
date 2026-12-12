@@ -283,6 +283,15 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   await expect(tableOf(data.living_child_id)).toContainText('Sophie');
   await expect(tableOf(secondChildId)).toContainText('Sophie');
 
+  // FAM-07 : la même personne déclarée une seconde fois n'est pas dupliquée.
+  await page.getByTestId('pickup-add-all').click();
+  await page.locator('#psc-pickup-prenom').fill('sophie');
+  await page.locator('#psc-pickup-nom').fill('Martin');
+  await page.locator('#psc-pickup-telephone').fill('06 00 00 00 02');
+  await page.getByTestId('pickup-submit').click();
+  await expect(page.getByTestId('notice-household_pickup_exists')).toBeVisible();
+  await expect(tableOf(data.living_child_id).locator('tr', { hasText: 'Sophie' })).toHaveCount(1);
+
   /* ---------------- Modification (granulaire : une ligne = un enfant) ---------------- */
   await tableOf(data.living_child_id)
     .locator('tr', { hasText: 'Sophie' })

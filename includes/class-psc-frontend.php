@@ -382,7 +382,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // le bloc vit dans l'onglet « Habilitations », les retours y reviennent.
         if (in_array($psc_msg, array(
             'pickup_updated', 'pickup_removed', 'pickup_invalid',
-            'household_pickup_added', 'household_pickup_invalid',
+            'household_pickup_added', 'household_pickup_invalid', 'household_pickup_no_child',
+            'household_pickup_exists', 'household_pickup_partial', 'household_pickup_limit',
+            'household_pickup_failed', 'pickup_failed',
         ), true)) {
             $tab = 'habilitations';
         }
