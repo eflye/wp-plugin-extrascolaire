@@ -365,12 +365,15 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
 
         // Regroupement par requête : un clic « Tout / Retirer » touche
         // potentiellement des dizaines de jours — une seule ligne d'audit,
-        // avec le compte en meta, jamais une par jour (cf. cahier des charges).
-        Psc_Audit::log('planning.exception_modifiee', array(
-            'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
-            'meta' => array('jours' => count($dates), 'service' => $service, 'mois' => substr($first, 0, 7), 'statut' => $checked ? 'ajout' : 'retrait'),
-            'resume' => sprintf(__('%d jour(s) modifié(s) en bloc pour le service %s.', 'periscolaire-registration'), count($dates), $service),
-        ));
+        // avec le compte des jours réellement modifiés (les jours verrouillés
+        // ou fermés sont ignorés), jamais une par jour (cf. cahier des charges).
+        if ($applied) {
+            Psc_Audit::log('planning.exception_modifiee', array(
+                'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
+                'meta' => array('jours' => count($applied), 'service' => $service, 'mois' => substr($first, 0, 7), 'statut' => $checked ? 'ajout' : 'retrait'),
+                'resume' => sprintf(__('%d jour(s) modifié(s) en bloc pour le service %s.', 'periscolaire-registration'), count($applied), $service),
+            ));
+        }
 
         wp_send_json_success(array(
             'applied' => $applied,

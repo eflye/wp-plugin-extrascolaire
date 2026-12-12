@@ -91,7 +91,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         $from_year_id = psc_post_int('from_year_id');
         $to_year_id   = psc_post_int('to_year_id');
-        if (!$from_year_id || !$to_year_id || $from_year_id === $to_year_id) {
+        if (!$from_year_id || !$to_year_id || $from_year_id === $to_year_id
+            || !Psc_School_Years::get($from_year_id) || !Psc_School_Years::get($to_year_id)) {
             self::redirect_years('invalid');
         }
 
@@ -116,12 +117,21 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $staged = Psc_School_Years::staged_promotion();
         if (!$staged) self::redirect_years('invalid');
 
+        // Même liste que la création d'un enfant par la mairie, plus la
+        // sortie : une valeur inconnue renvoie au récapitulatif, resté en
+        // attente, sans rien écrire.
+        $allowed = array_merge(array_filter(array_keys(Psc_School_Years::classe_options()), 'strlen'), array('sortie'));
         $overrides = array();
+        $corrections = 0;
         foreach ($staged['plan'] as $row) {
             $key = 'classe_' . $row['child_id'];
-            if (isset($_POST[$key])) {
-                $overrides[$row['child_id']] = sanitize_text_field(wp_unslash($_POST[$key]));
+            if (!isset($_POST[$key])) continue;
+            $classe = sanitize_text_field(wp_unslash($_POST[$key]));
+            if (!in_array($classe, $allowed, true)) {
+                self::redirect_years('promotion_invalid_classe');
             }
+            $overrides[$row['child_id']] = $classe;
+            if ($classe !== $row['classe_proposee']) $corrections++;
         }
 
         $applied = Psc_School_Years::apply_promotion($staged['to_year_id'], $staged['plan'], $overrides, $staged['from_year_id'] ?? null);
@@ -133,7 +143,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         Psc_Audit::log('annee.passage', array(
             'objet_type' => 'annee', 'objet_id' => (int) $staged['to_year_id'],
-            'meta' => array('enfants' => count($staged['plan']), 'corrections_manuelles' => count($overrides)),
+            'meta' => array('enfants' => count($staged['plan']), 'corrections_manuelles' => $corrections),
             'resume' => sprintf(__('Passage d’année appliqué à %d enfant(s).', 'periscolaire-registration'), count($staged['plan'])),
         ));
 
