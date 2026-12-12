@@ -246,7 +246,7 @@ if (current_user_can('psc_manage_billing')): ?>
     <button class="button"><?php echo $p->active ? esc_html__('Désactiver', 'periscolaire-registration') : esc_html__('Réactiver', 'periscolaire-registration'); ?></button>
   </form>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline"
-        onsubmit="return confirm('<?php echo esc_js(__("Supprimer définitivement cette famille : ses enfants, leurs inscriptions, justificatifs d'assurance, personnes autorisées et factures ? Cette action est irréversible.", 'periscolaire-registration')); ?>');">
+        onsubmit="return confirm('<?php echo esc_js(__("Supprimer définitivement cette famille : ses enfants, leurs inscriptions et déclarations, justificatifs d'assurance, personnes autorisées et échanges ? Ses factures sont conservées, et sa fiche anonymisée s'il en existe. Générez d'abord la facture du mois en cours : les déclarations non encore facturées seront perdues. Cette action est irréversible.", 'periscolaire-registration')); ?>');">
     <?php wp_nonce_field('psc_delete_family'); ?>
     <input type="hidden" name="action" value="psc_delete_family">
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">

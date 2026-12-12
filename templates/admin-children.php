@@ -21,7 +21,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 
 <div class="psc-box">
 <h2><?php esc_html_e('Rattacher un enfant à un parent existant', 'periscolaire-registration'); ?></h2>
-<p><?php esc_html_e("Rattachez chaque enfant à une famille enregistrée. Les familles ne peuvent pas ajouter d'enfant elles-mêmes : c'est la mairie qui tient cette liste.", 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e("Les familles ajoutent leurs enfants depuis leur espace ; utilisez ce formulaire pour le faire à leur place. L'enfant est rattaché à une famille enregistrée et active.", 'periscolaire-registration'); ?></p>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 <?php wp_nonce_field('psc_add_child'); ?>
 <input type="hidden" name="action" value="psc_add_child">
