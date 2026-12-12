@@ -261,6 +261,21 @@ class Psc_Privacy {
                     'data'        => self::invoice_fields($invoice),
                 );
             }
+            // Versions reçues puis remplacées par une rectification.
+            foreach (Psc_Invoices::sent_versions_for_parent($parent->id) as $version) {
+                $items[] = array(
+                    'group_id'    => 'psc-factures',
+                    'group_label' => __('Périscolaire — factures', 'periscolaire-registration'),
+                    'item_id'     => 'psc-facture-' . $version->invoice_id . '-v' . $version->version,
+                    'data'        => array(
+                        array('name' => __('Mois', 'periscolaire-registration'), 'value' => Psc_Invoices::month_label($version->mois)),
+                        array('name' => __('N° facture', 'periscolaire-registration'), 'value' => Psc_Invoices::number((int) $version->invoice_id, $version->mois, (int) $version->version)),
+                        array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $version->total, 2) . ' €'),
+                        array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $version->sent_at),
+                        array('name' => __('Remplacée le', 'periscolaire-registration'), 'value' => (string) $version->archived_at),
+                    ),
+                );
+            }
         }
 
         if (class_exists('Psc_Conversations')) {

@@ -230,9 +230,21 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
             <br><span data-testid="facture-en-cours-<?php echo esc_attr($inv->id); ?>"><?php esc_html_e('Envoi en cours', 'periscolaire-registration'); ?></span>
         <?php endif; ?>
         <?php if ((int) ($inv->version ?? 1) > 1): ?>
-            <br><span style="color:#9E4A4A" title="<?php esc_attr_e('Le calcul a changé après l’envoi : la version précédente est archivée et reste téléchargeable.', 'periscolaire-registration'); ?>">
+            <br><span style="color:#9E4A4A">
                 <?php printf(esc_html__('Rectifiée — version %d', 'periscolaire-registration'), (int) $inv->version); ?>
             </span>
+            <br><small><?php esc_html_e('Le calcul a changé après l’envoi : les versions précédentes sont archivées telles que la famille les a reçues.', 'periscolaire-registration'); ?></small>
+            <?php foreach (Psc_Invoices::versions_for_invoice((int) $inv->id) as $psc_ver): ?>
+                <?php if (empty($psc_ver->pdf_path)) continue; ?>
+                <br><a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=psc_download_invoice_version&version_id=' . (int) $psc_ver->id), 'psc_download_invoice_version_' . (int) $psc_ver->id)); ?>" data-testid="facture-version-<?php echo esc_attr($psc_ver->id); ?>">
+                    <?php echo esc_html(sprintf(
+                        /* translators: 1: numéro de la version archivée, 2: date d'envoi ou « non envoyée ». */
+                        __('Version %1$s (%2$s)', 'periscolaire-registration'),
+                        Psc_Invoices::number((int) $inv->id, $inv->mois, (int) $psc_ver->version),
+                        $psc_ver->sent_at ? sprintf(__('envoyée le %s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($psc_ver->sent_at))) : __('non envoyée', 'periscolaire-registration')
+                    )); ?>
+                </a>
+            <?php endforeach; ?>
         <?php endif; ?>
     </td>
     <td>

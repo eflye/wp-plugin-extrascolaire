@@ -105,6 +105,9 @@ function cleanupFamily(): void {
        $wpdb->delete($wpdb->prefix.'psc_parents', array('id' => $pid), array('%d'));
      }
      $wpdb->delete($wpdb->prefix.'psc_invoices', array('mois' => '${MOIS}'), array('%s'));
+     foreach ($wpdb->get_col($wpdb->prepare("SELECT pdf_path FROM {$wpdb->prefix}psc_invoice_versions WHERE mois = %s AND pdf_path IS NOT NULL", '${MOIS}')) as $rel) {
+       @unlink(psc_private_path($rel));
+     }
      $wpdb->delete($wpdb->prefix.'psc_invoice_versions', array('mois' => '${MOIS}'), array('%s'));`
   );
 }
@@ -285,6 +288,46 @@ test.describe('Facturation libre + export prélèvements', () => {
     );
     const blocked = await page.request.get(href!);
     expect(blocked.status()).toBe(404);
+  });
+
+  test('rectification : la version reçue reste consultable par la famille et la mairie (FAC-02)', async ({ page }) => {
+    page.on('dialog', (d) => d.accept());
+    await loginAsAdmin(page);
+    await page.goto(facturesUrl());
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
+    await page.locator('button:has-text("Envoyer toutes les factures non envoyées")').click();
+    await expect(page.locator('.notice-updated:has-text("Toutes les factures ont été envoyées")')).toBeVisible();
+
+    // Déclarations modifiées après l'envoi : un mardi au forfait en plus.
+    wpCliEval(
+      `global $wpdb;
+       $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
+       $cid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_children WHERE parent_id = %d", $pid));
+       $wpdb->insert($wpdb->prefix.'psc_pattern', array('child_id' => $cid, 'school_year' => '2026-2027', 'weekday' => 2, 'service_code' => 'FORF', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')), array('%d','%s','%d','%s','%s','%s'));
+       Psc_Planning::flush_cache();`
+    );
+    await page.goto(facturesUrl());
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
+    const row = page.locator('tr:has-text("FacturesE2E")');
+    await expect(row).toContainText('Rectifiée — version 2');
+    const adminLink = row.locator('a[data-testid^="facture-version-"]');
+    await expect(adminLink).toHaveCount(1);
+    const adminPdf = await page.request.get((await adminLink.getAttribute('href'))!);
+    expect((await adminPdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
+    // Côté famille : la version 2 n'est pas encore envoyée, la version 1
+    // reçue reste dans « Mes factures ».
+    await loginAsFamily(page);
+    await page.goto(`${readFormPageUrl()}${readFormPageUrl().includes('?') ? '&' : '?'}psc_tab=factures`);
+    const versions = page.getByTestId('portal-invoice-versions-table');
+    await expect(versions).toBeVisible();
+    await expect(page.getByTestId('portal-invoices-empty')).toHaveCount(0);
+    const href = await versions.getByRole('link', { name: /Télécharger/ }).getAttribute('href');
+    const familyPdf = await page.request.get(href!);
+    expect(familyPdf.status()).toBe(200);
+    expect((await familyPdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
   });
 
   test('PDF : seules les prestations dues figurent, logos bornés', async ({ page }) => {

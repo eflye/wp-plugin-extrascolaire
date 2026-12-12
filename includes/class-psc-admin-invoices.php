@@ -13,6 +13,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         add_action('admin_post_psc_send_invoice', array(__CLASS__, 'handle_send_invoice'));
         add_action('admin_post_psc_send_all_invoices', array(__CLASS__, 'handle_send_all_invoices'));
         add_action('admin_post_psc_download_invoice', array(__CLASS__, 'handle_download_invoice'));
+        add_action('admin_post_psc_download_invoice_version', array(__CLASS__, 'handle_download_invoice_version'));
         add_action('admin_post_psc_delete_invoices', array(__CLASS__, 'handle_delete_invoices'));
         add_action('admin_post_psc_download_pain008', array(__CLASS__, 'handle_download_pain008'));
         add_action('admin_post_psc_download_sepa', array(__CLASS__, 'handle_download_sepa'));
@@ -345,6 +346,16 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $invoice_id = psc_get_int('invoice_id');
         check_admin_referer('psc_download_invoice_' . $invoice_id);
         Psc_Invoices::download($invoice_id);
+    }
+
+    /** Version archivée d'une facture rectifiée, telle que la famille l'a reçue. */
+    public static function handle_download_invoice_version() {
+        if (!current_user_can('psc_manage_billing')) {
+            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
+        }
+        $version_id = psc_get_int('version_id');
+        check_admin_referer('psc_download_invoice_version_' . $version_id);
+        Psc_Invoices::download_version($version_id);
     }
 
     public static function page_comptes_familles() {

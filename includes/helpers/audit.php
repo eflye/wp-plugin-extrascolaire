@@ -111,6 +111,9 @@ function psc_audit_action_registry() {
         'psc_parent_download_invoice' => array(
             'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
         ),
+        'psc_parent_download_invoice_version' => array(
+            'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
+        ),
         'psc_cancel_absence' => array(
             'action' => 'planning.annulation', 'categorie' => 'planning', 'objet' => 'planning', 'niveau' => 'normal',
         ),
@@ -431,6 +434,9 @@ function psc_audit_action_registry() {
             'action' => 'facture.envoi', 'categorie' => 'communication', 'objet' => 'facture', 'niveau' => 'normal',
         ),
         'psc_download_invoice' => array(
+            'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
+        ),
+        'psc_download_invoice_version' => array(
             'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
         ),
         'psc_delete_invoices' => array(

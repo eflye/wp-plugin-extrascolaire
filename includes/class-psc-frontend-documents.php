@@ -18,6 +18,8 @@ class Psc_Frontend_Documents extends Psc_Frontend_Base {
         add_action('admin_post_psc_parent_download_assurance', array(__CLASS__, 'handle_parent_download_assurance'));
         add_action('admin_post_nopriv_psc_parent_download_invoice', array(__CLASS__, 'handle_parent_download_invoice'));
         add_action('admin_post_psc_parent_download_invoice', array(__CLASS__, 'handle_parent_download_invoice'));
+        add_action('admin_post_nopriv_psc_parent_download_invoice_version', array(__CLASS__, 'handle_parent_download_invoice_version'));
+        add_action('admin_post_psc_parent_download_invoice_version', array(__CLASS__, 'handle_parent_download_invoice_version'));
     }
 
     protected static function upload_redirect($msg) {
@@ -119,5 +121,27 @@ class Psc_Frontend_Documents extends Psc_Frontend_Base {
         }
 
         Psc_Invoices::download($invoice_id);
+    }
+
+    /**
+     * Téléchargement d'une version remplacée par une rectification : la
+     * famille garde l'accès au document qu'elle a reçu. Même contrôle
+     * d'appartenance que pour une facture, sur la version elle-même.
+     */
+    public static function handle_parent_download_invoice_version() {
+        $parent = Psc_Parents::current();
+        if (!$parent) {
+            wp_die(esc_html__('Vous devez être connecté pour accéder à cette facture.', 'periscolaire-registration'), '', array('response' => 403));
+        }
+
+        $version_id = psc_get_int('version_id');
+        check_admin_referer('psc_parent_download_invoice_version_' . $version_id);
+
+        $version = Psc_Invoices::get_version($version_id);
+        if (!$version || (int) $version->parent_id !== (int) $parent->id || empty($version->sent_at)) {
+            wp_die(esc_html__('Facture introuvable.', 'periscolaire-registration'), '', array('response' => 404));
+        }
+
+        Psc_Invoices::download_version($version_id);
     }
 }

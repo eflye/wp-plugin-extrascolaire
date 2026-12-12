@@ -715,6 +715,59 @@ class Psc_Invoices {
     }
 
     /**
+     * Versions archivées REMISES à une famille (envoyées avant leur
+     * rectification), du mois le plus récent au plus ancien : elles restent
+     * dans son espace et dans l'export de ses données.
+     */
+    public static function sent_versions_for_parent($parent_id) {
+        global $wpdb;
+        $t = psc_table('invoice_versions');
+        return $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM $t WHERE parent_id = %d AND sent_at IS NOT NULL ORDER BY mois DESC, version DESC",
+            (int) $parent_id
+        ));
+    }
+
+    /** Version archivée par son identifiant (avec nom et e-mail de la famille). */
+    public static function get_version($version_id) {
+        global $wpdb;
+        $t_invv = psc_table('invoice_versions');
+        $t_par  = psc_table('parents');
+        return $wpdb->get_row($wpdb->prepare(
+            "SELECT v.*, p.nom AS parent_nom, p.email AS parent_email
+             FROM $t_invv v
+             JOIN $t_par p ON p.id = v.parent_id
+             WHERE v.id = %d",
+            (int) $version_id
+        ));
+    }
+
+    /**
+     * Streame le PDF d'une version archivée. Le contrôle d'accès (mairie
+     * habilitée, ou famille propriétaire) est fait par l'appelant.
+     */
+    public static function download_version($version_id) {
+        $version = self::get_version($version_id);
+        $pdf_path = $version ? self::pdf_file($version->pdf_path) : '';
+        if ($pdf_path === '') {
+            wp_die(esc_html__('Fichier PDF introuvable.', 'periscolaire-registration'), '', array('response' => 404));
+        }
+
+        psc_log_download('facture', $version->pdf_path);
+
+        $slug     = sanitize_file_name($version->parent_nom ?: $version->parent_email);
+        $filename = 'facture-' . $version->mois . '-v' . (int) $version->version . '-' . $slug . '.pdf';
+
+        nocache_headers();
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . filesize($pdf_path));
+        header('X-Content-Type-Options: nosniff');
+        readfile($pdf_path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        exit;
+    }
+
+    /**
      * Mode debug de la suppression des factures : activé uniquement par
      * WP-CLI (`wp option update psc_invoice_debug_delete 1`), pour les
      * environnements de test. Désactivé par défaut, et jamais proposé à

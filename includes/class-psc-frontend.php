@@ -691,6 +691,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $children     = self::children_of($parent->id, true);         // uniquement actifs → planning
         $services = psc_services();
         $invoices = Psc_Invoices::get_for_parent($parent->id);
+        $invoice_versions = Psc_Invoices::sent_versions_for_parent($parent->id);
 
         // Année scolaire et mois affiché (navigation ← →, ?psc_mois=YYYY-MM).
         $psc_year = Psc_School_Year::active();

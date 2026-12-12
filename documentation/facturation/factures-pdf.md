@@ -14,7 +14,7 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Vérifiez que l
 2. Cliquez sur **Générer / Regénérer les factures de** suivi du mois choisi.
 
    !!! note
-       Une facture déjà envoyée n'est jamais réécrite en silence. Si son calcul n'a pas changé, la régénération ne la touche pas. S'il a changé (tarif modifié, statut « cantine sans repas »…), la version reçue par la famille est archivée telle quelle, PDF compris, et une nouvelle version repart « à envoyer » sous un numéro distinct (suffixe -R2). Elle est signalée « Rectifiée — version 2 » dans la liste.
+       Une facture déjà envoyée n'est jamais réécrite en silence. Si son calcul n'a pas changé, la régénération ne la touche pas. S'il a changé (tarif modifié, statut « cantine sans repas »…), la version reçue par la famille est archivée telle quelle, PDF compris, et une nouvelle version repart « à envoyer » sous un numéro distinct (suffixe -R2). Elle est signalée « Rectifiée — version 2 » dans la liste, avec un lien vers chaque version archivée ; la famille garde la version reçue dans son espace.
 
        Une facture non envoyée dont la famille n'a plus aucune déclaration ce mois-ci est supprimée à la régénération. Une facture déjà envoyée dans ce cas est conservée telle quelle et signalée par un avertissement. Si une facture ne peut pas être générée, l'écran l'indique et le journal d'audit en garde la cause.
 
