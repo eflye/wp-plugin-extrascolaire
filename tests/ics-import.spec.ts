@@ -30,7 +30,7 @@ test('réglages : une adresse de calendrier interne est refusée et l’ancienne
     await page.locator('#psc-ics-url').fill('http://169.254.169.254/latest/meta-data');
     await page.getByRole('button', { name: 'Enregistrer' }).last().click();
 
-    await expect(page.getByText(/sauf l’adresse du calendrier scolaire/)).toBeVisible();
+    await expect(page.getByTestId('notice-settings-refused')).toContainText('URL du calendrier officiel');
     await expect(page.locator('#psc-ics-url')).toHaveValue('');
     expect(wp('eval', "echo get_option('psc_school_calendar_ics_url', '');")).toBe('');
 

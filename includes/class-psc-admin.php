@@ -12,19 +12,34 @@ class Psc_Admin extends Psc_Admin_Base {
 
     /**
      * Slugs des 5 intitulés de section — non cliquables, jamais
-     * marqués courants (cf. le filtre submenu_file dans menu()) — vers la
-     * première entrée réelle de chacune, seule source de vérité pour
+     * marqués courants (cf. le filtre submenu_file dans menu()) — avec,
+     * dans l'ordre du menu, les entrées de chacune et la capacité qu'elles
+     * exigent : un intitulé mène à la première entrée que l'utilisateur
+     * peut ouvrir (cf. section_target()). Seule source de vérité pour
      * section_redirect() ET pour l'interception précoce
      * redirect_section_slugs() (cf. son docblock : la redirection posée
      * comme simple $callback de la page ne suffit pas).
      */
     const SECTION_TARGETS = array(
-        'psc-section-cantine'       => 'psc_inscriptions',
-        'psc-section-communication' => 'psc_conversations',
-        'psc-section-facturation'   => 'psc_factures',
-        'psc-section-familles'      => 'psc_requests',
-        'psc-section-configuration' => 'psc_school_calendar_v2',
+        'psc-section-cantine'       => array('psc_inscriptions' => 'psc_manage_presence'),
+        'psc-section-communication' => array('psc_conversations' => 'psc_manage_messages', 'psc_email_templates' => 'psc_manage_config'),
+        'psc-section-facturation'   => array('psc_factures' => 'psc_manage_billing'),
+        'psc-section-familles'      => array('psc_requests' => 'psc_manage_families'),
+        'psc-section-configuration' => array('psc_school_calendar_v2' => 'psc_manage_config', 'psc_audit' => 'psc_view_audit'),
     );
+
+    /**
+     * Première entrée de la section que l'utilisateur courant peut ouvrir,
+     * à défaut la première de la section (WordPress refusera alors l'accès).
+     */
+    public static function section_target($section) {
+        $pages = isset(self::SECTION_TARGETS[$section]) ? self::SECTION_TARGETS[$section] : array();
+        foreach ($pages as $page => $cap) {
+            if (current_user_can($cap)) return $page;
+        }
+        $first = array_keys($pages);
+        return $first ? $first[0] : 'psc_dashboard';
+    }
 
     /**
      * Anciens slugs retirés du menu, redirigés pendant admin_menu (cf.
@@ -172,7 +187,7 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Tableau de bord', 'periscolaire-registration'), __('Tableau de bord', 'periscolaire-registration'), $cap, 'psc_dashboard', array(__CLASS__, 'page_dashboard'));
 
         /* ---------------- CANTINE & GARDERIE ---------------- */
-        add_submenu_page('psc_dashboard', __('Cantine & garderie', 'periscolaire-registration'), self::section_label(__('Cantine & garderie', 'periscolaire-registration')), 'psc_manage_presence', 'psc-section-cantine', self::section_redirect('psc_inscriptions'));
+        add_submenu_page('psc_dashboard', __('Cantine & garderie', 'periscolaire-registration'), self::section_label(__('Cantine & garderie', 'periscolaire-registration')), 'psc_manage_presence', 'psc-section-cantine', self::section_redirect('psc-section-cantine'));
         add_submenu_page('psc_dashboard', __('Présences déclarées', 'periscolaire-registration'), __('Présences déclarées', 'periscolaire-registration'), 'psc_manage_presence', 'psc_inscriptions', array('Psc_Admin_Inscriptions', 'page_inscriptions'));
         add_submenu_page('psc_dashboard', __('Menus', 'periscolaire-registration'), __('Menus', 'periscolaire-registration'), 'psc_manage_presence', 'psc_menus', array('Psc_Admin_Cantine', 'page_menus'));
         add_submenu_page('psc_dashboard', __('Commande fournisseur', 'periscolaire-registration'), __('Commande fournisseur', 'periscolaire-registration'), 'psc_manage_presence', 'psc_supplier_orders', array('Psc_Admin_Cantine', 'page_supplier_orders'));
@@ -181,7 +196,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // Échanges (conversations privées), diffusions et modèles d'e-mails
         // réunis. Deux capacités se partagent la section : l'intitulé
         // s'affiche pour qui détient l'une OU l'autre (section_cap()).
-        add_submenu_page('psc_dashboard', __('Communication', 'periscolaire-registration'), self::section_label(__('Communication', 'periscolaire-registration')), self::section_cap(array('psc_manage_messages', 'psc_manage_config')), 'psc-section-communication', self::section_redirect('psc_conversations'));
+        add_submenu_page('psc_dashboard', __('Communication', 'periscolaire-registration'), self::section_label(__('Communication', 'periscolaire-registration')), self::section_cap(array('psc_manage_messages', 'psc_manage_config')), 'psc-section-communication', self::section_redirect('psc-section-communication'));
         add_submenu_page('psc_dashboard', __('Échanges familles', 'periscolaire-registration'), __('Échanges familles', 'periscolaire-registration') . self::count_badge($conv_unread), 'psc_manage_messages', 'psc_conversations', array('Psc_Conversations_Admin', 'page_list'));
         // Communication descendante. Les écrans d'édition et de suivi, sans
         // libellé de menu, restent enregistrés par Psc_Messages_Admin.
@@ -189,18 +204,18 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Modèles d\'e-mails', 'periscolaire-registration'), __('Modèles d\'e-mails', 'periscolaire-registration'), 'psc_manage_config', 'psc_email_templates', array('Psc_Admin_Config', 'page_email_templates'));
 
         /* ---------------- FACTURATION ---------------- */
-        add_submenu_page('psc_dashboard', __('Facturation', 'periscolaire-registration'), self::section_label(__('Facturation', 'periscolaire-registration')), 'psc_manage_billing', 'psc-section-facturation', self::section_redirect('psc_factures'));
+        add_submenu_page('psc_dashboard', __('Facturation', 'periscolaire-registration'), self::section_label(__('Facturation', 'periscolaire-registration')), 'psc_manage_billing', 'psc-section-facturation', self::section_redirect('psc-section-facturation'));
         add_submenu_page('psc_dashboard', __('Factures', 'periscolaire-registration'), __('Factures', 'periscolaire-registration'), 'psc_manage_billing', 'psc_factures', array('Psc_Admin_Invoices', 'page_factures'));
         add_submenu_page('psc_dashboard', __('État des comptes', 'periscolaire-registration'), __('État des comptes', 'periscolaire-registration'), 'psc_manage_billing', 'psc_comptes_familles', array('Psc_Admin_Invoices', 'page_comptes_familles'));
 
         /* ---------------- FAMILLES ---------------- */
-        add_submenu_page('psc_dashboard', __('Familles', 'periscolaire-registration'), self::section_label(__('Familles', 'periscolaire-registration')), 'psc_manage_families', 'psc-section-familles', self::section_redirect('psc_requests'));
+        add_submenu_page('psc_dashboard', __('Familles', 'periscolaire-registration'), self::section_label(__('Familles', 'periscolaire-registration')), 'psc_manage_families', 'psc-section-familles', self::section_redirect('psc-section-familles'));
         add_submenu_page('psc_dashboard', __('Demandes d\'inscription', 'periscolaire-registration'), __('Demandes d\'inscription', 'periscolaire-registration') . self::count_badge($pending), 'psc_manage_families', 'psc_requests', array('Psc_Admin_Requests', 'page_requests'));
         // « Fiches familles » plutôt que « Familles » : l'intitulé de la
         // section porte déjà ce mot.
         add_submenu_page('psc_dashboard', __('Fiches familles', 'periscolaire-registration'), __('Fiches familles', 'periscolaire-registration'), 'psc_manage_families', 'psc_parents', array('Psc_Admin_Familles', 'page_parents'));
         add_submenu_page('psc_dashboard', __('Enfants', 'periscolaire-registration'), __('Enfants', 'periscolaire-registration'), 'psc_manage_families', 'psc_children', array('Psc_Admin_Familles', 'page_children'));
-        add_submenu_page('psc_dashboard', 'Assurances scolaires', 'Assurances scolaires', 'psc_manage_families', 'psc_assurances', array('Psc_Admin_Assurances', 'page'));
+        add_submenu_page('psc_dashboard', __('Assurances scolaires', 'periscolaire-registration'), __('Assurances scolaires', 'periscolaire-registration'), 'psc_manage_families', 'psc_assurances', array('Psc_Admin_Assurances', 'page'));
         // Fiche "Personnes autorisées" d'un enfant — accessible uniquement
         // depuis la ligne de l'enfant dans Enfants, jamais dans le menu.
         add_submenu_page('psc_dashboard', __('Personnes autorisées', 'periscolaire-registration'), null, 'psc_manage_families', 'psc_pickup_persons', array('Psc_Admin_Familles', 'page_pickup_persons'));
@@ -216,7 +231,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // Slug d'intitulé conservé (psc-section-configuration) pour les
         // liens existants ; intitulé visible pour la configuration OU le
         // seul journal d'audit.
-        add_submenu_page('psc_dashboard', __('Administration', 'periscolaire-registration'), self::section_label(__('Administration', 'periscolaire-registration')), self::section_cap(array('psc_manage_config', 'psc_view_audit')), 'psc-section-configuration', self::section_redirect('psc_school_calendar_v2'));
+        add_submenu_page('psc_dashboard', __('Administration', 'periscolaire-registration'), self::section_label(__('Administration', 'periscolaire-registration')), self::section_cap(array('psc_manage_config', 'psc_view_audit')), 'psc-section-configuration', self::section_redirect('psc-section-configuration'));
         // « Année scolaire » réunit Calendrier scolaire en cours et Années
         // scolaires sous une barre d'onglets (§5) — slug conservé de
         // l'ancien "Calendrier scolaire en cours".
@@ -310,15 +325,10 @@ class Psc_Admin extends Psc_Admin_Base {
         $page = sanitize_key(wp_unslash($_GET['page']));
         if (!isset(self::SECTION_TARGETS[$page])) return;
 
-        wp_safe_redirect(admin_url('admin.php?page=' . self::SECTION_TARGETS[$page]));
+        wp_safe_redirect(admin_url('admin.php?page=' . self::section_target($page)));
         exit;
     }
 
-    /**
-     * Callback d'un intitulé de section : redirige immédiatement vers la
-     * première entrée réelle de la section, pour qu'un accès direct à
-     * l'URL (favori, lien copié) n'affiche jamais une page blanche.
-     */
     /** Intitulé de section : balisage non cliquable stylé par menu_styles(). */
     protected static function section_label($label) {
         return '<span class="psc-menu-section">' . esc_html($label) . '</span>';
@@ -338,9 +348,14 @@ class Psc_Admin extends Psc_Admin_Base {
         return 'do_not_allow';
     }
 
-    protected static function section_redirect($target_page) {
-        return function () use ($target_page) {
-            wp_safe_redirect(admin_url('admin.php?page=' . $target_page));
+    /**
+     * Callback d'un intitulé de section : redirige vers la première entrée
+     * de la section ouverte à l'utilisateur, pour qu'un accès direct à
+     * l'URL (favori, lien copié) n'affiche jamais une page blanche.
+     */
+    protected static function section_redirect($section) {
+        return function () use ($section) {
+            wp_safe_redirect(admin_url('admin.php?page=' . self::section_target($section)));
             exit;
         };
     }
@@ -724,7 +739,11 @@ class Psc_Admin extends Psc_Admin_Base {
             <p><?php esc_html_e('Actions non classées dans le registre d’audit (journalisées sous « inconnu.action ») :', 'periscolaire-registration'); ?> <code><?php echo esc_html(implode(', ', $unknown)); ?></code></p>
             <?php endif; ?>
             <p>
-                <a class="button" href="<?php echo esc_url(add_query_arg(array('page' => 'psc_audit'), admin_url('admin.php'))); ?>"><?php esc_html_e('Voir le journal filtré', 'periscolaire-registration'); ?></a>
+                <?php if ($unknown): ?>
+                <a class="button" href="<?php echo esc_url(add_query_arg(array('page' => 'psc_audit', 'action_code' => 'inconnu.action'), admin_url('admin.php'))); ?>"><?php esc_html_e('Voir les actions non classées dans le journal', 'periscolaire-registration'); ?></a>
+                <?php else: ?>
+                <a class="button" href="<?php echo esc_url(add_query_arg(array('page' => 'psc_audit'), admin_url('admin.php'))); ?>"><?php esc_html_e('Voir le journal', 'periscolaire-registration'); ?></a>
+                <?php endif; ?>
                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;margin-left:8px;">
                     <?php wp_nonce_field('psc_audit_reset_failures'); ?>
                     <input type="hidden" name="action" value="psc_audit_reset_failures">
@@ -737,15 +756,20 @@ class Psc_Admin extends Psc_Admin_Base {
 
     /**
      * Libellé lisible d'une contrainte non posée, pour l'alerte ci-dessus.
-     * Les entrées viennent de Psc_Installer (clé 'type' = 'fk' | 'check').
+     * Les entrées viennent de Psc_Installer (clé 'type' = 'fk' | 'check' | 'unique').
      */
     private static function constraint_label($constraint) {
         $type = isset($constraint['type']) ? $constraint['type'] : '';
 
         if ($type === 'fk') {
-            $action = isset($constraint['action']) && $constraint['action'] === 'SET NULL'
-                ? __('mise à null à la suppression', 'periscolaire-registration')
-                : __('suppression en cascade', 'periscolaire-registration');
+            $labels = array(
+                'SET NULL' => __('mise à null à la suppression', 'periscolaire-registration'),
+                'RESTRICT' => __('suppression refusée tant que la ligne est citée', 'periscolaire-registration'),
+                'CASCADE'  => __('suppression en cascade', 'periscolaire-registration'),
+            );
+            $action = isset($constraint['action'], $labels[$constraint['action']])
+                ? $labels[$constraint['action']]
+                : (isset($constraint['action']) ? (string) $constraint['action'] : '?');
             return sprintf(
                 __('Clé étrangère %1$s.%2$s → %3$s (%4$s)', 'periscolaire-registration'),
                 isset($constraint['table']) ? $constraint['table'] : '?',
@@ -773,11 +797,13 @@ class Psc_Admin extends Psc_Admin_Base {
             return __('Contrainte CHECK sur envois.statut (états d’envoi autorisés).', 'periscolaire-registration');
         }
 
-        if ($type === 'check' && isset($constraint['reason']) && $constraint['reason'] === 'dirty') {
-            return __('Contrainte CHECK sur registrations.service : des lignes portent une prestation inconnue de la liste actuelle, à corriger avant la pose.', 'periscolaire-registration');
-        }
-
-        return __('Contrainte CHECK sur registrations.service (codes de prestation autorisés).', 'periscolaire-registration');
+        return sprintf(
+            /* translators: 1: constraint type, 2: table, 3: column */
+            __('Contrainte %1$s sur %2$s.%3$s.', 'periscolaire-registration'),
+            strtoupper($type !== '' ? $type : '?'),
+            isset($constraint['table']) ? $constraint['table'] : '?',
+            isset($constraint['column']) ? $constraint['column'] : '?'
+        );
     }
 
     /**
@@ -829,7 +855,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // Semaine prochaine, ramenée à la prochaine semaine ayant au moins un
         // jour d'école ouvert : inutile de rappeler à l'admin de saisir un
         // menu ou une commande fournisseur pour une semaine de vacances.
-        $next_week = psc_next_open_week(gmdate('Y-m-d', strtotime('+7 days')));
+        $next_week = psc_next_open_week(psc_today_plus(7));
         $next_week_label = date_i18n('d/m', strtotime($next_week));
 
         $menu = Psc_Menus::get_by_week($next_week);

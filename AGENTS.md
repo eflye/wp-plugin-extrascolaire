@@ -73,7 +73,7 @@ Pour toute fonctionnalité qui touche aux données :
 - Création / mise à jour via `dbDelta()`.
 - Toutes les requêtes passent par `$wpdb->prepare()`.
 - Noms de tables et de colonnes en `snake_case`, en français lorsque le terme métier est français (`autorite_parentale`, `forfait_journee`).
-- Horodatages (`created_at`, `updated_at`…) en heure du site via `current_time('mysql')` ; échéances comparées à `time()` (`expires_at`…) en UTC via `gmdate()`. Affichage au fuseau `Europe/Paris`.
+- Horodatages (`created_at`, `updated_at`…) en heure du site via `current_time('mysql')` ; échéances comparées à `time()` (`expires_at`…, horodatages techniques de la file `psc_envois`) en UTC via `gmdate()`. Affichage au fuseau `Europe/Paris`.
 - Montants stockés en euros (`DECIMAL(10,2)`), calculés en **centimes entiers** (clé `centimes` de `psc_billing_tariffs()`), convertis en euros par `/ 100.0`. Les factures envoyées ne sont jamais recalculées.
 
 ### 4.2 PHP / WordPress

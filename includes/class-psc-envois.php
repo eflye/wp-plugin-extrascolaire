@@ -70,7 +70,7 @@ class Psc_Envois {
     }
 
     public static function cron_schedules($schedules) {
-        $schedules['psc_quart_heure'] = array('interval' => 15 * MINUTE_IN_SECONDS, 'display' => 'Toutes les 15 minutes');
+        $schedules['psc_quart_heure'] = array('interval' => 15 * MINUTE_IN_SECONDS, 'display' => __('Toutes les 15 minutes', 'periscolaire-registration'));
         return $schedules;
     }
 

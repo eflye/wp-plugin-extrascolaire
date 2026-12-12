@@ -64,25 +64,27 @@ class Psc_Admin_Config extends Psc_Admin_Base {
      * Enregistrement des réglages : chaque groupe de champs est lu,
      * assaini et écrit par une méthode dédiée, dans l'ordre historique du
      * formulaire (l'ordre des options modifiées est celui consigné au
-     * journal). Les coordonnées du créancier sont validées AVANT toute
-     * écriture : une erreur n'a modifié aucun réglage.
+     * journal). Règle unique pour une saisie invalide : le champ est
+     * refusé, sa valeur précédente conservée, le reste enregistré, et
+     * l'écran énumère les champs refusés (cf. refused_labels()).
      */
     public static function handle_save_settings() {
         self::guard('psc_save_settings');
 
         list($changed_options, $untrack) = self::track_changed_options();
 
-        $creditor = self::read_creditor();
+        $refused = array();
+        $creditor = self::read_creditor($refused);
 
         self::save_delays_and_switches();
         self::save_link_lifetimes();
         self::save_sidscm();
-        self::save_contacts();
-        $privacy_refused = self::save_privacy();
-        $ics_refused     = self::save_calendar_url();
-        self::save_billing($creditor);
+        self::save_contacts($refused);
+        self::save_privacy($refused);
+        self::save_calendar_url($refused);
+        self::save_billing($creditor, $refused);
         self::save_documents();
-        self::save_school_year();
+        self::save_school_year($refused);
 
         // La liste des options modifiées (noms, jamais leur valeur —
         // certaines portent des coordonnées bancaires ou un code d'accès)
@@ -94,7 +96,53 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             'meta' => array('champs' => array_keys($changed)),
         ));
 
-        self::redirect('psc_settings', $ics_refused ? 'ics_url_refused' : ($privacy_refused ? 'privacy_refused' : 'saved'));
+        if ($refused) {
+            self::redirect('psc_settings', 'refused', array('refus' => implode(',', array_unique($refused))));
+        }
+        self::redirect('psc_settings', 'saved');
+    }
+
+    /**
+     * Libellés des champs refusés à l'enregistrement, dans l'ordre de
+     * l'écran ; une clé inconnue de l'URL est ignorée.
+     *
+     * @param string[] $keys
+     * @return string[]
+     */
+    public static function refused_labels(array $keys) {
+        $labels = array(
+            'mairie_email'            => __('Adresse de la mairie', 'periscolaire-registration'),
+            'conversations_email'     => __('Notifications des échanges familles', 'periscolaire-registration'),
+            'school_calendar_ics_url' => __('URL du calendrier officiel (adresse web publique, http ou https)', 'periscolaire-registration'),
+            'org_email'               => __('E-mail de contact', 'periscolaire-registration'),
+            'org_ics'                 => __('Identifiant créancier SEPA (ICS)', 'periscolaire-registration'),
+            'org_iban'                => __('IBAN du compte créancier', 'periscolaire-registration'),
+            'org_bic'                 => __('BIC de la banque du créancier', 'periscolaire-registration'),
+            'privacy_dpo_email'       => __('E-mail du DPO', 'periscolaire-registration'),
+            'privacy_rights_email'    => __('E-mail pour exercer ses droits', 'periscolaire-registration'),
+            'privacy_policy_url'      => __('Adresse de la notice complète', 'periscolaire-registration'),
+            'reinscription'           => __('Fenêtre de réinscription (ouverture et fermeture toutes deux renseignées, l’ouverture au plus tard le jour de la fermeture)', 'periscolaire-registration'),
+        );
+        return array_values(array_intersect_key($labels, array_flip($keys)));
+    }
+
+    /**
+     * Adresse e-mail facultative : vide efface, valide remplace, invalide
+     * est refusée (valeur précédente conservée).
+     *
+     * @param string   $field
+     * @param string   $option
+     * @param string[] $refused
+     */
+    private static function save_optional_email($field, $option, array &$refused) {
+        $raw = isset($_POST[$field]) ? trim((string) wp_unslash($_POST[$field])) : '';
+        if ($raw === '') {
+            update_option($option, '');
+        } elseif (is_email($raw)) {
+            update_option($option, sanitize_email($raw));
+        } else {
+            $refused[] = $field;
+        }
     }
 
     /**
@@ -127,12 +175,15 @@ class Psc_Admin_Config extends Psc_Admin_Base {
 
     /**
      * Coordonnées du créancier (IBAN, BIC, ICS), validées avant toute
-     * sauvegarde ; wp_die() si l'une est invalide ou si le chiffrement
-     * échoue — aucun réglage n'a alors été modifié.
+     * sauvegarde : une valeur invalide est refusée (null, ou false pour
+     * l'IBAN chiffré : valeur précédente conservée par save_billing()).
+     * wp_die() si le chiffrement échoue — aucun réglage n'a alors été
+     * modifié.
      *
-     * @return array{ics: string, iban_encrypted: string|null, bic: string}
+     * @param string[] $refused
+     * @return array{ics: ?string, iban_encrypted: string|null|false, bic: ?string}
      */
-    private static function read_creditor() {
+    private static function read_creditor(array &$refused) {
         $org_iban_raw = wp_unslash($_POST['org_iban'] ?? '');
         $org_bic_raw = wp_unslash($_POST['org_bic'] ?? '');
         $org_ics_raw = wp_unslash($_POST['org_ics'] ?? '');
@@ -140,13 +191,21 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         if ($org_iban && !psc_iban_in_sepa_zone($org_iban)) $org_iban = false;
         $org_bic = $org_bic_raw === '' ? '' : psc_valid_bic($org_bic_raw);
         $org_ics = $org_ics_raw === '' ? '' : Psc_Sepa_Export::valid_ics($org_ics_raw);
-        if ($org_iban === false || $org_bic === false || $org_ics === false) {
-            wp_die(esc_html__('Coordonnées du créancier invalides : vérifiez l’IBAN (zone SEPA), le BIC et l’ICS. Aucun réglage n’a été modifié.', 'periscolaire-registration'), '', array('response' => 400, 'back_link' => true));
-        }
-        $org_iban_encrypted = psc_encrypt($org_iban === '' ? null : $org_iban);
-        if (is_wp_error($org_iban_encrypted)) wp_die(esc_html($org_iban_encrypted->get_error_message()), '', array('response' => 500, 'back_link' => true));
+        if ($org_ics === false) $refused[] = 'org_ics';
+        if ($org_iban === false) $refused[] = 'org_iban';
+        if ($org_bic === false) $refused[] = 'org_bic';
 
-        return array('ics' => $org_ics, 'iban_encrypted' => $org_iban_encrypted, 'bic' => $org_bic);
+        $org_iban_encrypted = false;
+        if ($org_iban !== false) {
+            $org_iban_encrypted = psc_encrypt($org_iban === '' ? null : $org_iban);
+            if (is_wp_error($org_iban_encrypted)) wp_die(esc_html($org_iban_encrypted->get_error_message()), '', array('response' => 500, 'back_link' => true));
+        }
+
+        return array(
+            'ics'            => $org_ics === false ? null : $org_ics,
+            'iban_encrypted' => $org_iban_encrypted,
+            'bic'            => $org_bic === false ? null : $org_bic,
+        );
     }
 
     /** Délai de prévenance (borné) et interrupteurs généraux. */
@@ -193,18 +252,23 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             if ($rejected) {
                 set_transient('psc_sidscm_rejected_' . get_current_user_id(), array_values($rejected), 5 * MINUTE_IN_SECONDS);
             }
+            // Dès qu'une identité existe, l'ancien code partagé n'est plus
+            // accepté : effacé, il ne revient pas en silence si toutes les
+            // identités sont supprimées plus tard.
+            if (Psc_Sidscm::intervenants()) update_option('psc_sidscm_access_code', '');
         }
         update_option('psc_sidscm_page_id', psc_post_int('sidscm_page_id', 0));
         update_option('psc_form_page_id', psc_post_int('form_page_id', 0));
     }
 
-    /** Adresses de la mairie, échanges, conservation des factures, délai et téléphone d'urgence. */
-    private static function save_contacts() {
-        $mairie_mail = isset($_POST['mairie_email']) ? sanitize_email(wp_unslash($_POST['mairie_email'])) : '';
-        update_option('psc_mairie_email', is_email($mairie_mail) ? $mairie_mail : '');
-
-        $conversations_mail = isset($_POST['conversations_email']) ? sanitize_email(wp_unslash($_POST['conversations_email'])) : '';
-        update_option('psc_conversations_email', is_email($conversations_mail) ? $conversations_mail : '');
+    /**
+     * Adresses de la mairie, échanges, conservation des factures, délai et téléphone d'urgence.
+     *
+     * @param string[] $refused
+     */
+    private static function save_contacts(array &$refused) {
+        self::save_optional_email('mairie_email', 'psc_mairie_email', $refused);
+        self::save_optional_email('conversations_email', 'psc_conversations_email', $refused);
 
         update_option('psc_conversations_contenu_email', isset($_POST['conversations_contenu_email']) ? 1 : 0);
 
@@ -224,64 +288,54 @@ class Psc_Admin_Config extends Psc_Admin_Base {
     }
 
     /**
-     * Confidentialité : notice des familles (cf. Psc_Privacy). Une valeur
-     * invalide n'écrase pas la précédente et l'écran le signale.
+     * Confidentialité : notice des familles (cf. Psc_Privacy).
      *
-     * @return bool Vrai si au moins une valeur a été refusée.
+     * @param string[] $refused
      */
-    private static function save_privacy() {
-        $privacy_refused = false;
+    private static function save_privacy(array &$refused) {
         $municipality = isset($_POST['privacy_municipality']) ? sanitize_text_field(wp_unslash($_POST['privacy_municipality'])) : '';
         update_option('psc_privacy_municipality', mb_substr(trim($municipality), 0, 190));
-        foreach (array('privacy_dpo_email' => 'psc_privacy_dpo_email', 'privacy_rights_email' => 'psc_privacy_rights_email') as $field => $option) {
-            $raw = isset($_POST[$field]) ? trim((string) wp_unslash($_POST[$field])) : '';
-            if ($raw === '') {
-                update_option($option, '');
-            } elseif (is_email($raw)) {
-                update_option($option, sanitize_email($raw));
-            } else {
-                $privacy_refused = true;
-            }
-        }
+        self::save_optional_email('privacy_dpo_email', 'psc_privacy_dpo_email', $refused);
+        self::save_optional_email('privacy_rights_email', 'psc_privacy_rights_email', $refused);
         $policy_raw = isset($_POST['privacy_policy_url']) ? trim((string) wp_unslash($_POST['privacy_policy_url'])) : '';
         $policy_url = $policy_raw === '' ? '' : esc_url_raw($policy_raw, array('http', 'https'));
         if ($policy_raw !== '' && !preg_match('#^https?://[^\s/]+#i', $policy_url)) {
-            $privacy_refused = true;
+            $refused[] = 'privacy_policy_url';
         } else {
             update_option('psc_privacy_policy_url', $policy_url);
         }
-        return $privacy_refused;
     }
 
     /**
-     * Adresse du calendrier : refusée (et l'ancienne conservée) si elle
-     * n'est pas une adresse web publique — cf. validate_ics_url().
+     * Adresse du calendrier : refusée si elle n'est pas une adresse web
+     * publique — cf. validate_ics_url().
      *
-     * @return bool Vrai si l'adresse a été refusée.
+     * @param string[] $refused
      */
-    private static function save_calendar_url() {
+    private static function save_calendar_url(array &$refused) {
         $ics_url = isset($_POST['school_calendar_ics_url']) ? esc_url_raw(wp_unslash($_POST['school_calendar_ics_url'])) : '';
         if ($ics_url === '' || !is_wp_error(Psc_School_Calendar::validate_ics_url($ics_url))) {
             update_option('psc_school_calendar_ics_url', $ics_url);
-            return false;
+            return;
         }
-        return true;
+        $refused[] = 'school_calendar_ics_url';
     }
 
     /**
      * En-tête et pied des factures, coordonnées du créancier (déjà
-     * validées par read_creditor()), logos.
+     * validées par read_creditor() : null / false = refusée, inchangée),
+     * logos.
      *
-     * @param array{ics: string, iban_encrypted: string|null, bic: string} $creditor
+     * @param array{ics: ?string, iban_encrypted: string|null|false, bic: ?string} $creditor
+     * @param string[] $refused
      */
-    private static function save_billing(array $creditor) {
+    private static function save_billing(array $creditor, array &$refused) {
         $billing_fields = array(
             'psc_billing_org_intro'   => 'sanitize_text_field',
             'psc_billing_org_name'    => 'sanitize_text_field',
             'psc_billing_org_address' => 'sanitize_text_field',
             'psc_billing_org_phone'   => 'sanitize_text_field',
             'psc_billing_org_fax'     => 'sanitize_text_field',
-            'psc_billing_org_email'   => 'sanitize_email',
             'psc_billing_org_city'    => 'sanitize_text_field',
             'psc_billing_footer'      => 'sanitize_text_field',
         );
@@ -290,9 +344,10 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             $val = isset($_POST[$post_key]) ? call_user_func($sanitizer, wp_unslash($_POST[$post_key])) : '';
             update_option($option, $val);
         }
-        update_option('psc_billing_org_ics', $creditor['ics']);
-        update_option('psc_billing_org_iban', $creditor['iban_encrypted'], false);
-        update_option('psc_billing_org_bic', $creditor['bic'], false);
+        self::save_optional_email('org_email', 'psc_billing_org_email', $refused);
+        if ($creditor['ics'] !== null) update_option('psc_billing_org_ics', $creditor['ics']);
+        if ($creditor['iban_encrypted'] !== false) update_option('psc_billing_org_iban', $creditor['iban_encrypted'], false);
+        if ($creditor['bic'] !== null) update_option('psc_billing_org_bic', $creditor['bic'], false);
         update_option('psc_billing_logo_left_id',  absint(isset($_POST['logo_left_id'])  ? $_POST['logo_left_id']  : 0));
         update_option('psc_billing_logo_right_id', absint(isset($_POST['logo_right_id']) ? $_POST['logo_right_id'] : 0));
     }
@@ -303,17 +358,32 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         update_option('psc_doc_reglement_prelevement_id', absint(isset($_POST['doc_reglement_prelevement_id']) ? $_POST['doc_reglement_prelevement_id'] : 0));
     }
 
-    /** Table de passage d'année et fenêtre de réinscription. */
-    private static function save_school_year() {
+    /**
+     * Table de passage d'année et fenêtre de réinscription. La fenêtre
+     * n'est enregistrée que vide, ou complète et dans l'ordre : sinon
+     * l'onglet Réinscription ne s'ouvrirait jamais, sans que rien ne le dise.
+     *
+     * @param string[] $refused
+     */
+    private static function save_school_year(array &$refused) {
         // Table de correspondance des classes (passage d'année) : un select
         // par classe existante vers sa classe suivante, ou "sortie".
         $progression = self::sanitize_progression(wp_unslash($_POST));
         update_option('psc_classe_progression', $progression);
 
-        $reins_debut = psc_valid_date(psc_post('reinscription_debut'));
-        $reins_fin   = psc_valid_date(psc_post('reinscription_fin'));
-        update_option('psc_reinscription_debut', $reins_debut ?: '');
-        update_option('psc_reinscription_fin', $reins_fin ?: '');
+        $debut_raw = trim((string) psc_post('reinscription_debut'));
+        $fin_raw   = trim((string) psc_post('reinscription_fin'));
+        $reins_debut = psc_valid_date($debut_raw);
+        $reins_fin   = psc_valid_date($fin_raw);
+        if ($debut_raw === '' && $fin_raw === '') {
+            update_option('psc_reinscription_debut', '');
+            update_option('psc_reinscription_fin', '');
+        } elseif ($reins_debut && $reins_fin && $reins_debut <= $reins_fin) {
+            update_option('psc_reinscription_debut', $reins_debut);
+            update_option('psc_reinscription_fin', $reins_fin);
+        } else {
+            $refused[] = 'reinscription';
+        }
     }
 
     /**

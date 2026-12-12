@@ -37,7 +37,7 @@ L'**Aperçu** montre la notice exactement telle que les familles la voient, avec
 
    Les échanges avec la mairie sont supprimés 395 jours après leur dernier message, **pièces jointes comprises** : le fichier déposé est effacé du disque en même temps que le message, comme lors de la suppression ou de l'effacement d'un foyer.
 
-6. Pour connaître le volume que chaque purge supprimera à son prochain passage, l'administrateur peut produire le rapport de rétention (`Psc_Retention::run()`, en WP-CLI). Ce rapport est une **simulation** : il ne supprime rien. Les purges elles-mêmes tournent chaque jour, chacune sur sa propre tâche planifiée.
+6. Les purges tournent d'elles-mêmes, chacune sur sa propre tâche planifiée. Le plugin sait aussi compter le volume que chaque purge supprimera à son prochain passage (`Psc_Retention::run()`, une **simulation** qui ne supprime rien), mais aucun écran ni aucune commande dédiée ne l'expose : il n'est accessible qu'à un développeur disposant de WP-CLI (`wp eval 'print_r(Psc_Retention::run());'`), ce qui exclut l'installation en conteneur sans ligne de commande.
 
 ## Durées de conservation appliquées
 
@@ -53,6 +53,9 @@ Ces durées sont celles que le plugin applique réellement, chaque jour, sans ac
 | Foyer sans enfant | 400 jours | dernière activité (connexion, facture, message) | Purge des enfants sortis |
 | Échanges avec la mairie, pièces jointes comprises | 395 jours | dernier message | Purge des échanges avec les familles |
 | Consultations de l'espace famille par la mairie | 365 jours | début de la consultation | Nettoyage des consultations « en tant que » |
+| Accusés de lecture des messages de la mairie | 1 an | fin de l'année scolaire de l'envoi | Nettoyage des accusés de lecture |
+| Suivi des envois d'e-mails (identifiants et codes d'erreur, sans contenu) | 13 mois | mise en file de l'envoi | Reprise des envois en attente |
+| Liens de connexion des e-mails de notification (jeton haché) | 72 heures | émission du lien | Nettoyage des demandes d'inscription |
 | Journal d'audit | 1 095 / 365 / 180 jours selon le niveau (critique / normal / volumineux) | action | Purge du journal d'audit |
 | Factures (versions archivées et PDF compris) | 10 ans révolus (réglable, 10 ans minimum) ; jamais réécrites avant | fin de l'année de facturation | Purge des enfants sortis, si **Périscolaire › Réglages › Confidentialité › Conservation des factures** est cochée (désactivée par défaut). Une fiche anonymisée qui ne porte plus ni facture ni enfant est supprimée en même temps. |
 

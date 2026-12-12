@@ -180,7 +180,7 @@ class Psc_Privacy {
                 'data'        => array(
                     array('name' => __('Message', 'periscolaire-registration'), 'value' => (string) $receipt->titre),
                     array('name' => __('Envoyé le', 'periscolaire-registration'), 'value' => (string) $receipt->date_envoi),
-                    array('name' => __('Statut de l’e-mail', 'periscolaire-registration'), 'value' => (string) $receipt->email_statut),
+                    array('name' => __('Statut de l’e-mail', 'periscolaire-registration'), 'value' => self::code_label('email', $receipt->email_statut)),
                     array('name' => __('Lu le', 'periscolaire-registration'), 'value' => (string) $receipt->vu_le),
                     array('name' => __('Accusé de lecture le', 'periscolaire-registration'), 'value' => (string) $receipt->accuse_le),
                 ),
@@ -496,17 +496,51 @@ class Psc_Privacy {
         return $items;
     }
 
+    /**
+     * Libellé lisible d'un code de statut restitué dans l'archive ; un code
+     * inconnu est restitué tel quel plutôt que perdu.
+     */
+    private static function code_label($kind, $code) {
+        $code = (string) $code;
+        $labels = array(
+            'demande' => array(
+                'unverified' => __('Adresse e-mail non confirmée', 'periscolaire-registration'),
+                'pending'    => __('En attente de traitement', 'periscolaire-registration'),
+                'approved'   => __('Acceptée', 'periscolaire-registration'),
+                'rejected'   => __('Refusée', 'periscolaire-registration'),
+            ),
+            'inscription' => array(
+                'inscrit' => __('Inscrit', 'periscolaire-registration'),
+                'sorti'   => __('Sorti', 'periscolaire-registration'),
+            ),
+            'personne' => array(
+                'active'  => __('Autorisée', 'periscolaire-registration'),
+                'retiree' => __('Retirée', 'periscolaire-registration'),
+            ),
+            'conversation' => array(
+                'ouverte' => __('Ouvert', 'periscolaire-registration'),
+                'close'   => __('Clos', 'periscolaire-registration'),
+            ),
+            'email' => array(
+                'non_envoye' => __('Non envoyé', 'periscolaire-registration'),
+                'envoye'     => __('Envoyé', 'periscolaire-registration'),
+                'echec'      => __('Échec de l’envoi', 'periscolaire-registration'),
+            ),
+        );
+        return isset($labels[$kind][$code]) ? $labels[$kind][$code] : $code;
+    }
+
     private static function request_fields($request, $limited = false) {
         if ($limited) {
             return array_merge(array(
                 array('name' => __('Déposée le', 'periscolaire-registration'), 'value' => (string) $request->created_at),
-                array('name' => __('Statut', 'periscolaire-registration'), 'value' => (string) $request->status),
+                array('name' => __('Statut', 'periscolaire-registration'), 'value' => self::code_label('demande', $request->status)),
                 array('name' => __('Second parent', 'periscolaire-registration'), 'value' => trim($request->second_parent_prenom . ' ' . $request->second_parent_nom . ' ' . $request->second_parent_email . ' ' . $request->second_parent_telephone)),
             ), self::request_children_fields($request));
         }
         $fields = array(
             array('name' => __('Déposée le', 'periscolaire-registration'), 'value' => (string) $request->created_at),
-            array('name' => __('Statut', 'periscolaire-registration'), 'value' => (string) $request->status),
+            array('name' => __('Statut', 'periscolaire-registration'), 'value' => self::code_label('demande', $request->status)),
             array('name' => __('Décidée le', 'periscolaire-registration'), 'value' => (string) $request->decided_at),
             array('name' => __('E-mail', 'periscolaire-registration'), 'value' => (string) $request->email),
             array('name' => __('Nom', 'periscolaire-registration'), 'value' => (string) $request->nom),
@@ -621,9 +655,9 @@ class Psc_Privacy {
             ),
             array('id' => $parent->id)
         );
-        // Liens de connexion des notifications : ils portent l'adresse du
-        // destinataire, celle du second parent comprise.
-        if (class_exists('Psc_Login_Tokens')) Psc_Login_Tokens::forget_parent($parent->id);
+        // Même règle que le retrait depuis le portail : sessions ouvertes,
+        // lien magique en cours et jetons des notifications sont révoqués.
+        Psc_Parents::revoke_access((int) $parent->id);
 
         return array(
             'items_removed'  => true,
@@ -692,7 +726,13 @@ class Psc_Privacy {
             'items_removed'  => is_array($result),
             'items_retained' => $retained,
             'messages'       => array($retained
-                ? __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Les factures sont conservées, comme le prévoit l’obligation légale de conservation des pièces comptables (10 ans).', 'periscolaire-registration')
+                ? (Psc_Retention::invoice_retention_enabled()
+                    ? sprintf(
+                        /* translators: %d: invoice retention period in years */
+                        __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Les factures sont conservées, comme le prévoit l’obligation légale de conservation des pièces comptables : %d ans après la fin de leur année de facturation, puis purge automatique.', 'periscolaire-registration'),
+                        Psc_Retention::invoice_retention_years()
+                    )
+                    : __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Les factures sont conservées, comme le prévoit l’obligation légale de conservation des pièces comptables (10 ans minimum) ; leur purge automatique est désactivée.', 'periscolaire-registration'))
                 : __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Aucune facture n’était à conserver.', 'periscolaire-registration')),
             'done'           => true,
         );
@@ -740,14 +780,14 @@ class Psc_Privacy {
                 'fields'   => array(
                     array('name' => __('Année scolaire', 'periscolaire-registration'), 'value' => $year->year_key),
                     array('name' => __('Classe', 'periscolaire-registration'), 'value' => (string) $enrollment->classe),
-                    array('name' => __('Statut d’inscription', 'periscolaire-registration'), 'value' => (string) $enrollment->statut),
+                    array('name' => __('Statut d’inscription', 'periscolaire-registration'), 'value' => self::code_label('inscription', $enrollment->statut)),
                     array('name' => __('Sorti le', 'periscolaire-registration'), 'value' => (string) $enrollment->sorti_le),
                     array('name' => __('Date d’inscription', 'periscolaire-registration'), 'value' => (string) $enrollment->date_inscription),
                     array('name' => __('Règlement intérieur accepté le', 'periscolaire-registration'), 'value' => (string) $enrollment->reglement_accepted_at),
                     array('name' => __('Version du règlement intérieur acceptée', 'periscolaire-registration'), 'value' => $enrollment->reglement_accepted_at ? Psc_Document_Versions::label($enrollment->reglement_version_id ?? null) : ''),
                     array('name' => __('Justificatif d’assurance déposé', 'periscolaire-registration'), 'value' => $enrollment->assurance_original_filename ? (string) $enrollment->assurance_original_filename : __('Aucun', 'periscolaire-registration')),
                     array('name' => __('Assurance déposée le', 'periscolaire-registration'), 'value' => (string) $enrollment->assurance_uploaded_at),
-                    array('name' => __('Statut de l’assurance', 'periscolaire-registration'), 'value' => (string) $enrollment->assurance_status),
+                    array('name' => __('Statut de l’assurance', 'periscolaire-registration'), 'value' => class_exists('Psc_Assurances') ? Psc_Assurances::status_label(Psc_Assurances::status($enrollment)) : (string) $enrollment->assurance_status),
                 ),
             );
         }
@@ -877,7 +917,7 @@ class Psc_Privacy {
             array('name' => __('Nom', 'periscolaire-registration'), 'value' => (string) $pp->nom),
             array('name' => __('Lien avec l’enfant', 'periscolaire-registration'), 'value' => (string) $pp->lien),
             array('name' => __('Téléphone', 'periscolaire-registration'), 'value' => (string) $pp->telephone),
-            array('name' => __('Statut', 'periscolaire-registration'), 'value' => (string) $pp->statut),
+            array('name' => __('Statut', 'periscolaire-registration'), 'value' => self::code_label('personne', $pp->statut)),
             array('name' => __('Ajoutée le', 'periscolaire-registration'), 'value' => (string) $pp->created_at),
             array('name' => __('Retirée le', 'periscolaire-registration'), 'value' => (string) $pp->retiree_le),
         );
@@ -895,7 +935,7 @@ class Psc_Privacy {
     private static function conversation_fields($conversation, $messages) {
         $fields = array(
             array('name' => __('Sujet', 'periscolaire-registration'), 'value' => (string) $conversation->sujet),
-            array('name' => __('Statut', 'periscolaire-registration'), 'value' => (string) $conversation->statut),
+            array('name' => __('Statut', 'periscolaire-registration'), 'value' => self::code_label('conversation', $conversation->statut)),
             array('name' => __('Ouvert le', 'periscolaire-registration'), 'value' => (string) $conversation->created_at),
         );
         foreach ($messages as $i => $message) {

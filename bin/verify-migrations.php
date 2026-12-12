@@ -11,7 +11,8 @@
  * charge : cf. Psc_Installer::MIN_UPGRADE_FROM), rejoue la montée
  * complète (Psc_Installer::maybe_upgrade, le chemin d'une mise à jour par
  * copie de fichiers), vérifie le résultat, puis reconstruit un schéma
- * vierge (Psc_Installer::activate).
+ * vierge (Psc_Installer::activate), après avoir vérifié qu'une
+ * réactivation sur un schéma 4.15.0 rejoue bien les étapes de migration.
  *
  * Ce que le scénario verrouille :
  *  - en deçà de 4.15.0, la montée est refusée avec une alerte explicite,
@@ -220,6 +221,27 @@ WP_CLI::add_command('verify-migrations', function () {
     $assert('seconde montée : une seule ligne de tarif par code', (int) $wpdb->get_var('SELECT MAX(n) FROM (SELECT COUNT(*) n FROM ' . psc_table('tarifs') . ' GROUP BY code) x'), 1);
     $assert('seconde montée : une seule période pour l’enfant signalé', (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('sans_repas') . ' WHERE child_id = %d', $flagged)), 1);
     $assert('seconde montée : version courante', get_option('psc_db_version'), Psc_Installer::DB_VERSION);
+
+    /* ---------------------------------------------------------------- */
+    /* 3 bis. Réactivation sur un schéma 4.15.0 (ADM-01)                    */
+    /* ---------------------------------------------------------------- */
+
+    WP_CLI::log('Réactivation de l’extension sur un schéma 4.15.0…');
+    update_option('psc_db_version', '4.15.0');
+    $wpdb->query('ALTER TABLE ' . psc_table('attendance') . ' MODIFY present TINYINT(1) NOT NULL DEFAULT 1');
+    $wpdb->query('ALTER TABLE ' . psc_table('children') . ' ADD COLUMN food_allergies TEXT NULL');
+    $wpdb->update(psc_table('children'), array('food_allergies' => 'Noisette (réactivation)', 'food_allergy_signal' => 0), array('id' => $unflagged));
+    Psc_Installer::activate();
+    $flush();
+    $assert('réactivation : version courante', get_option('psc_db_version'), Psc_Installer::DB_VERSION);
+    $assert('réactivation : aucune montée en échec', get_option('psc_migration_failed'), false);
+    $assert('réactivation : 4.20.0 rejouée (colonne food_allergies supprimée)', $column_exists('children', 'food_allergies'), false);
+    $assert('réactivation : 4.20.0 rejouée (texte converti en signalement)', (int) $wpdb->get_var($wpdb->prepare('SELECT food_allergy_signal FROM ' . psc_table('children') . ' WHERE id = %d', $unflagged)), 1);
+    $present_col = $wpdb->get_row($wpdb->prepare(
+        'SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s',
+        psc_table('attendance'), 'present'
+    ));
+    $assert('réactivation : 4.22.0 rejouée (attendance.present nullable)', $present_col ? $present_col->IS_NULLABLE : null, 'YES');
 
     /* ---------------------------------------------------------------- */
     /* 4. Nettoyage : schéma reconstruit vierge                            */

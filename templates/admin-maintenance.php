@@ -9,14 +9,18 @@ if (!defined('ABSPATH')) exit;
  * @var string $generated_key
  * @var array  $rechiffre
  */
+// Valeurs illisibles laissées intactes par le rechiffrement (détail à l'étape 3).
+$psc_illisibles = $rechiffre['il'] > 0
+    ? ' ' . sprintf(/* translators: %d: nombre de valeurs */ __('%d valeur(s) illisible(s) laissée(s) intacte(s) : voir l’étape 3.', 'periscolaire-registration'), $rechiffre['il'])
+    : '';
 $psc_notices = array(
     'sauvegarde_ok'           => array('success', __('Sauvegarde confirmée pour cette version.', 'periscolaire-registration')),
     'sauvegarde_requise'      => array('error', __('Confirmez d’abord la sauvegarde (étape 1).', 'periscolaire-registration')),
     'base_ok'                 => array('success', __('La base de données est à jour.', 'periscolaire-registration')),
     'base_echec'              => array('error', __('La mise à jour de la base ne s’est pas terminée : voir l’étape 2.', 'periscolaire-registration')),
     'cle_en_base'             => array('error', __('La clé est encore dans la base : déclarez PSC_ENCRYPTION_KEY puis redémarrez le conteneur (étape 3).', 'periscolaire-registration')),
-    'rechiffrement_ok'        => array('success', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement terminé : %d valeur(s) rechiffrée(s).', 'periscolaire-registration'), $rechiffre['n'])),
-    'rechiffrement_incomplet' => array('error', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement incomplet : %d valeur(s) en erreur. Relancez-le, les valeurs déjà rechiffrées ne sont pas retouchées.', 'periscolaire-registration'), $rechiffre['er'])),
+    'rechiffrement_ok'        => array('success', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement terminé : %d valeur(s) rechiffrée(s).', 'periscolaire-registration'), $rechiffre['n']) . $psc_illisibles),
+    'rechiffrement_incomplet' => array('error', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement incomplet : %d valeur(s) en erreur. Relancez-le, les valeurs déjà rechiffrées ne sont pas retouchées.', 'periscolaire-registration'), $rechiffre['er']) . $psc_illisibles),
     'modeles_ok'              => array('success', __('Modèles d’e-mails notés comme relus.', 'periscolaire-registration')),
     'recette_ok'              => array('success', __('Recette enregistrée.', 'periscolaire-registration')),
 );
@@ -173,7 +177,7 @@ $psc_rows = array(
     'confidentialite' => array(__('Responsable du traitement renseigné (Réglages › Confidentialité).', 'periscolaire-registration'), 'admin.php?page=psc_settings#psc-confidentialite'),
     'annee_active'    => array(__('Une année scolaire est active (Année scolaire).', 'periscolaire-registration'), 'admin.php?page=psc_school_calendar_v2&tab=historique'),
     'debug_inactif'   => array(__('Mode debug de suppression des factures désactivé.', 'periscolaire-registration'), ''),
-    'modeles'         => array(__('Nouveaux modèles d’e-mails relus (dont « Réinscription retirée par la famille »).', 'periscolaire-registration'), 'admin.php?page=psc_email_templates'),
+    'modeles'         => array(__('Modèles d’e-mails relus pour cette version (modèles ajoutés ou modifiés compris).', 'periscolaire-registration'), 'admin.php?page=psc_email_templates'),
 );
 ?>
 <ul>

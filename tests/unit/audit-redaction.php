@@ -35,7 +35,8 @@ foreach (array(
 /* ---- Enfant : donnée de santé jamais enregistrée en clair ---- */
 $enfant = $audit_cases['enfant_allergies'];
 $diff_enfant = psc_audit_redact_diff('enfant', $enfant['avant'], $enfant['apres']);
-$assert('audit enfant : allergies -> "modifié", jamais le texte saisi', $diff_enfant['apres']['allergies'], 'modifié');
+$assert('audit enfant : signalement alimentaire -> "modifié", jamais sa valeur', $diff_enfant['apres']['food_signal'], 'modifié');
+$assert('audit enfant : champ hors liste blanche (texte d\'allergie) jamais consigné', array_key_exists('allergies', $diff_enfant['apres']), false);
 $details_enfant = psc_audit_build_details(
     isset($diff_enfant['avant']) ? $diff_enfant['avant'] : array(),
     isset($diff_enfant['apres']) ? $diff_enfant['apres'] : array(),
@@ -43,6 +44,12 @@ $details_enfant = psc_audit_build_details(
 );
 $assert('audit enfant : texte de l\'allergie absent du JSON', strpos($details_enfant, 'arachides') === false, true);
 $assert('audit enfant : champ non déclaré (nom, inchangé) absent', array_key_exists('nom', $diff_enfant), false);
+
+/* ---- Assurance et facture : la valeur « après » est consignée ---- */
+$diff_assurance = psc_audit_redact_diff('assurance', array(), array('statut' => 'rejected'));
+$assert('audit assurance : statut consigné', $diff_assurance['apres']['statut'] ?? null, 'rejected');
+$diff_facture = psc_audit_redact_diff('facture', array(), array('paiement_recu' => true));
+$assert('audit facture : paiement reçu consigné', $diff_facture['apres']['paiement_recu'] ?? null, true);
 
 /* ---- Type d'objet inconnu : liste blanche fail-closed ---- */
 $diff_inconnu = psc_audit_redact_diff('type_totalement_inconnu', array('x' => 1), array('x' => 2));
@@ -109,6 +116,9 @@ $assert('audit oubli : résumé neutre -> pas de réécriture', psc_audit_resume
 $assert('audit oubli : nom présent -> réécriture requise', psc_audit_resume_needs_redaction('Famille Dupont créée.', $needles), true);
 $assert('audit oubli : e-mail présent -> réécriture requise', psc_audit_resume_needs_redaction('Connexion de famille.dupont@example.com.', $needles), true);
 $assert('audit oubli : casse différente toujours détectée', psc_audit_resume_needs_redaction('connexion de FAMILLE.DUPONT@EXAMPLE.COM', $needles), true);
+$assert('audit oubli : prénom court contenu dans un mot -> pas de réécriture (RGP-11)', psc_audit_resume_needs_redaction('Fiche enfant #10 purgée automatiquement', array('Tom')), false);
+$assert('audit oubli : prénom court en mot entier -> réécriture requise', psc_audit_resume_needs_redaction('Fiche de Tom modifiée', array('tom')), true);
+$assert('audit oubli : prénom accentué en mot entier détecté', psc_audit_resume_needs_redaction('Inscription d’Élodie validée', array('élodie')), true);
 $assert('audit oubli : aiguille vide ignorée sans faux positif', psc_audit_resume_needs_redaction('Résumé quelconque', array('', ' ', 'x')), false);
 
 /* ---- Fichier de repli journal-acces.log : message technique seul (P1-11) ---- */

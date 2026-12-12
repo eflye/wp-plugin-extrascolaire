@@ -54,7 +54,7 @@ test('Réglages › Confidentialité : notice paramétrée, aperçu et affichage
     await page.locator('#psc-privacy-rights-email').fill('pas-une-adresse');
     await page.locator('#psc-privacy-rights-email').evaluate((el) => el.setAttribute('type', 'text')); // contourne la validation du navigateur
     await page.getByRole('button', { name: 'Enregistrer' }).last().click();
-    await expect(page.getByText(/sauf un champ de la rubrique Confidentialité/)).toBeVisible();
+    await expect(page.getByTestId('notice-settings-refused')).toContainText('E-mail pour exercer ses droits');
     expect(php(`echo get_option('psc_privacy_rights_email');`)).toBe('droits.e2e@example.test');
 
     // Les familles voient la notice paramétrée au formulaire d'inscription.

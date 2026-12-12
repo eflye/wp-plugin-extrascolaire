@@ -160,7 +160,7 @@ function psc_tel_pattern() {
  * psc_valid_child_birthdate(), cf. son docblock pour la logique d'été.
  */
 function psc_child_birthdate_max() {
-    return (new DateTime(date('Y') . '-09-01'))->modify('-3 years')->format('Y-m-d');
+    return (new DateTime(substr(psc_today(), 0, 4) . '-09-01'))->modify('-3 years')->format('Y-m-d');
 }
 
 /**
@@ -189,7 +189,7 @@ function psc_parse_birthdate($date) {
 function psc_valid_child_birthdate($date) {
     $d = psc_parse_birthdate($date);
     if (!$d) return false;
-    $cutoff = new DateTime(date('Y') . '-09-01');
+    $cutoff = new DateTime(substr(psc_today(), 0, 4) . '-09-01');
     $cutoff->modify('-3 years');
     return $d->format('Y-m-d') <= $cutoff->format('Y-m-d') ? $d->format('Y-m-d') : false;
 }
@@ -203,7 +203,7 @@ function psc_valid_child_birthdate($date) {
 function psc_valid_adult_birthdate($date) {
     $d = psc_parse_birthdate($date);
     if (!$d) return false;
-    $cutoff = new DateTime(date('Y-m-d'));
+    $cutoff = new DateTime(psc_today());
     $cutoff->modify('-18 years');
     return $d->format('Y-m-d') <= $cutoff->format('Y-m-d') ? $d->format('Y-m-d') : false;
 }

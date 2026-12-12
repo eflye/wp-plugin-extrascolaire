@@ -35,10 +35,13 @@ class Psc_Admin_Audit {
      * exemple une catégorie ou un résultat hors liste connue).
      */
     public static function filters_from_request() {
-        $du = isset($_GET['du']) ? sanitize_text_field(wp_unslash($_GET['du'])) : gmdate('Y-m-d', strtotime('-30 days'));
-        $au = isset($_GET['au']) ? sanitize_text_field(wp_unslash($_GET['au'])) : gmdate('Y-m-d');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $du)) $du = gmdate('Y-m-d', strtotime('-30 days'));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $au)) $au = gmdate('Y-m-d');
+        // Dates saisies en heure du site, converties en UTC par Psc_Audit::build_where().
+        $default_du = wp_date('Y-m-d', time() - 30 * DAY_IN_SECONDS);
+        $default_au = wp_date('Y-m-d');
+        $du = isset($_GET['du']) ? sanitize_text_field(wp_unslash($_GET['du'])) : $default_du;
+        $au = isset($_GET['au']) ? sanitize_text_field(wp_unslash($_GET['au'])) : $default_au;
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $du)) $du = $default_du;
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $au)) $au = $default_au;
 
         $acteur_type = isset($_GET['acteur_type']) ? sanitize_key(wp_unslash($_GET['acteur_type'])) : '';
         if (!in_array($acteur_type, array_keys(psc_audit_acteur_labels()), true)) $acteur_type = '';
@@ -68,6 +71,21 @@ class Psc_Admin_Audit {
         );
     }
 
+    /**
+     * Paramètres d'URL qui reproduisent des filtres (pagination, exports) :
+     * le code d'action circule sous action_code, « action » étant réservé
+     * au hook admin-post.
+     */
+    public static function filters_to_query(array $filters) {
+        $query = array_filter($filters, function ($v) { return $v !== '' && $v !== null; });
+        unset($query['page']);
+        if (isset($query['action'])) {
+            $query['action_code'] = $query['action'];
+            unset($query['action']);
+        }
+        return $query;
+    }
+
     public static function page_list() {
         self::guard_audit();
         global $wpdb;
@@ -82,6 +100,8 @@ class Psc_Admin_Audit {
         $unknown_actions = get_option('psc_audit_unknown_actions', array());
         $unknown_actions = is_array($unknown_actions) ? array_values(array_diff($unknown_actions, array_keys(psc_audit_action_registry()))) : array();
         if (!is_array($unknown_actions)) $unknown_actions = array();
+
+        $retention_refused = isset($_GET['refus']) ? array_values(array_intersect(explode(',', sanitize_text_field(wp_unslash($_GET['refus']))), array('critique', 'normal', 'volumineux'))) : array();
 
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $chain_break_id = isset($_GET['rupture_id']) ? absint($_GET['rupture_id']) : 0;
@@ -158,18 +178,24 @@ class Psc_Admin_Audit {
     }
 
     /**
-     * Durées de rétention : réglables, plafonnées à [30, 3650] jours par
-     * psc_audit_retention_days() lui-même — les bornes ci-dessous ne sont
-     * qu'un premier filtrage de la saisie, pas la seule protection.
+     * Durées de rétention, entre 30 et 3 650 jours. Une saisie vide, non
+     * entière ou hors bornes est refusée et la valeur précédente conservée :
+     * la ramener à la borne la plus proche viderait le journal sans le dire.
      */
     public static function handle_save_retention() {
         self::guard_audit('psc_audit_save_retention');
 
         $before = array();
+        $refused = array();
         foreach (array('critique', 'normal', 'volumineux') as $niveau) {
             $before[$niveau] = psc_audit_retention_days($niveau);
-            $days = isset($_POST['retention_' . $niveau]) ? absint(wp_unslash($_POST['retention_' . $niveau])) : $before[$niveau];
-            update_option('psc_audit_retention_' . $niveau, max(30, min(3650, $days)));
+            if (!isset($_POST['retention_' . $niveau])) continue;
+            $raw = trim((string) wp_unslash($_POST['retention_' . $niveau]));
+            if (!preg_match('/^\d+$/', $raw) || (int) $raw < 30 || (int) $raw > 3650) {
+                $refused[] = $niveau;
+                continue;
+            }
+            update_option('psc_audit_retention_' . $niveau, (int) $raw);
         }
 
         Psc_Audit::log('reglage.modification', array(
@@ -186,7 +212,9 @@ class Psc_Admin_Audit {
             'resume' => __('Durées de rétention du journal d’audit modifiées.', 'periscolaire-registration'),
         ));
 
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_audit', 'psc_msg' => 'retention_saved'), admin_url('admin.php')));
+        $args = array('page' => 'psc_audit', 'psc_msg' => $refused ? 'retention_refused' : 'retention_saved');
+        if ($refused) $args['refus'] = implode(',', $refused);
+        wp_safe_redirect(add_query_arg($args, admin_url('admin.php')));
         exit;
     }
 
@@ -246,13 +274,15 @@ class Psc_Admin_Audit {
     }
 
     /**
-     * Un export est journalisé avant l'envoi du flux (et non après) : s'il
-     * échoue en cours de route (mémoire, client qui coupe), la trace de sa
-     * tentative reste — cohérent avec le reste du journal, qui privilégie
-     * la trace de l'intention à la confirmation de son achèvement complet.
+     * Un export est journalisé avant toute construction ou envoi du flux
+     * (et non après) : s'il échoue en cours de route (mémoire, client qui
+     * coupe) ou s'il est refusé, la trace de sa tentative reste — cohérent
+     * avec le reste du journal, qui privilégie la trace de l'intention à la
+     * confirmation de son achèvement complet.
      */
-    private static function log_export($format, array $filters, $count) {
+    private static function log_export($format, array $filters, $count, $resultat = 'succes') {
         Psc_Audit::log('audit.export', array(
+            'resultat' => $resultat,
             'meta'   => array(
                 'format'  => $format,
                 'lignes'  => $count,
@@ -317,6 +347,8 @@ class Psc_Admin_Audit {
 
         $filters = self::filters_from_request();
         $count = Psc_Audit::count($filters);
+        $refused = $count > self::ODS_MAX_ROWS || !class_exists('ZipArchive');
+        self::log_export('ods', $filters, $count, $refused ? 'refus' : 'succes');
 
         if ($count > self::ODS_MAX_ROWS) {
             wp_die(
@@ -342,8 +374,6 @@ class Psc_Admin_Audit {
         Psc_Audit::stream($filters, function ($row) use (&$data) {
             $data[] = self::export_row($row);
         });
-
-        self::log_export('ods', $filters, $count);
 
         $tmp = tempnam(get_temp_dir(), 'psc-audit-');
         if (!$tmp) {

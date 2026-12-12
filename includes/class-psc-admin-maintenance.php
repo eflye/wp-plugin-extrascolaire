@@ -73,17 +73,7 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
 
         $steps['sauvegarde'] = array('status' => $state['sauvegarde'] ? 'ok' : 'a_faire', 'stamp' => $state['sauvegarde']);
 
-        $db_version = (string) get_option('psc_db_version');
-        $failed = get_option('psc_migration_failed');
-        $storage = get_option('psc_storage_move_failed');
-        $db_ok = $db_version === Psc_Installer::DB_VERSION && !is_array($failed) && empty($storage);
-        $steps['base'] = array(
-            'status'   => $db_ok ? 'ok' : (is_array($failed) || $storage ? 'bloquant' : 'a_faire'),
-            'version'  => $db_version,
-            'attendue' => Psc_Installer::DB_VERSION,
-            'echec'    => is_array($failed) ? $failed : null,
-            'stockage' => is_array($storage) ? $storage : array(),
-        );
+        $steps['base'] = self::base_step();
 
         $report = Psc_Key_Rotation::run(true);
         $source = psc_encryption_key_source();
@@ -106,6 +96,21 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
         $steps['recette'] = array('status' => count($done) === count(self::recette_items()) ? 'ok' : 'a_faire', 'faits' => $done);
 
         return $steps;
+    }
+
+    /** Étape 2 : schéma à jour, sans montée en échec ni documents non déplacés. */
+    protected static function base_step() {
+        $db_version = (string) get_option('psc_db_version');
+        $failed = get_option('psc_migration_failed');
+        $storage = get_option('psc_storage_move_failed');
+        $db_ok = $db_version === Psc_Installer::DB_VERSION && !is_array($failed) && empty($storage);
+        return array(
+            'status'   => $db_ok ? 'ok' : (is_array($failed) || $storage ? 'bloquant' : 'a_faire'),
+            'version'  => $db_version,
+            'attendue' => Psc_Installer::DB_VERSION,
+            'echec'    => is_array($failed) ? $failed : null,
+            'stockage' => is_array($storage) ? $storage : array(),
+        );
     }
 
     public static function page() {
@@ -143,8 +148,8 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
     public static function handle_relancer() {
         self::guard('psc_config_maintenance_relancer');
         Psc_Installer::maybe_upgrade();
-        $ok = get_option('psc_db_version') === Psc_Installer::DB_VERSION && !get_option('psc_migration_failed');
-        self::redirect('psc_maintenance', $ok ? 'base_ok' : 'base_echec');
+        // Même verdict que l'étape 2, documents non déplacés compris.
+        self::redirect('psc_maintenance', self::base_step()['status'] === 'ok' ? 'base_ok' : 'base_echec');
     }
 
     public static function handle_rechiffrer() {
