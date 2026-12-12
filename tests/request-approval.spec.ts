@@ -17,6 +17,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
@@ -108,11 +109,31 @@ async function submitRequest(page: Page, email: string, prenom: string, allergie
   await expect(page.getByTestId('notice-request_sent')).toBeVisible();
 }
 
-async function verifyLink(email: string, page: Page) {
+async function verifyLink(email: string, page: Page): Promise<string> {
   const mail = await findLatestMessage(email, 'Confirmez votre demande');
   const match = mail.Text.match(/https?:\/\/\S*psc_vtoken=[0-9a-f]+/);
   expect(match, 'lien de confirmation introuvable dans le mail').toBeTruthy();
   await page.goto(match![0]);
+  return match![0];
+}
+
+/**
+ * SAU-05 : second passage du lien de confirmation, depuis un navigateur
+ * sans session (le premier passage peut être celui d'une passerelle de
+ * messagerie) — aucun effet, message dédié et formulaire de connexion.
+ */
+async function replayVerifyLink(page: Page, url: string): Promise<void> {
+  const context = await page.context().browser()!.newContext();
+  try {
+    const other = await context.newPage();
+    await other.goto(url);
+    await expect(other.getByTestId('notice-already_verified')).toBeVisible();
+    await expect(other.getByTestId('login-email-input')).toBeVisible();
+    const axe = await new AxeBuilder({ page: other }).include('[data-testid="guest-root"]').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+  } finally {
+    await context.close();
+  }
 }
 
 test.describe('P0-01 — signalement alimentaire et approbation des demandes', () => {
@@ -144,7 +165,11 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     page.on('dialog', (d) => d.accept());
 
     await submitRequest(page, email, 'Zoé', FOOD_SIGNAL as unknown as string);
-    await verifyLink(email, page);
+    const verifyUrl = await verifyLink(email, page);
+    await expect(page.getByTestId('notice-verified')).toBeVisible();
+    // SAU-05 : le lien rejoué ne transmet pas une seconde fois la demande.
+    await replayVerifyLink(page, verifyUrl);
+    expect(wpCliEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_requests WHERE email = %s AND status = 'pending'", '${email}'));`)).toBe('1');
 
     // Écran mairie : la demande est visible ; aucun détail médical n'est affiché.
     await loginAsAdmin(page);
@@ -174,10 +199,17 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     wpCli(['option', 'update', 'psc_auto_approve_requests', '1']);
 
     await submitRequest(page, email, 'Léo', FOOD_SIGNAL as unknown as string);
-    await verifyLink(email, page);
+    const verifyUrl = await verifyLink(email, page);
 
     // Auto-approbation : le parent arrive directement dans son espace.
     await expect(page.getByTestId('notice-welcome')).toBeVisible();
+
+    // SAU-05 : l'e-mail « compte activé » part aussi, avec un lien d'accès…
+    const activated = await findLatestMessage(email, 'est activé');
+    expect(activated.Text).toMatch(/psc_pid=\d+&psc_token=[0-9a-f]+/);
+    // … et le lien de confirmation rejoué ne crée rien de plus.
+    await replayVerifyLink(page, verifyUrl);
+    expect(wpCliEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${email}'));`)).toBe('1');
 
     expect(childFoodSignal(email, 'Léo')).toBe('1');
 

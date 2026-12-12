@@ -112,6 +112,7 @@
     <?php
     $psc_notices = array(
         'welcome'           => array('ok',  __('Vous êtes connecté.', 'periscolaire-registration')),
+        'already_verified'  => array('ok',  __('Votre demande d’inscription est déjà confirmée : ce lien a déjà servi.', 'periscolaire-registration')),
         'child_updated'     => array('ok',  __("Informations de l'enfant mises à jour.", 'periscolaire-registration')),
         'child_added'       => array('ok',  __('Enfant ajouté à votre compte.', 'periscolaire-registration')),
         'child_added_with_pickups' => array('ok', __('Enfant ajouté à votre compte, avec les personnes autorisées de ses frères et sœurs.', 'periscolaire-registration')),

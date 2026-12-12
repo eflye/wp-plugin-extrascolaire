@@ -31,6 +31,7 @@
         'request_store_failed' => array('err', __('Votre demande n’a pas pu être enregistrée et aucun e-mail ne vous a été envoyé. Merci de la déposer à nouveau ; si le problème persiste, contactez la mairie.', 'periscolaire-registration')),
         'verified'      => array('ok', __('Merci, votre adresse est confirmée. Votre demande a été transmise à la mairie, qui vous répondra par e-mail.', 'periscolaire-registration')),
         'verified_auto' => array('ok', __('Merci, votre adresse est confirmée. Votre espace famille est prêt : vous allez recevoir votre lien d\'accès par e-mail.', 'periscolaire-registration')),
+        'already_verified' => array('ok', __('Votre demande est déjà confirmée : ce lien a déjà servi. Si votre espace famille a été ouvert, connectez-vous ci-dessous avec votre adresse e-mail ; sinon, la mairie vous répondra par e-mail.', 'periscolaire-registration')),
         'bad_verify'    => array('err', __('Ce lien de confirmation n\'est pas valide.', 'periscolaire-registration')),
         'expired_verify'=> array('err', __('Ce lien de confirmation a expiré. Vous pouvez déposer une nouvelle demande.', 'periscolaire-registration')),
         'coordonnees_incomplete'  => array('err', __('Merci de renseigner tous les champs (prénom, nom, téléphone, adresse, code postal, ville), avec un téléphone et un code postal valides.', 'periscolaire-registration')),
