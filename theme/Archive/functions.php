@@ -35,15 +35,20 @@ if (!function_exists('montgeroult_fallback_menu')) {
 }
 
 function montgeroult_assets() {
+    // Une seule version pour les trois feuilles, celle de l'en-tête de
+    // style.css : la monter à chaque modification du thème renouvelle le
+    // cache des navigateurs.
+    $version = wp_get_theme(get_template())->get('Version');
+
     // Police servie par le thème : aucune requête vers un service tiers
     // (Google Fonts recevait l'adresse IP de chaque visiteur).
     wp_enqueue_style(
         'montgeroult-fonts',
         get_template_directory_uri() . '/assets/css/fonts.css',
         array(),
-        '1.1.0'
+        $version
     );
-    wp_enqueue_style('montgeroult-style', get_stylesheet_uri(), array('montgeroult-fonts'), '1.2.0');
+    wp_enqueue_style('montgeroult-style', get_stylesheet_uri(), array('montgeroult-fonts'), $version);
 
     // Restyle the "Périscolaire - Inscriptions" plugin (handle "psc-frontend")
     // with the commune's palette, without touching the plugin itself.
@@ -54,7 +59,7 @@ function montgeroult_assets() {
             'montgeroult-psc-theme',
             get_template_directory_uri() . '/assets/css/psc-theme.css',
             array('psc-frontend'),
-            '1.0.0'
+            $version
         );
     }
 }

@@ -1,8 +1,9 @@
 /*
  * Habillage "Montgeroult" pour le plugin Périscolaire - Inscriptions.
- * Ne modifie aucune classe : ne fait que redéfinir l'apparence des
- * sélecteurs déjà utilisés par assets/css/frontend.css du plugin.
- * Chargé après la feuille du plugin (voir functions.php).
+ * Ne modifie aucune classe : redéfinit l'apparence de sélecteurs du
+ * plugin (frontend.css, portal.css). Chargé après la feuille du plugin
+ * (voir functions.php). Le plugin évolue sans ce thème : vérifier qu'un
+ * sélecteur existe encore avant d'y ajouter une règle.
  */
 :root{
   --forest:#24405C; --moss:#4E6C8D; --gold:#E08A5F; --ink:#1A1A1A;
