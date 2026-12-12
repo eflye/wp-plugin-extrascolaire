@@ -479,7 +479,7 @@
         // en cours (minimisation, RGPD-06) : ailleurs, on le dit plutôt
         // que d'annoncer une liste vide.
         if (state.week !== state.currentWeek) {
-            return '<div class="psc-sidscm-auth-panel" data-testid="sidscm-auth-panel-' + c.id + '"><div class="psc-sidscm-auth-empty">' + t('authorised_current_week') + '</div></div>';
+            return '<div class="psc-sidscm-auth-panel" data-testid="sidscm-auth-panel-' + c.id + '"><div class="psc-sidscm-auth-empty">' + escapeHtml(t('authorised_current_week')) + '</div></div>';
         }
         var persons = c.authorized || [];
         var personsHtml = persons.length
@@ -490,7 +490,7 @@
                     '<span class="psc-sidscm-auth-tel">' + escapeHtml(p.telephone || '—') + '</span>' +
                     '</div>';
             }).join('')
-            : '<div class="psc-sidscm-auth-empty">' + t('no_authorised') + '</div>';
+            : '<div class="psc-sidscm-auth-empty">' + escapeHtml(t('no_authorised')) + '</div>';
         return '<div class="psc-sidscm-auth-panel" data-testid="sidscm-auth-panel-' + c.id + '">' + personsHtml + '</div>';
     }
 
@@ -502,11 +502,11 @@
         var entry = state.contacts[c.id];
         var body;
         if (!entry || entry.status === 'loading') {
-            body = '<div class="psc-sidscm-auth-empty">' + t('emergency_loading') + '</div>';
+            body = '<div class="psc-sidscm-auth-empty">' + escapeHtml(t('emergency_loading')) + '</div>';
         } else if (entry.status === 'error') {
-            body = '<div class="psc-sidscm-auth-empty" role="alert">' + t('load_error') + '</div>';
+            body = '<div class="psc-sidscm-auth-empty" role="alert">' + escapeHtml(t('load_error')) + '</div>';
         } else if (!entry.list.length) {
-            body = '<div class="psc-sidscm-auth-empty">' + t('emergency_none') + '</div>';
+            body = '<div class="psc-sidscm-auth-empty">' + escapeHtml(t('emergency_none')) + '</div>';
         } else {
             body = '<ul class="psc-sidscm-contacts-list">' + entry.list.map(function (p) {
                 var name = (p.prenom + ' ' + p.nom).trim();
@@ -520,7 +520,7 @@
                             '<span class="psc-sidscm-contact-tel-number">' + escapeHtml(ph.number) + '</span>' +
                             '<span class="screen-reader-text"> — ' + escapeHtml(t('emergency_call', ph.label, name)) + '</span></a>';
                     }).join('')
-                    : '<span class="psc-sidscm-contact-none">' + t('emergency_no_phone') + '</span>';
+                    : '<span class="psc-sidscm-contact-none">' + escapeHtml(t('emergency_no_phone')) + '</span>';
                 return '<li class="psc-sidscm-auth-person psc-sidscm-contact">' +
                     '<span class="psc-sidscm-auth-badge">' + escapeHtml(p.role) + '</span>' +
                     '<span class="psc-sidscm-auth-name">' + escapeHtml(name) + '</span>' +
@@ -596,7 +596,7 @@
             // mairie, allergie comprise) : l'enfant est présent sur le
             // créneau mais n'y déjeune pas — à ne pas compter dans les couverts.
             var noMealHtml = (svc === 'CANT' && (c.MSR || []).indexOf(day) !== -1)
-                ? '<span class="psc-sidscm-row-brings-meal">' + t('no_meal') + '</span>'
+                ? '<span class="psc-sidscm-row-brings-meal">' + escapeHtml(t('no_meal')) + '</span>'
                 : '';
             // Heure (arrivée GM, départ GS) : saisissable seulement pour un
             // enfant présent ; sinon l'espace reste réservé, la ligne ne
@@ -617,7 +617,7 @@
             var authToggleHtml = svc === 'GS'
                 ? '<button type="button" class="psc-sidscm-auth-toggle' + (expanded ? ' is-expanded' : '') +
                     '" data-child-id="' + c.id + '" data-testid="sidscm-auth-toggle-' + c.id + '" aria-expanded="' + (expanded ? 'true' : 'false') + '">' +
-                    '<span class="psc-sidscm-auth-toggle-icon" aria-hidden="true">' + (expanded ? '−' : '+') + '</span> ' + t('authorised') + '</button>'
+                    '<span class="psc-sidscm-auth-toggle-icon" aria-hidden="true">' + (expanded ? '−' : '+') + '</span> ' + escapeHtml(t('authorised')) + '</button>'
                 : '';
             // Contact d'urgence : sur tous les services, la vue Jour portant
             // toujours sur la semaine en cours.
@@ -626,7 +626,7 @@
                 ? '<button type="button" class="psc-sidscm-auth-toggle psc-sidscm-contacts-toggle' + (contactsOpen ? ' is-expanded' : '') +
                     '" data-child-id="' + c.id + '" data-testid="sidscm-contacts-toggle-' + c.id + '"' +
                     ' aria-expanded="' + (contactsOpen ? 'true' : 'false') + '" aria-controls="psc-sidscm-contacts-' + c.id + '">' +
-                    '<span class="psc-sidscm-auth-toggle-icon" aria-hidden="true">☎</span> ' + t('emergency') + '</button>'
+                    '<span class="psc-sidscm-auth-toggle-icon" aria-hidden="true">☎</span> ' + escapeHtml(t('emergency')) + '</button>'
                 : '';
             // Présent / Absent : état porté par aria-pressed, l'icône et le
             // texte (jamais par la seule couleur). Toucher le bouton actif
@@ -650,7 +650,7 @@
 
         var total = rows.length;
         var emptyHtml = total === 0
-            ? '<div class="psc-sidscm-empty" data-testid="sidscm-empty">' + t('empty_day') + '</div>'
+            ? '<div class="psc-sidscm-empty" data-testid="sidscm-empty">' + escapeHtml(t('empty_day')) + '</div>'
             : '';
         var pct = function (n) { return total ? Math.round(n / total * 1000) / 10 : 0; };
         var help = escapeHtml(t('day_help', '\u0001', '\u0002'))
@@ -763,7 +763,7 @@
         var authWeekBtn = function (c) {
             return svc === 'GS' && state.week === state.currentWeek
                 ? '<button type="button" class="psc-sidscm-auth-toggle psc-sidscm-auth-toggle--week" data-child-id="' + c.id + '"' +
-                    ' data-testid="sidscm-auth-week-' + c.id + '"><span class="psc-sidscm-auth-toggle-icon">+</span> ' + t('authorised') + '</button>'
+                    ' data-testid="sidscm-auth-week-' + c.id + '"><span class="psc-sidscm-auth-toggle-icon" aria-hidden="true">+</span> ' + escapeHtml(t('authorised')) + '</button>'
                 : '';
         };
 
@@ -779,23 +779,25 @@
                 ? '<span class="psc-sidscm-row-allergy">' + escapeHtml(c.allergies) + '</span>'
                 : '';
             var noMealWeekHtml = (svc === 'CANT' && (c.MSR || []).length)
-                ? '<span class="psc-sidscm-row-brings-meal">' + t('no_meal') + '</span>'
+                ? '<span class="psc-sidscm-row-brings-meal">' + escapeHtml(t('no_meal')) + '</span>'
                 : '';
             var dietWeekHtml = (svc === 'CANT' && c.diet)
                 ? '<span class="psc-sidscm-row-diet" data-testid="sidscm-diet-' + c.id + '">' + escapeHtml(c.diet) + '</span>'
                 : '';
-            return '<tr><td class="psc-sidscm-table-child-cell">' + escapeHtml(c.prenom) + ' ' + escapeHtml(c.nom) +
+            return '<tr><th scope="row" class="psc-sidscm-table-child-cell">' + escapeHtml(c.prenom) + ' ' + escapeHtml(c.nom) +
                 ' <span class="psc-sidscm-table-child-classe">(' + escapeHtml(c.classe || '') + ')</span>' +
                 allergyHtml + noMealWeekHtml + dietWeekHtml +
-                authWeekBtn(c) + '</td>' +
+                authWeekBtn(c) + '</th>' +
                 marksHtml + '</tr>';
         }).join('');
 
+        var title = escapeHtml(svcLabel(svc)) + ' — ' + escapeHtml(state.weeks[state.week] || t('week'));
         els.content.innerHTML =
             '<div class="psc-sidscm-panel" data-testid="sidscm-week-panel">' +
-            '<div class="psc-sidscm-panel-head"><div class="psc-sidscm-panel-title">' + escapeHtml(svcLabel(svc)) + ' — ' + escapeHtml(state.weeks[state.week] || t('week')) + '</div></div>' +
+            '<div class="psc-sidscm-panel-head"><div class="psc-sidscm-panel-title">' + title + '</div></div>' +
             '<div class="psc-sidscm-table-scroll"><table class="psc-sidscm-table">' +
-            '<thead><tr><th class="psc-sidscm-table-child-head">' + t('child') + '</th>' + headHtml + '</tr></thead>' +
+            '<caption class="screen-reader-text">' + title + '</caption>' +
+            '<thead><tr><th scope="col" class="psc-sidscm-table-child-head">' + escapeHtml(t('child')) + '</th>' + headHtml + '</tr></thead>' +
             '<tbody>' + rowsHtml + '</tbody></table></div>' +
             '</div>';
 

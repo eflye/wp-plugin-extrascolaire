@@ -444,6 +444,15 @@ test('cantine — chaque enfant affiche son régime alimentaire en jour et semai
   await page.getByTestId('sidscm-mode-week').click();
   await expect(page.getByTestId(`sidscm-diet-${data.enfant_a_id}`)).toHaveText('Sans porc');
   await expect(page.getByTestId(`sidscm-diet-${data.enfant_b_id}`)).toHaveText('Standard');
+
+  // Tableau de la vue Semaine (INT-16) : légende, en-têtes de colonne et
+  // de ligne, sans violation axe.
+  const table = page.getByTestId('sidscm-week-panel').locator('table');
+  await expect(table.locator('caption')).toContainText('Semaine du');
+  await expect(table.locator('thead th:not([scope="col"])')).toHaveCount(0);
+  await expect(table.locator('tbody th[scope="row"]').filter({ hasText: data.enfant_a_prenom })).toHaveCount(1);
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#wpadminbar').analyze();
+  expect(axe.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 });
 
 test('semaines : navigation future et dates distinctes pour chaque service', async ({ page }) => {

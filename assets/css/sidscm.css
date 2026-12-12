@@ -444,7 +444,7 @@ body.psc-sidscm-active main.site-main .entry-content {
 
 .psc-sidscm-table-scroll { overflow-x: auto; }
 .psc-sidscm-table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
-.psc-sidscm-table th {
+.psc-sidscm-table thead th {
     text-align: center;
     padding: 10px 8px;
     font-size: 10px;
@@ -454,8 +454,9 @@ body.psc-sidscm-active main.site-main .entry-content {
     border-bottom: 1px solid var(--psc-rule);
 }
 .psc-sidscm-table th.psc-sidscm-table-child-head { text-align: left; padding: 10px 16px; }
-.psc-sidscm-table td { text-align: center; padding: 12px 8px; border-bottom: 1px solid var(--psc-rule-lighter); }
-.psc-sidscm-table td.psc-sidscm-table-child-cell {
+.psc-sidscm-table td,
+.psc-sidscm-table tbody th { text-align: center; padding: 12px 8px; border-bottom: 1px solid var(--psc-rule-lighter); }
+.psc-sidscm-table .psc-sidscm-table-child-cell {
     padding: 12px 16px;
     text-align: left;
     font-weight: 600;
