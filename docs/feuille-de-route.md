@@ -126,7 +126,7 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 
 **Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Qui débloque : exploitation, mairie.
 
-**Incohérences traitées le 12/12/2026** : sur les 143 constats de catégorie incohérence, 121 sont corrigés et retirés d'ici, ainsi que OUT-13 (P3-02, section 3). Les 22 autres demandent une décision de la mairie (16) ou un schéma à valider (5) ; ceux qui ont reçu une correction partielle sont marqués « partiel ». Les autres catégories (sécurité, redondances, code mort, commentaires) restent entières.
+**Incohérences traitées le 12/12/2026** : sur les 143 constats de catégorie incohérence, 120 sont corrigés et retirés d'ici, ainsi que OUT-13 (P3-02, section 3). Les 22 autres demandent une décision de la mairie (17) ou un schéma à valider (5) ; ceux qui ont reçu une correction partielle sont marqués « partiel ». Les autres catégories (sécurité, redondances, code mort, commentaires) restent entières.
 
 ### 6.2 Défauts de gravité haute
 
