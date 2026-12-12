@@ -1153,7 +1153,7 @@ class Psc_Requests {
             ));
             if ($parent_row) {
                 foreach ($food_alerts as $child_id) {
-                    Psc_Mailer::notify_food_allergy($parent_row, $child_id, '', null);
+                    Psc_Mailer::notify_food_allergy($parent_row, $child_id);
                 }
             }
         }

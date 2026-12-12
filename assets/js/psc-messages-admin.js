@@ -27,7 +27,7 @@
     return { action: 'psc_message_count_targets', nonce: PSC_MESSAGES.countNonce, cible_type: $('input[name="cible_type"]:checked').val(), cible_ecole: $('[name="cible_ecole"]').val(), cible_service: $('[name="cible_service"]').val(), family_ids: $('[name="family_ids[]"]').val() || [] };
   }
   function refreshCount() {
-    $.post(PSC_MESSAGES.ajaxUrl, targetData()).done(function (r) { if (r.success) { var $count = $('#psc-target-count').empty(); $('<strong>').text(plural(i18n.families, r.data.familles)).appendTo($count); $count.append(document.createTextNode(' · ' + plural(i18n.children, r.data.enfants))); $('[data-message-action="send"]').text(plural(i18n.sendTo, r.data.familles)); } });
+    $.post(PSC_MESSAGES.ajaxUrl, targetData()).done(function (r) { if (r.success) { var $count = $('#psc-target-count').empty(); $('<strong>').text(plural(i18n.families, r.data.familles)).appendTo($count); $count.append(document.createTextNode(' · ' + plural(i18n.children, r.data.enfants))); $('[data-message-action="send"]').text(plural(i18n.sendTo, r.data.familles)).prop('disabled', !Number(r.data.familles)); } });
   }
   function refreshTargetFields() {
     var type = $('input[name="cible_type"]:checked').val();

@@ -41,6 +41,16 @@ WP_CLI::add_command('verify-email-templates', function () {
     };
     $crlf = function ($text) { return str_replace("\n", "\r\n", (string) $text); };
     $defaults = Psc_Email_Templates::defaults();
+
+    // La documentation de la mairie liste chaque modèle par son libellé (COM-14).
+    $doc = PSC_PATH . 'documentation/configuration/modeles-emails.md';
+    if (is_readable($doc)) {
+        $doc_text = (string) file_get_contents($doc);
+        foreach ($defaults as $key => $tpl) {
+            $check(strpos($doc_text, '**' . $tpl['label'] . '**') !== false, "modèle « $key » absent de documentation/configuration/modeles-emails.md");
+        }
+    }
+
     $email = 'verify-templates@example.invalid';
     $purge = function () use ($wpdb, $email) {
         $pid = (int) $wpdb->get_var($wpdb->prepare('SELECT id FROM ' . psc_table('parents') . ' WHERE email = %s', $email));

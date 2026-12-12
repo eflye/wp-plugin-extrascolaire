@@ -35,7 +35,11 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $reply_target = null;
         $reply_draft = null;
         $filtre = self::current_filter();
-        $draft = get_transient('psc_conv_draft_' . $family_id);
+        // Une consultation par la mairie est en lecture seule (SEC-09) : les
+        // brouillons de la famille ne sont ni affichés ni consommés, et
+        // l'échange ouvert n'est pas marqué lu.
+        $impersonated = Psc_Parents::is_impersonated();
+        $draft = $impersonated ? null : get_transient('psc_conv_draft_' . $family_id);
         if ($draft) delete_transient('psc_conv_draft_' . $family_id);
 
         $children_map = self::children_label_map($family_id);
@@ -50,12 +54,12 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
                 }
                 $messages = Psc_Conversations::messages($requested);
                 self::prepare_thread($selected, $messages, $children_map);
-                // Une consultation par la mairie est en lecture seule : elle
-                // ne marque jamais l'échange lu pour la famille (SEC-09).
-                if (!Psc_Parents::is_impersonated()) Psc_Conversations::mark_read($requested, 'famille');
-                $reply_draft_key = 'psc_conv_reply_draft_' . $family_id . '_' . $requested;
-                $reply_draft = get_transient($reply_draft_key);
-                if ($reply_draft) delete_transient($reply_draft_key);
+                if (!$impersonated) {
+                    Psc_Conversations::mark_read($requested, 'famille');
+                    $reply_draft_key = 'psc_conv_reply_draft_' . $family_id . '_' . $requested;
+                    $reply_draft = get_transient($reply_draft_key);
+                    if ($reply_draft) delete_transient($reply_draft_key);
+                }
             } else {
                 $reply_message_id = isset($_GET['reply_message_id']) ? absint($_GET['reply_message_id']) : 0;
                 if ($reply_message_id) {
@@ -351,17 +355,17 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         }
 
         if (!psc_rate_limit('conv_new_' . $parent->id, 5, DAY_IN_SECONDS)) {
-            self::redirect_conversation_error($parent->id, $message_id, $sujet, $corps, 'conversation_rate_limited', $objet, $enfant_id);
+            self::redirect_conversation_error($parent->id, $message_id, $sujet, $corps, 'psc_conversation_rate_limited', $objet, $enfant_id);
         }
 
-        $attachment = null;
-        if (!empty($_FILES['piece_jointe']['name'])) {
-            $stored = Psc_Conversations::store_attachment($_FILES['piece_jointe']);
-            if (is_array($stored)) $attachment = $stored;
+        $attachment = self::posted_attachment();
+        if (is_string($attachment)) {
+            self::redirect_conversation_error($parent->id, $message_id, $sujet, $corps, $attachment, $objet, $enfant_id);
         }
 
         $result = Psc_Conversations::create_by_family((int) $parent->id, $sujet, $corps, $message_id ?: null, $objet, $enfant_id ?: null, $attachment);
         if (is_wp_error($result)) {
+            Psc_Conversations::discard_attachment($attachment);
             self::redirect_conversation_error($parent->id, $message_id, $sujet, $corps, $result->get_error_code(), $objet, $enfant_id);
         }
 
@@ -385,28 +389,46 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $corps = isset($_POST['corps']) ? wp_unslash($_POST['corps']) : '';
 
         if (!psc_rate_limit('conv_msg_' . $parent->id, 10, HOUR_IN_SECONDS)) {
-            wp_safe_redirect(add_query_arg(array(
-                'psc_tab' => 'messages', 'psc_vue' => 'echanges', 'conversation_id' => $conversation_id, 'psc_msg' => 'conversation_rate_limited',
-            ), Psc_Mailer::form_page_url()));
-            exit;
+            self::redirect_reply_error($parent->id, $conversation_id, $corps, 'psc_conversation_rate_limited');
         }
 
-        $attachment = null;
-        if (!empty($_FILES['piece_jointe']['name'])) {
-            $check = Psc_Conversations::validate_attachment($_FILES['piece_jointe']);
-            if ($check === true) {
-                $stored = Psc_Conversations::store_attachment($_FILES['piece_jointe']);
-                if (is_array($stored)) $attachment = $stored;
-            }
+        $attachment = self::posted_attachment();
+        if (is_string($attachment)) {
+            self::redirect_reply_error($parent->id, $conversation_id, $corps, $attachment);
         }
 
         $result = Psc_Conversations::reply($conversation_id, 'famille', $corps, null, $attachment);
         if (is_wp_error($result)) {
-            set_transient('psc_conv_reply_draft_' . $parent->id . '_' . $conversation_id, $corps, 5 * MINUTE_IN_SECONDS);
+            Psc_Conversations::discard_attachment($attachment);
+            self::redirect_reply_error($parent->id, $conversation_id, $corps, $result->get_error_code());
         }
-        $msg = is_wp_error($result) ? $result->get_error_code() : 'conversation_sent';
         wp_safe_redirect(add_query_arg(array(
-            'psc_tab' => 'messages', 'psc_vue' => 'echanges', 'conversation_id' => $conversation_id, 'psc_msg' => $msg,
+            'psc_tab' => 'messages', 'psc_vue' => 'echanges', 'conversation_id' => $conversation_id, 'psc_msg' => 'conversation_sent',
+        ), Psc_Mailer::form_page_url()) . '#conversation-dernier-message');
+        exit;
+    }
+
+    /**
+     * Pièce jointe de la requête, validée puis déplacée dans le répertoire
+     * privé : null si aucun fichier, ses métadonnées, ou un code d'erreur
+     * conversation_attachment_* (refus ou échec du stockage).
+     *
+     * @return array{path:string,nom:string,taille:int}|string|null
+     */
+    private static function posted_attachment() {
+        $file = $_FILES['piece_jointe'] ?? null;
+        $check = Psc_Conversations::validate_attachment($file);
+        if ($check !== true) return 'conversation_attachment_' . $check;
+        if (empty($file['name'])) return null;
+        $stored = Psc_Conversations::store_attachment($file);
+        return is_array($stored) ? $stored : 'conversation_attachment_failed';
+    }
+
+    /** Retour au fil après un refus de réponse : le texte saisi est conservé. */
+    private static function redirect_reply_error($family_id, $conversation_id, $corps, $error_code) {
+        set_transient('psc_conv_reply_draft_' . $family_id . '_' . $conversation_id, $corps, 5 * MINUTE_IN_SECONDS);
+        wp_safe_redirect(add_query_arg(array(
+            'psc_tab' => 'messages', 'psc_vue' => 'echanges', 'conversation_id' => $conversation_id, 'psc_msg' => $error_code,
         ), Psc_Mailer::form_page_url()) . '#conversation-dernier-message');
         exit;
     }

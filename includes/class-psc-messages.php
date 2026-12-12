@@ -161,6 +161,7 @@ class Psc_Messages {
         if (!$message) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_missing', __('Message introuvable.', 'periscolaire-registration')); }
         if ($message->statut === 'envoye') { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_sent', __('Ce message a déjà été envoyé.', 'periscolaire-registration')); }
         $targets = self::resolve_targets($message->cible_type, json_decode((string) $message->cible_valeur, true));
+        if (!$targets) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_no_target', __('Aucune famille ne correspond à ce ciblage : le message n’a pas été envoyé.', 'periscolaire-registration')); }
         foreach ($targets as $family_id) {
             $wpdb->query($wpdb->prepare('INSERT IGNORE INTO ' . psc_table('message_destinataires') . ' (message_id,family_id,token) VALUES (%d,%d,%s)', (int) $message->id, $family_id, wp_generate_password(32, false, false)));
         }
@@ -168,10 +169,10 @@ class Psc_Messages {
         if ($updated === false) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_db', __('Envoi impossible.', 'periscolaire-registration')); }
         $wpdb->query('COMMIT');
         $channels = json_decode((string) $message->canaux, true);
-        if (!empty($channels['email']) && $targets) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
+        if (!empty($channels['email'])) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
         // Exemplaire de la mairie (Réglages › Notifications) : un seul, au
         // moment où le message passe à « envoyé » — jamais à une relance.
-        if (!empty($channels['email']) && $targets && psc_copie_mairie_enabled('messages')) {
+        if (!empty($channels['email']) && psc_copie_mairie_enabled('messages')) {
             Psc_Mailer::send_family_message_copy($message, count($targets));
         }
         self::log_action('envoi', (int) $message->id, array('destinataires' => count($targets)));
@@ -205,7 +206,19 @@ class Psc_Messages {
     public static function send_scheduled() {
         global $wpdb;
         $ids = $wpdb->get_col($wpdb->prepare('SELECT id FROM ' . psc_table('messages') . ' WHERE statut=%s AND date_envoi_prevue<=%s', 'programme', current_time('mysql')));
-        foreach ($ids as $id) self::send((int) $id);
+        foreach ($ids as $id) {
+            $result = self::send((int) $id);
+            if (!is_wp_error($result) || $result->get_error_code() !== 'psc_message_no_target') continue;
+            // Sans destinataire, le message redevient un brouillon visible
+            // dans la liste plutôt qu'une programmation retentée chaque heure.
+            $wpdb->update(psc_table('messages'), array('statut' => 'brouillon', 'date_envoi_prevue' => null, 'updated_at' => current_time('mysql')), array('id' => (int) $id));
+            Psc_Audit::log('message.envoi', array(
+                'objet_type' => 'message', 'objet_id' => (int) $id, 'resultat' => 'erreur',
+                'meta' => array('programme' => true, 'destinataires' => 0),
+                /* translators: %d: identifiant du message */
+                'resume' => sprintf(__('Envoi programmé du message #%d annulé : aucune famille ne correspond au ciblage, le message est repassé en brouillon.', 'periscolaire-registration'), (int) $id),
+            ));
+        }
     }
 
     public static function ensure_schedule_cron() {

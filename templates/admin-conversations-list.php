@@ -3,7 +3,7 @@
   <h1 class="wp-heading-inline"><?php esc_html_e('Échanges familles', 'periscolaire-registration'); ?></h1>
   <hr class="wp-header-end">
 
-  <?php if (!empty($_GET['psc_msg'])): ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e('Action effectuée.', 'periscolaire-registration'); ?></p></div><?php endif; ?>
+  <?php psc_admin_notice_map(Psc_Conversations_Admin::notices(), isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '', 'conversation-notice'); ?>
   <?php if ($source_message): ?>
     <div class="notice notice-info">
       <p>
@@ -34,11 +34,11 @@
         </tr>
         <tr>
           <th scope="row"><label for="psc-conv-sujet"><?php esc_html_e('Sujet', 'periscolaire-registration'); ?></label></th>
-          <td><input id="psc-conv-sujet" type="text" name="sujet" class="regular-text" maxlength="160" required></td>
+          <td><input id="psc-conv-sujet" type="text" name="sujet" class="regular-text" maxlength="160" required value="<?php echo esc_attr($input['sujet']); ?>"></td>
         </tr>
         <tr>
           <th scope="row"><label for="psc-conv-corps"><?php esc_html_e('Message', 'periscolaire-registration'); ?></label></th>
-          <td><textarea id="psc-conv-corps" name="corps" rows="5" class="large-text" maxlength="2000" required></textarea></td>
+          <td><textarea id="psc-conv-corps" name="corps" rows="5" class="large-text" maxlength="2000" required><?php echo esc_textarea($input['corps']); ?></textarea></td>
         </tr>
       </table>
       <p><button type="submit" class="button button-primary"><?php esc_html_e('Envoyer', 'periscolaire-registration'); ?></button></p>

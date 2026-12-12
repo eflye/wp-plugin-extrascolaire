@@ -19,7 +19,7 @@ WP-Cron se déclenche lors des visites du site et non à une heure fixe. Sur un 
 | `psc_cleanup_message_receipts` | quotidienne | nettoie les preuves de lecture anciennes |
 | `psc_purge_departed_children` | quotidienne | anonymise les enfants sortis depuis plus de 400 jours (RGPD) |
 | `psc_cleanup_requests` | quotidienne | supprime les demandes d'inscription non confirmées (7 jours) ou traitées (90 jours) |
-| `psc_envois_reprise` | toutes les 15 minutes | reprend les envois de menus, factures et commandes fournisseur restés en attente depuis plus de 10 minutes (coupure de la messagerie, page interrompue) ; les échecs, eux, ne se relancent qu'à la main |
+| `psc_envois_reprise` | toutes les 15 minutes | reprend les envois restés en attente (menus, factures, commandes et réponses au fournisseur, avis de fermeture du service ou d'une prestation, forfaits journée modifiés) depuis plus de 10 minutes (coupure de la messagerie, page interrompue) ; les échecs, eux, ne se relancent qu'à la main |
 
 ## Alerte de retard
 
@@ -35,7 +35,7 @@ Ajoutez ensuite `define('DISABLE_WP_CRON', true);` à `wp-config.php` (ou la var
 
 ## Tâches ponctuelles
 
-Deux événements sont déclenchés à l'usage et ne sont pas récurrents : `psc_conversation_notify` regroupe les notifications d'un même échange, et `psc_send_message_emails` réalise l'envoi différé d'un message aux familles.
+Trois événements sont déclenchés à l'usage et ne sont pas récurrents : `psc_conversation_notify` regroupe les notifications d'un même échange, `psc_send_message_emails` réalise l'envoi différé d'un message aux familles, et `psc_envois_lot` traite par paquets un envoi de la file (menus, factures, fermetures…).
 
 ## Résultat attendu
 

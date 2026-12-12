@@ -404,10 +404,8 @@ class Psc_Mailer {
     /**
      * Alerte mairie : la famille demande un échange oral sur l'alimentation
      * (aucun détail médical n'est transmis ni stocké par ce parcours).
-     * $previous : valeur précédente (null si aucune) — l'alerte part sur un
-     * contenu nouveau ou modifié, jamais sur une saisie inchangée.
      */
-    public static function notify_food_allergy($parent, $child_id, $allergies, $previous = null) {
+    public static function notify_food_allergy($parent, $child_id) {
         $site = self::site_name();
 
         $child = null;
@@ -426,7 +424,7 @@ class Psc_Mailer {
             '<strong>' . esc_html(__('Enfant :', 'periscolaire-registration')) . '</strong> ' . esc_html($child_name) . '<br>'
             . '<strong>' . esc_html(__('Famille :', 'periscolaire-registration')) . '</strong> ' . esc_html(trim($parent->prenom . ' ' . $parent->nom)) . ' — ' . esc_html($parent->email) . '<br>'
             . '<strong>' . esc_html(__('Classe :', 'periscolaire-registration')) . '</strong> ' . esc_html($child ? Psc_School_Years::classe_for($child->id) : '—') . '<br>'
-            . esc_html(__('Une information de santé a été ajoutée ou modifiée. Consultez la fiche enfant dans le backoffice pour lire le détail après authentification.', 'periscolaire-registration'))
+            . esc_html(__('La famille demande un échange : aucun détail n’est enregistré dans son dossier.', 'periscolaire-registration'))
         );
         $body .= self::warning_box(
             esc_html__('Rappel de la promesse de service : la mairie prend l\'initiative du contact, et aucun menu différencié n\'est proposé — l\'enfant déjeune à la cantine avec son propre repas fourni par la famille.', 'periscolaire-registration')
@@ -909,8 +907,7 @@ class Psc_Mailer {
             if (!empty($c['vegan']))     $badges[] = __('sans viande', 'periscolaire-registration');
             // Alimentation : un simple badge, jamais le détail médical
             // (RGPD-10) — le service prend contact avec la famille, comme
-            // pour notify_food_allergy(). Le détail éventuel (fiches
-            // anciennes) reste consultable dans le backoffice.
+            // pour notify_food_allergy().
             if (!empty($c['food_allergy_signal'])) $badges[] = __('échange alimentation à prévoir', 'periscolaire-registration');
             $children_list .= '<li style="color:#1A1A1A;font-size:14px;margin-bottom:4px;">'
                 . esc_html($c['prenom'] . ' ' . $c['nom'])
@@ -994,11 +991,12 @@ class Psc_Mailer {
             $subject = Psc_Email_Templates::subject('conversation_famille', array('site' => $site));
             $intro = Psc_Email_Templates::body_html('conversation_famille', array('site' => $site));
             $messages = self::conversation_messages_html($conversation, 'famille');
+            $hours = max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS));
 
             $sent = false;
             foreach (array_unique($emails) as $email) {
-                // Un lien de connexion par destinataire (72 h) : le bouton
-                // ouvre la conversation sans demander de lien.
+                // Un lien de connexion par destinataire : le bouton ouvre
+                // la conversation sans demander de lien.
                 $token = Psc_Login_Tokens::issue((int) $family->id, $email, Psc_Login_Tokens::MOTIF_ECHANGE, 'conversation:' . (int) $conversation->id);
                 $url = add_query_arg($token ? $args + array('psc_lt' => $token) : $args, self::form_page_url());
                 $body = self::h2(__('Nouveau message de la mairie', 'periscolaire-registration'))
@@ -1006,7 +1004,11 @@ class Psc_Mailer {
                     . $messages
                     . self::btn($url, __('Répondre dans mon espace famille', 'periscolaire-registration'))
                     . '<p style="color:#5A5A5A;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:12px 0 0;">'
-                    . esc_html__('Ce bouton vous connecte directement pendant 72 heures. Ne transférez pas cet e-mail.', 'periscolaire-registration') . '</p>';
+                    . esc_html(sprintf(
+                        /* translators: %d: durée de validité du bouton, en heures. */
+                        _n('Ce bouton vous connecte directement pendant %d heure. Ne transférez pas cet e-mail.', 'Ce bouton vous connecte directement pendant %d heures. Ne transférez pas cet e-mail.', $hours, 'periscolaire-registration'),
+                        $hours
+                    )) . '</p>';
                 $sent = self::send($email, $subject, self::layout($body, $subject)) || $sent;
             }
             return $sent;
