@@ -417,6 +417,14 @@ test('accessibilité — vue Jour sans violation axe avec des lignes à pointer,
 
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#wpadminbar').analyze();
     expect(axe.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+
+    // Focus (CSS-08) : or assombri sur fond clair, or plein sur le bandeau encre.
+    const dayTab = page.getByTestId(`sidscm-day-${data.first_jour}`);
+    await dayTab.focus();
+    await expect(dayTab).toHaveCSS('outline-color', 'rgb(154, 91, 46)');
+    const modeWeek = page.getByTestId('sidscm-mode-week');
+    await modeWeek.focus();
+    await expect(modeWeek).toHaveCSS('outline-color', 'rgb(224, 138, 95)');
   } finally {
     wpCliEval(
       `global $wpdb;

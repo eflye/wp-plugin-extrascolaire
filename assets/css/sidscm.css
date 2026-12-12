@@ -70,10 +70,14 @@ body.psc-sidscm-active main.site-main .entry-content {
 }
 
 .psc-sidscm input:focus,
+.psc-sidscm select:focus,
 .psc-sidscm button:focus {
-    outline: 2px solid var(--psc-gold);
+    outline: 2px solid var(--psc-sidscm-focus);
     outline-offset: 1px;
 }
+/* Bandeau encre (Jour, Semaine, Verrouiller) : l'or assombri n'y tient
+   que 2:1, l'or plein 4:1. */
+.psc-sidscm .psc-sidscm-header button:focus { outline-color: var(--psc-gold); }
 
 /* ---- Écran verrouillé ---- */
 
