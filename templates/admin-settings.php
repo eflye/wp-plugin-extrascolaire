@@ -8,9 +8,17 @@ psc_admin_notice_map(array(
     'tarif_deleted' => array('success', __('Tarif à venir supprimé.', 'periscolaire-registration')),
     'tarif_invalid' => array('error', __('Tarif non enregistré : vérifiez la prestation, le montant et la date.', 'periscolaire-registration')),
     'tarif_refused' => array('error', __('Un tarif déjà entré en vigueur ne peut pas être supprimé : il a servi à facturer.', 'periscolaire-registration')),
-    'privacy_refused' => array('error', __('Réglages enregistrés, sauf un champ de la rubrique Confidentialité : une adresse e-mail ou l’adresse de la notice n’est pas valide. La valeur précédente est conservée.', 'periscolaire-registration')),
-    'ics_url_refused' => array('error', __('Réglages enregistrés, sauf l’adresse du calendrier scolaire : elle doit être une adresse web publique (http ou https). L’adresse précédente est conservée.', 'periscolaire-registration')),
 ), $psc_msg);
+
+// Champs refusés au dernier enregistrement (valeur précédente conservée).
+if ($psc_msg === 'refused') {
+    $psc_refused_labels = Psc_Admin_Config::refused_labels(isset($_GET['refus']) ? explode(',', sanitize_text_field(wp_unslash($_GET['refus']))) : array());
+    psc_admin_notice(sprintf(
+        /* translators: %s: list of refused settings fields */
+        __('Réglages enregistrés, sauf ces champs dont la saisie n’est pas valide : %s. Leur valeur précédente est conservée.', 'periscolaire-registration'),
+        $psc_refused_labels ? implode(' ; ', $psc_refused_labels) : __('champ inconnu', 'periscolaire-registration')
+    ), 'error', false, 'settings-refused');
+}
 
 // Codes intervenants refusés au dernier enregistrement (SEC-03) : noms
 // conservés brièvement par Psc_Admin_Config::handle_save_settings().
