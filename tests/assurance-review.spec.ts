@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
+import { findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE, ENGINE as engine, CONTAINER as container } from '../helpers/env';
 test.use({ channel: 'chromium' });
 const plugin = '/var/www/html/wp-content/plugins/periscolaire-registration';
@@ -64,8 +66,26 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     // Une famille ne peut pas emprunter l'URL de téléchargement réservée à la mairie.
     expect([400, 403]).toContain((await page.request.get(docUrl!)).status());
     await ap.screenshot({ path: testInfo.outputPath('assurance-mairie.png'), fullPage: true });
+    const axe = await new AxeBuilder({ page: ap }).include('.wrap').analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    // Droits : la famille ne peut pas rendre la décision elle-même.
+    const forged = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
+      form: { action: 'psc_review_assurance', child_id: String(data.chloe_id), decision: 'approved' },
+      maxRedirects: 0,
+    });
+    expect(forged.status()).not.toBe(302);
+    expect(wp('eval', `global $wpdb; echo $wpdb->get_var($wpdb->prepare('SELECT assurance_status FROM ' . psc_table('child_school_years') . ' WHERE child_id = %d AND assurance_file_path IS NOT NULL', ${data.chloe_id}));`)).toBe('pending');
+    // Erreur : un refus sans motif est rejeté, rien n'est envoyé.
+    await ap.getByRole('button', { name: 'Refuser — demander un remplacement' }).click();
+    await expect(ap.locator('body')).toContainText('Précisez le motif du refus');
+    await ap.goto(reviewUrl);
     await ap.locator('#review-note').fill('Le document doit couvrir cette année scolaire.');
     await ap.getByRole('button', { name: 'Refuser — demander un remplacement' }).click();
+    // FAM-09 : la famille reçoit le motif par e-mail (modèle « Justificatif d'assurance refusé »).
+    await expect(ap.locator('.notice-success')).toContainText('prévenue par e-mail');
+    const refusal = await findLatestMessage(data.parent_email, 'Justificatif d\'assurance à remplacer');
+    expect(refusal.Text).toContain('Le document doit couvrir cette année scolaire.');
+    expect(refusal.Subject).toContain(wp('eval', `global $wpdb; echo $wpdb->get_var($wpdb->prepare('SELECT prenom FROM ' . psc_table('children') . ' WHERE id = %d', ${data.chloe_id}));`));
     await page.reload();
     await expect(page.getByTestId('portal-section-cantine2').getByTestId('assurance-gate')).toContainText('Le document doit couvrir cette année scolaire.');
     expect((await load(data.chloe_id)).json.data.message).toContain('a été refusé');

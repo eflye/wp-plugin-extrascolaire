@@ -131,6 +131,13 @@ class Psc_Email_Templates {
                 'vars'    => array('{{site}}'),
                 'note'    => __('Le bouton de confirmation et la durée de validité sont ajoutés automatiquement.', 'periscolaire-registration'),
             ),
+            'assurance_rejected' => array(
+                'label'   => __('Justificatif d\'assurance refusé', 'periscolaire-registration'),
+                'subject' => __('[{{site}}] Justificatif d\'assurance à remplacer — {{child}}', 'periscolaire-registration'),
+                'body'    => __("La mairie n'a pas pu accepter le justificatif d'assurance scolaire déposé pour {{child}} pour l'année {{annee}}.\n\nDéposez un nouveau justificatif depuis « Mes enfants » dans votre espace famille. Les inscriptions de {{child}} restent bloquées jusqu'à son acceptation.", 'periscolaire-registration'),
+                'vars'    => array('{{site}}', '{{child}}', '{{annee}}'),
+                'note'    => __('Envoyé au titulaire du foyer quand la mairie refuse un justificatif (jamais à une famille désactivée). Le motif du refus et le bouton vers « Mes enfants » sont ajoutés automatiquement.', 'periscolaire-registration'),
+            ),
             'request_rejected' => array(
                 'label'   => __('Rejet de demande d\'inscription', 'periscolaire-registration'),
                 'subject' => __('[{{site}}] Suite à votre demande d\'inscription périscolaire', 'periscolaire-registration'),

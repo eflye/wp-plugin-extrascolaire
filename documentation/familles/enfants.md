@@ -23,7 +23,7 @@ Cochez **La mairie doit échanger avec nous au sujet de l'alimentation de cet en
 
 1. Dans **Assurance scolaire**, choisissez le fichier, puis cliquez sur **Envoyer**. Depuis l'encadré du planning, le bouton s'appelle **Déposer le justificatif**, ou **Remplacer le justificatif** pour un document refusé.
 2. Formats acceptés : **PDF, JPG ou PNG**, **1 Mo** au plus. Le fichier doit être un vrai document complet : un fichier renommé, abîmé ou un PDF contenant des éléments actifs est refusé avec le message « Format de fichier non accepté ». Votre justificatif précédent n'est alors pas remplacé.
-3. Le statut indique **À fournir**, **En attente de validation** (si la mairie vérifie les attestations), **Acceptée**, ou **Refusée — à remplacer** avec le motif communiqué par la mairie.
+3. Le statut indique **À fournir**, **En attente de validation** (si la mairie vérifie les attestations), **Acceptée**, ou **Refusée — à remplacer** avec le motif communiqué par la mairie. En cas de refus, ce motif vous est aussi envoyé par e-mail.
 
 ## Résultat attendu
 

@@ -23,8 +23,8 @@ Connectez-vous à WordPress avec un rôle autorisé à gérer les familles. Dema
    ![Liste des assurances scolaires affichant l'enfant, l'état du document, la date du dépôt et le bouton Examiner](../assets/screenshots/documents-assurance-liste.png)
 
 3. Dans **Réglages**, choisissez le mode adapté à votre organisation : **Acceptation automatique après dépôt** valide immédiatement un fichier transmis ; **Revue par la mairie avant accès au planning** vous laisse examiner chaque document avant d'autoriser le planning.
-4. En mode manuel, cliquez sur **Examiner** pour l'enfant concerné, puis sur **Ouvrir le document dans un nouvel onglet**. Ajoutez un **Message à la famille** si le document doit être remplacé.
-5. Cliquez sur **Valider l’assurance** si le justificatif est conforme. S'il ne l'est pas, cliquez sur **Refuser — demander un remplacement** et indiquez obligatoirement le motif à transmettre à la famille.
+4. En mode manuel, cliquez sur **Examiner** pour l'enfant concerné, puis sur **Ouvrir le document dans un nouvel onglet**. Renseignez le **Motif transmis à la famille** si le document doit être remplacé.
+5. Cliquez sur **Valider l’assurance** si le justificatif est conforme. S'il ne l'est pas, cliquez sur **Refuser — demander un remplacement** et indiquez obligatoirement le motif à transmettre à la famille. Le motif s'affiche dans l'espace de la famille, et le titulaire du foyer le reçoit par e-mail (modèle **Justificatif d'assurance refusé** de **Périscolaire › Modèles d'e-mails**), avec un bouton vers **Mes enfants**. Une famille désactivée ne reçoit pas d'e-mail ; l'écran l'indique, comme un envoi qui a échoué.
 6. Contrôlez ensuite l'état affiché dans la liste. Un justificatif manquant ou refusé bloque le planning pour l'enfant concerné jusqu'à la réception et l'acceptation d'un nouveau document.
 
 !!! note "Conservation"

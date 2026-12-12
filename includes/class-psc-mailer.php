@@ -1030,6 +1030,31 @@ class Psc_Mailer {
         return self::send($email, $subject, self::layout($body, $subject));
     }
 
+    /**
+     * Refus d'un justificatif d'assurance par la mairie : avis au titulaire
+     * du foyer, avec le motif saisi à la revue.
+     *
+     * @param object $parent   Foyer de l'enfant.
+     * @param object $child    Ligne wp_psc_children.
+     * @param string $year_key Année scolaire du justificatif (ex. 2026-2027).
+     * @param string $note     Motif du refus, texte brut.
+     */
+    public static function send_assurance_rejected($parent, $child, $year_key, $note) {
+        $vars = array(
+            'site'  => self::site_name(),
+            'child' => trim($child->prenom . ' ' . $child->nom),
+            'annee' => str_replace('-', '–', (string) $year_key),
+        );
+        $subject = Psc_Email_Templates::subject('assurance_rejected', $vars);
+
+        $body = self::h2(__('Justificatif d’assurance à remplacer', 'periscolaire-registration'))
+            . self::intro('assurance_rejected', $vars)
+            . self::warning_box(self::field(__('Motif du refus :', 'periscolaire-registration'), nl2br(esc_html($note))))
+            . self::btn(add_query_arg('psc_tab', 'enfants', self::form_page_url()), __('Déposer un nouveau justificatif', 'periscolaire-registration'));
+
+        return self::send($parent->email, $subject, self::layout($body, $subject));
+    }
+
     public static function send_request_rejected($email, $note = '') {
         $site    = self::site_name();
         $subject = Psc_Email_Templates::subject('request_rejected', array('site' => $site));

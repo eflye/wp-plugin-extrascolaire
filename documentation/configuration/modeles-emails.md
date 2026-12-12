@@ -31,6 +31,7 @@ Connectez-vous à WordPress avec un rôle autorisé à gérer les réglages. Les
    | **Récapitulatif du planning** | `{{site}}`, `{{annee}}` |
    | **Signalement alimentation — échange à prévoir** (envoyé à la mairie) | `{{site}}`, `{{child}}` |
    | **Réinscription retirée par la famille** (envoyé à la mairie) | `{{site}}`, `{{children}}`, `{{annee}}` |
+   | **Justificatif d'assurance refusé** (envoyé au titulaire du foyer) | `{{site}}`, `{{child}}`, `{{annee}}` |
    | **Vérification de demande d'inscription** | `{{site}}` |
    | **Rejet de demande d'inscription** | `{{site}}` |
    | **Notification mairie (nouvelle demande)** | `{{site}}` |
