@@ -388,8 +388,9 @@ class Psc_Audit {
         // listées ni exportées.
         if (self::chain_v2_from() > 0) $where[] = 'purgee_le IS NULL';
 
-        if (!empty($args['du'])) { $where[] = 'horodatage >= %s'; $values[] = $args['du'] . ' 00:00:00'; }
-        if (!empty($args['au'])) { $where[] = 'horodatage <= %s'; $values[] = $args['au'] . ' 23:59:59'; }
+        // Bornes saisies en heure du site, colonne horodatage en UTC.
+        if (!empty($args['du'])) { $where[] = 'horodatage >= %s'; $values[] = get_gmt_from_date($args['du'] . ' 00:00:00'); }
+        if (!empty($args['au'])) { $where[] = 'horodatage <= %s'; $values[] = get_gmt_from_date($args['au'] . ' 23:59:59'); }
         if (!empty($args['acteur_type'])) { $where[] = 'acteur_type = %s'; $values[] = $args['acteur_type']; }
         if (!empty($args['acteur_id'])) { $where[] = 'acteur_id = %d'; $values[] = (int) $args['acteur_id']; }
         if (!empty($args['famille_id'])) { $where[] = 'famille_id = %d'; $values[] = (int) $args['famille_id']; }

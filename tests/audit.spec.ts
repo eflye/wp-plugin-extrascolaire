@@ -417,6 +417,84 @@ test.describe('Journal d’audit', () => {
     wpEval(`global $wpdb; $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}psc_audit_log WHERE resume LIKE %s", '${marker}%')); echo 'ok';`);
   });
 
+  test('écran : le filtre « Code d’action » survit à la pagination et passe aux exports', async ({ page }) => {
+    const marker = 'AuditE2E-CodeAction';
+    wpEval(`global $wpdb; $t=$wpdb->prefix.'psc_audit_log'; $now=current_time('mysql',true);
+      foreach(array('menu.enregistrement'=>55,'menu.envoi'=>5) as $code=>$n){
+        for($i=0;$i<$n;$i++){
+          $wpdb->insert($t, array(
+            'horodatage'=>$now,'requete_id'=>substr(md5($code.$i),0,12).'c','acteur_type'=>'systeme','acteur_libelle'=>'AuditE2E',
+            'action'=>$code,'categorie'=>'configuration','resultat'=>'succes','resume'=>'${marker} '.$code.' '.$i,
+            'canal'=>'cli','empreinte'=>str_repeat('a',64),
+          ));
+        }
+      }
+      echo 'ok';`);
+
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_audit`);
+    await page.locator('#psc-audit-recherche').fill(marker);
+    await page.locator('#psc-audit-action').fill('menu.enregistrement');
+    await page.getByTestId('audit-filter-submit').click();
+    await expect(page.getByText('55 lignes', { exact: false })).toBeVisible();
+
+    await page.locator('.tablenav-pages a.button').last().click();
+    await expect(page).toHaveURL(/action_code=menu\.enregistrement/);
+    await expect(page.locator('#psc-audit-action')).toHaveValue('menu.enregistrement');
+    await expect(page.getByText('55 lignes', { exact: false })).toBeVisible();
+    await expect(page.getByText(`${marker} menu.envoi`, { exact: false })).toHaveCount(0);
+
+    for (const testId of ['audit-export-csv', 'audit-export-ods']) {
+      const href = await page.getByTestId(testId).getAttribute('href');
+      const url = new URL(href!);
+      expect(url.searchParams.get('action_code'), testId).toBe('menu.enregistrement');
+      expect(url.searchParams.get('action'), testId).toMatch(/^psc_audit_export_/);
+    }
+
+    wpEval(`global $wpdb; $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}psc_audit_log WHERE resume LIKE %s", '${marker}%')); echo 'ok';`);
+  });
+
+  test('écran : les bornes « Du » et « Au » s’entendent en heure du site', async ({ page }) => {
+    const marker = 'AuditE2E-Minuit';
+    const day = wpEval(`echo wp_date('Y-m-d', time() - 2 * DAY_IN_SECONDS);`);
+    // 00:30 heure de Paris le jour J, soit la veille en UTC.
+    wpEval(`global $wpdb; $wpdb->insert($wpdb->prefix.'psc_audit_log', array(
+      'horodatage'=>get_gmt_from_date('${day} 00:30:00'),'requete_id'=>'minuitlocalc','acteur_type'=>'systeme','acteur_libelle'=>'AuditE2E',
+      'action'=>'menu.enregistrement','categorie'=>'configuration','resultat'=>'succes','resume'=>'${marker}',
+      'canal'=>'cli','empreinte'=>str_repeat('a',64))); echo 'ok';`);
+
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_audit&du=${day}&au=${day}&recherche=${marker}`);
+    const row = page.getByRole('row').filter({ hasText: marker });
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('time')).toHaveAttribute('datetime', new RegExp(`^${day}T00:30:00[+-]\\d{2}:\\d{2}$`));
+
+    wpEval(`global $wpdb; $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->prefix}psc_audit_log WHERE resume = %s", '${marker}')); echo 'ok';`);
+  });
+
+  test('conservation : une durée vidée ou hors bornes est refusée, la valeur précédente conservée', async ({ page }) => {
+    wpEval(`update_option('psc_audit_retention_critique',1095);update_option('psc_audit_retention_normal',365);update_option('psc_audit_retention_volumineux',180);echo 'ok';`);
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_audit`);
+    await expect(page.locator('#psc-retention-critique')).toHaveAttribute('required', '');
+
+    // Contourne la validation du navigateur pour éprouver le contrôle serveur.
+    await page.locator('#psc-retention-critique').evaluate((el) => { el.removeAttribute('required'); (el as HTMLInputElement).value = ''; });
+    await page.locator('#psc-retention-normal').evaluate((el) => { el.removeAttribute('min'); (el as HTMLInputElement).value = '10'; });
+    await page.locator('#psc-retention-volumineux').fill('200');
+    await page.getByTestId('audit-retention-save').click();
+
+    const alert = page.getByRole('alert').filter({ hasText: 'Durée refusée' });
+    await expect(alert).toContainText('Critique');
+    await expect(alert).toContainText('Normal');
+    expect(wpEval(`echo (int) get_option('psc_audit_retention_critique');`)).toBe('1095');
+    expect(wpEval(`echo (int) get_option('psc_audit_retention_normal');`)).toBe('365');
+    expect(wpEval(`echo (int) get_option('psc_audit_retention_volumineux');`)).toBe('200');
+    await expect(page.locator('#psc-retention-critique')).toHaveValue('1095');
+
+    wpEval(`update_option('psc_audit_retention_volumineux',180);echo 'ok';`);
+  });
+
   test('écran : 403 pour un utilisateur WordPress sans la capacité psc_view_audit', async ({ page }) => {
     const password = 'Limited-Audit-E2E-2026!';
     wpEval(`wp_insert_user(array('user_login'=>'${LIMITED_USER}','user_pass'=>'${password}','user_email'=>'limited-audit@example.test','role'=>'gestionnaire_periscolaire')); echo 'ok';`);
@@ -495,6 +573,10 @@ test.describe('Journal d’audit', () => {
     const odsHref = await page.getByTestId('audit-export-ods').getAttribute('href'); // URL absolue (admin_url())
     const odsResponse = await page.request.get(odsHref!, { maxRedirects: 0 });
     expect(odsResponse.status()).toBe(400);
+    // Le refus laisse une trace, comme toute tentative d'export.
+    const refusedExport = latestAuditRow('audit.export');
+    expect(refusedExport?.resultat).toBe('refus');
+    expect(JSON.parse((refusedExport?.details as string) ?? '{}').meta.format).toBe('ods');
 
     const csvHref = await page.getByTestId('audit-export-csv').getAttribute('href');
     const csvResponse = await page.request.get(csvHref!, { maxRedirects: 0 });
