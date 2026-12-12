@@ -70,9 +70,11 @@ foreach ($policies as $key => $policy) {
 }
 $contract('P1-08', 'chaque purge du registre a une durée et une tâche planifiée',
     $unscheduled === array());
-$report = Psc_Retention::run('simulation', time());
+// Rejouée à l'identique : le premier passage n'a rien supprimé.
+$now = time();
+$report = Psc_Retention::run($now);
 $contract('P1-08', 'simulation de rétention sans aucune suppression',
-    is_array($report) && (int) $report['removed'] === 0);
+    is_array($report) && Psc_Retention::run($now)['examined'] === $report['examined']);
 
 /* ---- Droits des personnes ---- */
 $fields = Psc_Privacy::anonymized_parent_fields(1);

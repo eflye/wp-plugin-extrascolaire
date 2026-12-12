@@ -19,32 +19,29 @@ if (!defined('ABSPATH')) exit;
 class Psc_Retention {
 
     /**
-     * Rapport de rétention (RGPD-14) : SIMULATION uniquement, quel que soit
-     * $mode (seule valeur prise en charge). Pour chaque catégorie active du
-     * registre (psc_retention_policies()), compte les lignes que sa
-     * prochaine purge supprimerait, sans rien écrire : removed et retained
-     * restent donc à 0. Les purges elles-mêmes restent exécutées par leurs
-     * tâches planifiées ; next_run est la plus proche de leurs échéances
-     * (wp_next_scheduled), null si aucune n'est planifiée.
+     * Rapport de rétention (RGPD-14), en simulation : pour chaque catégorie
+     * du registre (psc_retention_policies()), les lignes que sa prochaine
+     * purge supprimerait, comptées sans rien écrire. Les purges restent
+     * exécutées par leurs tâches planifiées ; next_run est l'échéance de la
+     * tâche (wp_next_scheduled, horodatage Unix), null si elle n'est pas
+     * planifiée. Exposé en lecture seule dans Périscolaire › Maintenance.
      *
-     * @return array{mode: string, categories: array, examined: int, removed: int, retained: int, errors: array, next_run: ?string}
+     * @return array{categories: array<int, array{key: string, label: string, enabled: bool, days: ?int, duration: string, hook: ?string, examined: int, reason: string, next_run: ?int}>, examined: int, errors: string[], next_run: ?int}
      */
-    public static function run($mode = 'simulation', $now = null) {
+    public static function run($now = null) {
         $now = $now === null ? time() : (int) $now;
-        $report = array('mode' => 'simulation', 'categories' => array(), 'examined' => 0, 'removed' => 0, 'retained' => 0, 'errors' => array(), 'next_run' => null);
-        $earliest = null;
+        $report = array('categories' => array(), 'examined' => 0, 'errors' => array(), 'next_run' => null);
 
         foreach (psc_retention_policies() as $key => $policy) {
             $next = $policy['hook'] ? wp_next_scheduled($policy['hook']) : false;
-            if ($next && ($earliest === null || $next < $earliest)) $earliest = (int) $next;
+            $next = $next ? (int) $next : null;
+            if ($next !== null && ($report['next_run'] === null || $next < $report['next_run'])) $report['next_run'] = $next;
             $entry = array(
-                'key' => $key, 'label' => $policy['label'], 'days' => $policy['days'], 'hook' => $policy['hook'],
-                'examined' => 0, 'removed' => 0, 'retained' => 0,
-                'status' => empty($policy['enabled']) ? 'sans purge propre' : 'simulation',
-                'reason' => $policy['reason'],
-                'next_run' => $next ? gmdate('c', (int) $next) : null,
+                'key' => $key, 'label' => $policy['label'], 'enabled' => !empty($policy['enabled']),
+                'days' => $policy['days'], 'duration' => psc_retention_duration_label($policy), 'hook' => $policy['hook'],
+                'examined' => 0, 'reason' => $policy['reason'], 'next_run' => $next,
             );
-            if (!empty($policy['enabled'])) {
+            if ($entry['enabled']) {
                 try {
                     $entry['examined'] = self::count_due($key, (int) $policy['days'], $now);
                 } catch (\Throwable $e) {
@@ -54,7 +51,6 @@ class Psc_Retention {
             $report['categories'][] = $entry;
             $report['examined'] += $entry['examined'];
         }
-        if ($earliest !== null) $report['next_run'] = gmdate('c', $earliest);
         return $report;
     }
 
@@ -89,13 +85,11 @@ class Psc_Retention {
                 return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('conversations') . ' WHERE dernier_message_at < %s', $cutoff));
             case 'impersonations':
                 return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('impersonations') . ' WHERE started_at < %s', $cutoff));
-            case 'message_receipts':
-                return (int) $wpdb->get_var($wpdb->prepare(
-                    'SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' d
-                     INNER JOIN ' . psc_table('messages') . ' m ON m.id = d.message_id
-                     INNER JOIN ' . psc_table('school_years') . " y ON m.date_envoi BETWEEN CONCAT(y.date_debut, ' 00:00:00') AND CONCAT(y.date_fin, ' 23:59:59')
-                     WHERE y.date_fin < %s AND (d.vu_le IS NOT NULL OR d.vu_canal IS NOT NULL OR d.accuse_le IS NOT NULL)",
-                    gmdate('Y-m-d', strtotime('-1 year', $now))
+            case 'messages':
+                $limit = Psc_Messages::retention_cutoff($now);
+                return $limit === null ? 0 : (int) $wpdb->get_var($wpdb->prepare(
+                    'SELECT COUNT(*) FROM ' . psc_table('messages') . " WHERE statut = 'envoye' AND date_envoi <= %s",
+                    $limit
                 ));
             case 'envois':
                 return (int) $wpdb->get_var($wpdb->prepare(

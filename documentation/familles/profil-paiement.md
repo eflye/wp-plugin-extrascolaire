@@ -13,6 +13,8 @@ Tenir à jour vos coordonnées, le second parent, votre mode de paiement et les 
 
 Dans **Second parent (facultatif)**, cliquez sur **+ Ajouter un second parent**, renseignez son prénom, son nom, son e-mail et son téléphone, puis enregistrez. Il pourra se connecter avec sa propre adresse e-mail. Une même adresse ne peut être celle que d'un seul foyer. Pour le retirer, cliquez sur **Retirer** : son accès est aussitôt coupé.
 
+Le second parent reçoit aussi par e-mail les messages de la mairie (toutes catégories, urgentes comprises), les avis de fermeture du service ou d'une prestation et les notifications de vos échanges avec la mairie. Les factures et les menus de la cantine restent envoyés au seul titulaire. Chaque parent reçoit son propre e-mail : aucun ne voit l'adresse de l'autre.
+
 ## Mode de paiement
 
 - Si vous réglez par **Chèque ou espèces**, vous pouvez activer le **Prélèvement automatique** depuis cette page. Il est gratuit et prélevé le 5 du mois suivant ; renseignez le titulaire, l'IBAN (d'un compte de la zone SEPA) et le BIC, tous trois obligatoires, puis acceptez le règlement du prélèvement : c'est le même texte qu'à l'inscription, et la mairie conserve la version que vous avez approuvée. Le mandat de prélèvement vous est envoyé en pièce jointe de l'e-mail de confirmation : conservez-le, il n'est pas téléchargeable depuis votre espace.

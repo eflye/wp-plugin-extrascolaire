@@ -149,9 +149,9 @@ class Psc_Conversations {
     /* ------------------------------------------------------------------ */
 
     /**
-     * Ajoute un message à une conversation existante. Une réponse de la
-     * famille sur une conversation close la rouvre automatiquement ; une
-     * réponse de la mairie ne rouvre jamais d'elle-même (l'écran propose
+     * Ajoute un message à une conversation existante. Une famille ne
+     * répond pas à un échange clos (COM-13) : elle ouvre une nouvelle
+     * demande. La mairie peut y répondre sans le rouvrir (l'écran propose
      * « Répondre et rouvrir » explicitement).
      */
     public static function reply($conversation_id, $auteur_type, $corps, $wp_user_id = null, $attachment = null) {
@@ -172,6 +172,10 @@ class Psc_Conversations {
             $wpdb->query('ROLLBACK');
             return new WP_Error('psc_conversation_missing', __('Conversation introuvable.', 'periscolaire-registration'));
         }
+        if ($auteur_type === 'famille' && $conversation->statut === 'close') {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('psc_conversation_closed', __('Cet échange est clos : ouvrez une nouvelle demande.', 'periscolaire-registration'));
+        }
 
         $message_id = self::insert_message($conversation_id, $auteur_type, $corps, $wp_user_id, $attachment);
         if (is_wp_error($message_id)) {
@@ -182,11 +186,6 @@ class Psc_Conversations {
         $now = current_time('mysql');
         $update = array('dernier_message_at' => $now, 'dernier_auteur' => $auteur_type, 'updated_at' => $now);
         $update[$auteur_type === 'famille' ? 'famille_dernier_lu_id' : 'mairie_dernier_lu_id'] = $message_id;
-        if ($auteur_type === 'famille' && $conversation->statut === 'close') {
-            $update['statut'] = 'ouverte';
-            $update['close_le'] = null;
-            $update['close_par'] = null;
-        }
         $ok = $wpdb->update(psc_table('conversations'), $update, array('id' => $conversation_id));
         if ($ok === false) {
             $wpdb->query('ROLLBACK');

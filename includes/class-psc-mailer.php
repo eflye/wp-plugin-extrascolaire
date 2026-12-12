@@ -44,7 +44,7 @@ class Psc_Mailer {
         $headers = array('Content-Type: text/html; charset=UTF-8', 'From: ' . self::site_name() . ' <' . get_option('admin_email') . '>');
         $reply = psc_mairie_email();
         if (is_email($reply)) $headers[] = 'Reply-To: ' . $reply;
-        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre), $headers);
+        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre, is_email($reply)), $headers);
     }
 
     /**
@@ -57,13 +57,17 @@ class Psc_Mailer {
     }
 
     protected static function site_name() {
-        return wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+        return psc_emetteur_label();
     }
 
     /**
      * Enveloppe un fragment HTML dans le layout e-mail commun.
+     *
+     * @param bool $replies_reach_mairie Le pied annonce que les réponses
+     *                                   parviennent à la mairie (Reply-To) au
+     *                                   lieu de demander de ne pas répondre.
      */
-    protected static function layout($body_html, $title = '') {
+    protected static function layout($body_html, $title = '', $replies_reach_mairie = false) {
         $site_name = self::site_name();
         ob_start();
         include PSC_PATH . 'templates/email/layout.php';
@@ -79,6 +83,21 @@ class Psc_Mailer {
             'From: ' . self::site_name() . ' <' . get_option('admin_email') . '>',
         ), $extra_headers);
         return wp_mail($to, $subject, $html, $headers, $attachments);
+    }
+
+    /**
+     * Avis de fermeture : un e-mail distinct par adresse du foyer
+     * ($fam['emails'], cf. psc_family_emails(…, 'fermeture')), pour que
+     * chaque parent ne voie que sa propre adresse. Réussi dès qu'une
+     * adresse l'a accepté.
+     */
+    private static function send_to_family(array $fam, $subject, $html) {
+        $emails = isset($fam['emails']) ? (array) $fam['emails'] : array($fam['email']);
+        $sent = false;
+        foreach ($emails as $email) {
+            $sent = self::send($email, $subject, $html) || $sent;
+        }
+        return $sent;
     }
 
     /**
@@ -675,7 +694,7 @@ class Psc_Mailer {
      * éditable : modèle « day_closed ». Envoyé par Psc_Envois (type
      * « fermeture », cf. Psc_School_Calendar::deliver_closure()).
      *
-     * @param array  $fam   array('email', 'nom', 'items' => objets child_prenom, child_nom, jour_date, service)
+     * @param array  $fam   array('email', 'emails', 'nom', 'items' => objets child_prenom, child_nom, jour_date, service)
      * @param string $debut Premier jour fermé (Y-m-d).
      * @param string $fin   Dernier jour fermé (Y-m-d).
      * @param string $label Motif de la fermeture.
@@ -716,7 +735,7 @@ class Psc_Mailer {
             . '</tr></thead><tbody>' . $rows . '</tbody></table>'
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -746,7 +765,7 @@ class Psc_Mailer {
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -777,7 +796,7 @@ class Psc_Mailer {
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -815,7 +834,7 @@ class Psc_Mailer {
             . $items_list
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -982,19 +1001,20 @@ class Psc_Mailer {
 
         if ($side === 'famille') {
             $family = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('parents') . ' WHERE id=%d', (int) $conversation->family_id));
-            if (!$family || !is_email($family->email)) return false;
-            $emails = array($family->email);
-            if (!empty($family->second_parent_email) && is_email($family->second_parent_email) && strcasecmp($family->second_parent_email, $family->email) !== 0) {
-                $emails[] = $family->second_parent_email;
-            }
+            $emails = $family ? psc_family_emails($family, 'echange') : array();
+            if (!$emails) return false;
 
             $subject = Psc_Email_Templates::subject('conversation_famille', array('site' => $site));
             $intro = Psc_Email_Templates::body_html('conversation_famille', array('site' => $site));
             $messages = self::conversation_messages_html($conversation, 'famille');
             $hours = max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS));
+            // Statut relu à l'envoi : un échange clos ne se répond plus (COM-13).
+            $button = $conversation->statut === 'close'
+                ? __('Voir l’échange', 'periscolaire-registration')
+                : __('Répondre dans mon espace famille', 'periscolaire-registration');
 
             $sent = false;
-            foreach (array_unique($emails) as $email) {
+            foreach ($emails as $email) {
                 // Un lien de connexion par destinataire : le bouton ouvre
                 // la conversation sans demander de lien.
                 $token = Psc_Login_Tokens::issue((int) $family->id, $email, Psc_Login_Tokens::MOTIF_ECHANGE, 'conversation:' . (int) $conversation->id);
@@ -1002,7 +1022,7 @@ class Psc_Mailer {
                 $body = self::h2(__('Nouveau message de la mairie', 'periscolaire-registration'))
                     . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
                     . $messages
-                    . self::btn($url, __('Répondre dans mon espace famille', 'periscolaire-registration'))
+                    . self::btn($url, $button)
                     . '<p style="color:#5A5A5A;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:12px 0 0;">'
                     . esc_html(sprintf(
                         /* translators: %d: durée de validité du bouton, en heures. */

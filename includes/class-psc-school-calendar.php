@@ -824,7 +824,7 @@ class Psc_School_Calendar {
 
     /**
      * Destinataire et lignes d'une famille, relus au moment de l'envoi :
-     * array('email', 'nom', 'items' => objets child_id, child_prenom,
+     * array('email', 'emails' (psc_family_emails()), 'nom', 'items' => objets child_id, child_prenom,
      * child_nom, jour_date, service, remaining) — même forme que
      * families_for(). Un enfant supprimé depuis est ignoré.
      */
@@ -832,7 +832,8 @@ class Psc_School_Calendar {
         global $wpdb;
         $parent = Psc_Parents::get_by_id($famille_id);
         if (!$parent) return new WP_Error('famille_inactive', 'Famille inactive ou supprimée');
-        if (!is_email($parent->email)) return new WP_Error('adresse_invalide', 'Adresse invalide');
+        $emails = psc_family_emails($parent, 'fermeture');
+        if (!$emails) return new WP_Error('adresse_invalide', 'Adresse invalide');
 
         $ids = array_values(array_unique(array_map(function ($r) { return (int) $r[0]; }, $rows)));
         $ph  = implode(',', array_fill(0, count($ids), '%d'));
@@ -856,7 +857,7 @@ class Psc_School_Calendar {
             );
         }
         if (!$items) return new WP_Error('aucun_enfant', 'Plus aucun enfant concerné');
-        return array('email' => $parent->email, 'nom' => $parent->nom, 'items' => $items);
+        return array('email' => $parent->email, 'emails' => $emails, 'nom' => $parent->nom, 'items' => $items);
     }
 
     /** Lignes d'une famille dans une fermeture stockée, ou WP_Error. */

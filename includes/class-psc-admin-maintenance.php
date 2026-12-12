@@ -15,6 +15,9 @@ if (!defined('ABSPATH')) exit;
  *     modèles d'e-mails relus ;
  *  5. recette : points cochés par la personne qui les a constatés.
  *
+ * Suit, en lecture seule, le rapport de rétention (Psc_Retention::run()) :
+ * ce que chaque purge automatique supprimera à son prochain passage.
+ *
  * L'état déclaratif (sauvegarde, modèles relus, recette) vit dans l'option
  * psc_maintenance, remise à zéro à chaque nouvelle version. Aucune clé de
  * chiffrement n'est jamais enregistrée : générée, elle est affichée une
@@ -127,6 +130,7 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
         }
         $steps = self::steps();
         $recette_items = self::recette_items();
+        $retention = Psc_Retention::run();
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $rechiffre = array(
             'n'  => isset($_GET['n']) ? absint($_GET['n']) : 0,

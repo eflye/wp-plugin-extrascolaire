@@ -772,6 +772,12 @@ foreach ($psc_templates as $psc_tpl) {
 require __DIR__ . '/messages-portail.php';
 
 /* ---------------------------------------------------------------- */
+/* Destinataires des e-mails d'un foyer (COM-09)                      */
+/* ---------------------------------------------------------------- */
+
+require __DIR__ . '/family-emails.php';
+
+/* ---------------------------------------------------------------- */
 /* PDF : marqueurs actifs cherchés hors des données des flux (SFI-01) */
 /* ---------------------------------------------------------------- */
 

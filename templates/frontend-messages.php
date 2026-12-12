@@ -9,7 +9,7 @@ $vue = isset($psc_messages_vue) ? $psc_messages_vue : 'informations';
 $conv_unread = (int) $conv_data['unread'];
 $subtitle = $vue === 'echanges'
     ? __('Vos demandes au service périscolaire et les réponses de la mairie.', 'periscolaire-registration')
-    : __('Les annonces du service périscolaire, conservées toute l’année scolaire.', 'periscolaire-registration');
+    : __('Les annonces du service périscolaire, conservées jusqu’à un an après la fin de l’année scolaire.', 'periscolaire-registration');
 ?>
 <div class="psc-family-messages<?php echo !empty($data['standalone']) ? ' is-standalone' : ''; ?>">
   <header>
@@ -61,7 +61,7 @@ $subtitle = $vue === 'echanges'
         $category = isset($categories[$selected->categorie]) ? $categories[$selected->categorie] : $categories['information'];
     ?>
       <article class="psc-message-open">
-        <div class="psc-message-open-meta"><span class="psc-cat" style="--cat-bg:<?php echo esc_attr($category['bg']); ?>;--cat-fg:<?php echo esc_attr($category['fg']); ?>"><?php echo esc_html($category['label']); ?></span><small><?php printf(esc_html__('Mairie de Montgeroult · %s', 'periscolaire-registration'), esc_html(date_i18n('j F Y', strtotime($selected->date_envoi)))); ?></small></div>
+        <div class="psc-message-open-meta"><span class="psc-cat" style="--cat-bg:<?php echo esc_attr($category['bg']); ?>;--cat-fg:<?php echo esc_attr($category['fg']); ?>"><?php echo esc_html($category['label']); ?></span><small><?php echo esc_html(psc_emetteur_label() . ' · ' . date_i18n('j F Y', strtotime($selected->date_envoi))); ?></small></div>
         <h3><?php echo esc_html($selected->titre); ?></h3>
         <div class="psc-message-body"><?php echo wp_kses($selected->corps, Psc_Messages::allowed_html()); ?></div>
         <?php if ($selected->piece_jointe_id && ($attachment_url = wp_get_attachment_url($selected->piece_jointe_id))):

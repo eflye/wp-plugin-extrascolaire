@@ -14,6 +14,7 @@ $errors = array(
     'psc_conversation_duplicate'                 => __('Ce message vient déjà d’être envoyé.', 'periscolaire-registration'),
     'psc_conversation_rate_limited'              => __('Trop de messages envoyés récemment : réessayez un peu plus tard.', 'periscolaire-registration'),
     'psc_conversation_missing'                   => __('Cette conversation est introuvable.', 'periscolaire-registration'),
+    'psc_conversation_closed'                    => __('Cet échange est clos : votre réponse n’a pas été envoyée. Ouvrez une nouvelle demande pour écrire à la mairie.', 'periscolaire-registration'),
     'psc_conversation_family'                    => __('Impossible d’envoyer ce message.', 'periscolaire-registration'),
     'psc_conversation_db'                        => __('Impossible d’enregistrer ce message. Réessayez.', 'periscolaire-registration'),
     'conversation_attachment_too_large'          => __('Le fichier joint dépasse 5 Mo.', 'periscolaire-registration'),
