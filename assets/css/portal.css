@@ -214,11 +214,11 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-size: 10px;
     letter-spacing: 0.28em;
     text-transform: uppercase;
-    color: rgba(250, 246, 241, 0.75); /* ≥ 4,5:1 sur l'encre */
+    color: rgba(242, 243, 245, 0.75); /* ≥ 4,5:1 sur l'encre */
     font-weight: 600;
     padding: 4px 8px 24px;
     margin-bottom: 20px;
-    border-bottom: 1px solid rgba(250, 246, 241, 0.15);
+    border-bottom: 1px solid rgba(242, 243, 245, 0.15);
 }
 .psc-portal-nav {
     display: flex;
@@ -232,7 +232,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     width: 100%;
     background: none;
     border: none;
-    color: rgba(250, 246, 241, 0.75);
+    color: rgba(242, 243, 245, 0.75);
     padding: 10px 12px;
     font-size: 13px;
     font-weight: 500;
@@ -253,13 +253,13 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal-account {
     margin-top: auto;
     padding: 16px 8px 4px;
-    border-top: 1px solid rgba(250, 246, 241, 0.15);
+    border-top: 1px solid rgba(242, 243, 245, 0.15);
 }
 .psc-portal-account-label {
     font-size: 9px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: rgba(250, 246, 241, 0.75); /* ≥ 4,5:1 sur l'encre */
+    color: rgba(242, 243, 245, 0.75); /* ≥ 4,5:1 sur l'encre */
     margin-bottom: 4px;
 }
 .psc-portal-account-email {
@@ -273,7 +273,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal-account-logout {
     background: none;
     border: none;
-    color: rgba(250, 246, 241, 0.6);
+    color: rgba(242, 243, 245, 0.6);
     font-size: 11px;
     letter-spacing: 0.08em;
     cursor: pointer;
@@ -383,7 +383,8 @@ a.psc-portal-switch-link:focus-visible {
     font-weight: 700;
     cursor: pointer;
 }
-.psc-portal-btn-gold:hover { background: #d19a1f; }
+/* Abricot assombri : l'encre y garde 5,5:1. */
+.psc-portal-btn-gold:hover { background: #D27A4E; }
 .psc-portal-btn-gold:disabled { opacity: 0.6; cursor: not-allowed; border-bottom-color: transparent; }
 .psc-portal-btn-ink {
     background: var(--psc-ink);
@@ -1165,7 +1166,7 @@ a.psc-portal-switch-link:focus-visible {
     font-weight: 600;
     cursor: pointer;
 }
-.psc-portal-btn-sm:hover { background: #23392f; }
+.psc-portal-btn-sm:hover { background: var(--psc-moss); }
 
 /* ---- Notices / toast : mêmes classes que frontend.css (comportement JS
    partagé), recolorées pour s'accorder à la palette du portail. ---- */
@@ -1452,13 +1453,13 @@ a.psc-portal-switch-link:focus-visible {
     padding: 16px 8px 0;
 }
 .psc-portal-help-link {
-    color: rgba(250, 246, 241, 0.9);
+    color: rgba(242, 243, 245, 0.9);
     font-size: 13px;
     text-decoration: underline;
 }
 .psc-portal-help-link:hover,
 .psc-portal-help-link:focus-visible {
-    color: #FAF6F1;
+    color: var(--psc-cream);
 }
 
 /* ---- Carte connexion ---- */
@@ -1889,7 +1890,7 @@ a.psc-portal-switch-link:focus-visible {
     border-color: #24405C;
     color: #F2F3F5;
 }
-.psc-child-tab.is-active .psc-child-tab-meta { color: rgba(250, 246, 241, 0.75); }
+.psc-child-tab.is-active .psc-child-tab-meta { color: rgba(242, 243, 245, 0.75); }
 
 /* ---- c/d. Les deux panneaux : rythme (gauche) + exceptions du mois
    (droite). min-width: 0 est OBLIGATOIRE — sans ça, la largeur
@@ -2263,7 +2264,7 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
 /* Adresse du titulaire recopiée du foyer : envoyée avec le formulaire,
    mais non modifiable tant que la case reste cochée. */
 .psc-portal-field-underline[readonly] {
-    background-color: #F0EDE8;
+    background-color: var(--psc-paper);
     color: #5F5A54; /* ≥ 4,5:1 sur ce fond comme sur le papier */
     cursor: not-allowed;
 }

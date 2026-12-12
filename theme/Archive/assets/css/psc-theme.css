@@ -38,19 +38,6 @@
 .psc-link-btn { color: var(--forest); }
 .psc-link-btn:hover { color: var(--gold); }
 
-/* Boutons */
-.psc-btn {
-  background: var(--gold); color: var(--ink); border-radius: 0;
-  border: none; border-bottom: 3px solid #9A5B2E; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.04em; font-size: 0.8em; padding: 11px 22px 8px;
-}
-.psc-btn:hover { background: #d59a1f; }
-.psc-btn-sm {
-  background: var(--forest); color: var(--cream); border-radius: 0;
-  text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72em; border: none;
-}
-.psc-btn-sm:hover { background: #1f342b; }
-
 /* Notices / toasts */
 .psc-notice { border-radius: 0; }
 .psc-notice-ok { background: var(--paper); border-left: 3px solid var(--moss); color: var(--ink); }
