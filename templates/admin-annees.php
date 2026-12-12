@@ -7,7 +7,7 @@ $psc_notices = array(
     'created'             => array('success', __('Année scolaire créée.', 'periscolaire-registration')),
     'updated'             => array('success', __('Année scolaire modifiée.', 'periscolaire-registration')),
     'year_deleted'        => array('success', __('Année scolaire supprimée.', 'periscolaire-registration')),
-    'activated'           => array('success', __("Année activée : c'est désormais celle visible par les familles.", 'periscolaire-registration')),
+    'activated'           => array('success', __('Année activée : les classes, les inscriptions et les justificatifs d’assurance des familles portent désormais sur cette année. Le planning, lui, suit les dates de chaque année.', 'periscolaire-registration')),
     'archived'            => array('success', __('Année archivée.', 'periscolaire-registration')),
     'promoted'            => array('success', __("Passage d'année effectué.", 'periscolaire-registration')),
     'promotion_failed'    => array('error', __("Le passage d'année n'a pas pu être enregistré : rien n'a été modifié. Le récapitulatif reste disponible pour réessayer.", 'periscolaire-registration')),
@@ -282,7 +282,7 @@ if ($planning_year):
   <input id="psc-y-fin-<?php echo esc_attr($y->id); ?>" type="date" form="<?php echo esc_attr($edit_form_id); ?>" name="date_fin" value="<?php echo esc_attr($y->date_fin); ?>" required data-testid="year-edit-fin-<?php echo esc_attr($y->id); ?>">
 </td>
 <td data-testid="year-statut-<?php echo esc_attr($y->id); ?>">
-<?php if ($y->statut === 'active'): ?><strong class="psc-active"><?php esc_html_e('Active (visible sur le site)', 'periscolaire-registration'); ?></strong>
+<?php if ($y->statut === 'active'): ?><strong class="psc-active"><?php esc_html_e('Active (classes, inscriptions et assurances)', 'periscolaire-registration'); ?></strong>
 <?php elseif ($y->statut === 'preparation'): ?><?php esc_html_e('En préparation', 'periscolaire-registration'); ?>
 <?php else: ?><?php esc_html_e('Archivée', 'periscolaire-registration'); ?>
 <?php endif; ?>
