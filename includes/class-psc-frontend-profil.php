@@ -55,9 +55,13 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         // demande (données déjà validées à la source) — la rejeter là
         // rendrait des demandes légitimes inapprovables. Champs
         // facultatifs : seuls les valeurs renseignées sont contrôlées.
+        // Téléphones enregistrés sous la forme normalisée de psc_valid_phone(),
+        // comme celui du second parent.
         $profil_cps = psc_post('profil_code_postal');
-        foreach (array(psc_post('profil_tel_mobile'), psc_post('profil_tel_fixe')) as $profil_tel) {
-            if ($profil_tel !== '' && psc_valid_phone($profil_tel) === false) {
+        $profil_phones = array();
+        foreach (array('mobile' => psc_post('profil_tel_mobile'), 'fixe' => psc_post('profil_tel_fixe')) as $profil_kind => $profil_tel) {
+            $profil_phones[$profil_kind] = $profil_tel !== '' ? psc_valid_phone($profil_tel) : '';
+            if ($profil_phones[$profil_kind] === false) {
                 self::parent_form_redirect('profil_invalid');
             }
         }
@@ -68,8 +72,8 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $result = Psc_Parents::update($parent->id, array(
             'nom'              => psc_post('profil_nom'),
             'prenom'           => psc_post('profil_prenom'),
-            'telephone_mobile' => psc_post('profil_tel_mobile'),
-            'telephone_fixe'   => psc_post('profil_tel_fixe'),
+            'telephone_mobile' => $profil_phones['mobile'],
+            'telephone_fixe'   => $profil_phones['fixe'],
             'adresse'          => psc_post('profil_adresse'),
             'code_postal'      => psc_post('profil_code_postal'),
             'ville'            => psc_post('profil_ville'),

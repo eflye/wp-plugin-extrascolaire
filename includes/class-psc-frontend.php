@@ -478,7 +478,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         return array(
             /* translators: %s: nom de famille */
-            'title'          => $parent->nom !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
+            'title'          => trim((string) $parent->nom) !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
             /* translators: %d: nombre de jours */
             'days_label'     => sprintf(_n('%d jour', '%d jours', $days_count, 'periscolaire-registration'), $days_count),
             'amount_label'   => number_format_i18n($amount, 2),

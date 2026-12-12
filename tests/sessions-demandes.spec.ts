@@ -85,6 +85,14 @@ test.describe('Sessions et demandes', () => {
       expect(pendingEmail()).toBe('');
     });
 
+    test('FAM-06 : téléphones du titulaire enregistrés sous forme normalisée', async ({ page }) => {
+      await openProfile(page, '1');
+      await page.locator('#psc-profil-tel-mobile').fill('06 12 34 56 78');
+      await page.getByTestId('profil-submit').click();
+      await expect(page.getByTestId('notice-profil_updated')).toBeVisible();
+      expect(wpCliEval(`global $wpdb; echo (string) $wpdb->get_var($wpdb->prepare('SELECT telephone_mobile FROM ' . psc_table('parents') . ' WHERE id = %d', ${familyId}));`)).toBe('0612345678');
+    });
+
     test('FAM-04 : second parent à l\'adresse du titulaire refusé en mise à jour, message dédié', async ({ page }) => {
       await openProfile(page, '1');
       const form = page.getByTestId('profil-second-parent-form');
