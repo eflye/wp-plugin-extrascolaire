@@ -34,7 +34,7 @@ export MAILPIT_ENABLED=true
 
 APP_BASE="http://localhost:${PSC_WP_PORT}"
 MAILPIT_API="http://localhost:${PSC_MAILPIT_PORT}/api/v1"
-WP_CLI_URL='https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar'
+WP_CLI_URL='https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar'
 CONTAINER_WP_CLI=/usr/local/bin/wp-cli.phar
 CONTAINER_WP_PATH=/var/www/html
 CONTAINER_PLUGIN_PATH="$CONTAINER_WP_PATH/wp-content/plugins/periscolaire-registration"

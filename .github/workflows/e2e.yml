@@ -110,13 +110,17 @@ jobs:
         run: |
           # Déposé à l'emplacement que playwright/global-setup.ts vérifie :
           # il le trouvera déjà présent et n'aura pas à le réinstaller.
+          # Version figée : avec WP-CLI 3.0 (01/12/2026), le catalogue généré
+          # perd des commentaires « translators: » et un scénario de
+          # maintenance, qui lit la sortie d'un `wp eval`, échoue.
+          # Même version dans bin/test-stack.sh, release.yml et les setups.
           mkdir -p .cache
           curl -fsSL -o .cache/wp-cli.phar \
-            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+            https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
           # Outil téléchargé à chaque run : son empreinte publiée est
           # vérifiée avant de l'exécuter (P2-12).
           curl -fsSL -o .cache/wp-cli.phar.sha512 \
-            https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar.sha512
+            https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar.sha512
           echo "$(cat .cache/wp-cli.phar.sha512)  .cache/wp-cli.phar" | sha512sum -c -
           docker cp .cache/wp-cli.phar "$PSC_WP_CONTAINER:/usr/local/bin/wp-cli.phar"
           docker exec "$PSC_WP_CONTAINER" chmod +x /usr/local/bin/wp-cli.phar
