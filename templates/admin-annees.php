@@ -36,6 +36,8 @@ $psc_notices = array(
     'year_config_saved'   => array('success', __('Configuration du planning enregistrée.', 'periscolaire-registration')),
     'year_config_invalid' => array('error', __('Configuration invalide : vérifiez les dates (la fin doit suivre le début).', 'periscolaire-registration')),
     'year_invalid'        => array('error', __('Aucune année scolaire courante.', 'periscolaire-registration')),
+    'holiday_out_of_year' => array('error', __('Ce jour est en dehors des dates de l’année scolaire courante : il n’a pas été ajouté.', 'periscolaire-registration')),
+    'year_config_failed'  => array('error', __('La configuration n’a pas pu être enregistrée.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
 if ($psc_msg === 'closed'):
@@ -147,8 +149,10 @@ if ($planning_year):
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:10px;">
 <?php wp_nonce_field('psc_add_school_holiday'); ?>
 <input type="hidden" name="action" value="psc_add_school_holiday">
-<input type="date" name="jour_date" required>
-<input type="text" name="label" placeholder="<?php esc_attr_e('Libellé (facultatif)', 'periscolaire-registration'); ?>">
+<label class="screen-reader-text" for="psc-holiday-date"><?php esc_html_e('Jour férié à ajouter', 'periscolaire-registration'); ?></label>
+<input id="psc-holiday-date" type="date" name="jour_date" min="<?php echo esc_attr($planning_year->date_start); ?>" max="<?php echo esc_attr($planning_year->date_end); ?>" required>
+<label class="screen-reader-text" for="psc-holiday-label"><?php esc_html_e('Libellé du jour férié', 'periscolaire-registration'); ?></label>
+<input id="psc-holiday-label" type="text" name="label" placeholder="<?php esc_attr_e('Libellé (facultatif)', 'periscolaire-registration'); ?>">
 <?php submit_button(__('Ajouter un jour férié', 'periscolaire-registration'), 'secondary', 'submit', false); ?>
 </form>
 </div>

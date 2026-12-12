@@ -506,12 +506,12 @@ class Psc_School_Year {
         $date = psc_valid_date($date);
         if ($year_key === '' || !$date) return false;
         $t = psc_table('holidays');
-        $wpdb->query($wpdb->prepare(
+        $written = $wpdb->query($wpdb->prepare(
             "INSERT IGNORE INTO $t (year_key, jour_date, label) VALUES (%s, %s, %s)",
             $year_key, $date, $label !== '' ? sanitize_text_field($label) : null
         ));
         self::flush_cache();
-        return true;
+        return false !== $written;
     }
 
     public static function remove_holiday($year_key, $date) {

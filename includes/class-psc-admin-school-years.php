@@ -204,9 +204,12 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         $date = isset($_POST['jour_date']) ? sanitize_text_field(wp_unslash($_POST['jour_date'])) : '';
         $label = isset($_POST['label']) ? sanitize_text_field(wp_unslash($_POST['label'])) : '';
-        if (!psc_valid_date($date)) self::redirect_years('year_config_invalid');
+        if (!psc_valid_date($date)) self::redirect_years('invalid_date');
+        // Les fériés sont lus sous la clé de l'année qui couvre la date :
+        // hors des bornes, le jour serait listé ici sans jamais fermer.
+        if ($date < $year->date_start || $date > $year->date_end) self::redirect_years('holiday_out_of_year');
 
-        Psc_School_Year::add_holiday($year->year_key, $date, $label);
+        if (!Psc_School_Year::add_holiday($year->year_key, $date, $label)) self::redirect_years('year_config_failed');
         Psc_Planning::flush_cache();
         self::redirect_years('year_config_saved');
     }
