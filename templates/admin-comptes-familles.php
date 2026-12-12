@@ -24,7 +24,7 @@
 <?php esc_html_e('Aucune facture à ce jour.', 'periscolaire-registration'); ?>
 <?php else: ?>
 <details><summary><?php echo esc_html(sprintf(__('%1$d payée(s), %2$d non payée(s) — voir les factures', 'periscolaire-registration'), count(array_filter($account['invoices'], static function ($invoice) { return $invoice['paid']; })), count(array_filter($account['invoices'], static function ($invoice) { return !$invoice['paid']; })))); ?></summary>
-<ul>
+<ul class="psc-comptes-factures">
 <?php foreach ($account['invoices'] as $invoice): ?>
 <li>
 <a href="<?php echo esc_url(add_query_arg(array('page' => 'psc_factures', 'mois' => $invoice['month']), admin_url('admin.php'))); ?>"><?php echo esc_html(Psc_Invoices::month_label($invoice['month'])); ?></a>

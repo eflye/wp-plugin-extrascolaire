@@ -263,6 +263,10 @@ ul.psc-menu-examples li { margin: 0; }
 .psc-print-semaines li { margin: 0 0 4px; }
 .psc-print-semaines a { text-decoration: underline; }
 
+/* État des comptes : lien du mois au milieu d'une phrase, souligné pour
+   ne pas reposer sur la seule couleur (RGAA 10.6, axe link-in-text-block). */
+.psc-comptes-factures a { text-decoration: underline; }
+
 /* Filtres et mention « Non lu » des écrans Messages, Échanges familles et
    Journal d'audit : ici plutôt que dans psc-messages.css, qui n'est chargée
    que sur les écrans des messages. */
