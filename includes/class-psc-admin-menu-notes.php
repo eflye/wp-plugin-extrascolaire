@@ -111,6 +111,7 @@ class Psc_Admin_Menu_Notes extends Psc_Admin_Base {
             'psc_note_rien'         => array('error', __('Le menu corrigé est identique au menu actuel : rien n’a été modifié.', 'periscolaire-registration')),
             'psc_note_vide'         => array('error', __('Le menu du jour ne peut pas être vide.', 'periscolaire-registration')),
             'psc_note_stockage'     => array('error', __('L’enregistrement a échoué : rien n’a été modifié.', 'periscolaire-registration')),
+            'psc_note_non_classee'  => array('error', __('Le menu a été corrigé, mais la note n’a pas pu être marquée comme appliquée : classez-la avec « Classer la note sans modifier le menu », la correction du menu est conservée.', 'periscolaire-registration')),
             'psc_note_verrouillee'  => array('error', __('Cette note a déjà été traitée.', 'periscolaire-registration')),
             'psc_note_introuvable'  => array('error', __('Cette note n’existe plus.', 'periscolaire-registration')),
         );

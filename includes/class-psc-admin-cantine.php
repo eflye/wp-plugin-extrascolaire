@@ -65,6 +65,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $origin = isset($_POST['origine_viande']) && is_string($_POST['origine_viande']) ? wp_unslash($_POST['origine_viande']) : null;
         $result = Psc_Menus::save($id, $semaine, $jours, $origin);
         if (is_wp_error($result)) {
+            if ($result->get_error_code() === 'psc_menu_stockage') self::redirect_to_menu(psc_week_start($semaine), 'not_saved');
             self::redirect('psc_menus', 'invalid');
         }
         self::redirect_to_menu(psc_week_start($semaine), 'saved');
@@ -171,6 +172,12 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $editing   = Psc_Menus::get_by_week($target_week);
 
         $recent  = Psc_Menus::recent(12);
+        // Les actions d'envoi ne vivent que dans cette liste : la semaine
+        // affichée y figure toujours, même hors des douze plus lointaines.
+        if ($editing && !in_array((int) $editing->id, array_map('intval', wp_list_pluck((array) $recent, 'id')), true)) {
+            $recent[] = $editing;
+            usort($recent, function ($a, $b) { return strcmp($b->semaine_debut, $a->semaine_debut); });
+        }
         $menu_bilans = Psc_Envois::bilans('menu', wp_list_pluck((array) $recent, 'id'));
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $psc_n   = psc_get_int('psc_n');
@@ -271,8 +278,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
             self::redirect('psc_supplier_orders', 'cantine_invalid');
         }
 
+        $msg = ($result['refus'] > 0 || $result['mails_echoues'] > 0) ? 'cantine_cancelled_partial' : 'cantine_cancelled';
         wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_supplier_orders', 'psc_msg' => 'cantine_cancelled', 'n' => (int) $result),
+            array('page' => 'psc_supplier_orders', 'psc_msg' => $msg, 'n' => (int) $result['annules'], 'refus' => (int) $result['refus'], 'mails' => (int) $result['mails_echoues']),
             admin_url('admin.php')
         ));
         exit;
@@ -328,7 +336,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $recent  = Psc_Supplier_Orders::recent(20);
         $supplier_bilans = Psc_Envois::bilans('commande_fournisseur', wp_list_pluck((array) $recent, 'id'));
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
-        $cantine_n = psc_get_int('n');
+        $cantine_n     = psc_get_int('n');
+        $cantine_refus = psc_get_int('refus');
+        $cantine_mails = psc_get_int('mails');
 
         $pending_cantine = get_transient(self::pending_cantine_key());
         $pending_cantine_affected = $pending_cantine

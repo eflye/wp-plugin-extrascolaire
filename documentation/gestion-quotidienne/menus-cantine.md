@@ -71,7 +71,7 @@ Sur l'affiche :
 - un jour sans cantine (férié, fermeture) n'a pas de colonne ;
 - un type de plat qui n'est servi aucun jour de la semaine n'a pas de ligne ;
 - une case sans plat porte un tiret, sauf l'accompagnement d'un plat complet : indiquez « plat complet » dans le nom du plat, par exemple `Lasagnes (plat complet)`, et la case le signale ;
-- les plats bio portent une pastille « BIO » et les autres mentions (durable, local, cuisine, cru de saison, végétarien, porc) leur icône ; toutes sont expliquées en bas de l'affiche.
+- les plats bio portent une pastille « BIO » et les autres mentions (durable, viande bovine française, local, cuisine, cru de saison, végétarien, porc) leur icône ; toutes sont expliquées en bas de l'affiche.
 
 L'affiche reprend le menu **enregistré** : enregistrez vos modifications avant de l'imprimer. Rien n'est envoyé aux familles depuis ces boutons.
 

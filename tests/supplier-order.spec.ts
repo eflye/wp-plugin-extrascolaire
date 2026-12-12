@@ -168,6 +168,8 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
 
     await expect(page.getByTestId('notice-sent')).toBeVisible();
     await expect(page.getByTestId('notice-sent')).toContainText('Commande envoyée au fournisseur');
+    // Notice de succès native de WordPress (liseré vert), pas « notice-updated » (MEN-16).
+    await expect(page.getByTestId('notice-sent')).toHaveClass(/\bnotice-success\b/);
 
     /* ---------------- Vérification e-mail — API Mailpit, jamais l'UI ---------------- */
     const mail = await findLatestMessage(SUPPLIER_EMAIL, 'Commande cantine');
@@ -277,5 +279,36 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     await page.locator('#tpl_supplier_order_footer').fill('Service périscolaire — Montgeroult Courcelles');
     await page.getByRole('button', { name: 'Enregistrer tous les modèles' }).last().click();
     await expect(page.locator('.notice-success, .updated').first()).toBeVisible();
+  });
+  test('tableau de bord : une commande enregistrée sans date d’envoi n’est pas « envoyée » (MEN-01)', async ({ page }) => {
+    // Semaine visée par le tableau de bord ; les commandes existantes de
+    // cette semaine sont mises de côté le temps du test, puis restaurées.
+    const prep = JSON.parse(wpCliEval(`
+      global $wpdb; $t = psc_table('supplier_orders');
+      $w = psc_next_open_week(gmdate('Y-m-d', strtotime('+7 days')));
+      $ids = array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT id FROM $t WHERE semaine_debut = %s", $w)));
+      foreach ($ids as $id) { $wpdb->update($t, array('semaine_debut' => '1970-01-05'), array('id' => $id)); }
+      $wpdb->insert($t, array('semaine_debut' => $w, 'counts_json' => '{}', 'total_repas' => 0, 'supplier_email' => 'e2e-fournisseur@example.test', 'email_subject' => 'e2e', 'email_body' => '', 'sent_at' => null));
+      echo wp_json_encode(array('week' => $w, 'saved' => $ids, 'id' => (int) $wpdb->insert_id));
+    `)) as { week: string; saved: number[]; id: number };
+
+    try {
+      await loginAsAdmin(page);
+      await page.goto(`${ADMIN_BASE}/admin.php?page=psc_dashboard`);
+      const todo = page.locator('.psc-dash-todo', { hasText: 'Commande fournisseur' });
+      await expect(todo).toContainText('enregistrée mais pas envoyée, à vérifier');
+      await expect(todo).toHaveClass(/psc-dash-todo-pending/);
+
+      wpCliEval(`global $wpdb; $wpdb->update(psc_table('supplier_orders'), array('sent_at' => current_time('mysql')), array('id' => ${prep.id}));`);
+      await page.reload();
+      await expect(todo).toContainText(': envoyée');
+      await expect(todo).toHaveClass(/psc-dash-todo-done/);
+    } finally {
+      wpCliEval(`
+        global $wpdb; $t = psc_table('supplier_orders');
+        $wpdb->delete($t, array('id' => ${prep.id}));
+        foreach (array(${prep.saved.join(',')}) as $id) { $wpdb->update($t, array('semaine_debut' => '${prep.week}'), array('id' => $id)); }
+      `);
+    }
   });
 });

@@ -35,7 +35,7 @@
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:100%;margin:0 auto;background:#FFFFFF;border-collapse:collapse;">
 <tr>
 <td style="padding:26px 30px 0;">
-<div style="font-size:19px;font-weight:700;color:#1A1A1A;line-height:1.35;">Semaine du <?php echo esc_html($semaine_label); ?></div>
+<div style="font-size:19px;font-weight:700;color:#1A1A1A;line-height:1.35;"><?php esc_html_e('Semaine du', 'periscolaire-registration'); ?> <?php echo esc_html($semaine_label); ?></div>
 </td>
 </tr>
 <?php if ($intro !== ''): ?>

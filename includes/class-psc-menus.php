@@ -343,6 +343,24 @@ class Psc_Menus {
         return psc_open_days($monday);
     }
 
+    /**
+     * Jours servis d'un menu : array(jour => texte), jours ouverts au
+     * calendrier du moment et renseignés seulement. Une fermeture posée
+     * après l'enregistrement laisse le texte en base : seul ce lecteur
+     * l'écarte de l'e-mail, du portail et des aperçus du backoffice.
+     */
+    public static function served_days($menu) {
+        if (!$menu) return array();
+        $open = self::open_days($menu->semaine_debut);
+        $days = array();
+        foreach (self::JOURS as $jour) {
+            if (!isset($open[$jour])) continue;
+            $content = trim((string) $menu->$jour);
+            if ($content !== '') $days[$jour] = $content;
+        }
+        return $days;
+    }
+
     /** Voir psc_next_open_week(). */
     public static function next_open_week($from_date) {
         return psc_next_open_week($from_date);
@@ -361,7 +379,8 @@ class Psc_Menus {
      * le texte du jour ne change pas, effacés sinon (ils ne décriraient
      * plus les bonnes lignes).
      *
-     * Renvoie l'id du menu, ou un WP_Error si la semaine est invalide.
+     * Renvoie l'id du menu, ou un WP_Error si la semaine est invalide ou
+     * si l'écriture en base échoue.
      */
     public static function save($id, $semaine_debut, array $jours, $origine_viande = null) {
         global $wpdb;
@@ -416,12 +435,15 @@ class Psc_Menus {
         }
 
         if ($id) {
-            $wpdb->update($t, $data, array('id' => $id), $format, array('%d'));
+            $written = $wpdb->update($t, $data, array('id' => $id), $format, array('%d'));
         } else {
             $data['created_at'] = current_time('mysql');
             $format[]            = '%s';
-            $wpdb->insert($t, $data, $format);
+            $written = $wpdb->insert($t, $data, $format);
             $id = (int) $wpdb->insert_id;
+        }
+        if (false === $written || !$id) {
+            return new WP_Error('psc_menu_stockage', __('Le menu n’a pas pu être enregistré.', 'periscolaire-registration'));
         }
 
         return $id;
