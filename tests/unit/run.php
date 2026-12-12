@@ -207,6 +207,15 @@ foreach (array('valid' => true, 'invalid' => false) as $psc_kind => $psc_expecte
     }
 }
 
+// FAM-06 : coordonnées du titulaire obligatoires à l'enregistrement du profil.
+$assert('profil : complet', psc_profile_missing_fields(array(
+    'prenom' => 'Anne', 'nom' => 'Roy', 'adresse' => '1 rue Haute', 'code_postal' => '95000', 'ville' => 'Montgeroult',
+)), array());
+$assert('profil : espaces seuls = vide, ordre du formulaire', psc_profile_missing_fields(array(
+    'prenom' => 'Anne', 'nom' => '  ', 'adresse' => '1 rue Haute', 'ville' => '',
+)), array('nom', 'code_postal', 'ville'));
+$assert('profil : téléphone non exigé', in_array('telephone_mobile', psc_profile_missing_fields(array()), true), false);
+
 // FAM-07 : même personne autorisée quelle que soit la saisie (casse,
 // espaces de bord, séparateurs du téléphone).
 $assert('personne autorisée : casse et séparateurs ignorés',

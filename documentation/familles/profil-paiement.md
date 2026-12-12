@@ -6,7 +6,7 @@ Tenir à jour vos coordonnées, le second parent, votre mode de paiement et les 
 
 ## Coordonnées
 
-1. Ouvrez **Mon profil**, modifiez votre état civil, vos téléphones ou l'adresse du foyer, puis cliquez sur **Enregistrer**.
+1. Ouvrez **Mon profil**, modifiez votre état civil, vos téléphones ou l'adresse du foyer, puis cliquez sur **Enregistrer**. Le prénom, le nom, l'adresse, le code postal et la ville, marqués d'un astérisque, sont obligatoires : tant que l'un d'eux est vide, rien n'est enregistré et le champ à compléter est signalé. Les téléphones restent facultatifs.
 2. Pour changer d'**Adresse e-mail**, saisissez la nouvelle adresse et enregistrez. Un lien de confirmation est envoyé à la nouvelle adresse : le changement n'a lieu qu'après avoir cliqué dessus, puis sur **Confirmer la nouvelle adresse**. En attendant, le profil l'indique (« Adresse en attente de confirmation »), et vous pouvez **Annuler ce changement**.
 
 ## Second parent

@@ -100,6 +100,21 @@ function psc_valid_phone($phone) {
 }
 
 /**
+ * Coordonnées du titulaire exigées quand la famille enregistre son profil
+ * (mêmes champs que la demande d'inscription, téléphone excepté).
+ *
+ * @param array $values Valeurs saisies, indexées par les clés ci-dessous.
+ * @return string[] Clés absentes ou vides, dans l'ordre du formulaire.
+ */
+function psc_profile_missing_fields(array $values) {
+    $missing = array();
+    foreach (array('prenom', 'nom', 'adresse', 'code_postal', 'ville') as $key) {
+        if (trim((string) ($values[$key] ?? '')) === '') $missing[] = $key;
+    }
+    return $missing;
+}
+
+/**
  * Clé d'identité d'une personne autorisée : prénom et nom sans casse ni
  * espaces de bord, téléphone normalisé. Deux fiches de même clé désignent
  * la même personne (dédoublonnage de l'ajout foyer et de la reprise de la

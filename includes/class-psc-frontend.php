@@ -394,7 +394,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $tab = 'habilitations';
         }
         if (in_array($psc_msg, array(
-            'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid',
+            'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid', 'profil_incomplete',
             'profil_sepa_enabled', 'profil_sepa_already', 'profil_sepa_reglement_required', 'profil_sepa_missing',
             'profil_sepa_bad_iban', 'profil_sepa_bad_bic', 'profil_sepa_bad_postcode', 'profil_sepa_error',
             'email_taken', 'email_change_cancelled',
