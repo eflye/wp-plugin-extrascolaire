@@ -9,6 +9,7 @@
 #   bin/test-stack.sh up                 démarre, installe WordPress, active l'extension
 #   bin/test-stack.sh playwright [args]  lance Playwright sur cette stack (npm run test:local)
 #   bin/test-stack.sh verify <nom>       joue bin/verify-<nom>.php dessus (ex. migrations)
+#   bin/test-stack.sh backup             sauvegarde puis restauration isolée (bin/verify-database-backup.sh)
 #   bin/test-stack.sh wp <args>          WP-CLI sous www-data, comme en CI
 #   bin/test-stack.sh env                affiche les variables à exporter pour la viser
 #   bin/test-stack.sh status             conteneurs et site
@@ -159,6 +160,11 @@ cmd_verify() {
     wp --require="$CONTAINER_PLUGIN_PATH/bin/verify-$name.php" "verify-$name" "$@"
 }
 
+cmd_backup() {
+    cd "$ROOT"
+    PSC_CONTAINER_ENGINE="$ENGINE" bash "$ROOT/bin/verify-database-backup.sh"
+}
+
 cmd_status() {
     cd "$ROOT"
     compose ps
@@ -183,9 +189,10 @@ case "${1:-}" in
     env)         print_env ;;
     wp)          shift; wp "$@" ;;
     verify)      shift; cmd_verify "$@" ;;
+    backup)      cmd_backup ;;
     playwright)  shift; cmd_playwright "$@" ;;
     *)
-        sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac
