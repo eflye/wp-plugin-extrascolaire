@@ -109,12 +109,6 @@ parameters:
 			path: includes/class-psc-invoices.php
 
 		-
-			message: '#^Method Psc_Invoices\:\:build_pdf\(\) never returns WP_Error so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: includes/class-psc-invoices.php
-
-		-
 			message: '#^Parameter \#3 \$menu_title of function add_submenu_page expects string, null given\.$#'
 			identifier: argument.type
 			count: 2

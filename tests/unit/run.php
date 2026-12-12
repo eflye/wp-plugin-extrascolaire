@@ -601,6 +601,26 @@ $assert('logo carré : hauteur = max, largeur proportionnelle', array($sw, $sh),
 // Image indéterminable : la boîte entière (bornée par construction).
 $assert('logo indéterminable : boîte entière', psc_logo_fit_dimensions(0, 0, 35, 25), array(35.0, 25.0));
 
+// Logos que FPDF refuserait (exception qui ferait échouer chaque facture).
+$psc_png = function ($depth, $interlace) {
+    $ihdr = 'IHDR' . pack('NNCCCCC', 4, 4, $depth, 2, 0, 0, $interlace);
+    return "\x89PNG\r\n\x1a\n" . pack('N', 13) . $ihdr . pack('N', crc32($ihdr)) . pack('N', 0) . 'IEND' . pack('N', crc32('IEND'));
+};
+$psc_tmp = sys_get_temp_dir() . '/psc-unit-' . getmypid();
+@mkdir($psc_tmp);
+file_put_contents("$psc_tmp/ok.png", $psc_png(8, 0));
+file_put_contents("$psc_tmp/entrelace.png", $psc_png(8, 1));
+file_put_contents("$psc_tmp/16bits.png", $psc_png(16, 0));
+file_put_contents("$psc_tmp/faux.jpg", $psc_png(8, 0));
+$assert('logo PNG 8 bits non entrelacé : accepté', psc_pdf_image_supported("$psc_tmp/ok.png"), true);
+$assert('logo PNG entrelacé : ignoré', psc_pdf_image_supported("$psc_tmp/entrelace.png"), false);
+$assert('logo PNG 16 bits : ignoré', psc_pdf_image_supported("$psc_tmp/16bits.png"), false);
+$assert('logo dont le contenu contredit l’extension : ignoré', psc_pdf_image_supported("$psc_tmp/faux.jpg"), false);
+$assert('logo absent : ignoré', psc_pdf_image_supported("$psc_tmp/absent.png"), false);
+$assert('répertoire : ignoré', psc_pdf_image_supported($psc_tmp), false);
+array_map('unlink', glob("$psc_tmp/*"));
+@rmdir($psc_tmp);
+
 /* ---------------------------------------------------------------- */
 /* audit.php — journal d'audit : rédaction et chaînage d'intégrité     */
 /* ---------------------------------------------------------------- */

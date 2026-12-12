@@ -322,9 +322,9 @@ class Psc_Invoices {
 
         // Brouillon inchangé (calcul, destinataire, en-tête) dont le PDF
         // existe : rien à réécrire ni à reconstruire (PERF-09).
-        if (!$issued && !$changed && !empty($existing->pdf_path)
+        if (!$issued && !$changed
             && self::stored_pdf_fingerprint($existing) === $snapshot['pdf']
-            && file_exists(psc_private_path($existing->pdf_path))) {
+            && self::pdf_file($existing->pdf_path) !== '') {
             return array($invoice_id, $version, true);
         }
 
@@ -977,9 +977,8 @@ class Psc_Invoices {
             return new WP_Error('not_found', __('Facture introuvable.', 'periscolaire-registration'));
         }
 
-        $pdf_path = psc_private_path($invoice->pdf_path);
-
-        if (!file_exists($pdf_path)) {
+        $pdf_path = self::pdf_file($invoice->pdf_path);
+        if ($pdf_path === '') {
             return new WP_Error('no_file', __('Le fichier PDF est introuvable. Regénérez la facture.', 'periscolaire-registration'));
         }
 
@@ -1037,9 +1036,8 @@ class Psc_Invoices {
             wp_die(esc_html__('Facture introuvable.', 'periscolaire-registration'));
         }
 
-        $pdf_path = psc_private_path($invoice->pdf_path);
-
-        if (!file_exists($pdf_path)) {
+        $pdf_path = self::pdf_file($invoice->pdf_path);
+        if ($pdf_path === '') {
             wp_die(esc_html__('Fichier PDF introuvable. Regénérez la facture.', 'periscolaire-registration'));
         }
 
@@ -1087,6 +1085,17 @@ class Psc_Invoices {
             'periscolaire/factures/' . $mois
             . '/facture-' . (int) $parent_id . '.pdf'
         );
+    }
+
+    /**
+     * Chemin absolu du PDF d'une facture, ou '' s'il n'y a pas de fichier.
+     * Un chemin relatif vide désignerait le répertoire privé lui-même
+     * (psc_private_path()) : file_exists() y répondrait vrai.
+     */
+    private static function pdf_file($rel_path) {
+        if (!is_string($rel_path) || trim($rel_path) === '') return '';
+        $abs = psc_private_path($rel_path);
+        return $abs && is_file($abs) ? $abs : '';
     }
 
     /** Encode une chaîne UTF-8 en ISO-8859-1 pour FPDF. */
@@ -1190,19 +1199,26 @@ class Psc_Invoices {
         $mr = 20;
         $pw = 210 - $ml - $mr; // 170
 
-        $pdf = new FPDF('P', 'mm', 'A4');
-        $pdf->SetMargins($ml, 15, $mr);
-        $pdf->SetAutoPageBreak(true, 20);
-        $pdf->AddPage();
+        // FPDF signale ses erreurs par exception (image illisible, fichier
+        // impossible à écrire) : sans ce filet, la requête s'arrêterait en
+        // laissant une facture sans PDF.
+        try {
+            $pdf = new FPDF('P', 'mm', 'A4');
+            $pdf->SetMargins($ml, 15, $mr);
+            $pdf->SetAutoPageBreak(true, 20);
+            $pdf->AddPage();
 
-        self::pdf_header($pdf, $org, $ml, $mr, $pw);
-        self::pdf_address_block($pdf, $parent, $city_date, $ml, $pw);
-        self::pdf_reference($pdf, $invoice_num, $month_label, $ml, $pw);
-        self::pdf_table($pdf, $children, $grid, $services, $ml);
-        self::pdf_footer($pdf, $parent, $org['footer']);
+            self::pdf_header($pdf, $org, $ml, $mr, $pw);
+            self::pdf_address_block($pdf, $parent, $city_date, $ml, $pw);
+            self::pdf_reference($pdf, $invoice_num, $month_label, $ml, $pw);
+            self::pdf_table($pdf, $children, $grid, $services, $ml);
+            self::pdf_footer($pdf, $parent, $org['footer']);
 
-        $pdf->Output('F', $path);
-        return true;
+            $pdf->Output('F', $path);
+        } catch (Exception $e) {
+            return new WP_Error('pdf_fail', __('Construction du PDF de la facture impossible.', 'periscolaire-registration'));
+        }
+        return is_file($path) ? true : new WP_Error('pdf_fail', __('Construction du PDF de la facture impossible.', 'periscolaire-registration'));
     }
 
     /**
@@ -1237,15 +1253,14 @@ class Psc_Invoices {
         // conservées) : un blason portrait dessiné à largeur seule
         // débordait de l'en-tête et recouvrait le bloc d'adresse de la
         // famille. La hauteur réellement dessinée repousse le séparateur.
-        $valid_exts   = array('JPG', 'JPEG', 'PNG', 'GIF');
+        // Un logo que FPDF ne sait pas lire est ignoré : sinon chaque
+        // facture du mois échouerait.
         $logo_w       = 35; // largeur du slot de texte réservé de part et d'autre
         $logo_max_h   = 25; // hauteur maximale dessinée — jamais sous le séparateur
         $logo_l_path  = $org['logo_left_id']  ? get_attached_file($org['logo_left_id'])  : '';
         $logo_r_path  = $org['logo_right_id'] ? get_attached_file($org['logo_right_id']) : '';
-        $has_logo_l   = $logo_l_path && file_exists($logo_l_path)
-                        && in_array(strtoupper(pathinfo($logo_l_path, PATHINFO_EXTENSION)), $valid_exts, true);
-        $has_logo_r   = $logo_r_path && file_exists($logo_r_path)
-                        && in_array(strtoupper(pathinfo($logo_r_path, PATHINFO_EXTENSION)), $valid_exts, true);
+        $has_logo_l   = $logo_l_path && psc_pdf_image_supported($logo_l_path);
+        $has_logo_r   = $logo_r_path && psc_pdf_image_supported($logo_r_path);
 
         $txt_x = $ml + ($has_logo_l ? $logo_w : 0);
         $txt_w = $pw  - ($has_logo_l ? $logo_w : 0) - ($has_logo_r ? $logo_w : 0);
