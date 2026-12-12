@@ -165,7 +165,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $requested   = isset($_GET['semaine_debut']) ? psc_valid_date(wp_unslash($_GET['semaine_debut'])) : false;
         $target_week = $requested
             ? psc_week_start($requested)
-            : Psc_Menus::next_open_week(gmdate('Y-m-d', strtotime('+7 days')));
+            : Psc_Menus::next_open_week(psc_today_plus(7));
 
         $open_days = Psc_Menus::open_days($target_week);
         $editing   = Psc_Menus::get_by_week($target_week);
@@ -318,7 +318,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
 
     private static function render_commande_tab() {
         $requested     = isset($_GET['semaine_debut']) ? sanitize_text_field(wp_unslash($_GET['semaine_debut'])) : '';
-        $semaine_debut = psc_week_start($requested) ?: psc_next_open_week(gmdate('Y-m-d', strtotime('+7 days')));
+        $semaine_debut = psc_week_start($requested) ?: psc_next_open_week(psc_today_plus(7));
 
         $preview = Psc_Supplier_Orders::compute_counts($semaine_debut);
         // Rendu de l'e-mail qui partira : affiché dans la popin de

@@ -48,7 +48,7 @@
       <td style="background-color:#FAF6F1;padding:18px 32px;border-top:1px solid #E5DCC3;">
         <p style="margin:0;color:#8B8279;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;">
           <?php esc_html_e('Ce message est envoyé automatiquement par', 'periscolaire-registration'); ?> <?php echo esc_html($site_name); ?> <?php esc_html_e('— merci de ne pas y répondre directement.', 'periscolaire-registration'); ?><br>
-          © <?php echo date('Y'); ?> <?php echo esc_html($site_name); ?>
+          © <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html($site_name); ?>
         </p>
       </td>
     </tr>

@@ -103,12 +103,12 @@ class Psc_Admin_Calendar_V2 {
 
         if ($view === 'week') {
             $week_param = isset($_GET['week']) ? psc_valid_date(sanitize_text_field(wp_unslash($_GET['week']))) : false;
-            $week_start = $week_param ?: gmdate('Y-m-d');
+            $week_start = $week_param ?: psc_today();
             $dates      = self::week_dates($week_start);
             $month      = null;
         } else {
             $month_raw = isset($_GET['month']) ? sanitize_text_field(wp_unslash($_GET['month'])) : '';
-            $month     = preg_match('/^\d{4}-\d{2}$/', $month_raw) ? $month_raw : gmdate('Y-m');
+            $month     = preg_match('/^\d{4}-\d{2}$/', $month_raw) ? $month_raw : substr(psc_today(), 0, 7);
             $dates     = self::month_dates($month);
             $week_start = null;
         }

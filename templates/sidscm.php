@@ -42,7 +42,7 @@
       <div>
         <div class="psc-sidscm-eyebrow psc-sidscm-eyebrow--dark"><?php esc_html_e('SIDSCM · Montgeroult', 'periscolaire-registration'); ?></div>
         <div class="psc-sidscm-title"><?php esc_html_e('Listes des enfants attendus', 'periscolaire-registration'); ?></div>
-        <div class="psc-sidscm-today" data-testid="sidscm-today"><?php echo esc_html(date_i18n('l j F Y', current_time('timestamp'))); ?></div>
+        <div class="psc-sidscm-today" data-testid="sidscm-today"><?php echo esc_html(wp_date('l j F Y')); ?></div>
       </div>
       <div class="psc-sidscm-header-actions">
         <button type="button" class="psc-sidscm-mode-btn" id="psc-sidscm-mode-day" data-testid="sidscm-mode-day"><?php esc_html_e('Jour', 'periscolaire-registration'); ?></button>

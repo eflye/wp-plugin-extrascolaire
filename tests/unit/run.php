@@ -608,6 +608,10 @@ $assert('logo indéterminable : boîte entière', psc_logo_fit_dimensions(0, 0, 
 require __DIR__ . '/../../includes/helpers/audit.php';
 require __DIR__ . '/audit-redaction.php';
 
+// Dates relatives au jour du site (COH-09) : décalage en jours calendaires.
+$assert('psc_today_plus(7) : une semaine après psc_today()', psc_today_plus(7), gmdate('Y-m-d', strtotime(psc_today() . ' +7 days')));
+$assert('psc_today_plus(-1) : la veille', psc_today_plus(-1), gmdate('Y-m-d', strtotime(psc_today() . ' -1 day')));
+
 /* ---------------------------------------------------------------- */
 /* templates/*.php — tableaux RGAA (critères 5.4, 5.6, 5.7)           */
 /* ---------------------------------------------------------------- */

@@ -855,7 +855,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // Semaine prochaine, ramenée à la prochaine semaine ayant au moins un
         // jour d'école ouvert : inutile de rappeler à l'admin de saisir un
         // menu ou une commande fournisseur pour une semaine de vacances.
-        $next_week = psc_next_open_week(gmdate('Y-m-d', strtotime('+7 days')));
+        $next_week = psc_next_open_week(psc_today_plus(7));
         $next_week_label = date_i18n('d/m', strtotime($next_week));
 
         $menu = Psc_Menus::get_by_week($next_week);
