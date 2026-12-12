@@ -62,7 +62,7 @@ async function login(page: Page, user: string, pass: string): Promise<void> {
 }
 
 async function expectAccessible(page: Page): Promise<void> {
-  const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa']).analyze();
+  const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(axe.violations).toEqual([]);
 }
 
