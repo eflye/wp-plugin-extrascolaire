@@ -6,7 +6,8 @@
  * en conditions WP-CLI réelles, sur de vrais fichiers.
  *
  * Vérifie :
- *  - PDF, JPEG et PNG valides acceptés ;
+ *  - PDF, JPEG et PNG valides acceptés, y compris un PDF dont un flux
+ *    binaire contient par hasard un marqueur « /JS » ;
  *  - faux PDF, image renommée, fichier vide, dépassement, erreurs
  *    d'upload, fichier tronqué, image indécodable, PDF porteur de
  *    JavaScript ou de fichiers embarqués : refusés ;
@@ -89,6 +90,8 @@ WP_CLI::add_command('verify-document-validation', function () {
             'PDF'  => $upload('attestation.pdf', $put('ok.pdf', $pdf)),
             'JPEG' => $upload('attestation.JPG', $put('ok.jpg', $jpeg)),
             'PNG'  => $upload('attestation.png', $put('ok.png', $png)),
+            // SFI-01 : « /JS » au hasard des octets d'un flux binaire.
+            'PDF dont un flux binaire contient /JS' => $upload('scan.pdf', $put('scan.pdf', preg_replace('~\nxref\n~', "\n99 0 obj\n<< /Filter /FlateDecode /Length 6 >>\nstream\n/JS\xFF\x00\x01\nendstream\nendobj\nxref\n", $pdf, 1))),
         );
         foreach ($cases_ok as $label => $file) {
             $check(Psc_Assurances::validate_upload($file) === true, "$label valide refusé (" . var_export(Psc_Assurances::validate_upload($file), true) . ')');

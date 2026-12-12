@@ -55,9 +55,13 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         // demande (données déjà validées à la source) — la rejeter là
         // rendrait des demandes légitimes inapprovables. Champs
         // facultatifs : seuls les valeurs renseignées sont contrôlées.
+        // Téléphones enregistrés sous la forme normalisée de psc_valid_phone(),
+        // comme celui du second parent.
         $profil_cps = psc_post('profil_code_postal');
-        foreach (array(psc_post('profil_tel_mobile'), psc_post('profil_tel_fixe')) as $profil_tel) {
-            if ($profil_tel !== '' && psc_valid_phone($profil_tel) === false) {
+        $profil_phones = array();
+        foreach (array('mobile' => psc_post('profil_tel_mobile'), 'fixe' => psc_post('profil_tel_fixe')) as $profil_kind => $profil_tel) {
+            $profil_phones[$profil_kind] = $profil_tel !== '' ? psc_valid_phone($profil_tel) : '';
+            if ($profil_phones[$profil_kind] === false) {
                 self::parent_form_redirect('profil_invalid');
             }
         }
@@ -68,8 +72,8 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $result = Psc_Parents::update($parent->id, array(
             'nom'              => psc_post('profil_nom'),
             'prenom'           => psc_post('profil_prenom'),
-            'telephone_mobile' => psc_post('profil_tel_mobile'),
-            'telephone_fixe'   => psc_post('profil_tel_fixe'),
+            'telephone_mobile' => $profil_phones['mobile'],
+            'telephone_fixe'   => $profil_phones['fixe'],
             'adresse'          => psc_post('profil_adresse'),
             'code_postal'      => psc_post('profil_code_postal'),
             'ville'            => psc_post('profil_ville'),
@@ -200,10 +204,12 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             $codes = array(
                 'psc_bad_second_parent_email'    => 'second_parent_bad_email',
                 'psc_second_parent_email_taken'  => 'second_parent_email_taken',
+                'psc_second_parent_email_same'   => 'second_parent_email_same',
                 'psc_bad_second_parent_phone'    => 'second_parent_bad_phone',
             );
-            self::parent_form_redirect($codes[$result->get_error_code()] ?? 'second_parent_bad_phone');
+            self::parent_form_redirect($codes[$result->get_error_code()] ?? 'profil_error');
         }
+        if (false === $result) self::parent_form_redirect('profil_error');
 
         // Un premier ajout ne retire aucun accès existant : conserver les sessions.
         // Seul le remplacement d’une adresse déjà autorisée impose une révocation.
@@ -224,12 +230,15 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_remove_second_parent');
         if (!$parent) self::parent_form_redirect('auth');
 
-        Psc_Parents::update($parent->id, array(
+        // 0 ligne modifiée vaut succès ; false ou WP_Error : rien n'a été
+        // retiré, les accès restent tels quels.
+        $result = Psc_Parents::update($parent->id, array(
             'second_parent_prenom'    => '',
             'second_parent_nom'       => '',
             'second_parent_email'     => '',
             'second_parent_telephone' => '',
         ));
+        if (false === $result || is_wp_error($result)) self::parent_form_redirect('profil_error');
 
         // Changement d'identité d'accès : la personne retirée peut détenir
         // une session ouverte ou le lien commun encore valable — elles

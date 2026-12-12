@@ -851,7 +851,7 @@ class Psc_Sidscm {
                 $phone(__('Fixe', 'periscolaire-registration'), $parent->telephone_fixe),
             ))),
         ));
-        if (trim((string) $parent->second_parent_prenom) !== '' || trim((string) $parent->second_parent_nom) !== '' || trim((string) $parent->second_parent_telephone) !== '') {
+        if (Psc_Parents::has_second_parent($parent)) {
             $contacts[] = array(
                 'role'   => __('Second parent', 'periscolaire-registration'),
                 'prenom' => (string) $parent->second_parent_prenom,

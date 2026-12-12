@@ -118,11 +118,11 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
     </div>
 
     <div class="psc-wizard-step" data-wizard-step="1" data-testid="wizard-step-1">
-      <p class="psc-wizard-help"><?php esc_html_e('Renseignez au moins un enfant (nom, prénom). Vous pouvez préciser un régime alimentaire, des allergies et le rythme habituel prévu.', 'periscolaire-registration'); ?></p>
+      <p class="psc-wizard-help"><?php esc_html_e('Renseignez au moins un enfant : prénom, nom, classe et date de naissance sont obligatoires. Vous pouvez préciser son régime alimentaire et demander à la mairie un échange au sujet de son alimentation.', 'periscolaire-registration'); ?></p>
 
 
 
-      <div id="psc-children-list">
+      <div id="psc-children-list" data-max-children="<?php echo (int) Psc_Requests::MAX_CHILDREN; ?>">
         <?php $psc_child_idx = 0; $psc_child_num = 1; include PSC_PATH . 'templates/partials/guest-child-row.php'; ?>
       </div>
       <?php // Modèle des enfants ajoutés en JS : même balisage, mêmes noms de champs (PRA-03). ?>

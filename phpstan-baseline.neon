@@ -133,12 +133,6 @@ parameters:
 			path: includes/class-psc-pickup-persons.php
 
 		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
-			count: 1
-			path: includes/class-psc-requests.php
-
-		-
 			message: '#^Parameter \#4 \$autoload of function add_option expects bool\|null, string given\.$#'
 			identifier: argument.type
 			count: 1

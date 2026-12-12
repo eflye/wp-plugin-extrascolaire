@@ -50,8 +50,36 @@ class Psc_Assurances {
     }
 
     public static function status_label($status) {
-        $labels = array('missing' => 'À fournir', 'pending' => 'En attente de validation', 'approved' => 'Acceptée', 'rejected' => 'Refusée — à remplacer');
+        $labels = array(
+            'missing'  => __('À fournir', 'periscolaire-registration'),
+            'pending'  => __('En attente de validation', 'periscolaire-registration'),
+            'approved' => __('Acceptée', 'periscolaire-registration'),
+            'rejected' => __('Refusée — à remplacer', 'periscolaire-registration'),
+        );
         return $labels[$status] ?? $labels['missing'];
+    }
+
+    /**
+     * Pourquoi le planning d'un enfant reste fermé, selon l'état de son
+     * justificatif : absent, déposé mais pas encore validé, ou refusé.
+     */
+    public static function blocking_message($status, $prenom = '') {
+        switch ($status) {
+            case 'pending':
+                /* translators: %s: prénom de l'enfant (peut être vide) */
+                return sprintf(__('Le justificatif d’assurance scolaire de %s est en attente de validation par la mairie : les jours se déclarent dès qu’il est accepté.', 'periscolaire-registration'), $prenom !== '' ? $prenom : __('cet enfant', 'periscolaire-registration'));
+            case 'rejected':
+                /* translators: %s: prénom de l'enfant (peut être vide) */
+                return sprintf(__('Le justificatif d’assurance scolaire de %s a été refusé par la mairie : déposez-en un nouveau depuis « Mes enfants » pour déclarer des jours.', 'periscolaire-registration'), $prenom !== '' ? $prenom : __('cet enfant', 'periscolaire-registration'));
+        }
+        /* translators: %s: prénom de l'enfant (peut être vide) */
+        return sprintf(__('L’assurance scolaire de %s n’a pas été fournie pour l’année en cours : ajoutez-la depuis « Mes enfants » pour déclarer des jours.', 'periscolaire-registration'), $prenom !== '' ? $prenom : __('cet enfant', 'periscolaire-registration'));
+    }
+
+    /** Libellé du champ de dépôt, formats et taille tirés des contrôles réels. */
+    public static function upload_field_label() {
+        /* translators: %s: taille maximale, ex. « 1 Mo » */
+        return sprintf(__('Justificatif d’assurance scolaire (PDF, JPG ou PNG — %s maximum)', 'periscolaire-registration'), size_format(self::max_bytes()));
     }
 
     /** Tous les enfants actifs doivent être couverts avant d'ouvrir le planning familial. */
@@ -149,6 +177,7 @@ class Psc_Assurances {
      * Retourne true, ou un code : 'required'|'too_large'|'invalid_type'|'partial'|'failed'.
      */
     public static function validate_upload($file) {
+        $max = self::max_bytes();
         if (empty($file)) return 'required';
         $error = $file['error'] ?? null;
         if ($error === UPLOAD_ERR_NO_FILE) return 'required';
@@ -156,7 +185,7 @@ class Psc_Assurances {
         if ($error === UPLOAD_ERR_PARTIAL) return 'partial';
         if ($error !== UPLOAD_ERR_OK) return 'failed';
         if (empty($file['size'])) return 'partial';
-        if ($file['size'] > MB_IN_BYTES) {
+        if ($file['size'] > $max) {
             return 'too_large';
         }
         $filetype = wp_check_filetype($file['name'], array(
@@ -170,7 +199,26 @@ class Psc_Assurances {
         // Le nom et la taille viennent du navigateur : le contenu réel
         // (taille, signature, type, intégrité) est jugé sur le fichier reçu,
         // AVANT tout déplacement — l'ancien justificatif reste en place.
-        return psc_validate_document_file($file['tmp_name'] ?? '', $file['name'], MB_IN_BYTES);
+        return psc_validate_document_file($file['tmp_name'] ?? '', $file['name'], $max);
+    }
+
+    /** Taille maximale d'un justificatif, en octets. */
+    public static function max_bytes() {
+        return MB_IN_BYTES;
+    }
+
+    /**
+     * Code de message (psc_msg) d'un refus de validate_upload() /
+     * store_upload(), commun à tous les formulaires de dépôt de la famille.
+     */
+    public static function upload_error_notice($code) {
+        $map = array(
+            'required'     => 'assurance_required',
+            'too_large'    => 'assurance_too_large',
+            'invalid_type' => 'assurance_invalid_type',
+            'partial'      => 'assurance_partial',
+        );
+        return $map[$code] ?? 'assurance_upload_failed';
     }
 
     /**
@@ -260,7 +308,7 @@ class Psc_Assurances {
         // Même contrôle de contenu qu'un dépôt direct : un fichier en
         // attente déposé avant ce contrôle n'est pas rattaché s'il n'est
         // pas un document valide (la zone d'attente est alors conservée).
-        if (psc_validate_document_file($abs_source_path, $abs_source_path, MB_IN_BYTES) !== true) return false;
+        if (psc_validate_document_file($abs_source_path, $abs_source_path, self::max_bytes()) !== true) return false;
 
         $rentree_year = psc_rentree_year();
         $rel_dir = self::BASE . '/' . $rentree_year;

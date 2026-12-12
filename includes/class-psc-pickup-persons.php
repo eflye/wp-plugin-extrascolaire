@@ -48,7 +48,7 @@ class Psc_Pickup_Persons {
             'removable' => false,
             'id'        => null,
         ));
-        if ((string) $parent->second_parent_prenom !== '' || (string) $parent->second_parent_nom !== '') {
+        if (Psc_Parents::has_second_parent($parent)) {
             $list[] = array(
                 'role'      => __('Parent', 'periscolaire-registration'),
                 'prenom'    => (string) $parent->second_parent_prenom,
@@ -118,7 +118,7 @@ class Psc_Pickup_Persons {
         }
         foreach ((array) $thirds as $p) {
             $out[(int) $p->child_id][] = array(
-                'role'      => $p->lien !== '' ? $p->lien : 'Autre',
+                'role'      => $p->lien !== '' ? $p->lien : __('Autre', 'periscolaire-registration'),
                 'prenom'    => $p->prenom,
                 'nom'       => $p->nom,
                 'telephone' => $p->telephone,
@@ -170,6 +170,28 @@ class Psc_Pickup_Persons {
     protected static function is_valid($clean) {
         return $clean['nom'] !== '' && $clean['prenom'] !== '' && $clean['telephone'] !== ''
             && psc_valid_phone($clean['telephone']) !== false;
+    }
+
+    /**
+     * La même personne (prénom, nom, téléphone normalisé) est-elle déjà
+     * autorisée pour cet enfant ?
+     */
+    public static function is_already_authorized($child_id, $fields) {
+        global $wpdb;
+        $clean = self::sanitize_fields($fields);
+        $phone = psc_valid_phone($clean['telephone']);
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT prenom, nom, telephone FROM ' . psc_table('pickup_persons') . " WHERE child_id = %d AND statut = 'active'",
+            absint($child_id)
+        ));
+        foreach ((array) $rows as $row) {
+            if (mb_strtolower(trim($row->prenom)) === mb_strtolower($clean['prenom'])
+                && mb_strtolower(trim($row->nom)) === mb_strtolower($clean['nom'])
+                && psc_valid_phone($row->telephone) === $phone) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* ---------------- Écriture (liste courante + historique) ---------------- */
@@ -234,13 +256,17 @@ class Psc_Pickup_Persons {
             return new WP_Error('psc_invalid', __('Nom, prénom et téléphone sont obligatoires.', 'periscolaire-registration'));
         }
 
-        $wpdb->update(
+        $updated = $wpdb->update(
             psc_table('pickup_persons'),
             array_merge($clean, array('updated_at' => current_time('mysql'))),
             array('id' => (int) $person->id),
             array('%s', '%s', '%s', '%s', '%s'),
             array('%d')
         );
+        // L'historique ne décrit jamais une modification qui n'a pas eu lieu.
+        if (false === $updated) {
+            return new WP_Error('psc_failed', __("Échec de l'enregistrement.", 'periscolaire-registration'));
+        }
 
         self::log((int) $person->child_id, (int) $person->id, 'modification', $clean, $source, $actor_parent_id);
         return true;

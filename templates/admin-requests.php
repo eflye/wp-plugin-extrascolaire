@@ -10,6 +10,11 @@ $psc_notices = array(
     'invalid'    => array('error', __('Demande introuvable ou déjà traitée.', 'periscolaire-registration')),
     'need_child' => array('error', __('Indiquez au moins un enfant (nom et prénom) avant de valider.', 'periscolaire-registration')),
     'child_bad_birthdate' => array('error', __('Date de naissance incohérente : jamais dans le futur, et au moins 3 ans au 1er septembre de l\'année en cours.', 'periscolaire-registration')),
+    'second_parent_email_taken' => array('error', __('Validation impossible : l’adresse e-mail du second parent est déjà utilisée par un autre foyer. Refusez la demande, ou créez le foyer depuis Familles avec une autre adresse.', 'periscolaire-registration')),
+    'second_parent_email_same'  => array('error', __('Validation impossible : l’adresse e-mail du second parent est celle du demandeur. Refusez la demande, ou créez le foyer depuis Familles sans cette adresse.', 'periscolaire-registration')),
+    'family_exists_inactive'    => array('error', __('Validation impossible : l’adresse e-mail du demandeur appartient à un foyer désactivé. Réactivez ce foyer depuis Familles, ou refusez la demande.', 'periscolaire-registration')),
+    'approve_busy'              => array('error', __('Validation momentanément impossible : un autre enregistrement est en cours. Réessayez dans un instant.', 'periscolaire-registration')),
+    'approve_failed'            => array('error', __('La validation a échoué : rien n’a été enregistré et la demande reste en attente. Réessayez ; si le problème persiste, contactez l’administrateur du site.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
 
@@ -103,8 +108,13 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
                        value="<?php echo $c ? esc_attr($c['prenom']) : ''; ?>"></td>
             <td><input type="text" name="child_nom_<?php echo (int) $i; ?>" maxlength="190"
                        value="<?php echo $c ? esc_attr($c['nom']) : ''; ?>"></td>
-            <td><input type="text" name="child_classe_<?php echo (int) $i; ?>" maxlength="100"
-                       value="<?php echo $c ? esc_attr($c['classe']) : ''; ?>"></td>
+            <td><select name="child_classe_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Classe de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>">
+              <?php foreach (Psc_School_Years::classe_options() as $psc_cv => $psc_cl): ?>
+              <option value="<?php echo esc_attr($psc_cv); ?>" <?php selected($c ? (string) $c['classe'] : '', (string) $psc_cv); ?>><?php echo esc_html($psc_cl); ?></option>
+              <?php endforeach; ?>
+            </select></td>
             <td><input type="date" name="child_naissance_<?php echo (int) $i; ?>"
                        max="<?php echo esc_attr(psc_child_birthdate_max()); ?>"
                        value="<?php echo ($c && !empty($c['date_naissance'])) ? esc_attr($c['date_naissance']) : ''; ?>"></td>

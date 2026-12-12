@@ -104,8 +104,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
 
       <?php if ($assurance_missing): ?>
       <p class="psc-notice psc-notice-err" data-testid="assurance-missing-<?php echo esc_attr($child_index); ?>">
-        <?php esc_html_e('Assurance scolaire manquante pour', 'periscolaire-registration'); ?> <?php echo esc_html($child->prenom); ?> <?php esc_html_e(" : les cases sont désactivées tant
-        que le justificatif n'est pas fourni. Ajoutez-le depuis « Mes enfants ».", 'periscolaire-registration'); ?>
+        <?php echo esc_html(Psc_Assurances::blocking_message(Psc_Assurances::status($assurance_doc), (string) $child->prenom)); ?>
       </p>
       <?php endif; ?>
 
@@ -185,7 +184,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
                            . date_i18n('d/m', strtotime($date)) . ' — ' . $child->prenom
                            . ($cell_locked ? ' ' . __('(non modifiable)', 'periscolaire-registration') : '')
                            . ($service_closed ? ' ' . __('(prestation fermée)', 'periscolaire-registration') : '')
-                           . ($assurance_missing ? ' ' . __('(assurance scolaire manquante)', 'periscolaire-registration') : '')
+                           . ($assurance_missing ? ' ' . __('(assurance scolaire non acceptée)', 'periscolaire-registration') : '')
                        ); ?>"
                        data-child="<?php echo esc_attr($child->id); ?>"
                        data-date="<?php echo esc_attr($date); ?>"

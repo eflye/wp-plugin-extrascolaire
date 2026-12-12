@@ -144,7 +144,7 @@ if ($c->statut_annee === 'inscrit') {
 <?php echo esc_html(Psc_Assurances::status_label(Psc_Assurances::status($c))); ?> — <?php esc_html_e('Fournie le', 'periscolaire-registration'); ?> <?php echo esc_html(date_i18n('d/m/Y', strtotime($c->assurance_uploaded_at))); ?>
 </a>
 <?php else: ?>
-<em><?php esc_html_e('Manquante', 'periscolaire-registration'); ?></em>
+<em><?php echo esc_html(Psc_Assurances::status_label('missing')); ?></em>
 <?php endif; ?>
 </td>
 <td style="white-space:nowrap">

@@ -266,7 +266,7 @@ class Psc_Requests {
             self::submit_redirect($contact->get_error_code(), $back);
         }
 
-        $second_parent = self::submit_second_parent();
+        $second_parent = self::submit_second_parent($email);
         if (is_wp_error($second_parent)) {
             self::submit_redirect($second_parent->get_error_code(), $back);
         }
@@ -292,7 +292,9 @@ class Psc_Requests {
             self::submit_redirect($data->get_error_code(), $back);
         }
 
-        self::submit_store_and_notify($data, $payment, $token);
+        if (!self::submit_store_and_notify($data, $payment, $token)) {
+            self::submit_redirect('request_store_failed', $back);
+        }
 
         self::submit_redirect('request_sent', $back);
     }
@@ -315,7 +317,9 @@ class Psc_Requests {
      */
     private static function submit_email() {
         $email = isset($_POST['req_email']) ? sanitize_email(wp_unslash($_POST['req_email'])) : '';
-        if (!is_email($email)) return null;
+        // 191 : longueur de la colonne psc_requests.email, que l'insertion
+        // refuserait sinon.
+        if (!is_email($email) || strlen($email) > 191) return null;
         return strtolower($email);
     }
 
@@ -401,10 +405,11 @@ class Psc_Requests {
      * (e-mail/téléphone), s'il est renseigné, fait échouer la soumission
      * plutôt que d'enregistrer une donnée invalide.
      *
-     * @return array|WP_Error 'second_parent_bad_email',
+     * @param string $requester_email Adresse du demandeur, déjà validée.
+     * @return array|WP_Error 'second_parent_bad_email', 'second_parent_email_same',
      *                        'second_parent_email_taken' ou 'second_parent_bad_phone'.
      */
-    private static function submit_second_parent() {
+    private static function submit_second_parent($requester_email) {
         $prenom = psc_post('second_parent_prenom');
         $nom    = psc_post('second_parent_nom');
 
@@ -415,6 +420,11 @@ class Psc_Requests {
                 return new WP_Error('second_parent_bad_email');
             }
             $email = strtolower(sanitize_email($email_raw));
+            // Même règle que la création du foyer (Psc_Parents::insert_family()) :
+            // acceptée ici, la demande ne pourrait jamais être validée.
+            if ($email === $requester_email) {
+                return new WP_Error('second_parent_email_same');
+            }
             // Le second parent se connectera avec cette adresse (cf.
             // Psc_Parents::get_by_email()) : elle doit être libre, sinon
             // pointerait vers deux foyers différents selon qui se connecte.
@@ -457,18 +467,14 @@ class Psc_Requests {
         for ($i = 0; $i < self::MAX_CHILDREN; $i++) {
             $cn = psc_post('child_nom_' . $i);
             $cp = psc_post('child_prenom_' . $i);
-            $cc = psc_post('child_classe_' . $i);
+            $cc_raw = psc_post('child_classe_' . $i);
             $cb_raw = psc_post('child_naissance_' . $i);
-            $cb = psc_valid_date($cb_raw);
-            if ($cn === '' && $cp === '' && $cc === '' && $cb_raw === '') continue;
-            if ($cn === '' || $cp === '' || $cc === '' || !$cb) {
-                return new WP_Error('child_incomplete');
-            }
-            // Date bien formée mais incohérente (dans le futur, moins de
-            // 3 ans au 1er septembre de l'année en cours) : message dédié,
-            // distinct du simple champ manquant ci-dessus.
-            if (!psc_valid_child_birthdate($cb)) {
-                return new WP_Error('child_bad_birthdate');
+            if ($cn === '' && $cp === '' && $cc_raw === '' && $cb_raw === '') continue;
+            // Même règle que l'ajout depuis le portail ; une date incohérente
+            // (futur, moins de 3 ans au 1er septembre) a son propre message.
+            $identity = psc_validate_child_identity($cp, $cn, $cb_raw, $cc_raw);
+            if (!is_array($identity)) {
+                return new WP_Error($identity);
             }
 
             // Signalement minimal : aucun détail médical n'est collecté.
@@ -477,10 +483,10 @@ class Psc_Requests {
             $food_signal = !empty($_POST['child_food_signal_' . $i]) ? 1 : 0;
 
             $children[] = array(
-                'nom'                     => mb_substr($cn, 0, 190),
-                'prenom'                  => mb_substr($cp, 0, 190),
-                'classe'                  => mb_substr($cc, 0, 100),
-                'date_naissance'          => $cb ?: '',
+                'nom'                     => $identity['nom'],
+                'prenom'                  => $identity['prenom'],
+                'classe'                  => $identity['classe'],
+                'date_naissance'          => $identity['date_naissance'],
                 'sans_porc'               => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                   => isset($_POST['child_vegan_' . $i]) ? 1 : 0,
                 'food_allergy_signal'     => $food_signal,
@@ -600,6 +606,9 @@ class Psc_Requests {
     /**
      * Insère la demande, puis envoie l'e-mail de confirmation — avec le
      * mandat SEPA en pièce jointe pour un prélèvement.
+     *
+     * @return bool Faux si la demande n'a pas pu être enregistrée : rien
+     *              n'est alors envoyé.
      */
     private static function submit_store_and_notify(array $data, array $payment, $token) {
         global $wpdb;
@@ -609,8 +618,11 @@ class Psc_Requests {
         // de confirmation reste valable. Les anciennes ne disparaissent
         // qu'à la confirmation de l'une d'elles (maybe_verify()), c'est-à-
         // dire une fois l'adresse prouvée.
-        $wpdb->insert(psc_table('requests'), $data);
+        $inserted = $wpdb->insert(psc_table('requests'), $data);
         $request_id = (int) $wpdb->insert_id;
+        if (false === $inserted || $request_id <= 0) {
+            return false;
+        }
 
         // Prélèvement : le mandat SEPA est généré tout de suite (la RUM ne
         // dépend que de l'id de la demande, déjà connu) et joint à l'e-mail
@@ -641,6 +653,7 @@ class Psc_Requests {
         Psc_Mailer::send_request_verification($data['email'], $url, $mandate_attachments);
 
         foreach ($mandate_attachments as $f) { @unlink($f); }
+        return true;
     }
 
     /* ---------------- Vérification de l'adresse ---------------- */
@@ -706,7 +719,9 @@ class Psc_Requests {
             $req = self::get($req->id);
             $children = self::children_of($req);
             if (!empty($children)) {
-                $result = self::approve_request($req, $children, false);
+                $result = self::approve_request($req, $children, false, array(
+                    'type' => 'systeme', 'id' => null, 'libelle' => 'validation-automatique', 'pour_le_compte_de' => null,
+                ));
                 if (!is_wp_error($result)) {
                     // La demande vient d'être confirmée depuis l'adresse du
                     // titulaire : la session porte cette identité (SEC-02).
@@ -792,7 +807,7 @@ class Psc_Requests {
         for ($i = 0; $i < self::MAX_CHILDREN; $i++) {
             $cn = psc_post('child_nom_' . $i);
             $cp = psc_post('child_prenom_' . $i);
-            $cc = psc_post('child_classe_' . $i);
+            $cc = Psc_School_Years::valid_classe(psc_post('child_classe_' . $i));
             $cb = psc_valid_date(psc_post('child_naissance_' . $i));
             if ($cn === '' || $cp === '') continue;
             // La mairie corrige avant validation : une date de naissance
@@ -804,7 +819,7 @@ class Psc_Requests {
             $children[] = array(
                 'nom'                          => mb_substr($cn, 0, 190),
                 'prenom'                       => mb_substr($cp, 0, 190),
-                'classe'                       => mb_substr($cc, 0, 100),
+                'classe'                       => $cc,
                 'date_naissance'               => $cb ?: '',
                 'sans_porc'                    => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                        => isset($_POST['child_vegan_' . $i]) ? 1 : 0,
@@ -828,17 +843,26 @@ class Psc_Requests {
 
         $result = self::approve_request($req, $children);
         if (is_wp_error($result)) {
-            Psc_Admin::redirect_public('psc_requests', 'invalid');
+            Psc_Admin::redirect_public('psc_requests', self::approve_error_notice($result->get_error_code()));
         }
 
-        Psc_Audit::log('demande.validation', array(
-            'objet_type' => 'demande', 'objet_id' => (int) $req->id, 'famille_id' => (int) $result,
-            'meta' => array('enfants' => count($children)),
-            /* translators: 1: identifiant de la demande, 2: identifiant de la famille */
-            'resume' => sprintf(__('Demande d’inscription #%1$d validée (famille #%2$d).', 'periscolaire-registration'), (int) $req->id, (int) $result),
-        ));
-
         Psc_Admin::redirect_public('psc_requests', 'approved');
+    }
+
+    /**
+     * Code de notice de l'écran de modération pour un échec de
+     * approve_request() : la cause est nommée au lieu d'être réduite à
+     * « Demande introuvable ou déjà traitée ».
+     */
+    private static function approve_error_notice($error_code) {
+        $map = array(
+            'psc_request_already_decided'   => 'invalid',
+            'psc_second_parent_email_taken' => 'second_parent_email_taken',
+            'psc_second_parent_email_same'  => 'second_parent_email_same',
+            'psc_exists'                    => 'family_exists_inactive',
+            'psc_identity_busy'             => 'approve_busy',
+        );
+        return $map[$error_code] ?? 'approve_failed';
     }
 
 
@@ -861,8 +885,11 @@ class Psc_Requests {
      * activé" serait alors garanti inutile, le parent étant déjà connecté.
      * Toujours true pour une validation manuelle par la mairie : c'est
      * alors la seule façon pour le parent de recevoir son accès.
+     *
+     * $acteur : acteur du journal (cf. Psc_Audit::log()), imposé pour la
+     * validation automatique qui s'exécute sans session ; null = détecté.
      */
-    protected static function approve_request($req, $children, $send_login_email = true) {
+    protected static function approve_request($req, $children, $send_login_email = true, $acteur = null) {
         global $wpdb;
 
         $parent_extra = self::approve_parent_fields($req);
@@ -917,6 +944,17 @@ class Psc_Requests {
             return $rollback(__('Validation de la demande impossible.', 'periscolaire-registration'));
         }
 
+        $audit = array(
+            'objet_type' => 'demande', 'objet_id' => (int) $req->id, 'famille_id' => (int) $parent_id,
+            'meta' => array('enfants' => count($children), 'automatique' => $acteur !== null ? 1 : 0),
+            /* translators: 1: identifiant de la demande, 2: identifiant de la famille */
+            'resume' => sprintf(__('Demande d’inscription #%1$d validée (famille #%2$d).', 'periscolaire-registration'), (int) $req->id, (int) $parent_id),
+        );
+        if ($acteur !== null) {
+            $audit['acteur'] = $acteur;
+        }
+        Psc_Audit::log('demande.validation', $audit);
+
         self::approve_after_commit($req, $parent_id, $created['food_alerts'], $created['promotions'], $send_login_email);
 
         return $parent_id;
@@ -955,6 +993,13 @@ class Psc_Requests {
         if (($req->payment_mode ?? 'autre') === 'prelevement') {
             $parent_extra['sepa_mandate_ref'] = psc_sepa_mandate_ref($req->id);
         }
+        // Téléphone du demandeur, obligatoire à l'inscription : sans lui,
+        // contacts d'urgence et personnes autorisées n'affichaient aucun
+        // numéro pour le titulaire. Normalisé comme dans « Mon profil ».
+        $phone = psc_valid_phone((string) ($req->telephone ?? ''));
+        if ($phone) {
+            $parent_extra[preg_match('/^(?:(?:\+|00)33|0)[67]/', $phone) ? 'telephone_mobile' : 'telephone_fixe'] = $phone;
+        }
         return $parent_extra;
     }
 
@@ -969,6 +1014,10 @@ class Psc_Requests {
         $parent = Psc_Parents::get_by_email($req->email);
         if ($parent) {
             $parent_id = (int) $parent->id;
+            // Un foyer déjà connu garde les numéros qu'il a lui-même saisis.
+            if (trim((string) $parent->telephone_mobile) !== '' || trim((string) $parent->telephone_fixe) !== '') {
+                unset($parent_extra['telephone_mobile'], $parent_extra['telephone_fixe']);
+            }
             // 0 = valeurs inchangées (succès) ; false/WP_Error = échec.
             $updated = Psc_Parents::update($parent_id, $parent_extra);
             if (is_wp_error($updated) || false === $updated) {

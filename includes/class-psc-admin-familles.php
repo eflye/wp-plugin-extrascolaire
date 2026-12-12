@@ -45,8 +45,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             self::redirect('psc_children', 'nouser');
         }
 
-        $allowed = array_keys(Psc_School_Years::classe_options());
-        if (!in_array($classe, $allowed, true)) $classe = '';
+        $classe = Psc_School_Years::valid_classe($classe);
 
         $wpdb->insert(psc_table('children'), array(
             'parent_id'      => $parent_id,

@@ -237,6 +237,19 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         }
         return '';
     };
+    /** Lien de confirmation de la nouvelle adresse : page en GET, bascule en POST (SAU-05). */
+    $confirm_post = function ($pid, $token) use ($run) {
+        wp_set_current_user(0);
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_GET = array();
+        $_POST = $_REQUEST = array(
+            'action'          => 'psc_confirm_email_change',
+            '_wpnonce'        => wp_create_nonce('psc_confirm_email_change'),
+            'psc_pid'         => (string) $pid,
+            'psc_email_token' => $token,
+        );
+        return $run(function () { do_action('admin_post_nopriv_psc_confirm_email_change'); });
+    };
     $cancel_post = function ($token) use ($run) {
         wp_set_current_user(0);
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -369,6 +382,9 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($sepa_left($rid) === array(), 'RGPD-03/L1 : coordonnées bancaires conservées après validation : ' . implode(', ', $sepa_left($rid)));
         $fam = Psc_Parents::get_by_email($emails['sepa_ok']);
         $check($fam && !empty($fam->sepa_iban) && $fam->sepa_titulaire === 'Titulaire Verification', 'RGPD-03/L1 : coordonnées bancaires non reportées sur le compte famille');
+        $check($fam && $fam->telephone_mobile === '0612345678', 'FAM-01 : téléphone du demandeur non reporté sur le foyer');
+        $audit_row = $wpdb->get_row($wpdb->prepare('SELECT acteur_type, acteur_libelle FROM ' . psc_table('audit_log') . " WHERE action = 'demande.validation' AND objet_id = %d ORDER BY id DESC LIMIT 1", $rid));
+        $check($audit_row && $audit_row->acteur_type === 'systeme' && $audit_row->acteur_libelle === 'validation-automatique', 'RES-14 : validation automatique absente du journal');
         $_GET = array();
 
         /* ---------- RGPD-01/L1 : demandes en attente purgées à 180 jours ---------- */
@@ -553,7 +569,12 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $_GET = array('psc_pid' => (string) $pid, 'psc_email_token' => $confirm);
         $r = $run(function () { Psc_Parents::maybe_consume_email_change(); });
+        $check($r['kind'] === 'die' && strpos($r['value'], 'psc_confirm_email_change') !== false, 'SAU-05 : page de confirmation de la nouvelle adresse absente');
+        $check($parent_row($pid)->email === $emails['titulaire'] && $parent_row($pid)->pending_email === $emails['nouvelle'], 'SAU-05 : adresse basculée par un simple GET');
+        $r = $confirm_post($pid, $confirm);
         $check($msg_of($r) === 'email_changed' && $parent_row($pid)->email === $emails['nouvelle'], 'SEC-02 données : confirmation du changement échouée');
+        $r = $confirm_post($pid, $confirm);
+        $check($msg_of($r) === 'bad_email_token', 'SAU-05 : jeton de confirmation réutilisable');
         $epoch = psc_session_epoch($pid);
         $r = $cancel_post($cancel);
         $row = $parent_row($pid);
@@ -566,9 +587,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $profile_post($pid, $emails['nouvelle']);
         $cancel = $cancel_token_of($mails, $emails['titulaire']);
         $confirm = $confirm_token_of($mails, $emails['nouvelle']);
-        $_SERVER['REQUEST_METHOD'] = 'GET';
-        $_GET = array('psc_pid' => (string) $pid, 'psc_email_token' => $confirm);
-        $run(function () { Psc_Parents::maybe_consume_email_change(); });
+        $confirm_post($pid, $confirm);
         $wpdb->update($t_par, array('second_parent_email' => $emails['titulaire']), array('id' => $occupant));
         $r = $cancel_post($cancel);
         $check($parent_row($pid)->email === $emails['nouvelle'] && strpos($r['value'], 'mairie') !== false, 'SEC-02 : ancienne adresse occupée, rétablissement inattendu ou message absent');

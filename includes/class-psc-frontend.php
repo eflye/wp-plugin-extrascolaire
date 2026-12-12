@@ -152,7 +152,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'day_closed'        => __("Ce jour n'est pas ouvert aux inscriptions.", 'periscolaire-registration'),
                 'closed'            => __("Aucune période d'inscription n'est ouverte actuellement.", 'periscolaire-registration'),
                 'locked'            => __('Le délai de modification est dépassé pour ce jour. Contactez la mairie.', 'periscolaire-registration'),
-                'assurance_missing' => __('L\'assurance scolaire de cet enfant n\'a pas été fournie pour l\'année en cours. Ajoutez-la depuis « Mes enfants ».', 'periscolaire-registration'),
+                'assurance_missing' => __('L\'assurance scolaire de cet enfant n\'est pas encore acceptée pour l\'année en cours (absente, en attente de validation ou refusée). Consultez « Mes enfants ».', 'periscolaire-registration'),
                 'service_closed'    => __('Cette prestation est fermée ce jour-là. Contactez la mairie.', 'periscolaire-registration'),
                 'service'           => __('Prestation inconnue.', 'periscolaire-registration'),
                 'invalid'           => __('Données invalides.', 'periscolaire-registration'),
@@ -172,7 +172,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'summary_sent'      => __('Récapitulatif envoyé.', 'periscolaire-registration'),
                 'phone'             => __('Téléphone', 'periscolaire-registration'),
                 'insurance_unreadable' => __('Ce fichier est vide ou inaccessible. Enregistrez le PDF dans les fichiers de votre appareil, puis sélectionnez-le à nouveau.', 'periscolaire-registration'),
-                'insurance'         => __('Justificatif d’assurance scolaire (PDF)', 'periscolaire-registration'),
                 'pickup_title'      => __('Personnes autorisées à récupérer cet enfant en fin de garderie du soir (facultatif)', 'periscolaire-registration'),
                 'pickup_add'        => __('+ Ajouter une personne autorisée', 'periscolaire-registration'),
                 'pickup_firstname'  => __('Prénom de la personne autorisée', 'periscolaire-registration'),
@@ -378,16 +377,19 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         if (in_array($psc_msg, array(
             'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
+            'child_add_failed', 'child_not_found', 'child_no_year', 'child_incomplete',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
-            'assurance_too_large', 'assurance_invalid_type', 'assurance_required',
+            'assurance_too_large', 'assurance_invalid_type', 'assurance_required', 'assurance_partial',
         ), true)) {
-            if (!in_array(psc_get('psc_tab'), array('cantine', 'cantine2'), true)) $tab = 'enfants';
+            if (!in_array(psc_get('psc_tab'), array('cantine', 'cantine2', 'reinscription'), true)) $tab = 'enfants';
         }
         // Personnes autorisées (ajout foyer, édition et retrait par ligne) :
         // le bloc vit dans l'onglet « Habilitations », les retours y reviennent.
         if (in_array($psc_msg, array(
             'pickup_updated', 'pickup_removed', 'pickup_invalid',
-            'household_pickup_added', 'household_pickup_invalid',
+            'household_pickup_added', 'household_pickup_invalid', 'household_pickup_no_child',
+            'household_pickup_exists', 'household_pickup_partial', 'household_pickup_limit',
+            'household_pickup_failed', 'pickup_failed',
         ), true)) {
             $tab = 'habilitations';
         }
@@ -395,17 +397,18 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid',
             'profil_sepa_enabled', 'profil_sepa_already', 'profil_sepa_reglement_required', 'profil_sepa_missing',
             'profil_sepa_bad_iban', 'profil_sepa_bad_bic', 'profil_sepa_bad_postcode', 'profil_sepa_error',
-            'email_taken', 'email_changed', 'email_change_cancelled',
+            'email_taken', 'email_change_cancelled',
             'email_change_forbidden', 'email_change_relogin', 'email_change_rate',
             'bad_email_token', 'expired_email_token',
             'second_parent_updated', 'second_parent_removed',
             'email_prefs_updated', 'email_prefs_error',
-            'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken',
+            'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken', 'second_parent_email_same',
         ), true)) {
             $tab = 'profil';
         }
         if (in_array($psc_msg, array(
             'reinscription_confirmee', 'reinscription_invalid', 'reinscription_required',
+            'reinscription_retiree', 'reinscription_failed',
         ), true)) {
             $tab = 'reinscription';
         }
@@ -482,7 +485,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         return array(
             /* translators: %s: nom de famille */
-            'title'          => $parent->nom !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
+            'title'          => trim((string) $parent->nom) !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
             /* translators: %d: nombre de jours */
             'days_label'     => sprintf(_n('%d jour', '%d jours', $days_count, 'periscolaire-registration'), $days_count),
             'amount_label'   => number_format_i18n($amount, 2),
@@ -571,6 +574,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'second_parent_bad_email'   => array('step' => 0, 'sepa' => false),
             'second_parent_bad_phone'   => array('step' => 0, 'sepa' => false),
             'second_parent_email_taken' => array('step' => 0, 'sepa' => false),
+            'second_parent_email_same'  => array('step' => 0, 'sepa' => false),
             'need_child'               => array('step' => 1, 'sepa' => false),
             'child_incomplete'         => array('step' => 1, 'sepa' => false),
             'child_bad_birthdate'      => array('step' => 1, 'sepa' => false),
