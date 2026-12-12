@@ -50,12 +50,13 @@ class Psc_School_Calendar {
     }
 
     /**
-     * Vide le cache de is_closed(). Appelé après chaque écriture de la
-     * table : un même traitement PHP ne doit jamais lire l'état périmé
-     * d'un jour qu'il vient de fermer ou de rouvrir.
+     * Vide les caches de is_closed() et de is_manually_closed(). Appelé
+     * après chaque écriture de la table : un même traitement PHP ne doit
+     * jamais lire l'état périmé d'un jour qu'il vient de fermer ou de rouvrir.
      */
     public static function flush_closed_cache() {
         self::$closed_cache = array();
+        self::$manual_cache = array();
     }
 
     /**
