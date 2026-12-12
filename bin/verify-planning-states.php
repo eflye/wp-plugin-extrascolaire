@@ -15,7 +15,9 @@
  *    ancienne exception de cantine ;
  *  - le retrait d'une prestation couverte par une exception forfait
  *    persiste ;
- *  - un ajout sur une prestation fermée ce jour-là est refusé.
+ *  - un ajout sur une prestation fermée ce jour-là est refusé ;
+ *  - sur les jours verrouillés d'un enfant « cantine sans repas », un
+ *    changement de rythme ne retire pas son midi (RES-02).
  *
  * Usage :
  *   wp --require=bin/verify-planning-states.php verify-planning-states
@@ -194,6 +196,32 @@ WP_CLI::add_command('verify-planning-states', function () {
         $result = Psc_Planning::toggle_exception($cid, $closed_day, 'FORF', true, true);
         $check($result['status'] === 'service_closed', 'forfait sur prestation fermée : ajout accepté (' . $result['status'] . ')');
         $wpdb->delete($t_close, array('id' => $closure_id));
+
+        // 8. Jours verrouillés d'un enfant « cantine sans repas » : un
+        //    changement de rythme sur le même jour de semaine ne retire pas
+        //    son midi (rythme cantine posé avant le statut).
+        $wpdb->delete($t_pat, array('child_id' => $cid));
+        $wpdb->delete($t_exc, array('child_id' => $cid));
+        $reset_caches();
+        $locked_thursdays = array_values(array_filter(Psc_School_Year::school_days($year->date_start, $year->date_end), function ($d) {
+            return date('N', strtotime($d)) === '4' && psc_is_locked($d);
+        }));
+        if ($locked_thursdays) {
+            $set_csr(false);
+            Psc_Planning::toggle_pattern($cid, $year_key, 4, 'CANT', true);
+            $set_csr(true);
+            $reset_caches();
+            $locked_day = end($locked_thursdays);
+            $check($declared($locked_day, 'MSR'), 'sans repas, jour verrouillé : la cantine du rythme ne vaut pas midi sans repas');
+            Psc_Planning::toggle_pattern($cid, $year_key, 4, 'GM', true);
+            $check($declared($locked_day, 'MSR'), 'sans repas, jour verrouillé : le changement de rythme retire le midi sans repas');
+            $check(!$declared($locked_day, 'GM'), 'sans repas, jour verrouillé : le changement de rythme a repropagé la garderie');
+            $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_exc WHERE child_id = %d AND service_code = 'CANT'", $cid)) === 0,
+                'sans repas, jour verrouillé : exception de cantine figée');
+            $set_csr(false);
+        } else {
+            WP_CLI::log('Aucun jeudi verrouillé dans l’année ' . $year_key . ' : contrôle des jours verrouillés sauté.');
+        }
     } finally {
         $purge();
         $reset_caches();

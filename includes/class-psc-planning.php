@@ -1043,6 +1043,14 @@ class Psc_Planning {
             $forf_exc = array_key_exists($forf, $exc_d) ? (bool) $exc_d[$forf] : null;
 
             foreach (psc_allowed_services() as $svc) {
+                // Service du midi interdit ce jour-là (CANT sous le statut
+                // « cantine sans repas », MSR hors statut) : declared_map()
+                // le lit toujours faux, la comparaison avec le rythme brut
+                // figeait un retrait que la conversion relisait ensuite
+                // comme l'absence du midi.
+                if (self::service_restricted_for_child($child_id, $svc, $day)) {
+                    continue;
+                }
                 $exc = array_key_exists($svc, $exc_d) ? (bool) $exc_d[$svc] : null;
                 // État qui prévaudrait SANS l'exception de ce triplet :
                 // pattern propre, sinon couverture par le forfait — avec
