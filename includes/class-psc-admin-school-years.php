@@ -257,6 +257,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $imported_at = get_option('psc_school_calendar_imported_at', '');
         $imported_n  = psc_get_int('n');
         $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $import_error = in_array($psc_msg, array('import_failed', 'upload_failed', 'import_rejected'), true) ? self::pull_import_error() : '';
 
         // "Jours fermés" n'a de valeur qu'en sortie immédiate d'un import
         // (log de ce qui vient d'être chargé) : afficher en permanence la
@@ -294,12 +295,36 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         return 'psc_pending_close_' . get_current_user_id();
     }
 
+    protected static function import_error_key() {
+        return 'psc_ics_error_' . get_current_user_id();
+    }
+
+    /**
+     * Motif précis d'un import refusé (adresse, réponse du serveur, dates
+     * aberrantes…), affiché une fois au retour sur l'écran. Les messages
+     * de Psc_School_Calendar ne contiennent aucune donnée personnelle.
+     */
+    protected static function remember_import_error(WP_Error $error) {
+        set_transient(self::import_error_key(), $error->get_error_message(), 5 * MINUTE_IN_SECONDS);
+    }
+
+    /** Motif mémorisé par remember_import_error(), lu une seule fois ('' sinon). */
+    protected static function pull_import_error() {
+        $message = get_transient(self::import_error_key());
+        if ($message === false) return '';
+        delete_transient(self::import_error_key());
+        return (string) $message;
+    }
+
     public static function handle_import_school_calendar() {
         self::guard('psc_import_school_calendar');
 
         $result = Psc_School_Calendar::import();
         if (is_wp_error($result)) {
-            self::redirect_years('import_failed');
+            self::remember_import_error($result);
+            // Téléchargement refusé ou en échec : réessayer plus tard ou
+            // charger le fichier. Calendrier reçu puis refusé : le motif suffit.
+            self::redirect_years(in_array($result->get_error_code(), array('psc_ics_aberrant', 'psc_ics_parse', 'psc_ics_db'), true) ? 'import_rejected' : 'import_failed');
         }
         self::redirect_years('imported', array('n' => (int) $result));
     }
@@ -320,14 +345,15 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         if ($filetype['ext'] !== 'ics') {
             self::redirect_years('upload_invalid_type');
         }
-        if ($file['size'] > 2 * MB_IN_BYTES) {
+        if ($file['size'] > Psc_School_Calendar::ICS_MAX_BYTES) {
             self::redirect_years('upload_too_large');
         }
 
         $body = file_get_contents($file['tmp_name']);
         $result = Psc_School_Calendar::import_from_upload($body);
         if (is_wp_error($result)) {
-            self::redirect_years('upload_failed');
+            self::remember_import_error($result);
+            self::redirect_years(in_array($result->get_error_code(), array('psc_ics_aberrant', 'psc_ics_parse', 'psc_ics_db', 'psc_ics_too_large'), true) ? 'import_rejected' : 'upload_failed');
         }
 
         self::redirect_years('uploaded', array('n' => (int) $result));
