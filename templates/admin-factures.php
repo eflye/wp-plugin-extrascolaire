@@ -5,9 +5,7 @@
 <?php
 $psc_notices = array(
     'payment_saved' => array('updated', __('Statut du paiement enregistré.', 'periscolaire-registration')),
-    'generated'   => array('updated', __('Factures générées avec succès.', 'periscolaire-registration')),
-    'gen_zero'    => array('warning', __('Aucune inscription trouvée pour ce mois.', 'periscolaire-registration')),
-    'gen_error'   => array('error', __('Erreur lors de la génération.', 'periscolaire-registration')),
+    'gen_zero'    => array('warning', __('Aucune déclaration à facturer pour ce mois.', 'periscolaire-registration')),
     'deleted'     => array('updated', sprintf(__('Factures du mois supprimées (fichiers inclus) : %d.', 'periscolaire-registration'), $psc_ok)),
     'deleted_partial' => array('warning', sprintf(__('%1$d facture(s) non envoyée(s) supprimée(s). %2$d facture(s) conservée(s) : une facture déjà envoyée à une famille ne peut pas être supprimée.', 'periscolaire-registration'), $psc_ok, $psc_ko)),
     'sepa_need_generate' => array('warning', __('Générez d\'abord les factures du mois : l\'export des prélèvements reprend leur montant.', 'periscolaire-registration')),
@@ -21,6 +19,32 @@ $psc_notices = array(
     'invalid'     => array('error', __('Paramètre invalide.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
+if ($psc_msg === 'generated' || $psc_msg === 'gen_partial') {
+    $psc_gen_lines = array(sprintf(
+        /* translators: 1: factures créées ou réécrites, 2: factures inchangées. */
+        __('Génération terminée : %1$d facture(s) créée(s) ou mise(s) à jour, %2$d inchangée(s).', 'periscolaire-registration'),
+        $psc_ok, $psc_n
+    ));
+    if ($psc_rm > 0) {
+        /* translators: %d: nombre de brouillons supprimés. */
+        $psc_gen_lines[] = sprintf(__('%d facture(s) non envoyée(s) supprimée(s) : la famille n’a plus aucune déclaration ce mois-ci.', 'periscolaire-registration'), $psc_rm);
+    }
+    psc_admin_notice(implode(' ', $psc_gen_lines), 'updated', true, 'generation');
+    if ($psc_st > 0) {
+        psc_admin_notice(sprintf(
+            /* translators: %d: nombre de factures déjà envoyées sans déclaration restante. */
+            __('%d facture(s) déjà envoyée(s) n’ont plus aucune déclaration ce mois-ci : elles sont conservées telles quelles. Vérifiez le planning de ces familles.', 'periscolaire-registration'),
+            $psc_st
+        ), 'warning', true, 'generation-sans-declaration');
+    }
+    if ($psc_ko > 0) {
+        psc_admin_notice(sprintf(
+            /* translators: %d: nombre de familles dont la facture n'a pas pu être générée. */
+            __('%d facture(s) n’ont pas pu être générées ou rectifiées. Le détail (famille et cause) est dans le journal d’audit, à l’action « facture.generation ». Relancez la génération après correction.', 'periscolaire-registration'),
+            $psc_ko
+        ), 'error', true, 'generation-echecs');
+    }
+}
 if ($psc_msg === 'sent_all_queued'):
     // Envoi groupé confié à la tâche psc_envois_lot : bilan provisoire,
     // annoncé aux technologies d'assistance (role="status").

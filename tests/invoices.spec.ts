@@ -104,7 +104,20 @@ function cleanupFamily(): void {
        }
        $wpdb->delete($wpdb->prefix.'psc_parents', array('id' => $pid), array('%d'));
      }
-     $wpdb->delete($wpdb->prefix.'psc_invoices', array('mois' => '${MOIS}'), array('%s'));`
+     $wpdb->delete($wpdb->prefix.'psc_invoices', array('mois' => '${MOIS}'), array('%s'));
+     $wpdb->delete($wpdb->prefix.'psc_invoice_versions', array('mois' => '${MOIS}'), array('%s'));`
+  );
+}
+
+/** Retire toutes les déclarations de l'enfant semé (rythme du jeudi). */
+function clearDeclarations(): void {
+  wpCliEval(
+    `global $wpdb;
+     $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
+     foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_children WHERE parent_id = %d", $pid)) as $cid) {
+       $wpdb->delete($wpdb->prefix.'psc_pattern', array('child_id' => (int) $cid), array('%d'));
+     }
+     Psc_Planning::flush_cache();`
   );
 }
 
@@ -161,7 +174,7 @@ test.describe('Facturation libre + export prélèvements', () => {
 
     // 1. Génération du mois FUTUR — notice + ligne facture.
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-    await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
     expect(invoiceCount()).toBe('1');
     await expect(page.locator('td:has-text("FacturesE2E")')).toBeVisible();
 
@@ -174,7 +187,7 @@ test.describe('Facturation libre + export prélèvements', () => {
     );
     await page.goto(facturesUrl());
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-    await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
     await expect(page.locator('span:has-text("✔")').first()).toBeVisible();
     expect(
       wpCliEval(
@@ -203,12 +216,44 @@ test.describe('Facturation libre + export prélèvements', () => {
     }
   });
 
+  test('régénération : déclarations retombées à zéro (FAC-01)', async ({ page }) => {
+    page.on('dialog', (d) => d.accept());
+    await loginAsAdmin(page);
+
+    // Brouillon : supprimé, la notice le dit.
+    await page.goto(facturesUrl());
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
+    expect(invoiceCount()).toBe('1');
+    clearDeclarations();
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toContainText('1 facture(s) non envoyée(s) supprimée(s)');
+    expect(invoiceCount()).toBe('0');
+
+    // Facture déjà envoyée : conservée telle quelle, avertissement.
+    cleanupFamily();
+    seedFamily();
+    await page.goto(facturesUrl());
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
+    wpCliEval(
+      `global $wpdb;
+       $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
+       $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}psc_invoices SET sent_at = %s WHERE parent_id = %d AND mois = %s", '2026-09-06 10:00:00', $pid, '${MOIS}'));`
+    );
+    clearDeclarations();
+    await page.goto(facturesUrl());
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation-sans-declaration')).toBeVisible();
+    expect(invoiceCount()).toBe('1');
+  });
+
   test('portail famille : facture invisible avant envoi, visible et téléchargeable après', async ({ page }) => {
     page.on('dialog', (d) => d.accept());
     await loginAsAdmin(page);
     await page.goto(facturesUrl());
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-    await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
 
     expect(wpCliEval(
       `global $wpdb;
@@ -250,7 +295,7 @@ test.describe('Facturation libre + export prélèvements', () => {
     // prestation n'apparaissent pas du tout (ni bloc, ni zéros).
     await page.goto(facturesUrl());
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-    await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
 
     const row = page.locator('tr:has-text("FacturesE2E")');
     const href = await row.locator('a:has-text("Télécharger")').getAttribute('href');
@@ -283,7 +328,7 @@ test.describe('Facturation libre + export prélèvements', () => {
     try {
       await page.goto(facturesUrl());
       await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-      await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+      await expect(page.getByTestId('notice-generation')).toBeVisible();
 
       const href2 = await page.locator('tr:has-text("FacturesE2E") a:has-text("Télécharger")').getAttribute('href');
       const pdf2 = await page.request.get(href2!.startsWith('http') ? href2! : `${APP_BASE}${href2}`);
@@ -318,7 +363,7 @@ test.describe('Facturation libre + export prélèvements', () => {
       await loginAsAdmin(page);
       await page.goto(facturesUrl());
       await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-      await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+      await expect(page.getByTestId('notice-generation')).toBeVisible();
 
       const readInvoice = async (): Promise<string> => {
         const href = await page.locator('tr:has-text("FacturesE2E") a:has-text("Télécharger")').getAttribute('href');
@@ -341,7 +386,7 @@ test.describe('Facturation libre + export prélèvements', () => {
       );
       await page.goto(facturesUrl());
       await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-      await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+      await expect(page.getByTestId('notice-generation')).toBeVisible();
       expect(await readInvoice()).not.toContain('Cette somme sera pr');
     } finally {
       wpCliEval(
@@ -364,7 +409,7 @@ test.describe('Facturation libre + export prélèvements', () => {
 
     // Génération puis export : le fichier téléchargé est un ZIP ODF.
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-    await expect(page.locator('.notice-updated:has-text("Factures générées avec succès")')).toBeVisible();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('button:has-text("Export prélèvements (SEPA, .ods)")').click();

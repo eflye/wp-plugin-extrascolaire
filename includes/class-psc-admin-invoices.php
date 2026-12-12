@@ -178,18 +178,44 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             self::redirect('psc_factures', 'invalid');
         }
 
-        $count = Psc_Invoices::generate_month($mois);
-        if (is_wp_error($count)) {
-            self::redirect('psc_factures', 'gen_error');
+        $report = Psc_Invoices::generate_month($mois);
+        if (is_wp_error($report)) {
+            self::redirect('psc_factures', 'invalid');
         }
+        $errors = count($report['errors']);
 
+        // Les échecs sont journalisés par identifiant de famille et code
+        // d'erreur, sans nom ni montant.
         Psc_Audit::log('facture.generation', array(
-            'objet_type' => 'facture', 'meta' => array('mois' => $mois, 'factures' => (int) $count),
-            'resume' => sprintf(__('%d facture(s) générée(s) pour %s.', 'periscolaire-registration'), (int) $count, $mois),
+            'objet_type' => 'facture',
+            'resultat'   => $errors ? 'erreur' : 'succes',
+            'meta'       => array(
+                'mois'                 => $mois,
+                'factures'             => $report['generated'],
+                'inchangees'           => $report['unchanged'],
+                'brouillons_supprimes' => $report['removed'],
+                'envoyees_sans_calcul' => $report['kept_without_data'],
+                'echecs'               => array_slice($report['errors'], 0, 50),
+            ),
+            'resume' => sprintf(
+                /* translators: 1: nombre de factures générées ou réécrites, 2: mois (AAAA-MM), 3: nombre d'échecs. */
+                __('%1$d facture(s) générée(s) pour %2$s, %3$d échec(s).', 'periscolaire-registration'),
+                $report['generated'], $mois, $errors
+            ),
         ));
 
+        $nothing = !$report['generated'] && !$report['unchanged'] && !$report['removed'] && !$report['kept_without_data'] && !$errors;
         wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_factures', 'mois' => $mois, 'psc_msg' => ($count > 0 ? 'generated' : 'gen_zero')),
+            array(
+                'page'    => 'psc_factures',
+                'mois'    => $mois,
+                'psc_msg' => $nothing ? 'gen_zero' : ($errors ? 'gen_partial' : 'generated'),
+                'psc_ok'  => $report['generated'],
+                'psc_n'   => $report['unchanged'],
+                'psc_ko'  => $errors,
+                'psc_rm'  => $report['removed'],
+                'psc_st'  => $report['kept_without_data'],
+            ),
             admin_url('admin.php')
         ));
         exit;
@@ -314,6 +340,8 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $psc_ok = isset($_GET['psc_ok']) ? absint($_GET['psc_ok']) : 0;
         $psc_ko = isset($_GET['psc_ko']) ? absint($_GET['psc_ko']) : 0;
         $psc_n  = isset($_GET['psc_n']) ? absint($_GET['psc_n']) : 0;
+        $psc_rm = isset($_GET['psc_rm']) ? absint($_GET['psc_rm']) : 0;
+        $psc_st = isset($_GET['psc_st']) ? absint($_GET['psc_st']) : 0;
         $psc_msg  = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
 
         include PSC_PATH . 'templates/admin-factures.php';
