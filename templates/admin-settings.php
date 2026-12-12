@@ -143,7 +143,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
 <td>
   <input id="psc-lock" type="number" name="lock_hours" min="0" max="720" step="1"
          value="<?php echo esc_attr(psc_lock_hours()); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
-  <p class="description"><?php esc_html_e('48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai peut aussi être ajusté par année scolaire (Périscolaire > Années scolaires).', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai peut aussi être ajusté par année scolaire (Administration › Année scolaire).', 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 </table>
@@ -242,8 +242,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
     <?php esc_html_e("Donner accès à l'espace famille dès la confirmation d'adresse e-mail, sans relecture par la mairie", 'periscolaire-registration'); ?>
   </label>
   <p class="description">
-    <?php esc_html_e('Désactivé par défaut : chaque demande reste soumise à la modération de la mairie (Périscolaire', 'periscolaire-registration'); ?>
-    &gt; <?php esc_html_e("Demandes) avant de créer la famille et ses enfants. Si activé, la famille est créée et le parent est connecté immédiatement à son espace dès qu'il confirme son adresse (redirection directe, sans attendre un second e-mail) — les informations saisies ne sont alors jamais relues avant l'ouverture de l'accès.", 'periscolaire-registration'); ?>
+    <?php esc_html_e("Désactivé par défaut : chaque demande reste soumise à la modération de la mairie (Familles › Demandes d'inscription) avant de créer la famille et ses enfants. Si activé, la famille est créée et le parent est connecté immédiatement à son espace dès qu'il confirme son adresse (redirection directe, sans attendre un second e-mail) — les informations saisies ne sont alors jamais relues avant l'ouverture de l'accès.", 'periscolaire-registration'); ?>
   </p>
 </td>
 </tr>
@@ -287,8 +286,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
          value="<?php echo esc_attr(get_option('psc_school_calendar_ics_url', '')); ?>"
          placeholder="<?php echo esc_attr(Psc_School_Calendar::ICS_URL); ?>">
   <p class="description">
-      <?php esc_html_e("Laisser vide pour utiliser l'URL par défaut du ministère. Utilisée par le bouton « Charger le calendrier officiel » (Périscolaire", 'periscolaire-registration'); ?>
-      &gt; <?php esc_html_e('Calendrier scolaire).', 'periscolaire-registration'); ?>
+      <?php esc_html_e("Laisser vide pour utiliser l'URL par défaut du ministère. Utilisée par le bouton « Charger le calendrier officiel » (Administration › Année scolaire).", 'periscolaire-registration'); ?>
   </p>
 </td>
 </tr>
@@ -520,7 +518,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </table>
 
 <h2><?php esc_html_e("Passage d'année : progression des classes", 'periscolaire-registration'); ?></h2>
-<p><?php esc_html_e("Classe suivante proposée pour chaque classe lors d'un passage d'année (Périscolaire", 'periscolaire-registration'); ?> &gt; <?php esc_html_e("Années scolaires). Modifiable ligne par ligne au moment du passage d'année lui-même — cette table ne sert que de proposition par défaut. Utile si l'école a des classes à plusieurs niveaux.", 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e("Classe suivante proposée pour chaque classe lors d'un passage d'année (Administration › Année scolaire). Modifiable ligne par ligne au moment du passage d'année lui-même — cette table ne sert que de proposition par défaut. Utile si l'école a des classes à plusieurs niveaux.", 'periscolaire-registration'); ?></p>
 <table class="form-table">
 <?php foreach (Psc_School_Years::classe_options() as $code => $label): if ($code === '') continue; ?>
 <tr>

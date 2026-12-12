@@ -42,8 +42,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : le menu sera
 echo wp_kses(sprintf(__('Exemple : %1$s. Les étoiles restent acceptées en fin de ligne : %2$s.', 'periscolaire-registration'), '<code>Jambon blanc #porc #durable</code>', '<code>Carottes râpées*</code> (bio), <code>Poulet fermier rôti**</code> (durable et de qualité)'), array('code' => array()));
 ?></p>
 <p>
-    <?php esc_html_e("Une semaine = un menu. Seuls les jours d'école effectivement ouverts sont proposés ci-dessous : les vacances scolaires et les fermetures ponctuelles (Périscolaire", 'periscolaire-registration'); ?>
-    &gt; <?php esc_html_e('Calendrier scolaire) sont pris en compte automatiquement.', 'periscolaire-registration'); ?>
+    <?php esc_html_e("Une semaine = un menu. Seuls les jours d'école effectivement ouverts sont proposés ci-dessous : les vacances scolaires et les fermetures ponctuelles (Administration › Année scolaire) sont pris en compte automatiquement.", 'periscolaire-registration'); ?>
     <?php esc_html_e("L'e-mail n'est envoyé qu'après avoir cliqué sur « Envoyer aux familles » dans la liste ci-dessous — l'enregistrement seul reste un brouillon.", 'periscolaire-registration'); ?>
 </p>
 

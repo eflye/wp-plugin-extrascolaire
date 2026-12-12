@@ -603,7 +603,7 @@ class Psc_Menu_Propositions {
         if (!$supplier_email || !is_email($supplier_email)) {
             return new WP_Error(
                 'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Périscolaire > Commande fournisseur > Réglages).", 'periscolaire-registration')
+                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
             );
         }
         $marks = self::marks($row);

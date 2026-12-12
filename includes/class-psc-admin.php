@@ -215,7 +215,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // section porte déjà ce mot.
         add_submenu_page('psc_dashboard', __('Fiches familles', 'periscolaire-registration'), __('Fiches familles', 'periscolaire-registration'), 'psc_manage_families', 'psc_parents', array('Psc_Admin_Familles', 'page_parents'));
         add_submenu_page('psc_dashboard', __('Enfants', 'periscolaire-registration'), __('Enfants', 'periscolaire-registration'), 'psc_manage_families', 'psc_children', array('Psc_Admin_Familles', 'page_children'));
-        add_submenu_page('psc_dashboard', 'Assurances scolaires', 'Assurances scolaires', 'psc_manage_families', 'psc_assurances', array('Psc_Admin_Assurances', 'page'));
+        add_submenu_page('psc_dashboard', __('Assurances scolaires', 'periscolaire-registration'), __('Assurances scolaires', 'periscolaire-registration'), 'psc_manage_families', 'psc_assurances', array('Psc_Admin_Assurances', 'page'));
         // Fiche "Personnes autorisées" d'un enfant — accessible uniquement
         // depuis la ligne de l'enfant dans Enfants, jamais dans le menu.
         add_submenu_page('psc_dashboard', __('Personnes autorisées', 'periscolaire-registration'), null, 'psc_manage_families', 'psc_pickup_persons', array('Psc_Admin_Familles', 'page_pickup_persons'));
