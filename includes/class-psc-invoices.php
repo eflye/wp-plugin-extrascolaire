@@ -585,16 +585,41 @@ class Psc_Invoices {
     }
 
     /**
-     * Partie facturante d'un instantané, à l'exclusion de la date de
-     * génération : deux régénérations successives sans changement doivent
-     * se comparer comme identiques.
+     * Partie facturante d'un instantané : règle de calcul, par ligne la
+     * prestation, l'enfant, la quantité et le prix, le statut « sans
+     * repas » des enfants facturés, le total. Noms, libellés et date de
+     * génération restent dans l'instantané pour la lecture mais hors
+     * comparaison : corriger un prénom, ajouter un enfant au foyer ou
+     * renommer une prestation ne rectifie pas une facture envoyée. La
+     * même projection s'applique aux instantanés déjà stockés.
      */
     private static function snapshot_signature(array $snapshot) {
+        $lignes = array();
+        $billed = array();
+        foreach ((array) ($snapshot['lignes'] ?? array()) as $ligne) {
+            $cid = (int) ($ligne['enfant_id'] ?? 0);
+            $billed[$cid] = true;
+            $lignes[] = array(
+                (string) ($ligne['service'] ?? ''),
+                $cid,
+                (int) ($ligne['quantite'] ?? 0),
+                (int) round((float) ($ligne['prix_unitaire'] ?? 0) * 100),
+                (int) round((float) ($ligne['total'] ?? 0) * 100),
+            );
+        }
+        $sans_repas = array();
+        foreach ((array) ($snapshot['enfants'] ?? array()) as $cid => $enfant) {
+            if (isset($billed[(int) $cid]) && !empty($enfant['cantine_sans_repas'])) {
+                $sans_repas[] = (int) $cid;
+            }
+        }
+        sort($sans_repas);
+
         return wp_json_encode(array(
-            'calcul'  => isset($snapshot['calcul']) ? $snapshot['calcul'] : null,
-            'enfants' => isset($snapshot['enfants']) ? $snapshot['enfants'] : array(),
-            'lignes'  => isset($snapshot['lignes']) ? $snapshot['lignes'] : array(),
-            'total'   => isset($snapshot['total']) ? $snapshot['total'] : null,
+            'calcul'     => isset($snapshot['calcul']) ? (int) $snapshot['calcul'] : 1,
+            'sans_repas' => $sans_repas,
+            'lignes'     => $lignes,
+            'total'      => isset($snapshot['total']) ? (int) round((float) $snapshot['total'] * 100) : null,
         ));
     }
 

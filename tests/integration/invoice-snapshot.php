@@ -116,6 +116,24 @@ try {
     $assert((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_invv WHERE invoice_id = %d", $invoice_id)) === 0,
         'Une archive a été créée alors que rien n’a changé.');
 
+    /* 3 bis. Prénom corrigé et enfant ajouté au foyer, sans déclaration :
+          rien de facturant ne change, la facture émise n'est pas
+          rectifiée (FAC-06). */
+    $wpdb->update(psc_table('children'), array('prenom' => 'Enfant-corrigé'), array('id' => $child_id));
+    $wpdb->insert(psc_table('children'), array(
+        'parent_id'  => $parent_id,
+        'nom'        => 'Sonde',
+        'prenom'     => 'Cadet',
+        'created_at' => current_time('mysql'),
+    ));
+    $sibling_id = (int) $wpdb->insert_id;
+    Psc_Invoices::generate_one($parent_id, $mois);
+    $renamed = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_inv WHERE id = %d", $invoice_id));
+    $assert((int) $renamed->version === 1 && !empty($renamed->sent_at),
+        'Un changement de prénom ou de fratrie a rectifié une facture émise.');
+    $wpdb->delete(psc_table('children'), array('id' => $sibling_id));
+    $wpdb->update(psc_table('children'), array('prenom' => 'Enfant'), array('id' => $child_id));
+
     /* 4. Nouveau tarif à partir du mois suivant : la facture émise ne
           bouge pas — le cas même de P1-16. */
     $assert(Psc_Tarifs::set('CANT', (int) round(($unit1 + 2.00) * 100), $next_month) === true, 'Tarif futur non enregistré.');
