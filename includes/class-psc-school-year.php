@@ -381,8 +381,9 @@ class Psc_School_Year {
      * Crée (ou remplace) le calendrier d'une année : dates, vacances et
      * délai. Une année absente est créée « en préparation » ; son
      * activation reste un geste de la mairie (Psc_School_Years::activate()).
-     * Les fériés de l'année sont pré-remplis avec les fériés métropole
-     * couvrant la période — la mairie les complète (ponts) ou les retire.
+     * Les fériés métropole sont pré-remplis à la création, puis pour les
+     * seules dates gagnées quand les bornes s'élargissent — la mairie les
+     * complète (ponts) ou les retire.
      */
     public static function save($year_key, $date_start, $date_end, $vacation_ranges_json, $lock_hours) {
         global $wpdb;
@@ -417,7 +418,8 @@ class Psc_School_Year {
         $now = current_time('mysql');
         $t = psc_table('school_years');
 
-        $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM $t WHERE year_key = %s", $year_key));
+        $existing = $wpdb->get_row($wpdb->prepare("SELECT id, date_debut, date_fin FROM $t WHERE year_key = %s", $year_key));
+        $exists = $existing ? (int) $existing->id : 0;
         if ($exists) {
             $written = $wpdb->update($t, array(
                 'date_debut'      => $date_start,
@@ -443,9 +445,29 @@ class Psc_School_Year {
             return new WP_Error('psc_year_save', __('Le calendrier de l’année n’a pas pu être enregistré.', 'periscolaire-registration'));
         }
 
-        self::seed_holidays($year_key, $date_start, $date_end);
+        if ($existing) {
+            self::seed_holidays_extension($year_key, $existing->date_debut, $existing->date_fin, $date_start, $date_end);
+        } else {
+            self::seed_holidays($year_key, $date_start, $date_end);
+        }
         self::flush_cache();
         return true;
+    }
+
+    /**
+     * Pré-remplit les fériés des seules dates nouvellement couvertes quand
+     * les bornes d'une année s'élargissent : un férié que la mairie a
+     * retiré dans la période déjà couverte ne revient jamais.
+     */
+    public static function seed_holidays_extension($year_key, $old_start, $old_end, $new_start, $new_end) {
+        $count = 0;
+        if ($new_start < $old_start) {
+            $count += self::seed_holidays($year_key, $new_start, min($new_end, gmdate('Y-m-d', strtotime($old_start . ' -1 day'))));
+        }
+        if ($new_end > $old_end) {
+            $count += self::seed_holidays($year_key, max($new_start, gmdate('Y-m-d', strtotime($old_end . ' +1 day'))), $new_end);
+        }
+        return $count;
     }
 
     /** Pré-remplit psc_holidays avec les fériés métropole couvrant la période. Idempotent. */

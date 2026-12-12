@@ -211,14 +211,15 @@ class Psc_School_Years {
     /**
      * Corrige les dates d'une année existante — mêmes règles que create().
      * Si la rentrée change, la clé suit, et avec elle rythmes et fériés
-     * (clés étrangères ON UPDATE CASCADE).
+     * (clés étrangères ON UPDATE CASCADE). Les fériés des dates gagnées
+     * sont pré-remplis, comme dans Psc_School_Year::save().
      */
     public static function update($id, $date_debut, $date_fin) {
         global $wpdb;
         $id = absint($id);
         $t_years = psc_table('school_years');
-        $exists = $id ? $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_years WHERE id = %d", $id)) : null;
-        if (!$exists) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        $before = $id ? $wpdb->get_row($wpdb->prepare("SELECT date_debut, date_fin FROM $t_years WHERE id = %d", $id)) : null;
+        if (!$before) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
 
         $key = self::checked_key($date_debut, $date_fin, $id);
         if (is_wp_error($key)) return $key;
@@ -233,6 +234,7 @@ class Psc_School_Years {
         if (false === $updated) {
             return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
         }
+        Psc_School_Year::seed_holidays_extension($key, $before->date_debut, $before->date_fin, psc_valid_date($date_debut), psc_valid_date($date_fin));
         return true;
     }
 
