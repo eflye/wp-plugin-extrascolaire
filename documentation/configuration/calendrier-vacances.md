@@ -29,7 +29,7 @@ Ouvrez **Périscolaire › Année scolaire** avec un rôle de gestion. Activez e
 5. Pour fermer exceptionnellement un jour ou une période, restez dans **Historique** et utilisez **Corriger un jour manuellement**. Renseignez **Fermer du**, laissez **Au (optionnel)** vide pour un seul jour ou indiquez une date de fin, ajoutez un **Motif**, puis cliquez sur **Fermer**.
 
    !!! warning
-       Si des inscriptions existent sur la période, elles ne seront ni assurées ni facturées, et les familles concernées recevront un e-mail listant les prestations de leur enfant. Vérifiez la liste proposée dans **Confirmation nécessaire** avant de cliquer sur **Confirmer la fermeture**.
+       Si des familles ont déclaré des prestations sur la période, elles passeront à « non déclaré » : elles ne seront ni assurées ni facturées, et les familles concernées recevront un e-mail listant les prestations de leur enfant. Vérifiez la liste proposée dans **Confirmation nécessaire** avant de cliquer sur **Confirmer la fermeture**.
 
 6. Pour annuler une fermeture ponctuelle, renseignez la date dans **Réouvrir le**, puis cliquez sur **Réouvrir ce jour**. Seuls une fermeture manuelle et un jour de vacances importé se rouvrent ainsi. Un jour férié de l'année se rouvre en le retirant des **Jours fériés à exclure**, un jour compris dans les plages de vacances de l'année en modifiant ces plages ; un mercredi, un week-end ou une date hors année scolaire ne se rouvrent pas. Dans ces cas, un message explique le refus et rien n'est enregistré.
 

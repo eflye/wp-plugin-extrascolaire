@@ -372,11 +372,11 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
     /**
      * Fermeture manuelle d'un jour ou d'une plage de dates (formation des
      * enseignants, vacances scolaires, fermeture exceptionnelle...). Si des
-     * inscriptions existent déjà sur la période, on n'exécute rien au
+     * déclarations existent déjà sur la période, on n'exécute rien au
      * premier passage : on stocke la demande et on redirige vers un écran
      * d'avertissement. Ce n'est qu'après confirmation explicite (confirm=1)
-     * que la fermeture, la suppression des inscriptions et l'e-mail aux
-     * familles ont lieu.
+     * que la fermeture et l'e-mail aux familles ont lieu (rien n'est
+     * supprimé : le planning est calculé, le jour fermé n'est plus déclaré).
      */
     public static function handle_close_school_day() {
         self::guard('psc_close_school_day');

@@ -35,8 +35,8 @@ $psc_notices = array(
     'reopen_vacation_range' => array('error', __('Ce jour fait partie des plages de vacances de l’année : modifiez les plages pour le rouvrir.', 'periscolaire-registration')),
     'reopen_out_of_term'  => array('error', __('Ce jour est en dehors des dates de toute année scolaire.', 'periscolaire-registration')),
     'reopen_not_service_day' => array('error', __('Le service n’ouvre ni le mercredi ni le week-end.', 'periscolaire-registration')),
-    'cancelled'           => array('error', __('Fermeture annulée.', 'periscolaire-registration')),
-    'confirm_needed'      => array('error', __('Confirmation nécessaire : des inscriptions existent déjà sur cette période.', 'periscolaire-registration')),
+    'cancelled'           => array('info', __('Fermeture annulée.', 'periscolaire-registration')),
+    'confirm_needed'      => array('error', __('Confirmation nécessaire : des familles ont déjà déclaré des prestations sur cette période.', 'periscolaire-registration')),
     'invalid_date'        => array('error', __('Date(s) invalide(s).', 'periscolaire-registration')),
     'year_config_saved'   => array('success', __('Configuration du planning enregistrée.', 'periscolaire-registration')),
     'year_config_invalid' => array('error', __('Configuration invalide : vérifiez les dates saisies.', 'periscolaire-registration')),
@@ -102,7 +102,7 @@ if ($planning_year):
 <th scope="row"><label for="psc-sy-lock"><?php esc_html_e('Préavis de modification', 'periscolaire-registration'); ?></label></th>
 <td>
 <input id="psc-sy-lock" type="number" name="lock_hours" min="0" max="720" value="<?php echo esc_attr((int) $planning_year->lock_hours); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
-<p class="description"><?php esc_html_e('S\'applique aux deux écritures : une exception à moins de 48 h est refusée côté serveur, et un changement de rythme ne repropage jamais sur les jours déjà verrouillés.', 'periscolaire-registration'); ?></p>
+<p class="description"><?php esc_html_e('S\'applique aux deux écritures : une modification de la famille dans ce délai est refusée côté serveur, et un changement de rythme ne repropage jamais sur les jours déjà verrouillés.', 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 </table>
@@ -175,8 +175,8 @@ if ($planning_year):
     <?php esc_html_e('Fermer la période du', 'periscolaire-registration'); ?> <strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($pending['date_debut']))); ?></strong>
     <?php esc_html_e('au', 'periscolaire-registration'); ?> <strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($pending['date_fin']))); ?></strong>
     <?php endif; ?>
-    <?php esc_html_e('supprimera', 'periscolaire-registration'); ?> <strong><?php echo (int) $pending_affected['registrations']; ?> <?php esc_html_e('inscription(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('déjà déclarée(s) par', 'periscolaire-registration'); ?>
-    <strong><?php echo count($pending_affected['families']); ?> <?php esc_html_e('famille(s)', 'periscolaire-registration'); ?></strong><?php esc_html_e(". Ces prestations ne seront pas facturées, et chaque famille concernée recevra un e-mail listant ce qui a été retiré.", 'periscolaire-registration'); ?>
+    : <strong><?php echo (int) $pending_affected['registrations']; ?> <?php esc_html_e('déclaration(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('de', 'periscolaire-registration'); ?>
+    <strong><?php echo count($pending_affected['families']); ?> <?php esc_html_e('famille(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('passeront à « non déclaré ». Ces prestations ne seront pas facturées, et chaque famille concernée recevra un e-mail listant ce qui a été retiré.', 'periscolaire-registration'); ?>
 </p>
 <table class="widefat striped" style="margin-bottom:16px;">
 <caption class="screen-reader-text"><?php esc_html_e('Familles et prestations touchées par la fermeture', 'periscolaire-registration'); ?></caption>
@@ -364,9 +364,9 @@ if ($planning_year):
 <?php if (!empty($groups)): ?>
 <div class="psc-box">
 <h2><?php esc_html_e('Jours fermés (', 'periscolaire-registration'); ?><?php echo (int) array_sum(array_column($groups, 'count')); ?>)</h2>
-<p class="description"><?php esc_html_e('Résultat du dernier chargement du calendrier officiel ci-dessus.', 'periscolaire-registration'); ?></p>
+<p class="description"><?php esc_html_e('Jours fermés enregistrés après ce chargement : calendrier officiel et corrections manuelles (colonne « Origine »).', 'periscolaire-registration'); ?></p>
 <table class="widefat striped">
-<caption class="screen-reader-text"><?php esc_html_e('Jours fermés issus du calendrier officiel', 'periscolaire-registration'); ?></caption>
+<caption class="screen-reader-text"><?php esc_html_e('Jours fermés du calendrier officiel et corrections manuelles', 'periscolaire-registration'); ?></caption>
 <thead><tr><th scope="col"><?php esc_html_e('Période', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Motif', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Jours', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Origine', 'periscolaire-registration'); ?></th></tr></thead>
 <tbody>
 <?php foreach (array_reverse($groups) as $g): ?>

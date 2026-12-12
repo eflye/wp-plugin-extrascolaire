@@ -135,7 +135,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
 <td>
   <input id="psc-lock" type="number" name="lock_hours" min="0" max="720" step="1"
          value="<?php echo esc_attr(psc_lock_hours()); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
-  <p class="description"><?php esc_html_e('48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai peut aussi être ajusté par année scolaire (Périscolaire > Années scolaires).', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai peut aussi être ajusté par année scolaire (Périscolaire › Année scolaire › Historique).', 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 </table>

@@ -10,7 +10,7 @@ psc_admin_notice_map(array(
 ?>
 
 <div class="psc-box">
-<p><?php esc_html_e('Sélectionnez une famille et un mois de l\'année scolaire pour consulter ou corriger ses déclarations. Un e-mail de notification est envoyé à la famille à chaque enregistrement. La mairie n\'est pas soumise au délai de 48 h.', 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e('Sélectionnez une famille et un mois de l\'année scolaire pour consulter ou corriger ses déclarations. Un e-mail de notification est envoyé à la famille à chaque enregistrement. La mairie n\'est pas soumise au préavis de modification des familles.', 'periscolaire-registration'); ?></p>
 <form method="get" class="psc-filters" id="psc-insc-filter">
 <input type="hidden" name="page" value="psc_inscriptions">
 <label><?php esc_html_e('Famille :', 'periscolaire-registration'); ?>
