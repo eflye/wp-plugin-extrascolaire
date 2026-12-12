@@ -267,7 +267,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         if (!$child) self::redirect('psc_children', 'child_not_found');
         if (!Psc_School_Years::get($year_id)) self::redirect('psc_children', 'year_not_found');
         if (!Psc_School_Years::mark_sorti($id, $year_id)) self::redirect('psc_children', 'save_failed');
-        Psc_Audit::log('enfant.sortie', array('objet_type' => 'enfant', 'objet_id' => $id, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
+        Psc_Audit::log('enfant.sortie', array('objet_type' => 'enfant', 'objet_id' => $id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
         self::redirect('psc_children', 'marked_sorti');
     }
 
@@ -293,7 +293,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         if (is_wp_error($result)) self::redirect('psc_children', 'save_failed');
 
         Psc_Audit::log('enfant.modification', array(
-            'objet_type' => 'enfant', 'objet_id' => $child_id, 'enfant_id' => $child_id,
+            'objet_type' => 'enfant', 'objet_id' => $child_id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $child_id,
             'meta' => array('cantine_sans_repas' => $on ? 1 : 0, 'a_partir_du' => $from, 'periodes' => $result['apres']),
             'resume' => $on
                 /* translators: %s: date de début (jj/mm/aaaa) */
@@ -313,7 +313,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         if (!$child) self::redirect('psc_children', 'child_not_found');
         if (!Psc_School_Years::get($year_id)) self::redirect('psc_children', 'year_not_found');
         if (!Psc_School_Years::mark_actif($id, $year_id)) self::redirect('psc_children', 'save_failed');
-        Psc_Audit::log('enfant.reactivation', array('objet_type' => 'enfant', 'objet_id' => $id, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
+        Psc_Audit::log('enfant.reactivation', array('objet_type' => 'enfant', 'objet_id' => $id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
         self::redirect('psc_children', 'marked_actif');
     }
 
