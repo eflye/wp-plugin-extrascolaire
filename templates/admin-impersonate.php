@@ -41,7 +41,7 @@
 
 <p>
   <label for="psc-motif-detail"><strong><?php esc_html_e('Précisez le motif si vous avez choisi « Autre »', 'periscolaire-registration'); ?></strong></label><br>
-  <textarea id="psc-motif-detail" name="motif_detail" rows="3" class="large-text" minlength="5" maxlength="255"
+  <textarea id="psc-motif-detail" name="motif_detail" rows="3" class="large-text" maxlength="255"
             data-testid="impersonate-motif-detail" aria-describedby="psc-motif-detail-help<?php echo $psc_detail_error ? ' psc-motif-detail-error' : ''; ?>"<?php echo $psc_detail_error ? ' aria-invalid="true" autofocus' : ''; ?>></textarea>
   <span id="psc-motif-detail-help" class="description"><?php esc_html_e('De 5 à 255 caractères. Obligatoire uniquement pour le motif « Autre ».', 'periscolaire-registration'); ?></span>
   <?php if ($psc_detail_error): ?><span id="psc-motif-detail-error" class="notice notice-error" role="alert"><?php esc_html_e('Décrivez le motif en au moins 5 caractères.', 'periscolaire-registration'); ?></span><?php endif; ?>

@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) exit;
  * superglobales, sans quoi "O'Brien" est enregistré "O\'Brien".
  */
 function psc_post($key, $default = '') {
-    if (!isset($_POST[$key])) return $default;
+    if (!isset($_POST[$key]) || !is_scalar($_POST[$key])) return $default;
     return sanitize_text_field(wp_unslash($_POST[$key]));
 }
 
@@ -23,12 +23,17 @@ function psc_get($key, $default = '') {
     return sanitize_text_field(wp_unslash($_GET[$key]));
 }
 
+/**
+ * Entier positif de la requête. Un tableau (« id[]=x ») renvoie la valeur
+ * par défaut : absint() le convertirait en 1 et viserait l'enregistrement
+ * n° 1.
+ */
 function psc_get_int($key, $default = 0) {
-    return isset($_GET[$key]) ? absint($_GET[$key]) : $default;
+    return isset($_GET[$key]) && is_scalar($_GET[$key]) ? absint($_GET[$key]) : $default;
 }
 
 function psc_post_int($key, $default = 0) {
-    return isset($_POST[$key]) ? absint($_POST[$key]) : $default;
+    return isset($_POST[$key]) && is_scalar($_POST[$key]) ? absint($_POST[$key]) : $default;
 }
 
 /**
