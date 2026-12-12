@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 class Psc_Installer {
 
-    const DB_VERSION = '4.25.0';
+    const DB_VERSION = '4.26.0';
     const ROLES_VERSION = '1.5.0';
 
     public static function activate() {
@@ -90,6 +90,7 @@ class Psc_Installer {
         '4.17.0' => 'migrate_4_17_0',
         '4.20.0' => 'migrate_4_20_0',
         '4.22.0' => 'migrate_4_22_0',
+        '4.26.0' => 'migrate_4_26_0',
     );
 
     /**
@@ -512,6 +513,15 @@ class Psc_Installer {
     /** 4.22.0 — pointage à trois états : attendance.present nullable. */
     private static function migrate_4_22_0() {
         return self::run_migration('4.22.0');
+    }
+
+    /**
+     * 4.26.0 — paiement des factures : montant pointé et mode de paiement
+     * repris. Protégée et non privée : appelée par son nom depuis STEPS,
+     * qu'une méthode privée ferait passer pour inutilisée.
+     */
+    protected static function migrate_4_26_0() {
+        return self::run_migration('4.26.0');
     }
 
     /** Sonde information_schema, partagée avec les fichiers de migration. */

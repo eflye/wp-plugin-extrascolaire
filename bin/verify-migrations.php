@@ -25,6 +25,10 @@
  *  - 4.18.0 : table des versions de règlements et colonnes d'acceptation ;
  *  - 4.22.0 : attendance.present nullable (NULL = à pointer), les pointages
  *    d'époque gardent leur valeur ;
+ *  - 4.26.0 : colonnes de paiement des factures ; une facture pointée garde
+ *    son total comme montant reçu, une facture envoyée prend le mode de
+ *    paiement actuel du foyer, un brouillon n'en a pas ; colonne
+ *    reponse_path des propositions de menus ;
  *  - clés étrangères posées, aucune contrainte manquante ;
  *  - une seconde montée ne duplique rien.
  *
@@ -104,6 +108,10 @@ WP_CLI::add_command('verify-migrations', function () {
     // create_tables() décrit déjà le schéma cible, on remet la colonne
     // d'époque pour que la montée la convertisse réellement.
     $wpdb->query('ALTER TABLE ' . psc_table('attendance') . ' MODIFY present TINYINT(1) NOT NULL DEFAULT 1');
+    // Colonnes ajoutées en 4.26.0 : retirées pour que la montée les ajoute
+    // sous des factures existantes.
+    $wpdb->query('ALTER TABLE ' . psc_table('invoices') . ' DROP COLUMN payment_received_amount, DROP COLUMN payment_mode, DROP COLUMN sepa_exported_at');
+    $wpdb->query('ALTER TABLE ' . psc_table('menu_propositions') . ' DROP COLUMN reponse_path');
 
     // Données d'époque : grille dans l'ancienne option, un enfant signalé,
     // des lignes de journal chaînées en v1.
@@ -122,6 +130,14 @@ WP_CLI::add_command('verify-migrations', function () {
     $wpdb->insert(psc_table('requests'), array('email' => 'verif-migrations-demande@example.invalid', 'status' => 'pending', 'created_at' => current_time('mysql'),
         'children_json' => wp_json_encode(array(array('nom' => 'Migration', 'prenom' => 'Demande', 'food_allergies' => 'Gluten (test)', 'food_allergy_consent_at' => '2026-01-01 10:00:00'), array('nom' => 'Migration', 'prenom' => 'Vide', 'food_allergies' => '')))));
     $legacy_request = (int) $wpdb->insert_id;
+    // Factures d'époque (4.26.0) : envoyée et pointée, envoyée seulement,
+    // brouillon ; le foyer est en prélèvement.
+    $wpdb->update(psc_table('parents'), array('payment_mode' => 'prelevement'), array('id' => $parent_id));
+    $legacy_invoices = array();
+    foreach (array('2026-09' => array('2026-10-02 09:00:00', '2026-10-10 09:00:00'), '2026-10' => array('2026-11-02 09:00:00', null), '2026-11' => array(null, null)) as $m => list($sent, $received)) {
+        $wpdb->insert(psc_table('invoices'), array('parent_id' => $parent_id, 'mois' => $m, 'total' => '42.50', 'sent_at' => $sent, 'payment_received_at' => $received, 'created_at' => current_time('mysql')));
+        $legacy_invoices[$m] = (int) $wpdb->insert_id;
+    }
     foreach (array('A', 'B', 'C') as $l) Psc_Audit::log('menu.enregistrement', array('objet_type' => 'menu', 'resume' => 'Migration ' . $l));
     $audit_before = (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . psc_table('audit_log'));
 
@@ -214,6 +230,18 @@ WP_CLI::add_command('verify-migrations', function () {
     $wpdb->insert(psc_table('attendance'), array('child_id' => $flagged, 'jour_date' => '2026-09-08', 'service' => 'GS', 'pointed_at' => current_time('mysql')));
     $assert('4.22.0 : nouvelle ligne sans present = à pointer (NULL)', $wpdb->get_var($wpdb->prepare('SELECT present FROM ' . psc_table('attendance') . " WHERE child_id = %d AND service = 'GS'", $flagged)), null);
 
+    // 4.26.0 : paiement des factures.
+    foreach (array('payment_received_amount', 'payment_mode', 'sepa_exported_at') as $c) {
+        $assert("4.26.0 : colonne invoices.$c", $column_exists('invoices', $c), true);
+    }
+    $assert('4.26.0 : colonne menu_propositions.reponse_path', $column_exists('menu_propositions', 'reponse_path'), true);
+    $inv_after = $wpdb->get_results('SELECT mois, payment_received_amount, payment_mode, sepa_exported_at FROM ' . psc_table('invoices') . ' WHERE id IN (' . implode(',', array_map('intval', $legacy_invoices)) . ')', OBJECT_K);
+    $assert('4.26.0 : facture pointée, montant reçu = total', isset($inv_after['2026-09']) ? $inv_after['2026-09']->payment_received_amount : null, '42.50');
+    $assert('4.26.0 : facture non pointée sans montant reçu', isset($inv_after['2026-10']) ? $inv_after['2026-10']->payment_received_amount : 'absente', null);
+    $assert('4.26.0 : factures envoyées au mode actuel du foyer', array($inv_after['2026-09']->payment_mode ?? null, $inv_after['2026-10']->payment_mode ?? null), array('prelevement', 'prelevement'));
+    $assert('4.26.0 : brouillon sans mode figé', isset($inv_after['2026-11']) ? $inv_after['2026-11']->payment_mode : 'absente', null);
+    $assert('4.26.0 : aucune date d’export pain.008 inventée', (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . psc_table('invoices') . ' WHERE sepa_exported_at IS NOT NULL'), 0);
+
     // Seconde montée : rien ne se duplique.
     update_option('psc_db_version', '4.15.0');
     Psc_Installer::maybe_upgrade();
@@ -221,6 +249,7 @@ WP_CLI::add_command('verify-migrations', function () {
     $assert('seconde montée : une seule ligne de tarif par code', (int) $wpdb->get_var('SELECT MAX(n) FROM (SELECT COUNT(*) n FROM ' . psc_table('tarifs') . ' GROUP BY code) x'), 1);
     $assert('seconde montée : une seule période pour l’enfant signalé', (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('sans_repas') . ' WHERE child_id = %d', $flagged)), 1);
     $assert('seconde montée : version courante', get_option('psc_db_version'), Psc_Installer::DB_VERSION);
+    $assert('seconde montée : montant reçu inchangé', (string) $wpdb->get_var($wpdb->prepare('SELECT payment_received_amount FROM ' . psc_table('invoices') . ' WHERE id = %d', $legacy_invoices['2026-09'])), '42.50');
 
     /* ---------------------------------------------------------------- */
     /* 3 bis. Réactivation sur un schéma 4.15.0 (ADM-01)                    */
