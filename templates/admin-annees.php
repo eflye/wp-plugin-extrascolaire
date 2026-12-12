@@ -115,8 +115,14 @@ if ($planning_year):
 <tbody>
 <?php for ($i = 0; $i < 6; $i++): $r = isset($planning_ranges[$i]) ? $planning_ranges[$i] : array('', ''); ?>
 <tr>
-<td><input type="date" name="vacation_start[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[0]); ?>"></td>
-<td><input type="date" name="vacation_end[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[1]); ?>"></td>
+<td>
+<label class="screen-reader-text" for="psc-vacation-start-<?php echo esc_attr($i); ?>"><?php /* translators: %d: numéro de la plage de vacances (1 à 6). */ echo esc_html(sprintf(__('Début de la plage %d', 'periscolaire-registration'), $i + 1)); ?></label>
+<input id="psc-vacation-start-<?php echo esc_attr($i); ?>" type="date" name="vacation_start[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[0]); ?>">
+</td>
+<td>
+<label class="screen-reader-text" for="psc-vacation-end-<?php echo esc_attr($i); ?>"><?php /* translators: %d: numéro de la plage de vacances (1 à 6). */ echo esc_html(sprintf(__('Fin de la plage %d (incluse)', 'periscolaire-registration'), $i + 1)); ?></label>
+<input id="psc-vacation-end-<?php echo esc_attr($i); ?>" type="date" name="vacation_end[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[1]); ?>">
+</td>
 </tr>
 <?php endfor; ?>
 </tbody>

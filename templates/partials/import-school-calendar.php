@@ -38,7 +38,8 @@
       onsubmit="return confirm('<?php echo esc_js(__('Importer ce fichier ? Les corrections manuelles ne seront pas écrasées, seules les fermetures importées automatiquement seront rafraîchies.', 'periscolaire-registration')); ?>');">
 <?php wp_nonce_field('psc_upload_school_calendar'); ?>
 <input type="hidden" name="action" value="psc_upload_school_calendar">
-<input type="file" name="ics_file" accept=".ics,text/calendar" required>
+<label for="psc-ics-file"><?php esc_html_e('Fichier .ics', 'periscolaire-registration'); ?></label>
+<input id="psc-ics-file" type="file" name="ics_file" accept=".ics,text/calendar" required>
 <?php submit_button(__('Importer le fichier', 'periscolaire-registration'), 'secondary', 'submit', false); ?>
 </form>
 
