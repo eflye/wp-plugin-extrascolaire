@@ -379,7 +379,10 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
             self::redirect_years('invalid_date');
         }
 
-        Psc_School_Calendar::open_day($date);
+        $result = Psc_School_Calendar::open_day($date);
+        if (is_wp_error($result)) {
+            self::redirect_years($result->get_error_code() === 'db_error' ? 'open_failed' : $result->get_error_code());
+        }
         self::redirect_years('opened');
     }
 

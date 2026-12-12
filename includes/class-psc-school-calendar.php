@@ -883,15 +883,27 @@ class Psc_School_Calendar {
         return isset($services[$code]) ? $services[$code]['label'] : $code;
     }
 
-    /** Réouvre un jour (annule une fermeture, import ou manuelle). */
+    /**
+     * Réouvre un jour (annule une fermeture, import ou manuelle). Refusé,
+     * sans rien écrire, pour un jour qu'une correction du calendrier ne
+     * peut pas rouvrir (cf. Psc_School_Year::is_reopenable()) ; signalé
+     * quand le jour reste fermé après l'écriture (fermeture manuelle levée
+     * sur une plage de vacances de l'année).
+     *
+     * @return true|WP_Error
+     */
     public static function open_day($date_str) {
         $date_str = psc_valid_date($date_str);
         if (!$date_str) return new WP_Error('invalid_date', __('Date invalide.', 'periscolaire-registration'));
 
+        if (!Psc_School_Year::is_reopenable($date_str)) {
+            return self::not_reopenable_error(Psc_School_Year::day_status($date_str));
+        }
+
         global $wpdb;
         $t   = psc_table('school_calendar');
         $now = current_time('mysql');
-        $wpdb->query($wpdb->prepare(
+        $written = $wpdb->query($wpdb->prepare(
             "INSERT INTO $t (jour_date, label, is_closed, source, created_at, updated_at)
              VALUES (%s, NULL, 0, 'manual', %s, %s)
              ON DUPLICATE KEY UPDATE label = NULL, is_closed = 0, source = 'manual', updated_at = VALUES(updated_at)",
@@ -900,7 +912,28 @@ class Psc_School_Calendar {
 
         self::flush_closed_cache();
         Psc_School_Year::flush_cache();
+        Psc_Planning::flush_cache();
+        if (false === $written) {
+            return new WP_Error('db_error', __('La réouverture n’a pas pu être enregistrée.', 'periscolaire-registration'));
+        }
+        if (!Psc_School_Year::is_school_day($date_str)) {
+            return new WP_Error('still_closed', __('La fermeture manuelle est levée, mais le jour reste fermé : il fait partie des plages de vacances de l’année.', 'periscolaire-registration'));
+        }
         return true;
+    }
+
+    /** Motif du refus de open_day(), d'après l'état du jour. */
+    private static function not_reopenable_error($status) {
+        switch ($status) {
+            case 'holiday':
+                return new WP_Error('reopen_holiday', __('Ce jour est un jour férié de l’année : retirez-le de la liste « Jours fériés à exclure » pour le rouvrir.', 'periscolaire-registration'));
+            case 'vacation':
+                return new WP_Error('reopen_vacation_range', __('Ce jour fait partie des plages de vacances de l’année : modifiez les plages pour le rouvrir.', 'periscolaire-registration'));
+            case 'out_of_term':
+                return new WP_Error('reopen_out_of_term', __('Ce jour est en dehors des dates de toute année scolaire.', 'periscolaire-registration'));
+            default:
+                return new WP_Error('reopen_not_service_day', __('Le service n’ouvre ni le mercredi ni le week-end.', 'periscolaire-registration'));
+        }
     }
 
     /* ------------------------------------------------------------------
@@ -973,12 +1006,16 @@ class Psc_School_Calendar {
         global $wpdb;
         $t_svc = psc_table('service_closures');
         $now   = current_time('mysql');
-        $wpdb->query($wpdb->prepare(
+        $written = $wpdb->query($wpdb->prepare(
             "INSERT INTO $t_svc (jour_date, service, label, created_at, updated_at)
              VALUES (%s, %s, %s, %s, %s)
              ON DUPLICATE KEY UPDATE label = VALUES(label), updated_at = VALUES(updated_at)",
             $date_str, $service, $label, $now, $now
         ));
+        if (false === $written) {
+            return new WP_Error('db_error', __('La fermeture n’a pas pu être enregistrée : aucune famille n’a été prévenue.', 'periscolaire-registration'));
+        }
+        Psc_Planning::flush_cache();
 
         // Notifications figées avant tout envoi, puis confiées à
         // Psc_Envois (hors requête, reprise et relance comprises).
@@ -1006,17 +1043,29 @@ class Psc_School_Calendar {
         return $affected;
     }
 
-    /** Réouvre une prestation (annule sa fermeture ; ne restaure pas les inscriptions supprimées, même logique que open_day()). */
+    /**
+     * Réouvre une prestation (annule sa fermeture) : le planning étant
+     * calculé, les déclarations du jour comptent de nouveau.
+     *
+     * @return true|WP_Error
+     */
     public static function open_service($date_str, $service) {
         $date_str = psc_valid_date($date_str);
         if (!$date_str) return new WP_Error('invalid_date', __('Date invalide.', 'periscolaire-registration'));
+        if (!in_array($service, psc_unit_services(), true)) {
+            return new WP_Error('invalid_service', __('Prestation invalide.', 'periscolaire-registration'));
+        }
 
         global $wpdb;
         $t = psc_table('service_closures');
-        $wpdb->query($wpdb->prepare(
+        $deleted = $wpdb->query($wpdb->prepare(
             "DELETE FROM $t WHERE jour_date = %s AND service = %s",
             $date_str, $service
         ));
+        if (false === $deleted) {
+            return new WP_Error('db_error', __('La réouverture n’a pas pu être enregistrée.', 'periscolaire-registration'));
+        }
+        Psc_Planning::flush_cache();
 
         return true;
     }
