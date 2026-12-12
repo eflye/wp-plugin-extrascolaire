@@ -136,6 +136,17 @@ function clearDeclarations(): void {
   );
 }
 
+/** Version, total et état d'envoi de la facture du mois, plus le nombre de versions archivées. */
+function invoiceState(): { version: number; total: string; sent: boolean; archived: number } {
+  return JSON.parse(wpCliEval(
+    `global $wpdb;
+     $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
+     $inv = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}psc_invoices WHERE parent_id = %d AND mois = %s", $pid, '${MOIS}'));
+     $n = $inv ? (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_invoice_versions WHERE invoice_id = %d", $inv->id)) : 0;
+     echo wp_json_encode(array('version' => $inv ? (int) $inv->version : 0, 'total' => $inv ? (string) $inv->total : '', 'sent' => $inv && !empty($inv->sent_at), 'archived' => $n));`
+  ).trim().split('\n').pop() ?? '{}');
+}
+
 function invoiceCount(): string {
   return wpCliEval(
     `global $wpdb;
@@ -267,7 +278,8 @@ test.describe('Facturation libre + export prélèvements', () => {
     await expect(page.getByTestId('notice-generation')).toContainText('1 facture(s) non envoyée(s) supprimée(s)');
     expect(invoiceCount()).toBe('0');
 
-    // Facture déjà envoyée : conservée telle quelle, avertissement.
+    // Facture déjà envoyée : la version reçue est archivée, une version
+    // rectifiée à 0 € est à renvoyer ; rien n'est supprimé ni réécrit.
     cleanupFamily();
     seedFamily();
     await page.goto(facturesUrl());
@@ -278,12 +290,25 @@ test.describe('Facturation libre + export prélèvements', () => {
        $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${EMAIL}'));
        $wpdb->query($wpdb->prepare("UPDATE {$wpdb->prefix}psc_invoices SET sent_at = %s WHERE parent_id = %d AND mois = %s", '2026-09-06 10:00:00', $pid, '${MOIS}'));`
     );
+    const sent = invoiceState();
+    expect(Number(sent.total)).toBeGreaterThan(0);
     clearDeclarations();
     await page.goto(facturesUrl());
     await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
-    await expect(page.getByTestId('notice-generation-sans-declaration')).toBeVisible();
+    await expect(page.getByTestId('notice-generation-sans-declaration')).toContainText('rectifiée à 0 €');
     expect(invoiceCount()).toBe('1');
+    expect(invoiceState()).toEqual({ version: 2, total: '0.00', sent: false, archived: 1 });
+    const row = page.locator('tr:has-text("FacturesE2E")');
+    await expect(row).toContainText('Rectifiée — version 2');
+    await expect(row).toContainText('0,00 €');
+
+    // Seconde régénération : la version à 0 € n'est pas rectifiée à nouveau.
+    await page.locator('button:has-text("Générer / Regénérer les factures de")').click();
+    await expect(page.getByTestId('notice-generation')).toBeVisible();
+    await expect(page.getByTestId('notice-generation-sans-declaration')).toHaveCount(0);
+    expect(invoiceState()).toEqual({ version: 2, total: '0.00', sent: false, archived: 1 });
   });
+
 
   test('portail famille : facture invisible avant envoi, visible et téléchargeable après', async ({ page }) => {
     page.on('dialog', (d) => d.accept());

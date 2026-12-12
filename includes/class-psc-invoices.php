@@ -38,11 +38,11 @@ class Psc_Invoices {
      * déclarations, plus celles qui ont déjà une facture ce mois-ci (leur
      * calcul a pu retomber à zéro).
      *
-     * @return array{generated: int, unchanged: int, removed: int, kept_without_data: int, errors: array<int, array{famille_id: int, code: string}>}|WP_Error
+     * @return array{generated: int, unchanged: int, removed: int, zeroed: int, errors: array<int, array{famille_id: int, code: string}>}|WP_Error
      *         generated : factures créées ou réécrites ; unchanged : rien à
      *         réécrire ; removed : brouillons supprimés faute de
-     *         déclaration ; kept_without_data : factures déjà envoyées
-     *         dont le calcul est retombé à zéro, conservées telles quelles ;
+     *         déclaration ; zeroed : factures déjà remises à la famille
+     *         dont le calcul est retombé à zéro, rectifiées à 0 € ;
      *         errors : échecs par famille (identifiant et code d'erreur).
      */
     public static function generate_month($mois) {
@@ -52,7 +52,7 @@ class Psc_Invoices {
             return new WP_Error('invalid_month', __('Format de mois invalide.', 'periscolaire-registration'));
         }
 
-        $report = array('generated' => 0, 'unchanged' => 0, 'removed' => 0, 'kept_without_data' => 0, 'errors' => array());
+        $report = array('generated' => 0, 'unchanged' => 0, 'removed' => 0, 'zeroed' => 0, 'errors' => array());
 
         // Génération possible pour N'IMPORTE QUEL mois, passé ou futur :
         // les montants viennent de la résolution du planning (rythmes +
@@ -126,7 +126,8 @@ class Psc_Invoices {
      * facture envoyée dont le calcul est inchangé n'est pas touchée ; une
      * facture envoyée dont le calcul change est archivée puis remplacée
      * par une version rectifiée, non envoyée. Un brouillon qui n'a plus
-     * aucune déclaration est supprimé.
+     * aucune déclaration est supprimé ; une facture remise à la famille
+     * dans ce cas reçoit une version rectifiée à 0 €.
      *
      * @param int        $parent_id
      * @param string     $mois         AAAA-MM
@@ -139,7 +140,7 @@ class Psc_Invoices {
     public static function generate_one($parent_id, $mois, $declared_all = null) {
         $result = self::generate_family($parent_id, $mois, $declared_all);
         if (is_wp_error($result)) return $result;
-        if (in_array($result['outcome'], array('removed', 'kept_without_data'), true)) {
+        if ($result['outcome'] === 'removed') {
             return new WP_Error('no_data', __('Aucune inscription ce mois-ci.', 'periscolaire-registration'));
         }
         return $result['id'];
@@ -147,7 +148,7 @@ class Psc_Invoices {
 
     /**
      * @return array{id: int, outcome: string}|WP_Error outcome : generated,
-     *         unchanged, removed ou kept_without_data.
+     *         unchanged, removed ou zeroed.
      */
     private static function generate_family($parent_id, $mois, $declared_all) {
         global $wpdb;
@@ -166,18 +167,21 @@ class Psc_Invoices {
             $parent_id, $mois
         ));
 
-        $computed = self::compute_lines($declared, $child_ids, self::billing_rule_for($existing));
+        $regle    = self::billing_rule_for($existing);
+        $computed = self::compute_lines($declared, $child_ids, $regle);
+        $zeroed   = false;
         if (is_wp_error($computed)) {
             if ($computed->get_error_code() !== 'no_data' || !$existing) {
                 return $computed;
             }
-            if (self::is_issued($existing)) {
-                // Une facture remise à la famille n'est ni supprimée ni
-                // réécrite d'office : la mairie décide de la suite.
-                return array('id' => (int) $existing->id, 'outcome' => 'kept_without_data');
+            if (!self::is_issued($existing)) {
+                $removed = self::delete_draft($existing);
+                return is_wp_error($removed) ? $removed : array('id' => (int) $existing->id, 'outcome' => 'removed');
             }
-            $removed = self::delete_draft($existing);
-            return is_wp_error($removed) ? $removed : array('id' => (int) $existing->id, 'outcome' => 'removed');
+            // Facture remise à la famille : ni supprimée ni réécrite, elle
+            // reçoit par le chemin de rectification une version à 0 €.
+            $computed = array(array(), array(), array(), $regle);
+            $zeroed   = true;
         }
         list($grid, $lines, $flags, $regle) = $computed;
         $total = self::total_centimes($grid, $lines) / 100.0;
@@ -201,7 +205,7 @@ class Psc_Invoices {
         }
 
         $written = self::write_pdf($parent, $mois, $children, $grid, $lines, $invoice_id, $version);
-        return is_wp_error($written) ? $written : array('id' => $invoice_id, 'outcome' => 'generated');
+        return is_wp_error($written) ? $written : array('id' => $invoice_id, 'outcome' => $zeroed ? 'zeroed' : 'generated');
     }
 
     /**
@@ -233,7 +237,8 @@ class Psc_Invoices {
 
     /**
      * Famille et enfants facturés (tous les enfants figurent sur le PDF,
-     * même sans inscription).
+     * même sans inscription). Une famille sans enfant n'a rien à facturer,
+     * mais sa facture déjà remise doit pouvoir être rectifiée.
      *
      * @return array{0: object, 1: object[]}|WP_Error
      */
@@ -255,10 +260,7 @@ class Psc_Invoices {
             "SELECT * FROM $t_child WHERE parent_id = %d ORDER BY nom, prenom",
             $parent_id
         ));
-        if (empty($children)) {
-            return new WP_Error('no_children', __('Aucun enfant pour cette famille.', 'periscolaire-registration'));
-        }
-        return array($parent, $children);
+        return array($parent, (array) $children);
     }
 
     /**
@@ -1071,7 +1073,7 @@ class Psc_Invoices {
         $t_inv = psc_table('invoices');
         $t_par = psc_table('parents');
         return $wpdb->get_results($wpdb->prepare(
-            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode
+            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode, p.active AS parent_active
              FROM $t_inv i
              JOIN $t_par p ON p.id = i.parent_id
              WHERE i.mois = %s
@@ -1102,7 +1104,7 @@ class Psc_Invoices {
         $t_inv = psc_table('invoices');
         $t_par = psc_table('parents');
         return $wpdb->get_row($wpdb->prepare(
-            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode
+            "SELECT i.*, p.nom AS parent_nom, p.email AS parent_email, p.payment_mode, p.active AS parent_active
              FROM $t_inv i
              JOIN $t_par p ON p.id = i.parent_id
              WHERE i.id = %d",
@@ -1115,12 +1117,15 @@ class Psc_Invoices {
      * Psc_Envois : le même formulaire soumis deux fois (même $lot) ne
      * renvoie pas une facture déjà acceptée ; « Renvoyer » ouvre un nouveau
      * lot. Retourne true si le mail est accepté, sinon WP_Error ('no_file',
-     * 'mail_failed', 'not_found').
+     * 'mail_failed', 'not_found', 'family_inactive').
      */
     public static function send($invoice_id, $lot = '') {
         $invoice = self::get($invoice_id);
         if (!$invoice) {
             return new WP_Error('not_found', __('Facture introuvable.', 'periscolaire-registration'));
+        }
+        if (empty($invoice->parent_active)) {
+            return self::inactive_error();
         }
         $bilan = Psc_Envois::lancer('facture', (int) $invoice_id, Psc_Envois::lot($lot), array((int) $invoice->parent_id));
         if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) {
@@ -1133,6 +1138,14 @@ class Psc_Invoices {
     }
 
     /**
+     * Une famille désactivée reste facturée mais ne reçoit plus d'e-mail :
+     * sa facture se télécharge et se remet autrement.
+     */
+    private static function inactive_error() {
+        return new WP_Error('family_inactive', __('Famille désactivée : la facture n’est pas envoyée par e-mail. Téléchargez-la pour la lui remettre.', 'periscolaire-registration'));
+    }
+
+    /**
      * Expéditeur d'un envoi de facture (cf. Psc_Envois::sender()) : relit la
      * facture et l'adresse de la famille au moment de l'envoi, envoie le
      * PDF, puis date l'envoi. Si cette datation échoue, l'envoi reste
@@ -1142,6 +1155,10 @@ class Psc_Invoices {
         $invoice = self::get($invoice_id);
         if (!$invoice) {
             return new WP_Error('not_found', __('Facture introuvable.', 'periscolaire-registration'));
+        }
+        // Famille désactivée entre la mise en file et l'envoi.
+        if (empty($invoice->parent_active)) {
+            return self::inactive_error();
         }
 
         $pdf_path = self::pdf_file($invoice->pdf_path);
@@ -1388,7 +1405,7 @@ class Psc_Invoices {
             self::pdf_address_block($pdf, $parent, $city_date, $ml, $pw);
             self::pdf_reference($pdf, $invoice_num, $month_label, $ml, $pw);
             self::pdf_table($pdf, $children, $grid, $services, $ml);
-            self::pdf_footer($pdf, $parent, $org['footer']);
+            self::pdf_footer($pdf, $parent, $org['footer'], !$grid);
 
             $pdf->Output('F', $path);
         } catch (Exception $e) {
@@ -1612,6 +1629,14 @@ class Psc_Invoices {
             }
         }
 
+        // Version rectifiée d'une facture dont toutes les déclarations ont
+        // disparu : le tableau le dit plutôt que de rester vide.
+        if (!$grid) {
+            $pdf->SetFillColor(255, 255, 255);
+            $pdf->SetFont('Helvetica', 'I', 9);
+            $pdf->Cell(array_sum($cw), $row_h, self::enc(' ' . __('Aucune prestation due ce mois-ci.', 'periscolaire-registration')), 1, 1, 'L', true);
+        }
+
         // Ligne total : #D3D3D3
         $pdf->SetFillColor(211, 211, 211);
         $pdf->SetFont('Helvetica', 'B', 9);
@@ -1622,12 +1647,12 @@ class Psc_Invoices {
 
     /**
      * Pied de page : mention de prélèvement, pour les familles en
-     * prélèvement SEPA seulement.
+     * prélèvement SEPA seulement, et pas sur une facture à 0 €.
      *
      * @param FPDF $pdf
      */
-    private static function pdf_footer($pdf, $parent, $footer_text) {
-        if ($footer_text && ($parent->payment_mode ?? 'autre') === 'prelevement') {
+    private static function pdf_footer($pdf, $parent, $footer_text, $nothing_due = false) {
+        if ($footer_text && !$nothing_due && ($parent->payment_mode ?? 'autre') === 'prelevement') {
             $pdf->Ln(10);
             $pdf->SetFont('Helvetica', 'B', 10);
             $pdf->SetTextColor(0, 0, 0);

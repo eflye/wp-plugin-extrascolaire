@@ -16,6 +16,8 @@ $psc_notices = array(
     'sent_all_partial' => array('error', sprintf(__('%1$d facture(s) envoyée(s), %2$d échec(s). Les factures en échec restent « non envoyées » : relancez l’envoi pour elles seules.', 'periscolaire-registration'), $psc_ok, $psc_ko)),
     'mail_failed' => array('error', __("L'envoi du mail a échoué. Vérifiez la configuration e-mail.", 'periscolaire-registration')),
     'no_file'     => array('error', __('Fichier PDF introuvable. Regénérez la facture.', 'periscolaire-registration')),
+    'family_inactive' => array('error', __('Famille désactivée : la facture n’est pas envoyée par e-mail. Téléchargez-la pour la lui remettre.', 'periscolaire-registration')),
+    'sent_none_inactive' => array('warning', __('Aucune facture envoyée : les factures restantes sont celles de familles désactivées, qui ne reçoivent pas d’e-mail. Téléchargez-les pour les leur remettre.', 'periscolaire-registration')),
     'invalid'     => array('error', __('Paramètre invalide.', 'periscolaire-registration')),
     'general_none'   => array('warning', __('Aucune facture générée pour ce mois : l’export général liste les factures du mois.', 'periscolaire-registration')),
     'general_failed' => array('error', __('Création du fichier d\'export impossible.', 'periscolaire-registration')),
@@ -23,6 +25,13 @@ $psc_notices = array(
     'payment_failed'  => array('error', __('Enregistrement du paiement impossible.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
+if (!empty($psc_off) && in_array($psc_msg, array('sent_all', 'sent_all_partial', 'sent_all_queued'), true)) {
+    psc_admin_notice(sprintf(
+        /* translators: %d: nombre de factures de familles désactivées, non envoyées. */
+        _n('%d facture d’une famille désactivée n’a pas été envoyée : téléchargez-la pour la lui remettre.', '%d factures de familles désactivées n’ont pas été envoyées : téléchargez-les pour les leur remettre.', $psc_off, 'periscolaire-registration'),
+        $psc_off
+    ), 'warning', true, 'sent-all-inactive');
+}
 if (!empty($psc_ics_missing)): ?>
 <div class="notice notice-warning" data-testid="notice-ics-missing"><p>
 <?php esc_html_e('Des familles sont en prélèvement mais l’identifiant créancier SEPA (ICS) n’est pas renseigné : leurs mandats ne sont pas générés et l’export pain.008 est impossible.', 'periscolaire-registration'); ?>
@@ -56,8 +65,8 @@ if ($psc_msg === 'generated' || $psc_msg === 'gen_partial') {
     psc_admin_notice(implode(' ', $psc_gen_lines), 'updated', true, 'generation');
     if ($psc_st > 0) {
         psc_admin_notice(sprintf(
-            /* translators: %d: nombre de factures déjà envoyées sans déclaration restante. */
-            __('%d facture(s) déjà envoyée(s) n’ont plus aucune déclaration ce mois-ci : elles sont conservées telles quelles. Vérifiez le planning de ces familles.', 'periscolaire-registration'),
+            /* translators: %d: nombre de factures déjà envoyées rectifiées à 0 €. */
+            __('%d facture(s) déjà envoyée(s) n’ont plus aucune déclaration ce mois-ci : la version reçue par la famille est archivée et une version rectifiée à 0 € est à envoyer. Vérifiez le planning de ces familles avant l’envoi.', 'periscolaire-registration'),
             $psc_st
         ), 'warning', true, 'generation-sans-declaration');
     }
@@ -185,7 +194,8 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
 <p style="margin-top:16px;">
     <?php echo count($invoices); ?> <?php esc_html_e('facture(s) — mois de', 'periscolaire-registration'); ?> <?php echo esc_html(Psc_Invoices::month_label($selected_mois)); ?>
     &nbsp;|&nbsp;
-    <?php $unsent = array_filter($invoices, fn($i) => !$i->sent_at); ?>
+    <?php $unsent = array_filter($invoices, fn($i) => !$i->sent_at && !empty($i->parent_active)); ?>
+    <?php $psc_unsent_inactive = count(array_filter($invoices, fn($i) => !$i->sent_at && empty($i->parent_active))); ?>
     <?php if (!empty($unsent)): ?>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;">
         <input type="hidden" name="action" value="psc_send_all_invoices">
@@ -196,8 +206,15 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
             &#9993; <?php esc_html_e('Envoyer toutes les factures non envoyées (', 'periscolaire-registration'); ?><?php echo count($unsent); ?>)
         </button>
     </form>
-    <?php else: ?>
+    <?php elseif (!$psc_unsent_inactive): ?>
     <em><?php esc_html_e('Toutes les factures de ce mois ont été envoyées.', 'periscolaire-registration'); ?></em>
+    <?php endif; ?>
+    <?php if ($psc_unsent_inactive): ?>
+    <em data-testid="factures-familles-desactivees"><?php echo esc_html(sprintf(
+        /* translators: %d: nombre de factures non envoyées de familles désactivées. */
+        _n('%d facture non envoyée d’une famille désactivée : elle n’est pas envoyée par e-mail.', '%d factures non envoyées de familles désactivées : elles ne sont pas envoyées par e-mail.', $psc_unsent_inactive, 'periscolaire-registration'),
+        $psc_unsent_inactive
+    )); ?></em>
     <?php endif; ?>
 </p>
 
@@ -276,6 +293,9 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
             &#8659; <?php esc_html_e('Télécharger', 'periscolaire-registration'); ?>
         </a>
         &nbsp;
+        <?php if (empty($inv->parent_active)): ?>
+        <span data-testid="facture-famille-desactivee-<?php echo esc_attr($inv->id); ?>"><?php esc_html_e('Famille désactivée : pas d’envoi par e-mail', 'periscolaire-registration'); ?></span>
+        <?php else: ?>
         <!-- Envoyer -->
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;">
             <input type="hidden" name="action" value="psc_send_invoice">
@@ -288,6 +308,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
                 &#9993; <?php echo $inv->sent_at ? esc_html__('Renvoyer', 'periscolaire-registration') : esc_html__('Envoyer', 'periscolaire-registration'); ?>
             </button>
         </form>
+        <?php endif; ?>
     </td>
 </tr>
 <?php endforeach; ?>

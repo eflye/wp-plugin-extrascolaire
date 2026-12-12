@@ -233,7 +233,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
                 'factures'             => $report['generated'],
                 'inchangees'           => $report['unchanged'],
                 'brouillons_supprimes' => $report['removed'],
-                'envoyees_sans_calcul' => $report['kept_without_data'],
+                'rectifiees_a_zero'    => $report['zeroed'],
                 'echecs'               => array_slice($report['errors'], 0, 50),
             ),
             'resume' => sprintf(
@@ -243,13 +243,13 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             ),
         ));
 
-        $nothing = !$report['generated'] && !$report['unchanged'] && !$report['removed'] && !$report['kept_without_data'] && !$errors;
+        $nothing = !$report['generated'] && !$report['unchanged'] && !$report['removed'] && !$report['zeroed'] && !$errors;
         self::back_to_month($mois, $nothing ? 'gen_zero' : ($errors ? 'gen_partial' : 'generated'), array(
             'psc_ok' => $report['generated'],
             'psc_n'  => $report['unchanged'],
             'psc_ko' => $errors,
             'psc_rm' => $report['removed'],
-            'psc_st' => $report['kept_without_data'],
+            'psc_st' => $report['zeroed'],
         ));
     }
 
@@ -264,7 +264,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
 
         $result = Psc_Invoices::send($invoice_id, psc_post('lot'));
         $msg    = is_wp_error($result) ? $result->get_error_code() : 'sent';
-        if ($msg !== 'no_file' && is_wp_error($result)) {
+        if (!in_array($msg, array('sent', 'no_file', 'family_inactive'), true)) {
             $msg = 'mail_failed';
         }
 
@@ -289,15 +289,20 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         // formulaire ne renvoie aucune facture déjà acceptée. Les envois
         // sont réservés ici puis confiés à la tâche psc_envois_lot (cf.
         // Psc_Envois::traiter_lot()) : l'écran n'attend pas le serveur
-        // d'envoi, il affiche les envois en cours.
+        // d'envoi, il affiche les envois en cours. Les familles désactivées
+        // ne reçoivent pas d'e-mail.
         $lot = Psc_Envois::lot(psc_post('lot'));
         $invoices = Psc_Invoices::get_for_month($mois);
         $queued = 0;
+        $skipped = 0;
         foreach ($invoices as $inv) {
-            if (!$inv->sent_at) {
-                Psc_Envois::lancer('facture', (int) $inv->id, $lot, array((int) $inv->parent_id), 0);
-                $queued++;
+            if ($inv->sent_at) continue;
+            if (empty($inv->parent_active)) {
+                $skipped++;
+                continue;
             }
+            Psc_Envois::lancer('facture', (int) $inv->id, $lot, array((int) $inv->parent_id), 0);
+            $queued++;
         }
         // Les premiers envois partent tout de suite (un petit mois se
         // termine dans la requête) ; le reste attend la tâche planifiée.
@@ -309,7 +314,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         // Une ligne pour tout l'envoi groupé, pas une par facture.
         Psc_Audit::log('facture.envoi', array(
             'objet_type' => 'facture',
-            'meta' => array('mois' => $mois, 'lot' => true, 'mises_en_file' => $queued, 'en_cours' => $bilan[Psc_Envois::A_ENVOYER], 'echecs' => $bilan[Psc_Envois::ECHEC]),
+            'meta' => array('mois' => $mois, 'lot' => true, 'mises_en_file' => $queued, 'familles_desactivees' => $skipped, 'en_cours' => $bilan[Psc_Envois::A_ENVOYER], 'echecs' => $bilan[Psc_Envois::ECHEC]),
             'resume' => sprintf(
                 /* translators: 1: mois (AAAA-MM), 2: nombre de factures mises en file d'envoi. */
                 _n('Envoi groupé des factures de %1$s : %2$d facture mise en file d’envoi.', 'Envoi groupé des factures de %1$s : %2$d factures mises en file d’envoi.', $queued, 'periscolaire-registration'),
@@ -319,7 +324,9 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
 
         // Bilan fidèle : « envoyées » seulement si tout est accepté ; sinon
         // le nombre d'envois encore en cours, puis les échecs.
-        if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) {
+        if ($queued === 0 && $skipped > 0) {
+            $msg = 'sent_none_inactive';
+        } elseif ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) {
             $msg = 'sent_all';
         } elseif ($bilan[Psc_Envois::A_ENVOYER] > 0) {
             $msg = 'sent_all_queued';
@@ -333,6 +340,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
                 'page' => 'psc_factures', 'mois' => $mois,
                 'psc_msg' => $msg,
                 'psc_ok' => $bilan[Psc_Envois::ACCEPTE], 'psc_ko' => $bilan[Psc_Envois::ECHEC], 'psc_n' => $bilan[Psc_Envois::A_ENVOYER],
+                'psc_off' => $skipped,
             ),
             admin_url('admin.php')
         ));
@@ -380,6 +388,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $psc_n  = isset($_GET['psc_n']) ? absint($_GET['psc_n']) : 0;
         $psc_rm = isset($_GET['psc_rm']) ? absint($_GET['psc_rm']) : 0;
         $psc_st = isset($_GET['psc_st']) ? absint($_GET['psc_st']) : 0;
+        $psc_off = isset($_GET['psc_off']) ? absint($_GET['psc_off']) : 0;
         $psc_msg  = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
 
         // Sans ICS, les familles qui activent le prélèvement ne reçoivent
