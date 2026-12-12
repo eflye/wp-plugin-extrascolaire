@@ -663,7 +663,13 @@ class Psc_Privacy {
             'items_removed'  => is_array($result),
             'items_retained' => $retained,
             'messages'       => array($retained
-                ? __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Les factures sont conservées, comme le prévoit l’obligation légale de conservation des pièces comptables (10 ans).', 'periscolaire-registration')
+                ? (Psc_Retention::invoice_retention_enabled()
+                    ? sprintf(
+                        /* translators: %d: invoice retention period in years */
+                        __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Les factures sont conservées, comme le prévoit l’obligation légale de conservation des pièces comptables : %d ans après la fin de leur année de facturation, puis purge automatique.', 'periscolaire-registration'),
+                        Psc_Retention::invoice_retention_years()
+                    )
+                    : __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Les factures sont conservées, comme le prévoit l’obligation légale de conservation des pièces comptables (10 ans minimum) ; leur purge automatique est désactivée.', 'periscolaire-registration'))
                 : __('Les données du foyer (enfants, planning, personnes autorisées, échanges, demandes d’inscription, accusés de lecture) ont été supprimées. Aucune facture n’était à conserver.', 'periscolaire-registration')),
             'done'           => true,
         );
