@@ -63,7 +63,7 @@ $subtitle = $vue === 'echanges'
       <article class="psc-message-open">
         <div class="psc-message-open-meta"><span class="psc-cat" style="--cat-bg:<?php echo esc_attr($category['bg']); ?>;--cat-fg:<?php echo esc_attr($category['fg']); ?>"><?php echo esc_html($category['label']); ?></span><small><?php printf(esc_html__('Mairie de Montgeroult · %s', 'periscolaire-registration'), esc_html(date_i18n('j F Y', strtotime($selected->date_envoi)))); ?></small></div>
         <h3><?php echo esc_html($selected->titre); ?></h3>
-        <div class="psc-message-body"><?php echo wp_kses_post($selected->corps); ?></div>
+        <div class="psc-message-body"><?php echo wp_kses($selected->corps, Psc_Messages::allowed_html()); ?></div>
         <?php if ($selected->piece_jointe_id && ($attachment_url = wp_get_attachment_url($selected->piece_jointe_id))):
             $path = get_attached_file($selected->piece_jointe_id);
             $file_name = get_the_title($selected->piece_jointe_id) ?: ($path ? basename($path) : __('Document joint', 'periscolaire-registration'));

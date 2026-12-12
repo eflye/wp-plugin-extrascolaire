@@ -177,7 +177,11 @@ class Psc_Email_Templates {
                 // Défaut antérieur à la 5.34.0 (cf. get_all()).
                 'retired_bodies' => array("La mairie vous a répondu dans votre espace famille.\n\nAucun contenu n'est reproduit ici : consultez le message directement dans votre espace."),
                 'vars'    => array('{{site}}'),
-                'note'    => __('Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Inclure le texte des messages » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre », qui connecte la famille pendant 72 heures.', 'periscolaire-registration'),
+                'note'    => sprintf(
+                    /* translators: %d: durée de validité du bouton, en heures. */
+                    _n('Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille », qui connecte la famille pendant %d heure.', 'Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille », qui connecte la famille pendant %d heures.', max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS)), 'periscolaire-registration'),
+                    max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS))
+                ),
             ),
             'conversation_mairie' => array(
                 'label'   => __('Échange famille — nouveau message d’une famille', 'periscolaire-registration'),

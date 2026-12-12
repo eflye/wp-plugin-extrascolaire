@@ -44,7 +44,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             // Chaînes de l'écran d'édition (PRA-06) ; %d remplacé côté JS.
             'i18n' => array(
                 /* translators: %d: nombre de caractères du titre */
-                'titleCount'          => __('%d / 80 caractères', 'periscolaire-registration'),
+                'titleCount'          => __('%d / 160 caractères', 'periscolaire-registration'),
                 'titlePlaceholder'    => __('Titre du message', 'periscolaire-registration'),
                 /* translators: %d: nombre */
                 'families'            => array(__('%d famille', 'periscolaire-registration'), __('%d familles', 'periscolaire-registration')),

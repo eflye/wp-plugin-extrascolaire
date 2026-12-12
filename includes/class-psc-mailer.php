@@ -990,11 +990,12 @@ class Psc_Mailer {
             $subject = Psc_Email_Templates::subject('conversation_famille', array('site' => $site));
             $intro = Psc_Email_Templates::body_html('conversation_famille', array('site' => $site));
             $messages = self::conversation_messages_html($conversation, 'famille');
+            $hours = max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS));
 
             $sent = false;
             foreach (array_unique($emails) as $email) {
-                // Un lien de connexion par destinataire (72 h) : le bouton
-                // ouvre la conversation sans demander de lien.
+                // Un lien de connexion par destinataire : le bouton ouvre
+                // la conversation sans demander de lien.
                 $token = Psc_Login_Tokens::issue((int) $family->id, $email, Psc_Login_Tokens::MOTIF_ECHANGE, 'conversation:' . (int) $conversation->id);
                 $url = add_query_arg($token ? $args + array('psc_lt' => $token) : $args, self::form_page_url());
                 $body = self::h2(__('Nouveau message de la mairie', 'periscolaire-registration'))
@@ -1002,7 +1003,11 @@ class Psc_Mailer {
                     . $messages
                     . self::btn($url, __('Répondre dans mon espace famille', 'periscolaire-registration'))
                     . '<p style="color:#5A5A5A;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:12px 0 0;">'
-                    . esc_html__('Ce bouton vous connecte directement pendant 72 heures. Ne transférez pas cet e-mail.', 'periscolaire-registration') . '</p>';
+                    . esc_html(sprintf(
+                        /* translators: %d: durée de validité du bouton, en heures. */
+                        _n('Ce bouton vous connecte directement pendant %d heure. Ne transférez pas cet e-mail.', 'Ce bouton vous connecte directement pendant %d heures. Ne transférez pas cet e-mail.', $hours, 'periscolaire-registration'),
+                        $hours
+                    )) . '</p>';
                 $sent = self::send($email, $subject, self::layout($body, $subject)) || $sent;
             }
             return $sent;
