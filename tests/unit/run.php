@@ -649,6 +649,29 @@ foreach ($psc_templates as $psc_tpl) {
 }
 
 /* ---------------------------------------------------------------- */
+/* Feuilles CSS — accolades équilibrées                               */
+/* ---------------------------------------------------------------- */
+
+// Une accolade orpheline invalide en silence le sélecteur suivant (CSS-02) :
+// le navigateur l'absorbe sans erreur. Commentaires et chaînes neutralisés.
+$psc_sheets = array_merge(
+    glob(__DIR__ . '/../../assets/css/*.css'),
+    glob(__DIR__ . '/../../theme/Archive/*.css'),
+    glob(__DIR__ . '/../../theme/Archive/assets/css/*.css')
+);
+$assert('feuilles CSS : au moins une trouvée', count($psc_sheets) > 0, true);
+foreach ($psc_sheets as $psc_sheet) {
+    $psc_css = (string) preg_replace('#/\*.*?\*/|"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'#s', '', (string) file_get_contents($psc_sheet));
+    $psc_depth = 0;
+    $psc_negative = false;
+    foreach (str_split($psc_css) as $psc_char) {
+        if ($psc_char === '{') $psc_depth++;
+        if ($psc_char === '}' && --$psc_depth < 0) $psc_negative = true;
+    }
+    $assert(basename($psc_sheet) . ' : accolades équilibrées', $psc_negative ? -1 : $psc_depth, 0);
+}
+
+/* ---------------------------------------------------------------- */
 
 if ($failures) {
     foreach ($failures as $f) {

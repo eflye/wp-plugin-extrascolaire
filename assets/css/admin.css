@@ -238,7 +238,6 @@ ul.psc-menu-examples li { margin: 0; }
     .psc-choix-legend { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-weight: 600; padding: 6px 8px 2px; }
     .psc-choix-table td[data-label]::before { content: attr(data-label) " : "; font-weight: 600; }
 }
-}
 
 /* Notes de changement de menus du fournisseur (Menus > Notes du fournisseur). */
 .psc-note-texte { margin: 0 0 16px; padding: 10px 16px; background: #f6f7f7; border-left: 3px solid #8c8f94; }
