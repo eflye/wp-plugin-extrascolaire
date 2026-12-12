@@ -152,9 +152,10 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     /**
      * Enregistre la configuration de l'année scolaire courante : bornes
-     * (date_start / date_end), plages de vacances (6 lignes de paires
-     * date, les vides ignorées) et délai de modification propre à l'année.
-     * Les plages vides = repli sur le calendrier scolaire officiel importé.
+     * (date_start / date_end, via Psc_School_Years::update()), plages de
+     * vacances (6 lignes de paires date, les vides ignorées) et délai de
+     * modification propre à l'année. Les plages vides = repli sur le
+     * calendrier scolaire officiel importé.
      */
     public static function handle_save_school_year_config() {
         self::guard('psc_save_school_year_config');
@@ -182,9 +183,16 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
             }
         }
 
-        $result = Psc_School_Year::save($year->year_key, $start, $end, wp_json_encode($ranges), $lock);
+        // Les dates passent par la même écriture que « Années existantes »
+        // (mêmes contrôles, la clé suit la rentrée) ; save() n'enregistre
+        // ensuite que plages et préavis sur les dates déjà validées.
+        $updated = Psc_School_Years::update((int) $year->id, $start, $end);
+        if (is_wp_error($updated)) {
+            self::redirect_years($updated->get_error_code() === 'invalid' ? 'year_config_invalid' : $updated->get_error_code());
+        }
+        $result = Psc_School_Year::save(Psc_School_Years::key_for_start($start), $start, $end, wp_json_encode($ranges), $lock);
         if (is_wp_error($result)) {
-            self::redirect_years('year_config_invalid');
+            self::redirect_years($result->get_error_code() === 'psc_year_save' ? 'year_config_failed' : 'year_config_invalid');
         }
 
         // Les vacances peuvent couvrir des jours déclarés : la résolution
