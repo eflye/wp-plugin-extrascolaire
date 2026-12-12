@@ -171,6 +171,49 @@ function psc_exception_write_decision($is_forfait, $pattern, $forf_pattern, $tar
 }
 
 /**
+ * Écritures d'une correction de la mairie (écran « Présences déclarées »).
+ *
+ * L'écran coche ses cases d'après l'état EXPLICITE (Psc_Planning::
+ * month_explicit_map) : un jour au forfait n'y coche que la case Forfait.
+ * La correction se compare donc à ce même état, jamais à l'état effectif
+ * où le forfait rend vraies les unités qu'il couvre : sinon un simple
+ * enregistrement retirerait ces unités et viderait la journée (RES-01).
+ *
+ * Le forfait s'écrit avant les unités : une unité se décide par rapport à
+ * la couverture du forfait à cette date. Quand le forfait est coché ce
+ * jour-là, le script de l'écran décoche les unités : ces décochages ne sont
+ * pas des retraits, l'unité est écrite « couverte » (une exception d'ajout
+ * devenue inutile est alors supprimée).
+ *
+ * @param array $displayed [enfant][date][code] => array('explicit' => bool, 'closed' => bool).
+ * @param array $submitted Clés « enfant|date|code » des cases cochées.
+ * @return array<int, array{0: int, 1: string, 2: string, 3: bool}> [enfant, date, code, coché].
+ */
+function psc_correction_writes(array $displayed, array $submitted) {
+    $forf = psc_forfait_code();
+    $forfait = array();
+    $units   = array();
+    foreach ($displayed as $cid => $by_date) {
+        foreach ($by_date as $date => $by_svc) {
+            $forf_added = isset($by_svc[$forf]) && empty($by_svc[$forf]['closed'])
+                && empty($by_svc[$forf]['explicit']) && isset($submitted[$cid . '|' . $date . '|' . $forf]);
+            foreach ($by_svc as $svc => $cell) {
+                if (!empty($cell['closed'])) continue;
+                $before = !empty($cell['explicit']);
+                $after  = isset($submitted[$cid . '|' . $date . '|' . $svc]);
+                if ($before === $after) continue;
+                if ($svc === $forf) {
+                    $forfait[] = array((int) $cid, (string) $date, $svc, $after);
+                } else {
+                    $units[] = array((int) $cid, (string) $date, $svc, $after || $forf_added);
+                }
+            }
+        }
+    }
+    return array_merge($forfait, $units);
+}
+
+/**
  * Enfant flagué « cantine sans repas » (colonne children.cantine_sans_repas,
  * posée par la mairie sur la fiche enfant) : chacune de ses déclarations de
  * cantine vaut « midi sans repas » — facturation au tarif MSR, aucun repas

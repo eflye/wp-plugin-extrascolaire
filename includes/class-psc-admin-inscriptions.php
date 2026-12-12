@@ -70,9 +70,10 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
 
     /**
      * Correction de la mairie : le POST porte l'état complet des cases du
-     * mois (regs[enfant][date][service]) pour la famille affichée. Le diff
-     * avec l'état effectif (psc_is_declared) est appliqué en exceptions —
-     * l'invariant d'écriture fait le reste — puis notifié à la famille.
+     * mois (regs[enfant][date][service]) pour la famille affichée. Les cases
+     * changées par rapport à l'écran sont écrites en exceptions
+     * (psc_correction_writes), puis le changement de l'état effectif est
+     * notifié à la famille.
      */
     public static function handle_admin_update_registrations() {
         self::guard('psc_admin_update_registrations');
@@ -120,34 +121,21 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
             }
         }
 
-        // État effectif avant correction.
-        $declared_before = Psc_Planning::declared_map($child_ids, $dates);
-        $current = array();
-        foreach ($declared_before as $cid => $by_date) {
-            foreach ($by_date as $date => $by_svc) {
-                foreach ($by_svc as $svc => $on) {
-                    if ($on) $current[$cid . '|' . $date . '|' . $svc] = true;
-                }
-            }
+        $before = self::declared_keys($child_ids, $dates);
+
+        // La mairie n'est pas soumise au verrou de 48 h.
+        $displayed = Psc_Planning::month_explicit_map($child_ids, $mois);
+        foreach (psc_correction_writes($displayed, $submitted) as $write) {
+            list($cid, $date, $svc, $on) = $write;
+            Psc_Planning::toggle_exception($cid, $date, $svc, $on, true);
         }
 
-        // Les clés « enfant|date|prestation » sont le diff ; les valeurs ne
-        // sont que des drapeaux. array_values() ici livrait des `true` à
-        // explode(), et aucune correction ne s'appliquait (défaut masqué
-        // depuis la 5.0.0, révélé par PHPStan niveau 5).
-        $diff_added   = array_keys(array_diff_key($submitted, $current));
-        $diff_removed = array_keys(array_diff_key($current, $submitted));
-
-        // Application du diff : chaque triplet divergent reçoit une
-        // exception — la mairie n'est pas soumise au verrou de 48 h.
-        foreach ($diff_added as $key) {
-            list($cid, $date, $svc) = explode('|', $key);
-            Psc_Planning::toggle_exception((int) $cid, $date, $svc, true, true);
-        }
-        foreach ($diff_removed as $key) {
-            list($cid, $date, $svc) = explode('|', $key);
-            Psc_Planning::toggle_exception((int) $cid, $date, $svc, false, true);
-        }
+        // La famille est informée de ce qui a réellement changé dans son
+        // planning effectif, pas des cases touchées.
+        Psc_Planning::flush_cache();
+        $after = self::declared_keys($child_ids, $dates);
+        $diff_added   = array_keys(array_diff_key($after, $before));
+        $diff_removed = array_keys(array_diff_key($before, $after));
 
         if ($diff_added || $diff_removed) {
             Psc_Mailer::send_admin_correction($parent, Psc_School_Year::year_key_for_date($dates[0]), $children, psc_services(), $diff_added, $diff_removed);
@@ -163,6 +151,23 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         ));
 
         self::redirect_to_inscriptions($parent_id, $mois, 'saved');
+    }
+
+    /**
+     * @param int[]    $child_ids
+     * @param string[] $dates
+     * @return array<string, true> Clés « enfant|date|prestation » déclarées.
+     */
+    private static function declared_keys(array $child_ids, array $dates) {
+        $keys = array();
+        foreach (Psc_Planning::declared_map($child_ids, $dates) as $cid => $by_date) {
+            foreach ($by_date as $date => $by_svc) {
+                foreach ($by_svc as $svc => $on) {
+                    if ($on) $keys[$cid . '|' . $date . '|' . $svc] = true;
+                }
+            }
+        }
+        return $keys;
     }
 
     private static function redirect_to_inscriptions($parent_id, $mois, $msg) {

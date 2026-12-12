@@ -121,8 +121,8 @@ psc_admin_notice_map(array(
 <script>
 (function () {
     // Le forfait et les prestations élémentaires restent exclusifs à
-    // l'affichage d'un jour : le diff serveur écrit une exception de
-    // retrait pour le jour concerné seulement.
+    // l'affichage d'un jour. Le serveur ne lit pas ces décochages comme
+    // des retraits (psc_correction_writes) : le forfait couvre ces prestations.
     function applyForfait(forf, isChecked) {
         var row = forf.closest('tr');
         if (!row) return;

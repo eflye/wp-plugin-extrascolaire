@@ -119,19 +119,13 @@ Fonctionnalité développée le 21/11/2026 (schéma 4.23.0, table `psc_menu_prop
 
 Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redondances, commentaires, sécurité. Synthèse, méthode et limites dans [l'audit archivé](audits/2026-12-11-audit.md) ; détail de chaque constat (emplacements, preuve, correction proposée, verdict de contre-vérification) dans [`audits/2026-12-11/`](audits/2026-12-11/), un fichier par périmètre.
 
-**421 constats distincts** : 244 sur le code (1 critique, 10 hauts, 60 moyens, 173 bas) et 177 sur les commentaires. Aucune faille de sécurité critique.
+**421 constats distincts** : 244 sur le code (1 critique, 10 hauts, 60 moyens, 173 bas ; le critique, RES-01, est corrigé) et 177 sur les commentaires. Aucune faille de sécurité critique.
 
 **Lecture des tableaux.** La référence renvoie à la fiche du constat. Effort : S (moins d'une heure), M (une demi-journée), L (plus). Vérification : « confirmé » = relu et confirmé par un second agent ; « non contre-vérifié » = constat du seul lecteur, à relire avant de corriger. Un point traité est retiré d'ici.
 
-**Ordre conseillé.** 6.1 dans une version corrective, sans attendre. Puis 6.2, en commençant par les quatre points qui demandent une décision de la mairie. 6.3 et 6.4 par domaine, au fil des évolutions. 6.5 et 6.6 par lots de nettoyage, un domaine à la fois.
+**Ordre conseillé.** D'abord 6.2, en partant des quatre points qui demandent une décision de la mairie. 6.3 et 6.4 par domaine, au fil des évolutions. 6.5 et 6.6 par lots de nettoyage, un domaine à la fois.
 
-**Consigne d'exploitation tant que RES-01 n'est pas corrigé** (installation en 5.39.0 ou plus) : ne pas enregistrer l'écran « Présences déclarées » pour un mois où un enfant de la famille a des journées au forfait.
-
-### 6.1 À corriger en premier : défaut critique
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| [RES-01](audits/2026-12-11/res.md#res-01) | Correction mairie « Présences déclarées » : enregistrer sans rien changer vide les journées au forfait *(vu aussi en [ANN-01](audits/2026-12-11/ann.md#ann-01))* | M | confirmé | développement | ouvert |
+**Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Qui débloque : exploitation, mairie.
 
 ### 6.2 Défauts de gravité haute
 
