@@ -423,6 +423,28 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     }
   });
 
+  test('Planning - 1 : cocher une unité sur un jour au forfait déclare l’unité, sans vider la journée (RES-09)', async ({ page }) => {
+    const weekday = wpCliEval(`echo date('N', strtotime('${data.pattern_date}'));`);
+    wpCliEval(`Psc_Planning::toggle_pattern(${data.alice_id}, '${data.year_key}', ${weekday}, 'FORF', true);`);
+
+    await page.goto(`${APP_BASE}/?psc_tab=cantine&psc_mois=${data.month}`);
+    const block = page.locator(`.psc-portal-child-block[data-child-id="${data.alice_id}"]`);
+    const forf = block.locator(`.psc-check[data-date="${data.pattern_date}"][data-service="FORF"]`);
+    const gm = block.locator(`.psc-check[data-date="${data.pattern_date}"][data-service="GM"]`);
+    await expect(forf).toBeChecked();
+    await expect(gm).not.toBeChecked();
+
+    await gm.check();
+    await expect(gm).toBeChecked();
+    await expect(forf).not.toBeChecked();
+    await expect(gm).toBeEnabled();
+
+    const declared = (svc: string) =>
+      wpCliEval(`Psc_Planning::flush_cache(); echo Psc_Planning::is_declared(${data.alice_id}, '${data.pattern_date}', '${svc}') ? '1' : '0';`);
+    expect(declared('GM')).toBe('1');
+    expect(declared('FORF')).toBe('0');
+  });
+
   test('annulation depuis le tableau de bord d’un ajout ponctuel : succès annoncé et mairie prévenue (RES-03)', async ({ page }) => {
     // Ajout ponctuel (exception value = 1) : l'annuler revient à SUPPRIMER
     // l'exception (statut « removed »), ce qui doit compter comme une annulation.

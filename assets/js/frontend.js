@@ -73,7 +73,7 @@
                     var cb = document.querySelector('.psc-check[data-child="' + childId + '"][data-date="' + date + '"][data-service="' + service + '"]');
                     if (!cb) return;
                     cb.checked = !!cell.explicit;
-                    cb.disabled = !!cell.locked || !!cell.closed;
+                    cb.disabled = !!cell.locked || !!cell.closed || cb.dataset.assuranceMissing === '1';
                 });
             });
         });
@@ -226,12 +226,47 @@
 
         if (table) recomputeToutButtonsIn(table);
 
-        post({
-            action: 'psc_toggle_exception',
-            child_id: cb.dataset.child,
-            date: cb.dataset.date,
-            service_code: cb.dataset.service,
-            checked: willBeChecked ? '1' : '0'
+        // Une unité cochée sur un jour au forfait : le forfait est retiré
+        // AVANT l'écriture de l'unité. Dans l'ordre inverse, l'unité, déjà
+        // couverte par le forfait, ne s'écrivait pas et le retrait du
+        // forfait vidait ensuite toute la journée.
+        var forfaitFirst = cb.dataset.service !== 'FORF'
+            ? siblingsToUncheck.filter(function (sib) { return sib.dataset.service === 'FORF'; })
+            : [];
+        var cascadeAfter = siblingsToUncheck.filter(function (sib) { return forfaitFirst.indexOf(sib) === -1; });
+        var before = forfaitFirst.reduce(function (chain, sib) {
+            return chain.then(function (prev) {
+                if (prev && !prev.success) return prev;
+                return post({
+                    action: 'psc_toggle_exception',
+                    child_id: sib.dataset.child,
+                    date: sib.dataset.date,
+                    service_code: sib.dataset.service,
+                    checked: '0'
+                });
+            });
+        }, Promise.resolve({ success: true }));
+
+        var forfaitRemoved = false;
+        // Après un échec, seules les cases dont le retrait n'a pas eu lieu
+        // reviennent cochées.
+        function restoreSiblings() {
+            siblingsToUncheck.forEach(function (sib) {
+                if (forfaitRemoved && forfaitFirst.indexOf(sib) !== -1) return;
+                sib.checked = true;
+            });
+        }
+
+        before.then(function (prev) {
+            if (prev && !prev.success) return prev;
+            forfaitRemoved = forfaitFirst.length > 0;
+            return post({
+                action: 'psc_toggle_exception',
+                child_id: cb.dataset.child,
+                date: cb.dataset.date,
+                service_code: cb.dataset.service,
+                checked: willBeChecked ? '1' : '0'
+            });
         }).then(function (res) {
             if (res && res.success) {
                 cb.disabled = false;
@@ -252,7 +287,7 @@
                 // explicite peut différer de l'optimiste (invariant, cascade).
                 if (table) recomputeToutButtonsIn(table);
 
-                siblingsToUncheck.forEach(function (sib) {
+                cascadeAfter.forEach(function (sib) {
                     post({
                         action: 'psc_toggle_exception',
                         child_id: sib.dataset.child,
@@ -273,7 +308,7 @@
 
             // Erreur : annuler le changement d'UI
             cb.checked = !willBeChecked;
-            siblingsToUncheck.forEach(function (sib) { sib.checked = true; });
+            restoreSiblings();
             if (table) recomputeToutButtonsIn(table);
 
             var code = res && res.data && res.data.code;
@@ -290,7 +325,7 @@
         }).catch(function () {
             cb.disabled = false;
             cb.checked = !willBeChecked;
-            siblingsToUncheck.forEach(function (sib) { sib.checked = true; });
+            restoreSiblings();
             if (table) recomputeToutButtonsIn(table);
             cellNotice(cb, MESSAGES.network);
         });
