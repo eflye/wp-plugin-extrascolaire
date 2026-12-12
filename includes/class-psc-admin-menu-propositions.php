@@ -133,14 +133,18 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         self::back(self::menus_conserves($row) ? 'choix_menus_conserves' : 'choix_menus_remplis', (int) $row->id);
     }
 
-    /** Sert le fichier du fournisseur rempli avec les choix en cours. */
+    /**
+     * Sert la copie du fichier envoyé au fournisseur (MEN-06) ; à défaut
+     * (proposition antérieure), le fichier rempli régénéré avec les choix.
+     */
     public static function handle_download() {
         self::guard('psc_download_menu_choix');
 
         $row = Psc_Menu_Propositions::get(psc_post_int('id'));
         if (!$row) self::back('psc_proposition_introuvable');
 
-        $file = Psc_Menu_Propositions::build_file($row);
+        $snapshot = Psc_Menu_Propositions::sent_file($row);
+        $file = $snapshot !== '' ? $snapshot : Psc_Menu_Propositions::build_file($row);
         if (is_wp_error($file)) self::back(self::error_msg($file), (int) $row->id);
 
         nocache_headers();
@@ -150,7 +154,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         header('Content-Disposition: attachment; filename="' . Psc_Menu_Propositions::response_name($row) . '"');
         header('Content-Length: ' . (int) filesize($file));
         readfile($file); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        Psc_Menu_Propositions::discard_file($file);
+        if ($snapshot === '') Psc_Menu_Propositions::discard_file($file);
         exit;
     }
 

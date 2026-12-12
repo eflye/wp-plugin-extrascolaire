@@ -17,6 +17,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -237,6 +238,26 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     expect((message!.Cc ?? []).map((cc) => cc.Address)).toEqual([CC_EMAIL]);
     expect(message!.Attachments[0].FileName).toBe('menus-fournisseur-reponse.xlsx');
     expect(message!.Attachments[0].Size).toBeGreaterThan(1000);
+
+    // Copie du fichier envoyé conservée dans le répertoire privé (MEN-06) :
+    // le suivi la restitue à l'identique, même si l'établissement change.
+    const sent = JSON.parse(wpCliEval(`$row = Psc_Menu_Propositions::get(${propositionId()}); $f = Psc_Menu_Propositions::sent_file($row);
+      echo wp_json_encode(array('prive' => strpos((string) $row->reponse_path, Psc_Menu_Propositions::DIR . '/') === 0, 'md5' => $f ? md5_file($f) : '', 'taille' => $f ? filesize($f) : 0));`));
+    expect(sent.prive).toBe(true);
+    expect(sent.taille).toBe(message!.Attachments[0].Size);
+    wpCliEval("update_option('psc_supplier_etablissement', 'Autre établissement E2E'); echo 'ok';");
+    await expect(page.getByTestId('choix-telecharger')).toHaveText('Télécharger le fichier envoyé');
+    const sentDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('choix-telecharger').click();
+    const sentDownload = await sentDownloadPromise;
+    expect(sentDownload.suggestedFilename()).toBe('menus-fournisseur-reponse.xlsx');
+    const sentSaved = path.join(mkdtempSync(path.join(tmpdir(), 'psc-choix-')), 'envoye.xlsx');
+    await sentDownload.saveAs(sentSaved);
+    expect(createHash('md5').update(readFileSync(sentSaved)).digest('hex')).toBe(sent.md5);
+    wpCliEval(`update_option('psc_supplier_etablissement', '${ETABLISSEMENT}'); echo 'ok';`);
+    // Sans jeton de sécurité, le contrôleur refuse de servir le fichier.
+    const forged = await page.request.post(`${ADMIN_BASE}/admin-post.php`, { form: { action: 'psc_download_menu_choix', id: String(propositionId()) }, maxRedirects: 0 });
+    expect(forged.headers()['content-type'] ?? '').not.toContain('spreadsheetml');
 
     /* ---------------- 5. Menus remplis, restés brouillons ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_menus&semaine_debut=${S1}`);
