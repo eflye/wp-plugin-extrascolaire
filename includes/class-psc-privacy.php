@@ -592,9 +592,9 @@ class Psc_Privacy {
             ),
             array('id' => $parent->id)
         );
-        // Liens de connexion des notifications : ils portent l'adresse du
-        // destinataire, celle du second parent comprise.
-        if (class_exists('Psc_Login_Tokens')) Psc_Login_Tokens::forget_parent($parent->id);
+        // Même règle que le retrait depuis le portail : sessions ouvertes,
+        // lien magique en cours et jetons des notifications sont révoqués.
+        Psc_Parents::revoke_access((int) $parent->id);
 
         return array(
             'items_removed'  => true,
