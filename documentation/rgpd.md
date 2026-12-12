@@ -37,7 +37,7 @@ L'**Aperçu** montre la notice exactement telle que les familles la voient, avec
 
    Les échanges avec la mairie sont supprimés 395 jours après leur dernier message, **pièces jointes comprises** : le fichier déposé est effacé du disque en même temps que le message, comme lors de la suppression ou de l'effacement d'un foyer.
 
-6. Les purges tournent d'elles-mêmes, chacune sur sa propre tâche planifiée. Le plugin sait aussi compter le volume que chaque purge supprimera à son prochain passage (`Psc_Retention::run()`, une **simulation** qui ne supprime rien), mais aucun écran ni aucune commande dédiée ne l'expose : il n'est accessible qu'à un développeur disposant de WP-CLI (`wp eval 'print_r(Psc_Retention::run());'`), ce qui exclut l'installation en conteneur sans ligne de commande.
+6. Les purges tournent d'elles-mêmes, chacune sur sa propre tâche planifiée. Pour savoir ce que chacune supprimera à son prochain passage, ouvrez **Périscolaire › Maintenance**, section **Conservation des données** : un tableau donne, par catégorie, la durée de conservation, le nombre de lignes concernées et la date de la prochaine exécution. C'est une **simulation** en lecture seule : l'ouverture de la page ne supprime rien et ne déclenche aucune purge.
 
 ## Durées de conservation appliquées
 

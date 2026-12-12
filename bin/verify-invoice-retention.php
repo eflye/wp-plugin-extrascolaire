@@ -119,7 +119,7 @@ WP_CLI::add_command('verify-invoice-retention', function () {
         update_option('psc_invoice_retention_enabled', 1);
         $policies = psc_retention_policies();
         $check(!empty($policies['invoices']['enabled']) && (int) $policies['invoices']['days'] >= 3650 && $policies['invoices']['hook'] === 'psc_purge_departed_children', 'activée : registre inexact');
-        $report = Psc_Retention::run('simulation', $now);
+        $report = Psc_Retention::run($now);
         $sim = 0;
         foreach ($report['categories'] as $cat) if ($cat['key'] === 'invoices') $sim = (int) $cat['examined'];
         $check($sim >= 2, "simulation : $sim facture(s) comptée(s) au lieu d'au moins 2");

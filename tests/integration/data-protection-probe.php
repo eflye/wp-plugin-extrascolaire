@@ -20,9 +20,10 @@ $settings = Psc_Privacy::privacy_settings();
 $check('réglages de confidentialité normalisés', is_array($settings) && isset($settings['municipality'], $settings['rights_email'], $settings['policy_url']));
 $check('notice sans case de consentement globale', strpos(Psc_Privacy::privacy_notice_html('probe'), 'consentement global') === false);
 
-$report = Psc_Retention::run('simulation', time());
-$check('rapport de rétention structuré', is_array($report) && isset($report['categories'], $report['examined'], $report['removed'], $report['retained'], $report['errors']));
-$check('simulation sans suppression', (int) $report['removed'] === 0);
+$now = time();
+$report = Psc_Retention::run($now);
+$check('rapport de rétention structuré', is_array($report) && isset($report['categories'], $report['examined'], $report['errors']) && array_key_exists('next_run', $report));
+$check('simulation sans suppression', Psc_Retention::run($now)['examined'] === $report['examined']);
 
 $check('action export RGPD classée', psc_audit_categorie_for_action('privacy.export') === 'donnees_famille');
 $check('action effacement RGPD classée', psc_audit_niveau_for_action('privacy.effacement') === 'critique');

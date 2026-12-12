@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) exit;
  * @var string $psc_msg
  * @var string $generated_key
  * @var array  $rechiffre
+ * @var array  $retention Rapport de Psc_Retention::run().
  */
 // Valeurs illisibles laissées intactes par le rechiffrement (détail à l'étape 3).
 $psc_illisibles = $rechiffre['il'] > 0
@@ -215,5 +216,47 @@ $psc_rows = array(
 </fieldset>
 <?php submit_button(__('Enregistrer la recette', 'periscolaire-registration'), 'secondary', 'submit', false, array('data-testid' => 'maintenance-recette-submit')); ?>
 </form>
+</section>
+
+<section aria-labelledby="psc-m-retention" data-testid="maintenance-retention">
+<h2 id="psc-m-retention"><?php esc_html_e('Conservation des données', 'periscolaire-registration'); ?></h2>
+<p><?php esc_html_e('Simulation, sans rien supprimer : pour chaque catégorie, les lignes que la purge automatique supprimera à son prochain passage. Les purges s’exécutent d’elles-mêmes ; cette page ne les déclenche pas.', 'periscolaire-registration'); ?></p>
+<table class="widefat striped">
+<caption><?php esc_html_e('Durées de conservation et prochaines purges', 'periscolaire-registration'); ?></caption>
+<thead>
+<tr>
+<th scope="col"><?php esc_html_e('Catégorie', 'periscolaire-registration'); ?></th>
+<th scope="col"><?php esc_html_e('Durée', 'periscolaire-registration'); ?></th>
+<th scope="col"><?php esc_html_e('Lignes concernées', 'periscolaire-registration'); ?></th>
+<th scope="col"><?php esc_html_e('Prochaine exécution', 'periscolaire-registration'); ?></th>
+</tr>
+</thead>
+<tbody>
+<?php foreach ($retention['categories'] as $psc_cat): ?>
+<tr data-testid="maintenance-retention-<?php echo esc_attr($psc_cat['key']); ?>">
+<th scope="row"><?php echo esc_html($psc_cat['label']); ?></th>
+<td><?php echo esc_html($psc_cat['duration']); ?><br><span class="description"><?php echo esc_html($psc_cat['reason']); ?></span></td>
+<td><?php
+if (!$psc_cat['enabled']) {
+    esc_html_e('Sans purge propre', 'periscolaire-registration');
+} elseif (in_array($psc_cat['key'], $retention['errors'], true)) {
+    esc_html_e('Comptage impossible', 'periscolaire-registration');
+} else {
+    echo esc_html(number_format_i18n((int) $psc_cat['examined']));
+}
+?></td>
+<td><?php
+if (!$psc_cat['enabled']) {
+    echo '—';
+} elseif ($psc_cat['next_run'] === null) {
+    esc_html_e('Non planifiée', 'periscolaire-registration');
+} else {
+    echo esc_html(wp_date(__('d/m/Y à H:i', 'periscolaire-registration'), (int) $psc_cat['next_run']));
+}
+?></td>
+</tr>
+<?php endforeach; ?>
+</tbody>
+</table>
 </section>
 </div>
