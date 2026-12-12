@@ -97,7 +97,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
             "SELECT * FROM $t_child WHERE parent_id = %d ORDER BY nom", $parent_id
         ));
         if (empty($children)) {
-            self::redirect_to_inscriptions($parent_id, $mois, 'saved');
+            self::redirect_to_inscriptions($parent_id, $mois, 'unchanged');
         }
 
         $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
@@ -123,11 +123,13 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
 
         $before = self::declared_keys($child_ids, $dates);
 
-        // La mairie n'est pas soumise au verrou de 48 h.
+        // La mairie n'est pas soumise au délai de modification.
         $displayed = Psc_Planning::month_explicit_map($child_ids, $mois);
+        $failed = 0;
         foreach (psc_correction_writes($displayed, $submitted) as $write) {
             list($cid, $date, $svc, $on) = $write;
-            Psc_Planning::toggle_exception($cid, $date, $svc, $on, true);
+            $r = Psc_Planning::toggle_exception($cid, $date, $svc, $on, true);
+            if (!in_array($r['status'], array('added', 'removed'), true)) $failed++;
         }
 
         // La famille est informée de ce qui a réellement changé dans son
@@ -137,8 +139,9 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         $diff_added   = array_keys(array_diff_key($after, $before));
         $diff_removed = array_keys(array_diff_key($before, $after));
 
+        $mailed = false;
         if ($diff_added || $diff_removed) {
-            Psc_Mailer::send_admin_correction($parent, Psc_School_Year::year_key_for_date($dates[0]), $children, psc_services(), $diff_added, $diff_removed);
+            $mailed = (bool) Psc_Mailer::send_admin_correction($parent, Psc_School_Year::year_key_for_date($dates[0]), $children, psc_services(), $diff_added, $diff_removed);
         }
 
         // Regroupement par requête : la correction porte potentiellement sur
@@ -146,11 +149,18 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         // (nombre d'ajouts/retraits) en meta plutôt qu'une ligne par triplet.
         Psc_Audit::log('planning.correction_mairie', array(
             'objet_type' => 'planning', 'famille_id' => $parent_id,
-            'meta' => array('mois' => $mois, 'ajouts' => count($diff_added), 'retraits' => count($diff_removed)),
+            'meta' => array('mois' => $mois, 'ajouts' => count($diff_added), 'retraits' => count($diff_removed), 'echecs' => $failed, 'email' => $mailed),
             'resume' => sprintf(__('Correction du planning de %s pour %s (%d ajout(s), %d retrait(s)).', 'periscolaire-registration'), trim($parent->nom . ' ' . $parent->prenom) ?: $parent->email, $mois, count($diff_added), count($diff_removed)),
         ));
 
-        self::redirect_to_inscriptions($parent_id, $mois, 'saved');
+        if ($failed) {
+            $msg = 'partial';
+        } elseif (!$diff_added && !$diff_removed) {
+            $msg = 'unchanged';
+        } else {
+            $msg = $mailed ? 'saved' : 'saved_mail_failed';
+        }
+        self::redirect_to_inscriptions($parent_id, $mois, $msg);
     }
 
     /**

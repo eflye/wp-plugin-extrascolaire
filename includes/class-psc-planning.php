@@ -442,6 +442,13 @@ class Psc_Planning {
             $cells[$date] = array(
                 'weekday'  => $weekday,
                 'locked'   => $locked,
+                // Échéance propre au jour, pour l'infobulle des cases
+                // redessinées par planning-2.js.
+                'lock_message' => $locked ? '' : psc_lock_message($date),
+                // Statut « cantine sans repas » CE jour-là : les colonnes
+                // Cantine / Cantine sans repas de la grille du mois en
+                // dépendent, pas du statut d'aujourd'hui.
+                'sans_repas' => (bool) $csr,
                 'services' => $per_service,
             );
         }
@@ -1043,6 +1050,14 @@ class Psc_Planning {
             $forf_exc = array_key_exists($forf, $exc_d) ? (bool) $exc_d[$forf] : null;
 
             foreach (psc_allowed_services() as $svc) {
+                // Service du midi interdit ce jour-là (CANT sous le statut
+                // « cantine sans repas », MSR hors statut) : declared_map()
+                // le lit toujours faux, la comparaison avec le rythme brut
+                // figeait un retrait que la conversion relisait ensuite
+                // comme l'absence du midi.
+                if (self::service_restricted_for_child($child_id, $svc, $day)) {
+                    continue;
+                }
                 $exc = array_key_exists($svc, $exc_d) ? (bool) $exc_d[$svc] : null;
                 // État qui prévaudrait SANS l'exception de ce triplet :
                 // pattern propre, sinon couverture par le forfait — avec
@@ -1158,6 +1173,9 @@ class Psc_Planning {
      * exceptions du mois pour l'enfant actif. Les jours verrouillés sont
      * exclus : leurs exceptions figent un état déjà transmis à la cantine,
      * les supprimer modifierait rétroactivement des données transmises.
+     * Même cadre que les autres écritures : verrou de l'enfant et
+     * transaction, tout ou rien. Retourne le nombre d'exceptions
+     * supprimées (0 si l'écriture est annulée).
      */
     public static function reset_month_exceptions($child_id, $ym) {
         global $wpdb;
@@ -1168,18 +1186,28 @@ class Psc_Planning {
         $end   = gmdate('Y-m-t', strtotime($start));
         $t_exc = psc_table('exception');
 
+        if (self::begin_child_write($child_id) !== null) return 0;
+
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT id, jour_date FROM $t_exc WHERE child_id = %d AND jour_date BETWEEN %s AND %s",
             $child_id, $start, $end
         ));
-        if (!$rows) return 0;
 
         $deleted = 0;
-        foreach ($rows as $r) {
+        foreach ((array) $rows as $r) {
             if (psc_is_locked($r->jour_date)) continue;
-            $deleted += $wpdb->delete($t_exc, array('id' => $r->id), array('%d'));
+            $n = $wpdb->delete($t_exc, array('id' => $r->id), array('%d'));
+            if (false === $n) {
+                self::abort_write();
+                return 0;
+            }
+            $deleted += (int) $n;
         }
 
+        if (false === $wpdb->query('COMMIT')) {
+            self::abort_write();
+            return 0;
+        }
         self::flush_cache();
         return $deleted;
     }

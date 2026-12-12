@@ -88,8 +88,8 @@ if ($planning_year):
 <tr>
 <th scope="row"><label for="psc-sy-lock"><?php esc_html_e('Préavis de modification', 'periscolaire-registration'); ?></label></th>
 <td>
-<input id="psc-sy-lock" type="number" name="lock_hours" min="0" max="720" value="<?php echo esc_attr((int) $planning_year->lock_hours); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
-<p class="description"><?php esc_html_e('S\'applique aux deux écritures : une exception à moins de 48 h est refusée côté serveur, et un changement de rythme ne repropage jamais sur les jours déjà verrouillés.', 'periscolaire-registration'); ?></p>
+<input id="psc-sy-lock" type="number" name="lock_hours" min="0" max="720" value="<?php echo esc_attr(Psc_School_Year::lock_hours($planning_year->year_key)); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
+<p class="description"><?php esc_html_e('S\'applique aux deux écritures : une exception en deçà de ce délai est refusée côté serveur, et un changement de rythme ne repropage jamais sur les jours déjà verrouillés. Mettre 0 pour désactiver le verrouillage.', 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 </table>

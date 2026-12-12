@@ -144,20 +144,15 @@ function psc_conversations_delai_note() {
  * Variante(s) de l'écran Planning exposée(s) aux familles.
  *
  * Deux variantes sont livrées en parallèle (Planning - 1 : saisie jour par
- * jour ; Planning - 2 : rythme + exceptions) pour que la mairie tranche sur
- * pièces. Le réglage (Réglages > Périscolaire) permet de retirer l'écran non
- * retenu sans redéploiement :
- *   'both' (défaut) → les deux onglets « Planning - 1 » et « Planning - 2 » ;
- *   '1' → un seul onglet « Planning » (saisie jour par jour) ;
- *   '2' → un seul onglet « Planning » (rythme + exceptions).
+ * jour ; Planning - 2 : rythme + exceptions). Décision de code, sans
+ * réglage d'administration : les deux sont exposées, « Planning - 1 » sans
+ * lien de menu (Planning - 2 porte la navigation). Le filtre
+ * psc_planning_variants restreint à une seule variante ('cantine' ou
+ * 'cantine2'), dont l'onglet s'appelle alors simplement « Planning ».
  *
  * Retour : tableau des slugs d'onglet exposés ('cantine', 'cantine2').
  */
 function psc_planning_variants() {
-    // Décision de CODE, plus de réglage admin : les deux variantes sont
-    // livrées et exposées, « Planning - 1 » sans lien de menu (Planning - 2
-    // porte la navigation). Filtrable pour restreindre à une seule
-    // variante ('cantine' ou 'cantine2') sans toucher à la base.
     return (array) apply_filters('psc_planning_variants', array('cantine', 'cantine2'));
 }
 

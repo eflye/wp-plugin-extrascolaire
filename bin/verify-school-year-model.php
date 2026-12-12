@@ -80,6 +80,8 @@ WP_CLI::add_command('verify-school-year-model', function () {
         $check(Psc_School_Years::key_for_start('2086-03-10') === '2085-2086', 'clé : date de début en cours d’année');
         $y1 = Psc_School_Years::create('2085-09-01', '2086-07-03');
         $check(!is_wp_error($y1) && $y1 > 0, 'création refusée');
+        $check(Psc_School_Years::get($y1)->lock_hours !== null && (int) Psc_School_Years::get($y1)->lock_hours === psc_lock_hours(),
+            'création : délai de modification non repris (RES-04)');
         $dup = Psc_School_Years::create('2085-10-01', '2086-06-30');
         $check(is_wp_error($dup) && $dup->get_error_code() === 'year_exists', 'seconde année pour la même rentrée acceptée');
         $y2 = Psc_School_Years::create('2086-09-01', '2087-07-02');
@@ -93,6 +95,7 @@ WP_CLI::add_command('verify-school-year-model', function () {
         Psc_School_Year::flush_cache();
         $cfg = Psc_School_Year::get('2085-2086');
         $check($cfg && (int) $cfg->id === (int) $y1 && (int) $cfg->lock_hours === 24, 'calendrier : pas la ligne de l’année');
+        $check(Psc_School_Year::set_lock_hours('2085-2086', 12) && Psc_School_Year::lock_hours('2085-2086') === 12, 'délai : écriture dans l’année sans effet');
         $check(Psc_School_Year::is_vacation('2085-10-22'), 'calendrier : vacances non lues');
         $check(is_wp_error(Psc_School_Year::save('2085-2086', '2090-09-01', '2091-07-04', '[]', 48)), 'calendrier : dates d’une autre rentrée acceptées');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_years WHERE year_key = %s", '2085-2086')) === 1, 'calendrier : seconde ligne créée');

@@ -218,12 +218,10 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'exc_bar_month'  => __('ce mois', 'periscolaire-registration'),
                 'recap_year_suffix' => __("sur l'année", 'periscolaire-registration'),
                 'locked_title'   => __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration'),
-                'modifiable_until' => psc_lock_message(current_time('Y-m-d')),
                 'exc_state_pattern' => __('Rythme habituel', 'periscolaire-registration'),
                 'exc_state_add'     => __('Ajout exceptionnel', 'periscolaire-registration'),
                 'exc_state_remove'  => __('Retiré ce jour-là', 'periscolaire-registration'),
                 'exc_state_none'    => __('Non déclaré', 'periscolaire-registration'),
-                'exc_state_locked'  => __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration'),
                 /* translators: %s: nombre d'exceptions du mois (inséré par planning-2.js). */
                 'exc_reset_link'    => __('%s exception(s) ce mois-ci — revenir au rythme', 'periscolaire-registration'),
                 'exc_reset_confirm' => __("Retirer toutes les exceptions de ce mois-ci et revenir au rythme habituel ? Les jours déjà verrouillés ne sont pas touchés.", 'periscolaire-registration'),
@@ -278,9 +276,11 @@ class Psc_Frontend extends Psc_Frontend_Base {
      * simplement « Planning ».
      *
      * Quand les DEUX variantes sont exposées, Planning - 1 n'a pas de lien
-     * dans le menu (cantine2 porte la navigation) : l'écran reste accessible
-     * via la bascule de Planning - 2 et son URL directe. d'où le drapeau
-     * 'menu' consommé par portal_tabs_data()/frontend-portal.php.
+     * dans le menu (cantine2 porte la navigation) : l'écran ne reste
+     * accessible que par son URL directe (?psc_tab=cantine), d'où le drapeau
+     * 'menu' consommé par portal_tabs_data()/frontend-portal.php. Aucun lien
+     * du plugin n'y mène, pour que le compteur planning_v1_url ne mesure que
+     * les familles qui l'ouvrent encore d'elles-mêmes.
      */
     protected static function planning_tab_defs() {
         $variants = psc_planning_variants();
@@ -727,8 +727,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // Année scolaire : récap fratrie + estimation (frise, cartes,
         // tableau de bord) — un seul lot de résolutions.
         $psc_year_summary = Psc_Planning::year_summary($children);
-        $psc_planning_variant = null;
-        $psc_planning_data = null;
 
         $active_tab       = self::resolve_active_tab($psc_msg);
         $psc_portal_tabs  = self::portal_tabs_data();
@@ -763,32 +761,21 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // navigation d'onglets bascule l'affichage localement (portal.js)
         // SANS recharger la page. Seul le mois affiché est rendu, jamais
         // l'année entière.
+        $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
+        $psc_planning_data = array(
+            'active_child' => 0,
+            'patterns'     => array(),
+            'cells'        => array('dates' => array(), 'cells' => array()),
+        );
         if (!empty($psc_portal_tabs['cantine'])) {
-            $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
             $month_dates = Psc_School_Year::school_days_in_month($psc_month_key);
             Psc_School_Calendar::preload_closed($month_dates);
-            $psc_declared = Psc_Planning::declared_map($child_ids, $month_dates);
-
-            $psc_planning_variant = null;
-            $psc_planning_data = array(
-                'month_dates' => $month_dates,
-                'declared'    => $psc_declared,
-                // Cases « explicites » de la variante 1 : une case cochée =
-                // une ligne stockée (pattern ou exception), le forfait ne
-                // couvrant que sa propre colonne.
-                'explicit'    => Psc_Planning::month_explicit_map($child_ids, $psc_month_key),
-                'active_child' => 0,
-                'patterns'    => array(),
-                'cells'       => array('dates' => array(), 'cells' => array()),
-            );
-
-            // Popin "Annulation prestations" du tableau de bord : les
-            // déclarations à venir (non verrouillées), calculées sur le
-            // reste de l'année scolaire.
-            $psc_planning_data['year_declared'] = Psc_Planning::declared_map(
-                $child_ids,
-                Psc_School_Year::school_days(current_time('Y-m-d'), $psc_year->date_end)
-            );
+            $psc_planning_data['month_dates'] = $month_dates;
+            $psc_planning_data['declared']    = Psc_Planning::declared_map($child_ids, $month_dates);
+            // Cases « explicites » de la variante 1 : une case cochée =
+            // une ligne stockée (pattern ou exception), le forfait ne
+            // couvrant que sa propre colonne.
+            $psc_planning_data['explicit']    = Psc_Planning::month_explicit_map($child_ids, $psc_month_key);
         }
 
         // Écran Planning - 2 (rythme + exceptions) : enfant affiché (onglets).
@@ -813,9 +800,12 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 : array('dates' => array(), 'cells' => array());
         }
 
-        $psc_portal_absence_days = $children ? self::absence_candidates(
+        // Popin « Annulation prestations » du tableau de bord : les
+        // déclarations à venir (non verrouillées) sur le reste de l'année,
+        // quelle que soit la variante de planning exposée.
+        $psc_portal_absence_days = ($children && $psc_year) ? self::absence_candidates(
             $children,
-            isset($psc_planning_data['year_declared']) ? $psc_planning_data['year_declared'] : array()
+            Psc_Planning::declared_map($child_ids, Psc_School_Year::school_days(current_time('Y-m-d'), $psc_year->date_end))
         ) : array();
 
         $psc_portal_reinscription = null;
