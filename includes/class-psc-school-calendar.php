@@ -53,10 +53,13 @@ class Psc_School_Calendar {
      * Vide les caches de is_closed() et de is_manually_closed(). Appelé
      * après chaque écriture de la table : un même traitement PHP ne doit
      * jamais lire l'état périmé d'un jour qu'il vient de fermer ou de rouvrir.
+     * Vide aussi les états de jour de Psc_School_Year, qui en dérivent :
+     * c'est la seule définition du jour ouvert (RES-06, psc_is_school_day()).
      */
     public static function flush_closed_cache() {
         self::$closed_cache = array();
         self::$manual_cache = array();
+        if (class_exists('Psc_School_Year')) Psc_School_Year::flush_cache();
     }
 
     /**
