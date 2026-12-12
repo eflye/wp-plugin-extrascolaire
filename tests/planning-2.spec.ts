@@ -371,6 +371,35 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
   });
 
+  test('annulation depuis le tableau de bord d’un ajout ponctuel : succès annoncé et mairie prévenue (RES-03)', async ({ page }) => {
+    // Ajout ponctuel (exception value = 1) : l'annuler revient à SUPPRIMER
+    // l'exception (statut « removed »), ce qui doit compter comme une annulation.
+    const cell = page.getByTestId(`exc-${data.free_date}-GM`);
+    await cell.click();
+    await expect(cell).toHaveClass(/psc-exc-add/);
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
+
+    await page.goto(`${APP_BASE}/?psc_tab=dashboard`);
+    await page.getByTestId('absence-trigger').click();
+    await expect(page.getByTestId('absence-modal')).toBeVisible();
+    await page.getByTestId('absence-child-select').selectOption(String(data.alice_id));
+    await page.locator(`#psc-absence-items input[value="${data.free_date}|GM"]`).check();
+    await page.getByTestId('absence-submit').click();
+
+    await expect(page.getByTestId('notice-absence_cancelled')).toBeVisible();
+    await expect(page.getByTestId('notice-absence_invalid')).toHaveCount(0);
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
+    expect(
+      wpCliEval(`echo Psc_Planning::is_declared(${data.alice_id}, '${data.free_date}', 'GM') ? '1' : '0';`)
+    ).toBe('0');
+    const logged = wpCliEval(
+      `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}psc_audit_log WHERE action = 'planning.annulation' AND enfant_id = %d", ${data.alice_id}
+      ));`
+    );
+    expect(Number(logged)).toBeGreaterThan(0);
+  });
+
   test('Tout / Aucun sur une colonne : le lot suit le même invariant', async ({ page }) => {
     // « Tout » sur la colonne GS : chaque jour d'école non verrouillé du
     // mois reçoit un ajout exceptionnel.
