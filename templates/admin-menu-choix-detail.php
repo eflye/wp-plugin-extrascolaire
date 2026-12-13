@@ -150,7 +150,7 @@ echo esc_html(sprintf(__('Choix des plats pour la semaine du %s', 'periscolaire-
             if ($psc_g === 'p' && $psc_first) $psc_class .= ' is-suggestion';
             if ($psc_g === 'v') $psc_class .= ' is-vegetarien';
             if ($psc_g === 'o') $psc_class .= ' is-option';
-            if (Psc_Admin_Menu_Propositions::est_bio($psc_plat['t'])) $psc_class .= ' is-bio';
+            if (Psc_Admin_Menu_Propositions::plat_est_bio($psc_plat)) $psc_class .= ' is-bio';
             $psc_prev = $psc_g;
             ?>
             <label class="<?php echo esc_attr($psc_class); ?>">
