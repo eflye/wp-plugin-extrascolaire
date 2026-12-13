@@ -91,7 +91,8 @@ Les deux stacks tournent en même temps ; la stack de test peut rester arrêtée
 | Commande | Ce qu'elle vérifie |
 | --- | --- |
 | `npm run test:local` | Parcours de bout en bout et axe, profil `test`, sur la stack de test. |
-| `npx playwright test` | Idem sur la stack de travail (projets `test` et `demo`). **Écrase la base locale.** |
+| `npm run test:e2e` | Idem sur la stack de travail (`--project=test`). **Écrase la base locale.** |
+| `npm run demo:e2e` | Parcours vidéo `tests/parent-connu.spec.ts` seul (profil `demo`), sur la stack de travail. **Écrase la base locale.** |
 | `npm run lint:js` | ESLint sur `assets/js` |
 | `podman exec -w /var/www/html/wp-content/plugins/periscolaire-registration plugin-extrascolaire-wordpress-1 php vendor/bin/phpstan analyse --memory-limit=2G` | PHPStan niveau 5 ; les constats antérieurs au passage au niveau 5 sont figés dans `phpstan-baseline.neon` (à réduire au fil des chantiers, jamais à étendre) |
 | `podman exec plugin-extrascolaire-wordpress-1 php /var/www/html/wp-content/plugins/periscolaire-registration/tests/unit/run.php` | Tests unitaires sans WordPress |
