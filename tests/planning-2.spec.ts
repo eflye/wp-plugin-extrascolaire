@@ -149,7 +149,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
       for (const grid of ['pattern-grid', 'exception-grid']) {
         await expect(page.getByTestId(grid).locator('thead tr:first-child [data-column-label]:visible')).toHaveText(['G.M.', 'Cantine sans repas', 'G.S.', 'Forfait sans repas']);
       }
-      await expect(page.getByTestId('exception-grid').locator('thead [data-service-column="FORF"] .psc-exc-price')).toHaveText(/9[,.]00 €/);
+      await expect(page.getByTestId('exception-grid').locator('thead [data-service-column="FORF"] .psc-exc-price')).toHaveText(/^9,00\u00a0€$/); // RED-15 : format des factures
       await expect(page.getByTestId('exc-tout-CANT')).toBeHidden();
       await expect(page.getByTestId('pattern-2-CANT')).toBeHidden();
       await expect(page.getByTestId('pattern-2-MSR')).toBeEnabled();
@@ -183,7 +183,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
       for (const grid of ['pattern-grid', 'exception-grid']) {
         await expect(page.getByTestId(grid).locator('thead tr:first-child [data-column-label]:visible')).toHaveText(['G.M.', 'Cantine sans repas', 'G.S.', 'Forfait sans repas']);
       }
-      await expect(page.getByTestId('exception-grid').locator('thead [data-service-column="FORF"] .psc-exc-price')).toHaveText(/9[,.]00 €/);
+      await expect(page.getByTestId('exception-grid').locator('thead [data-service-column="FORF"] .psc-exc-price')).toHaveText(/^9,00\u00a0€$/); // RED-15 : format des factures
       await expect(page.getByTestId('exc-tout-CANT')).toBeHidden();
       await page.goto(`${APP_BASE}/?psc_tab=enfants`);
       await expect(page.getByTestId(`portal-child-row-${data.alice_id}`)).toContainText('Cantine sans repas');
@@ -356,6 +356,32 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(cell).toHaveClass(/psc-exc-none/);
     await expect(cell).toHaveAttribute('aria-pressed', 'false');
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
+  });
+
+  test('montants : format des factures au rendu serveur et après un clic (RED-15)', async ({ page }) => {
+    // « 1 234,50 € » : espaces insécables (U+00A0) entre les milliers et
+    // devant le symbole, des deux côtés (psc_format_euros() et
+    // psc-montants.js). L'expression régulière lit le texte brut : une
+    // espace ordinaire ou fine (toLocaleString) la ferait échouer.
+    const format = /^\d{1,3}(\u00a0\d{3})*,\d{2}\u00a0€$/;
+    const year = page.locator('[data-year-amount]');
+    const family = page.locator('[data-recap-family-month]');
+    await expect(year).toHaveText(format);
+    await expect(family).toHaveText(format);
+    await expect(page.getByTestId('exception-grid').locator('thead [data-service-column="GM"] .psc-exc-price')).toHaveText(format);
+    const before = await year.textContent();
+
+    const gmLundi = page.getByTestId('pattern-1-GM');
+    await gmLundi.click();
+    await expect(gmLundi).toHaveAttribute('aria-pressed', 'true');
+    await expect(year).not.toHaveText(before!);
+    await expect(year).toHaveText(format);
+    await expect(family).toHaveText(format);
+    await expect(page.getByTestId('exception-grid').locator('thead [data-service-column="GM"] .psc-exc-price')).toHaveText(format);
+
+    await gmLundi.click();
+    await expect(gmLundi).toHaveAttribute('aria-pressed', 'false');
+    await expect(year).toHaveText(before!);
   });
 
   test('re-rendu après un clic : même infobulle d’échéance et même état que le rendu serveur (RES-07, FAM-11)', async ({ page }) => {

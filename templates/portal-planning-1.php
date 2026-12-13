@@ -77,7 +77,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
     <span class="psc-sibling-banner-label"><?php esc_html_e('Toute la fratrie —', 'periscolaire-registration'); ?> <?php echo esc_html($psc_month_label); ?></span>
     <span class="psc-sibling-banner-value" data-sibling-total>
       <?php echo esc_html((int) $psc_banner_month['days']); ?> <?php echo esc_html(_n('jour', 'jours', (int) $psc_banner_month['days'], 'periscolaire-registration')); ?>
-      · <?php echo esc_html(number_format_i18n((float) $psc_banner_month['amount'], 2)); ?> €
+      · <?php echo esc_html(psc_format_euros($psc_banner_month['amount'])); ?>
     </span>
   </div>
 
@@ -97,7 +97,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
         </h2>
         <span class="psc-portal-child-total" data-child-total role="status" aria-live="polite" data-testid="child-total-<?php echo esc_attr($child_index); ?>">
           <?php echo esc_html((int) $child_month_summary['days']); ?> <?php echo esc_html(_n('jour', 'jours', (int) $child_month_summary['days'], 'periscolaire-registration')); ?>
-          · <?php echo esc_html(number_format_i18n((float) $child_month_summary['amount'], 2)); ?> €
+          · <?php echo esc_html(psc_format_euros($child_month_summary['amount'])); ?>
         </span>
       </div>
 
@@ -120,7 +120,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
             foreach (psc_allowed_services() as $code): ?>
               <th scope="col">
                 <abbr class="psc-portal-th-abbr" title="<?php echo esc_attr($services[$code]['label']); ?>"><?php echo esc_html($short[$code]); ?></abbr>
-                <small><?php echo esc_html(number_format_i18n($services[$code]['price'], 2)); ?> €</small>
+                <small><?php echo esc_html(psc_format_euros($services[$code]['price'])); ?></small>
               </th>
             <?php endforeach; ?>
           </tr>

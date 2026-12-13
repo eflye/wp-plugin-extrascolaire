@@ -238,7 +238,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
     <td><?php echo esc_html(Psc_Invoices::number((int) $inv->id, $inv->mois, (int) ($inv->version ?? 1))); ?></td>
     <td><?php echo esc_html($inv->parent_nom ?: '—'); ?></td>
     <td><?php echo esc_html($inv->parent_email); ?></td>
-    <td style="text-align:right"><strong><?php echo esc_html(number_format((float) $inv->total, 2, ',', ' ')); ?> €</strong></td>
+    <td style="text-align:right"><strong><?php echo esc_html(psc_format_euros($inv->total)); ?></strong></td>
     <td><?php echo esc_html(date_i18n('d/m/Y H:i', strtotime($inv->created_at))); ?></td>
     <td>
         <?php if ($inv->sent_at): ?>
@@ -279,11 +279,11 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
         <br><span style="color:#9E4A4A" data-testid="facture-ecart-<?php echo esc_attr($inv->id); ?>"><?php echo esc_html(sprintf(
             $psc_pay['ecart'] > 0
                 /* translators: 1: montant pointé reçu, 2: reste dû après rectification. */
-                ? __('%1$s € reçus avant rectification : reste dû %2$s €.', 'periscolaire-registration')
+                ? __('%1$s reçus avant rectification : reste dû %2$s.', 'periscolaire-registration')
                 /* translators: 1: montant pointé reçu, 2: trop-perçu après rectification. */
-                : __('%1$s € reçus avant rectification : trop-perçu de %2$s €.', 'periscolaire-registration'),
-            number_format($psc_pay['received'] / 100, 2, ',', ' '),
-            number_format(abs($psc_pay['ecart']) / 100, 2, ',', ' ')
+                : __('%1$s reçus avant rectification : trop-perçu de %2$s.', 'periscolaire-registration'),
+            psc_format_euros($psc_pay['received'] / 100.0),
+            psc_format_euros(abs($psc_pay['ecart']) / 100.0)
         )); ?></span>
         <?php endif; ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -343,7 +343,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
 <tr>
     <th scope="row" colspan="3"><?php esc_html_e('Total du mois', 'periscolaire-registration'); ?></th>
     <td style="text-align:right">
-        <?php echo esc_html(number_format(array_sum(array_column($invoices, 'total')), 2, ',', ' ')); ?> €
+        <?php echo esc_html(psc_format_euros(array_sum(array_column($invoices, 'total')))); ?>
     </td>
     <td colspan="4"></td>
 </tr>

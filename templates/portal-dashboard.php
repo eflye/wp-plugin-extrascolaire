@@ -9,7 +9,7 @@
   <div class="psc-portal-card">
     <div class="psc-portal-card-label"><?php esc_html_e('Année scolaire', 'periscolaire-registration'); ?></div>
     <div class="psc-portal-card-value" data-testid="dashboard-days"><?php echo esc_html($psc_portal_dashboard['days_label']); ?></div>
-    <div class="psc-portal-card-sub"><?php echo esc_html($psc_portal_dashboard['amount_label']); ?> <?php esc_html_e('€ déclarés', 'periscolaire-registration'); ?></div>
+    <div class="psc-portal-card-sub"><?php echo esc_html(sprintf(/* translators: %s: montant déclaré sur l'année (« 1 234,50 € »). */ __('%s déclarés', 'periscolaire-registration'), $psc_portal_dashboard['amount_label'])); ?></div>
   </div>
   <div class="psc-portal-card">
     <div class="psc-portal-card-label"><?php esc_html_e('Dernière facture', 'periscolaire-registration'); ?></div>

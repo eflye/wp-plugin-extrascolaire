@@ -38,7 +38,8 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         Psc_Audit::log('reglage.tarif', array(
             'objet_type' => 'reglage',
             'meta' => array('code' => $code, 'a_partir_du' => $debut, 'avant' => $avant, 'apres' => round((float) $raw, 2)),
-            'resume' => sprintf(__('Tarif %1$s : %2$s € à partir du %3$s.', 'periscolaire-registration'), $code, number_format_i18n((float) $raw, 2), date_i18n('d/m/Y', strtotime($debut))),
+            /* translators: 1: code du service, 2: nouveau tarif (« 1,50 € »), 3: date d'effet. */
+            'resume' => sprintf(__('Tarif %1$s : %2$s à partir du %3$s.', 'periscolaire-registration'), $code, psc_format_euros($raw), date_i18n('d/m/Y', strtotime($debut))),
         ));
         wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=tarif_saved#psc-tarifs'));
         exit;

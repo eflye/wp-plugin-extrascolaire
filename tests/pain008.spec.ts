@@ -107,7 +107,7 @@ test.describe('Export bancaire pain.008', () => {
     try {
       await page.reload();
       const row = page.locator('tr:has-text("TestExport")');
-      await expect(row.locator('[data-testid^="facture-ecart-"]')).toHaveText('12,34 € reçus avant rectification : reste dû 7,66 €.');
+      await expect(row.locator('[data-testid^="facture-ecart-"]')).toHaveText(/^12,34\u00a0€ reçus avant rectification : reste dû 7,66\u00a0€\.$/); // RED-15 : espaces insécables
       await row.getByRole('button', { name: 'Marquer le nouveau total reçu', exact: true }).click();
       await expect(page.locator('tr:has-text("TestExport") [data-testid^="facture-ecart-"]')).toHaveCount(0);
       expect(received()).toBe('20.00');
@@ -133,7 +133,7 @@ test.describe('Export bancaire pain.008', () => {
     await expect(page.getByRole('heading', { name: 'État des comptes', exact: true })).toBeVisible();
     const row = page.getByRole('row').filter({ hasText: 'TestExport' });
     await expect(row).toContainText('1 payée(s), 1 non payée(s)');
-    await expect(row.locator('td').last()).toHaveText('20,50 €');
+    await expect(row.locator('td').last()).toHaveText(/^20,50\u00a0€$/); // RED-15
     await row.locator('summary').click();
     await expect(row).toContainText('Non payée');
     await expect(row).not.toContainText('2099');
@@ -153,9 +153,9 @@ test.describe('Export bancaire pain.008', () => {
     await page.reload();
     await row.locator('summary').click();
     await expect(row).toContainText('prélèvement transmis à la banque le 05/08/2026');
-    await expect(row).toContainText('10,25 € reçus le');
-    await expect(row).toContainText('écart après rectification : 5,00 € restent dus');
-    await expect(row.locator('td').last()).toHaveText('25,50 €');
+    await expect(row).toContainText(/10,25\u00a0€ reçus le/);
+    await expect(row).toContainText(/écart après rectification : 5,00\u00a0€ restent dus/);
+    await expect(row.locator('td').last()).toHaveText(/^25,50\u00a0€$/);
     const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
   });

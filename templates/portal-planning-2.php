@@ -121,7 +121,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
   <div class="psc-frieze-wrap" data-testid="planning-frieze">
     <div class="psc-frieze-head">
       <div class="psc-frieze-title"><?php esc_html_e('Année scolaire — jours déclarés pour la fratrie', 'periscolaire-registration'); ?></div>
-      <div class="psc-frieze-estimate"><?php esc_html_e('Estimation année :', 'periscolaire-registration'); ?> <span data-year-amount><?php echo esc_html(number_format_i18n((float) $psc_year_summary['year']['amount'], 2)); ?> €</span></div>
+      <div class="psc-frieze-estimate"><?php esc_html_e('Estimation année :', 'periscolaire-registration'); ?> <span data-year-amount><?php echo esc_html(psc_format_euros($psc_year_summary['year']['amount'])); ?></span></div>
     </div>
     <div class="psc-frieze" role="group" aria-label="<?php esc_attr_e('Année scolaire mois par mois', 'periscolaire-registration'); ?>">
       <?php foreach ($psc_months as $m):
@@ -234,7 +234,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
       </div>
 
       <div class="psc-exc-bar">
-        <span data-exc-bar-summary><?php echo esc_html($psc_active_name); ?> · <?php echo esc_html((int) $psc_active_month['days']); ?> <?php echo esc_html(_n('jour', 'jours', (int) $psc_active_month['days'], 'periscolaire-registration')); ?> · <strong><?php echo esc_html(number_format_i18n((float) $psc_active_month['amount'], 2)); ?> €</strong> <?php esc_html_e('ce mois', 'periscolaire-registration'); ?></span>
+        <span data-exc-bar-summary><?php echo esc_html($psc_active_name); ?> · <?php echo esc_html((int) $psc_active_month['days']); ?> <?php echo esc_html(_n('jour', 'jours', (int) $psc_active_month['days'], 'periscolaire-registration')); ?> · <strong><?php echo esc_html(psc_format_euros($psc_active_month['amount'])); ?></strong> <?php esc_html_e('ce mois', 'periscolaire-registration'); ?></span>
         <a href="#" class="psc-exc-reset" id="psc-exc-reset" data-testid="exc-reset" data-count="0" hidden></a>
       </div>
 
@@ -248,7 +248,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
             <th scope="col" class="psc-exc-day-col"><?php esc_html_e('Jour', 'periscolaire-registration'); ?></th>
             <?php foreach ($psc_column_order as $code): ?>
             <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?> title="<?php echo esc_attr($psc_exc_columns[$code]['title']); ?>">
-              <span data-column-label><?php echo esc_html($psc_exc_columns[$code]['label']); ?></span><br><span class="psc-exc-price"><?php echo esc_html(number_format_i18n($psc_exc_columns[$code]['price'], 2)); ?> €</span>
+              <span data-column-label><?php echo esc_html($psc_exc_columns[$code]['label']); ?></span><br><span class="psc-exc-price"><?php echo esc_html(psc_format_euros($psc_exc_columns[$code]['price'])); ?></span>
             </th>
             <?php endforeach; ?>
           </tr>
@@ -338,7 +338,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
   <div class="psc-sibling-recap" data-testid="sibling-recap">
     <div class="psc-sibling-recap-head">
       <div class="psc-sibling-recap-title"><?php /* translators: %s : libellé du mois */ echo esc_html(sprintf(__('Récapitulatif de la fratrie — %s', 'periscolaire-registration'), $psc_month_label)); ?></div>
-      <div class="psc-sibling-recap-total" data-recap-family-month><?php echo esc_html(number_format_i18n((float) $psc_year_summary['months'][$psc_month_key]['amount'], 2)); ?> €</div>
+      <div class="psc-sibling-recap-total" data-recap-family-month><?php echo esc_html(psc_format_euros($psc_year_summary['months'][$psc_month_key]['amount'])); ?></div>
     </div>
     <div class="psc-sibling-cards">
       <?php foreach ($children as $c):
@@ -350,10 +350,10 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
       <div class="psc-sibling-card" data-testid="sibling-card-<?php echo esc_attr($cid); ?>">
         <div class="psc-sibling-card-name"><?php echo esc_html($c->prenom); ?> <span><?php echo esc_html($classe); ?></span></div>
         <div class="psc-sibling-card-month" data-recap-month="<?php echo esc_attr($cid); ?>">
-          <?php echo esc_html((int) $month['days']); ?> j · <?php echo esc_html(number_format_i18n((float) $month['amount'], 2)); ?> € <?php esc_html_e('ce mois', 'periscolaire-registration'); ?>
+          <?php echo esc_html((int) $month['days']); ?> j · <?php echo esc_html(psc_format_euros($month['amount'])); ?> <?php esc_html_e('ce mois', 'periscolaire-registration'); ?>
         </div>
         <div class="psc-sibling-card-year" data-recap-year="<?php echo esc_attr($cid); ?>">
-          <?php echo esc_html((int) $year['days']); ?> j · <?php echo esc_html(number_format_i18n((float) $year['amount'], 2)); ?> € <?php esc_html_e("sur l'année", 'periscolaire-registration'); ?>
+          <?php echo esc_html((int) $year['days']); ?> j · <?php echo esc_html(psc_format_euros($year['amount'])); ?> <?php esc_html_e("sur l'année", 'periscolaire-registration'); ?>
         </div>
       </div>
       <?php endforeach; ?>

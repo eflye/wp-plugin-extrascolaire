@@ -72,7 +72,7 @@ test.describe.serial('Tarifs et statut sans repas datés', () => {
     await expect(page.getByText('Tarif enregistré.')).toBeVisible();
     await expect(page.getByTestId('tarif-current-CANT')).toHaveText(current);
     const upcoming = page.getByTestId('tarif-history-CANT').filter({ hasText: '01/03/2099' });
-    await expect(upcoming).toContainText(/9[,.]99 €/); // séparateur selon la langue du site
+    await expect(upcoming).toContainText(/9,99\u00a0€/); // RED-15 : format des factures, quelle que soit la langue du site
     await expect(upcoming).toContainText('(à venir)');
     await axe(page);
 

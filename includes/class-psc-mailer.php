@@ -355,7 +355,7 @@ class Psc_Mailer {
             $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:13px;margin-bottom:8px;">'
                 . '<tr style="border-top:2px solid #24405C;">'
                 . '<td style="padding:7px 10px;font-weight:bold;color:#24405C;">' . esc_html(__('Estimation annuelle', 'periscolaire-registration')) . ' — ' . (int) $year_child['days'] . ' ' . esc_html(_n('jour', 'jours', (int) $year_child['days'], 'periscolaire-registration')) . '</td>'
-                . '<td style="padding:7px 10px;font-weight:bold;color:#24405C;text-align:right;">' . number_format((float) $year_child['amount'], 2, ',', ' ') . ' €</td>'
+                . '<td style="padding:7px 10px;font-weight:bold;color:#24405C;text-align:right;">' . esc_html(psc_format_euros($year_child['amount'])) . '</td>'
                 . '</tr></table>';
             $body .= '</div>';
         }
@@ -364,7 +364,7 @@ class Psc_Mailer {
         $body .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;"><tr><td style="background-color:#24405C;padding:14px 20px;">'
             . '<p style="margin:0;color:#ffffff;font-size:16px;font-weight:bold;">'
             /* translators: %s: montant en euros */
-            . esc_html(sprintf(__('Estimation annuelle de la famille : %s €', 'periscolaire-registration'), number_format((float) $summary['year']['amount'], 2, ',', ' ')))
+            . esc_html(sprintf(__('Estimation annuelle de la famille : %s', 'periscolaire-registration'), psc_format_euros($summary['year']['amount'])))
             . '</p></td></tr></table>';
 
         $body .= self::warning_box(

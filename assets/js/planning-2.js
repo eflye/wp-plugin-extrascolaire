@@ -48,8 +48,10 @@
         return window.PscAjax.envelope(window.PSC.ajax_url, params);
     }
 
+    // Montant au format des factures (« 1 234,50 € », symbole compris) :
+    // window.PscMontants, partagé avec frontend.js (psc-montants.js).
     function euro(v) {
-        return Number(v || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return window.PscMontants.euros(v);
     }
 
     function messageFor(res, fallback) {
@@ -128,7 +130,7 @@
                     cell.title = columns[svc].title;
                 }
                 var price = cell.querySelector('.psc-exc-price');
-                if (price) price.textContent = euro(columns[svc].price) + ' €';
+                if (price) price.textContent = euro(columns[svc].price);
                 row.appendChild(cell);
             });
         });
@@ -155,7 +157,7 @@
         });
         var estimate = document.querySelector('[data-year-amount]');
         if (estimate && typeof state_year_amount === 'number') {
-            estimate.textContent = euro(state_year_amount) + ' €';
+            estimate.textContent = euro(state_year_amount);
         }
     }
 
@@ -298,7 +300,7 @@
             el.innerHTML = '';
             el.appendChild(document.createTextNode(child.name + ' · ' + row.month_days + ' ' + (row.month_days > 1 ? t('days') : t('day')) + ' · '));
             var strong = document.createElement('strong');
-            strong.textContent = euro(row.month_amount) + ' €';
+            strong.textContent = euro(row.month_amount);
             el.appendChild(strong);
             el.appendChild(document.createTextNode(' ' + t('exc_bar_month')));
         }
@@ -329,16 +331,16 @@
             var row = state.per_child[cid];
             var monthEl = document.querySelector('[data-recap-month="' + cid + '"]');
             var yearEl = document.querySelector('[data-recap-year="' + cid + '"]');
-            if (monthEl) monthEl.textContent = row.month_days + ' j · ' + euro(row.month_amount) + ' € ' + t('exc_bar_month');
-            if (yearEl) yearEl.textContent = row.year_days + ' j · ' + euro(row.year_amount) + ' € ' + t('recap_year_suffix');
+            if (monthEl) monthEl.textContent = row.month_days + ' j · ' + euro(row.month_amount) + ' ' + t('exc_bar_month');
+            if (yearEl) yearEl.textContent = row.year_days + ' j · ' + euro(row.year_amount) + ' ' + t('recap_year_suffix');
         });
 
         var familyEl = document.querySelector('[data-recap-family-month]');
-        if (familyEl) familyEl.textContent = euro(state.month_amount) + ' €';
+        if (familyEl) familyEl.textContent = euro(state.month_amount);
 
         state_year_amount = state.year_amount;
         var estimate = document.querySelector('[data-year-amount]');
-        if (estimate) estimate.textContent = euro(state.year_amount) + ' €';
+        if (estimate) estimate.textContent = euro(state.year_amount);
     }
 
     function renderMonthLabel(state) {

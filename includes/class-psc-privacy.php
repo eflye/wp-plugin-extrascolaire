@@ -267,7 +267,7 @@ class Psc_Privacy {
                 'data'        => array(
                     array('name' => __('Mois', 'periscolaire-registration'), 'value' => Psc_Invoices::month_label($version->mois)),
                     array('name' => __('N° facture', 'periscolaire-registration'), 'value' => Psc_Invoices::number((int) $version->invoice_id, $version->mois, (int) $version->version)),
-                    array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $version->total, 2) . ' €'),
+                    array('name' => __('Montant', 'periscolaire-registration'), 'value' => psc_format_euros($version->total)),
                     array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $version->sent_at),
                     array('name' => __('Remplacée le', 'periscolaire-registration'), 'value' => (string) $version->archived_at),
                 ),
@@ -915,11 +915,11 @@ class Psc_Privacy {
     private static function invoice_fields($invoice) {
         return array(
             array('name' => __('Mois', 'periscolaire-registration'), 'value' => Psc_Invoices::month_label($invoice->mois)),
-            array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $invoice->total, 2) . ' €'),
+            array('name' => __('Montant', 'periscolaire-registration'), 'value' => psc_format_euros($invoice->total)),
             array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $invoice->sent_at),
             array('name' => __('Mode de paiement', 'periscolaire-registration'), 'value' => ($invoice->payment_mode ?? '') === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : (($invoice->payment_mode ?? '') === 'autre' ? __('chèque ou espèces', 'periscolaire-registration') : '')),
             array('name' => __('Paiement reçu le', 'periscolaire-registration'), 'value' => (string) $invoice->payment_received_at),
-            array('name' => __('Montant reçu', 'periscolaire-registration'), 'value' => isset($invoice->payment_received_amount) ? number_format_i18n((float) $invoice->payment_received_amount, 2) . ' €' : ''),
+            array('name' => __('Montant reçu', 'periscolaire-registration'), 'value' => isset($invoice->payment_received_amount) ? psc_format_euros($invoice->payment_received_amount) : ''),
             array('name' => __('Transmise au prélèvement le', 'periscolaire-registration'), 'value' => (string) ($invoice->sepa_exported_at ?? '')),
         );
     }

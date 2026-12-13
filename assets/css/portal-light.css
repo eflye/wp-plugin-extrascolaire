@@ -160,7 +160,7 @@ html[data-psc-theme="light"] .psc-portal-subtitle {
     color: var(--psc-moss); /* ~4,7:1 sur le papier */
 }
 html[data-psc-theme="light"] .psc-portal-eyebrow,
-html[data-psc-theme="light"] .psc-portal-switch {
+html[data-psc-theme="light"] .psc-espaces--compact .psc-espaces-item {
     letter-spacing: 0.14em;
     font-weight: 500;
 }
@@ -666,11 +666,10 @@ html[data-psc-theme="light"] .psc-portal-modal-title {
 }
 html[data-psc-theme="light"] .psc-portal-modal .psc-portal-field-label { letter-spacing: 0.12em; }
 
-/* ---- Pages invité : masthead « Espace familles » (gabarit du thème) ----
-   Hors de .psc-guest : les jetons --psc-* n'y existent pas, les couleurs
-   restent celles du thème (--moss). */
-html[data-psc-theme="light"] .familles-brand { letter-spacing: 0.16em; }
-html[data-psc-theme="light"] .familles-eyebrow { letter-spacing: 0.14em; }
+/* ---- Pages invité : bandeau « Service périscolaire » et bascule des
+   espaces (templates/partials/espaces-switch.php) ---- */
+html[data-psc-theme="light"] .psc-espaces-brand { letter-spacing: 0.16em; }
+html[data-psc-theme="light"] .psc-espaces--bandeau .psc-espaces-item { letter-spacing: 0.14em; }
 
 /* ---- Pages invité : widget menu ---- */
 html[data-psc-theme="light"] .psc-guest-menu-label { letter-spacing: 0.12em; }

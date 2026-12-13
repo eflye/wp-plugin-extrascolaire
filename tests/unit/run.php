@@ -101,6 +101,9 @@ require __DIR__ . '/../../includes/helpers/ods.php';
 // Géométrie des logos PDF (proportions bornées à la boîte).
 require __DIR__ . '/../../includes/helpers/pdf.php';
 
+// Montants lisibles (RED-15) — cas partagés avec le pendant JS.
+require __DIR__ . '/../../includes/helpers/montants.php';
+
 $failures = array();
 $checks   = 0;
 
@@ -852,6 +855,18 @@ if (psc_pdf_declares_active_content($pdf_doc(array($catalog, $pdf_obj(3, ' /Filt
 }
 
 /* ---------------------------------------------------------------- */
+/* montants.php — montants lisibles au format des factures (RED-15)    */
+/* ---------------------------------------------------------------- */
+
+// Mêmes cas que tests/unit/montants-browser.cjs : le portail écrit le
+// montant en PHP au chargement, puis en JS après chaque clic.
+$psc_montants = json_decode((string) file_get_contents(__DIR__ . '/montants-cases.json'), true);
+$assert('montants : cas partagés lus', is_array($psc_montants) && count($psc_montants['cases']) > 0, true);
+foreach ($psc_montants['cases'] as $psc_case) {
+    $assert('montants : ' . var_export($psc_case[0], true), psc_format_euros($psc_case[0]), $psc_case[1]);
+}
+
+/* ---------------------------------------------------------------- */
 /* Situation de paiement d'une facture (FAC-03, FAC-07, CPT-05)        */
 /* ---------------------------------------------------------------- */
 
@@ -872,6 +887,13 @@ $assert('paiement : prélèvement non exporté, dû', $pay(array('mode_paiement'
 $assert('paiement : prélèvement à 0 €, soldé sans export', $pay(array('mode_paiement' => 'prelevement', 'total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
 $assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' => 'prelevement', 'sepa_exported_at' => '2026-11-01 09:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => null, 'ecart' => 0));
 $assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+
+// Cellule de prix du PDF (RED-15) : la chaîne de psc_format_euros(),
+// transcrite en CP1252 — U+00A0 en 0xA0, € en 0x80.
+$psc_price_cell = new ReflectionMethod('Psc_Invoices', 'price_cell');
+$psc_price_cell->setAccessible(true);
+$assert('PDF : montant au format des factures, en CP1252', $psc_price_cell->invoke(null, 1234.5), "1\xA0234,50\xA0\x80");
+$assert('PDF : petit montant', $psc_price_cell->invoke(null, '9.00'), "9,00\xA0\x80");
 
 /* ---------------------------------------------------------------- */
 /* FPDF — définitions de polices livrées (SLI-06)                     */

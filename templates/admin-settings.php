@@ -50,14 +50,14 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
 <?php foreach ($services as $code => $s): ?>
 <tr data-testid="tarif-row-<?php echo esc_attr($code); ?>">
 <th scope="row"><?php echo esc_html($s['label']); ?> (<?php echo esc_html($code); ?>)</th>
-<td data-testid="tarif-current-<?php echo esc_attr($code); ?>"><?php echo esc_html(number_format_i18n((float) $s['price'], 2)); ?> €</td>
+<td data-testid="tarif-current-<?php echo esc_attr($code); ?>"><?php echo esc_html(psc_format_euros($s['price'])); ?></td>
 <td>
 <?php $psc_history = Psc_Tarifs::ready() ? Psc_Tarifs::history($code) : array(); ?>
 <?php if ($psc_history): ?>
 <ul style="margin:0">
 <?php foreach (array_reverse($psc_history) as $psc_t): ?>
 <li data-testid="tarif-history-<?php echo esc_attr($code); ?>">
-  <?php echo esc_html(number_format_i18n($psc_t['prix_centimes'] / 100, 2)); ?> €
+  <?php echo esc_html(psc_format_euros($psc_t['prix_centimes'] / 100.0)); ?>
   <?php echo esc_html($psc_t['fin'] === null
       ? sprintf(__('à partir du %s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($psc_t['debut'])))
       : sprintf(__('du %1$s au %2$s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($psc_t['debut'])), date_i18n('d/m/Y', strtotime($psc_t['fin'])))); ?>
@@ -575,7 +575,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   <p class="description">
     <?php echo wp_kses(sprintf(
         /* translators: %s: shortcode, e.g. [periscolaire_sidscm] */
-        __('Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'),
+        __('Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché en haut de la page famille, avant comme après connexion (le lien est masqué tant qu’aucune page n’est trouvée). Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'),
         '<code>[periscolaire_sidscm]</code>'
     ), array('code' => array())); ?>
   </p>
