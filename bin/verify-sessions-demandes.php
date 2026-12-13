@@ -11,7 +11,7 @@
  *
  * Vérifie :
  *  - SEC-02 : identité de connexion de la session (titulaire, second
- *    parent, cookie antérieur sans identité, empreinte étrangère,
+ *    parent, anciens formats de cookie refusés, empreinte étrangère,
  *    falsification) ; changement d'adresse refusé au second parent et à
  *    une session sans identité, sans rien enregistrer ; accepté pour le
  *    titulaire, avec avis à l'ancienne adresse ; lien d'annulation : page
@@ -556,11 +556,16 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $use_session($pid, '');
         $check(Psc_Parents::current() && Psc_Parents::session_login_role() === '', 'SEC-02 : session sans adresse dotée d’une identité');
 
-        // Cookie antérieur (5 champs, sans identité) : valide, sans identité.
-        $legacy = $pid . '|' . (time() + 3600) . '|' . bin2hex(random_bytes(9)) . '|' . psc_session_epoch($pid);
-        $set_cookie($legacy . '|' . psc_sign($legacy));
-        $check(Psc_Parents::current() && (int) Psc_Parents::current()->id === $pid, 'SEC-02 : cookie antérieur refusé');
-        $check(Psc_Parents::session_login_role() === '', 'SEC-02 : cookie antérieur doté d’une identité');
+        // Anciens formats (3, 4 et 5 champs), même correctement signés : refusés.
+        $sid = bin2hex(random_bytes(9));
+        foreach (array(
+            $pid . '|' . (time() + 3600),
+            $pid . '|' . (time() + 3600) . '|' . $sid,
+            $pid . '|' . (time() + 3600) . '|' . $sid . '|' . psc_session_epoch($pid),
+        ) as $legacy) {
+            $set_cookie($legacy . '|' . psc_sign($legacy));
+            $check(Psc_Parents::current() === null, 'CPT-13 : cookie à ' . (substr_count($legacy, '|') + 2) . ' champs accepté');
+        }
 
         // Falsification : remplacer l'empreinte invalide la signature.
         $use_session($pid, $emails['second']);

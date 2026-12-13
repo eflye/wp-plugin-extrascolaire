@@ -63,10 +63,6 @@ function psc_session_is_revoked($sid) {
  * instantanément et de façon durable chaque cookie antérieur, même sans
  * cache, même copié ailleurs. Les sessions ouvertes APRÈS l'incrément
  * restent valides (elles portent la nouvelle époque).
- *
- * Les cookies antérieurs à ce mécanisme (sans époque, payload à 4 champs)
- * valent époque 0 : ils restent acceptés jusqu'au premier incrément du
- * foyer — fenêtre de migration limitée au TTL d'une session (12 h).
  */
 function psc_session_epoch($parent_id) {
     $map = get_option('psc_session_epoch', array());

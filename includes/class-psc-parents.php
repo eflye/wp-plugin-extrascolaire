@@ -167,8 +167,7 @@ class Psc_Parents {
         // caractère de tête dit à quelle adresse il a été envoyé
         // (1 : titulaire, 2 : second parent) : le haché couvrant tout le
         // jeton, le modifier le rend invalide. La session ouverte sait
-        // ainsi qui agit (SEC-02, cf. session_login_role()). 65 caractères
-        // hexadécimaux : un jeton antérieur (64) se reconnaît à sa longueur.
+        // ainsi qui agit (SEC-02, cf. session_login_role()).
         $role_prefix = strcasecmp($to_email, (string) $parent->email) === 0 ? '1' : '2';
         $token = $role_prefix . bin2hex(random_bytes(32));
         $wpdb->update(
@@ -314,9 +313,8 @@ class Psc_Parents {
         );
 
         // Adresse de connexion déduite du caractère de tête du jeton
-        // (vérifié plus haut par son haché) ; jeton antérieur de 64
-        // caractères : session sans identité de connexion.
-        $prefix = strlen($token) === 65 ? substr($token, 0, 1) : '';
+        // (vérifié plus haut par son haché).
+        $prefix = substr($token, 0, 1);
         $login_email = $prefix === '1' ? (string) $parent->email : ($prefix === '2' ? (string) $parent->second_parent_email : '');
         self::open_session($parent->id, $login_email);
 
@@ -919,12 +917,9 @@ class Psc_Parents {
      * Isolé ici parce que la déconnexion a besoin de l'identifiant de
      * session sans avoir à charger le foyer.
      *
-     * Les cookies émis avant l'introduction de cet identifiant n'ont que
-     * trois champs. Ils restent acceptés — leur signature est vérifiée de
-     * la même façon, ils ne sont donc pas forgeables — le temps qu'ils
-     * s'éteignent d'eux-mêmes : les refuser déconnecterait toutes les
-     * familles à la mise à jour, pour une fenêtre qui se referme seule en
-     * moins de douze heures. Ils ne sont simplement pas révocables.
+     * Format unique pid|expires|sid|epoch|login|signature, où login est
+     * l'empreinte de l'adresse de connexion (SEC-02) ; tout autre format
+     * est refusé.
      *
      * @return array{parent_id:string,expires:int,sid:string,epoch:int,login:string}|null
      */
@@ -935,34 +930,9 @@ class Psc_Parents {
         $raw   = sanitize_text_field(wp_unslash($_COOKIE[$name]));
         $parts = explode('|', $raw);
 
-        $login = '';
-        if (count($parts) === 6) {
-            // Format courant : pid|expires|sid|epoch|login|signature, où
-            // login est l'empreinte de l'adresse de connexion (SEC-02).
-            list($pid, $expires, $sid, $epoch, $login, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
-        } elseif (count($parts) === 5) {
-            // Cookies antérieurs à l'identité de connexion : valides, mais
-            // sans identité (session_login_role() vaut '') — il faut se
-            // reconnecter pour changer l'adresse de connexion.
-            list($pid, $expires, $sid, $epoch, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch;
-        } elseif (count($parts) === 4) {
-            // Cookies antérieurs à l'époque de session (sans époque, sans
-            // révocation durable) : époque 0. Ils restent acceptés le
-            // temps qu'ils s'éteignent d'eux-mêmes (12 h) ou jusqu'au
-            // premier incrément du foyer — cf. psc_session_epoch().
-            list($pid, $expires, $sid, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid;
-            $epoch   = '0';
-        } elseif (count($parts) === 3) {
-            list($pid, $expires, $sig) = $parts;
-            $payload = $pid . '|' . $expires;
-            $sid     = '';
-            $epoch   = '0';
-        } else {
-            return null;
-        }
+        if (count($parts) !== 6) return null;
+        list($pid, $expires, $sid, $epoch, $login, $sig) = $parts;
+        $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
 
         if (!hash_equals(psc_sign($payload), $sig)) return null;
         if ((int) $expires < time()) return null;

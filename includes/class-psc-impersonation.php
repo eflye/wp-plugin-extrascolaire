@@ -45,15 +45,14 @@ class Psc_Impersonation {
      *
      * @return array<int,object>
      */
-    public static function history_for_family($family_id, $months = 12) {
+    public static function history_for_family($family_id) {
         $family_id = absint($family_id);
-        $months = max(1, absint($months));
         if (!$family_id) return array();
 
         global $wpdb;
         // started_at est en heure du site (current_time('mysql')) : seuil
         // dans la même horloge (PRA-14).
-        $cutoff = wp_date('Y-m-d H:i:s', strtotime('-' . $months . ' months'));
+        $cutoff = wp_date('Y-m-d H:i:s', strtotime('-12 months'));
         return $wpdb->get_results($wpdb->prepare(
             'SELECT started_at, motif_type FROM ' . psc_table('impersonations') . ' WHERE family_id = %d AND started_at >= %s ORDER BY started_at DESC',
             $family_id,
