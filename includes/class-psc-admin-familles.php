@@ -201,6 +201,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // hébergeurs ne permettent pas sa création (état déjà surveillé).
         Psc_Impersonation::delete_for_family($id);
         Psc_Login_Tokens::forget_parent($id);
+        Psc_Parents::forget_email_cancels($id);
         Psc_Conversations::delete_for_family($id);
         // Demandes d'inscription (titulaire et second parent) et accusés de
         // lecture des diffusions : même reliquat que l'effaceur RGPD (RGPD-03).

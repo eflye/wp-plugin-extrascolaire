@@ -437,11 +437,18 @@ class Psc_Parents {
         // que celle de la confirmation.
         if ($parent && is_email($parent->email)) {
             $cancel = bin2hex(random_bytes(32));
+            $cancel_ttl = psc_email_confirmation_ttl() + WEEK_IN_SECONDS;
             set_transient(self::email_cancel_key($cancel), array(
                 'parent_id' => (int) $parent_id,
                 'old'       => strtolower((string) $parent->email),
                 'new_hash'  => psc_hash_token($new_email),
-            ), psc_email_confirmation_ttl() + WEEK_IN_SECONDS);
+            ), $cancel_ttl);
+            // Index par foyer : la suppression d'un foyer retire aussi ces
+            // liens, qui portent l'ancienne adresse en clair.
+            $index = get_transient('psc_email_cancel_idx_' . (int) $parent_id);
+            $index = is_array($index) ? $index : array();
+            $index[] = self::email_cancel_key($cancel);
+            set_transient('psc_email_cancel_idx_' . (int) $parent_id, array_values(array_unique($index)), $cancel_ttl);
             $cancel_url = add_query_arg('psc_email_cancel', $cancel, Psc_Mailer::form_page_url());
             Psc_Mailer::send_email_change_notice_old($parent->email, $new_email, $cancel_url);
         }
@@ -451,6 +458,19 @@ class Psc_Parents {
             'resume' => __('Changement d’adresse e-mail demandé (confirmation envoyée à la nouvelle adresse, avis à l’ancienne).', 'periscolaire-registration'),
         ));
         return true;
+    }
+
+    /**
+     * Retire les liens d'annulation de changement d'adresse d'un foyer
+     * (suppression du foyer, effacement RGPD).
+     */
+    public static function forget_email_cancels($parent_id) {
+        $index_key = 'psc_email_cancel_idx_' . (int) $parent_id;
+        $index = get_transient($index_key);
+        foreach (is_array($index) ? $index : array() as $key) {
+            delete_transient((string) $key);
+        }
+        delete_transient($index_key);
     }
 
     /**
