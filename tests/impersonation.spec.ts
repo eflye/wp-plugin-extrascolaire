@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
@@ -86,6 +86,8 @@ async function loginAsWordPressUser(page: Page, login: string, password: string)
 async function loginAsFamily(page: Page): Promise<void> {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(EMAIL);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(EMAIL, "Votre lien d'accès");
   await page.getByTestId('login-submit-button').click();
   const mail = await findLatestMessage(EMAIL, 'Votre lien d\'accès aux inscriptions périscolaires');
   const link = mail.Text.match(/https?:\/\/\S*psc_pid=\d+&psc_token=[0-9a-f]+/);

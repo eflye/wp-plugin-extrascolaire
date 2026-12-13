@@ -18,7 +18,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -99,6 +99,8 @@ async function loginAsWordPressUser(page: Page, login: string, password: string)
 async function loginAsFamily(page: Page, email: string): Promise<void> {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(email);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(email, "Votre lien d'accès");
   await page.getByTestId('login-submit-button').click();
   const mail = await findLatestMessage(email, 'Votre lien d\'accès aux inscriptions périscolaires');
   const link = mail.Text.match(/https?:\/\/\S*psc_pid=\d+&psc_token=[0-9a-f]+/);

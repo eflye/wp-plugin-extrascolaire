@@ -19,7 +19,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -344,6 +344,8 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     const page2 = await browser.newContext().then((c) => c.newPage());
     await page2.goto(readFormPageUrl());
     await page2.getByTestId('login-email-input').fill(second);
+    // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+    await clearMessages(second, "Votre lien d'accès");
     await page2.getByTestId('login-submit-button').click();
     const linkMail = await findLatestMessage(second, 'Votre lien d\'accès');
     const linkMatch = linkMail.Text.match(/https?:\/\/\S*psc_token=[0-9a-f]+/);

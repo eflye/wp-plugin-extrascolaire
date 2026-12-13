@@ -19,7 +19,7 @@
 
 import { test, expect } from '@playwright/test';
 import { readSeedResult, readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 
 
@@ -29,6 +29,8 @@ async function loginAsSeedParent(page: import('@playwright/test').Page) {
   const seed = readSeedResult('test');
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(seed.parent_email);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(seed.parent_email, "Votre lien d'accès");
   const anyNotice = page.locator('[data-testid^="notice-"]');
   await Promise.all([
     anyNotice.waitFor({ state: 'visible', timeout: 5_000 }),

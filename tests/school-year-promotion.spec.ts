@@ -28,7 +28,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
@@ -90,6 +90,8 @@ async function loginAsAdmin(page: Page): Promise<void> {
 async function loginAsFamily(page: Page, email: string, parentId: number): Promise<void> {
   await page.goto(appPage());
   await page.getByTestId('login-email-input').fill(email);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(email, "Votre lien d'accès");
 
   const anyNotice = page.locator('[data-testid^="notice-"]');
   await Promise.all([

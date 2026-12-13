@@ -7,7 +7,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -81,6 +81,8 @@ test.describe.serial('Notifications d’échanges : texte et accès direct', () 
     await page.goto(buttonLink(mail.HTML));
     await expect(page.getByTestId('login-cible-conversation')).toBeVisible();
     await page.getByTestId('login-email-input').fill(email);
+    // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+    await clearMessages(email, "Votre lien d'accès");
     await page.getByTestId('login-submit-button').click();
     await expect(page.getByTestId('notice-link_sent')).toBeVisible();
 

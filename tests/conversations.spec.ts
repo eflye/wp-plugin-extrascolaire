@@ -11,7 +11,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE, MAILPIT_API } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -84,6 +84,8 @@ function familleDernierLu(conversationId: number): string {
 async function loginAsFamily(page: Page, email: string): Promise<void> {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(email);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(email, "Votre lien d'accès");
   await page.getByTestId('login-submit-button').click();
   const mail = await findLatestMessage(email, 'Votre lien d\'accès aux inscriptions périscolaires');
   const link = mail.Text.match(/https?:\/\/\S*psc_pid=\d+&psc_token=[0-9a-f]+/);

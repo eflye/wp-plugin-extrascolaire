@@ -18,6 +18,19 @@ export interface MailpitFull {
   Subject: string;
 }
 
+/**
+ * Supprime les messages déjà reçus par `toEmail` dont le sujet contient
+ * `subjectContains`. À appeler avant une action dont l'e-mail part après
+ * la réponse HTTP (lien de connexion, confirmation de demande : SAU-02,
+ * psc_after_response()) : sans cela, findLatestMessage() peut rendre le
+ * message d'un test précédent, arrivé avant celui qu'on attend.
+ */
+export async function clearMessages(toEmail: string, subjectContains: string): Promise<void> {
+  const query = `to:${toEmail} subject:"${subjectContains}"`;
+  const res = await fetch(`${MAILPIT_API}/search?${new URLSearchParams({ query })}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`Mailpit : suppression refusée (${res.status}) pour ${toEmail}.`);
+}
+
 export async function findLatestMessage(
   toEmail: string,
   subjectContains: string,
