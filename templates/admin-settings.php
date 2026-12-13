@@ -584,7 +584,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 <tr>
 <th scope="row"><?php esc_html_e('Identités intervenantes', 'periscolaire-registration'); ?></th>
 <td>
-  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel : seuls les intervenants actifs ouvrent l’écran. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt.', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel : seuls les intervenants actifs ouvrent l’écran. Saisissez le prénom puis le nom : avant connexion, l’écran n’affiche que le prénom et l’initiale du nom (« Marie D. »). Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt.', 'periscolaire-registration'); ?></p>
   <?php if (class_exists('Psc_Sidscm') && !Psc_Sidscm::public_intervenants()): ?>
   <div class="notice notice-warning inline" data-testid="sidscm-aucun-intervenant"><p><?php esc_html_e('Aucun intervenant actif : personne ne peut ouvrir l’écran des intervenants. Créez au moins un intervenant ci-dessous.', 'periscolaire-registration'); ?></p></div>
   <?php endif; ?>
@@ -595,7 +595,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   <?php foreach ($psc_intervenants as $i => $intervenant): ?>
     <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input type="hidden" name="sidscm_intervenants[<?php echo (int) $i; ?>][id]" value="<?php echo esc_attr($intervenant['id']); ?>">
-      <input type="text" name="sidscm_intervenants[<?php echo (int) $i; ?>][nom]" value="<?php echo esc_attr($intervenant['nom']); ?>" placeholder="<?php esc_attr_e('Nom', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nom de l’intervenant', 'periscolaire-registration'); ?>" maxlength="120">
+      <input type="text" name="sidscm_intervenants[<?php echo (int) $i; ?>][nom]" value="<?php echo esc_attr($intervenant['nom']); ?>" placeholder="<?php esc_attr_e('Prénom et nom', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Prénom et nom de l’intervenant', 'periscolaire-registration'); ?>" maxlength="120">
       <input type="password" name="sidscm_intervenants[<?php echo (int) $i; ?>][code]" value="" placeholder="<?php esc_attr_e('Nouveau code (facultatif)', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nouveau code (facultatif)', 'periscolaire-registration'); ?>" aria-describedby="psc-sidscm-code-min" minlength="<?php echo (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8); ?>" autocomplete="new-password">
       <input type="date" name="sidscm_intervenants[<?php echo (int) $i; ?>][expires_at]" value="<?php echo esc_attr($intervenant['expires_at'] ?? ''); ?>" aria-label="<?php esc_attr_e('Expiration', 'periscolaire-registration'); ?>">
       <label><input type="checkbox" name="sidscm_intervenants[<?php echo (int) $i; ?>][active]" value="1" <?php checked(!empty($intervenant['active'])); ?>> <?php esc_html_e('Actif', 'periscolaire-registration'); ?></label>
@@ -619,7 +619,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
     </p>
   <?php endforeach; $new_index = count($psc_intervenants); ?>
   <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <input type="text" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][nom]" value="" placeholder="<?php esc_attr_e('Nouvel intervenant', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nom du nouvel intervenant', 'periscolaire-registration'); ?>" maxlength="120">
+    <input type="text" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][nom]" value="" placeholder="<?php esc_attr_e('Nouvel intervenant', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Prénom et nom du nouvel intervenant', 'periscolaire-registration'); ?>" maxlength="120">
     <input type="password" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][code]" value="" placeholder="<?php esc_attr_e('Code individuel', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Code individuel du nouvel intervenant', 'periscolaire-registration'); ?>" aria-describedby="psc-sidscm-code-min" minlength="<?php echo (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8); ?>" autocomplete="new-password">
     <input type="date" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][expires_at]" value="" aria-label="<?php esc_attr_e('Expiration', 'periscolaire-registration'); ?>">
     <label><input type="checkbox" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][active]" value="1" checked> <?php esc_html_e('Actif', 'periscolaire-registration'); ?></label>

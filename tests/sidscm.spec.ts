@@ -135,6 +135,10 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   // Seuls les intervenants nommés ouvrent l'écran (SAU-10) : l'identité se
   // choisit d'abord, et un code sans identité n'est pas envoyé.
   await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Sélectionnez votre identité/);
+  // SDO-09 : la liste servie à tout visiteur ne donne que le prénom et
+  // l'initiale du nom, jamais le nom complet.
+  await expect(page.getByTestId('sidscm-intervenant-id').locator(`option[value="${data.intervenant_id}"]`)).toHaveText('Camille S.');
+  expect(await page.content()).not.toContain('Camille Sidscmtest');
   await expect(page.getByTestId('sidscm-intervenant-id')).toHaveAttribute('required', '');
   const noIdentity = page.waitForRequest((r) => (r.postData() ?? '').includes('action=psc_sidscm_unlock'), { timeout: 1_500 }).then(() => true, () => false);
   await page.getByTestId('sidscm-code-input').fill(data.access_code);

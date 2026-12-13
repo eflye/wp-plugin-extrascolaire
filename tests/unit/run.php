@@ -954,6 +954,14 @@ $assert('session intervenant : échue au-delà de 12 h', Psc_Sidscm::session_rem
 $assert('session intervenant : sans instant d’ouverture, échue', Psc_Sidscm::session_remaining(array('id' => 'x', 'nom' => 'X'), $psc_now), 0);
 $assert('session intervenant : ouverture dans le futur, échue', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now + 60), $psc_now), 0);
 
+/* Libellés des intervenants avant connexion : prénom et initiale (SDO-09) */
+$assert('intervenants : prénom et initiale du nom', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => '  Jean-Pierre   martin ', 'c' => 'Camille')), array('a' => 'Marie D.', 'b' => 'Jean-Pierre M.', 'c' => 'Camille'));
+$assert('intervenants : nom composé, initiale du premier mot', Psc_Sidscm::short_names(array('a' => 'Léa Éluard-Martin')), array('a' => 'Léa É.'));
+$assert('intervenants : homonymes d’initiale départagés', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Durand', 'c' => 'Marie Lefèvre')), array('a' => 'Marie Dup.', 'b' => 'Marie Dur.', 'c' => 'Marie L.'));
+$assert('intervenants : homonymes complets numérotés, sans le nom complet', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Dupont')), array('a' => 'Marie D.', 'b' => 'Marie D. (2)'));
+$assert('intervenants : homonymes complets parmi d’autres', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Dupont', 'c' => 'Marie Durand')), array('a' => 'Marie Dup.', 'b' => 'Marie Dup. (2)', 'c' => 'Marie Dur.'));
+$assert('intervenants : le nom complet n’apparaît jamais sans homonyme', Psc_Sidscm::short_names(array('x1' => 'Sophie Bernard', 'x2' => 'Paul Bernard')), array('x1' => 'Sophie B.', 'x2' => 'Paul B.'));
+
 /* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */

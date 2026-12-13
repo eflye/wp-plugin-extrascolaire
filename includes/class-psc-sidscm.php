@@ -244,10 +244,74 @@ class Psc_Sidscm {
         })) : array();
     }
 
+    /**
+     * Intervenants actifs proposés à l'écran de déverrouillage, servi à
+     * tout visiteur : prénom et initiale du nom seulement (SDO-09), jamais
+     * le nom complet.
+     *
+     * @return array<int, array{id: string, nom: string}>
+     */
     public static function public_intervenants() {
-        return array_values(array_map(function ($row) {
-            return array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
-        }, array_filter(self::intervenants(), array(__CLASS__, 'is_active'))));
+        $active = array_values(array_filter(self::intervenants(), array(__CLASS__, 'is_active')));
+        $names = array();
+        foreach ($active as $row) $names[(string) $row['id']] = (string) $row['nom'];
+        $labels = self::short_names($names);
+        return array_map(function ($row) use ($labels) {
+            return array('id' => (string) $row['id'], 'nom' => $labels[(string) $row['id']]);
+        }, $active);
+    }
+
+    /**
+     * Libellés non nominatifs (SDO-09) : premier mot (le prénom) suivi de
+     * l'initiale du reste (« Marie Dupont » → « Marie D. »). Deux libellés
+     * identiques sont départagés par une lettre de plus (« Marie Du. »,
+     * « Marie Da. »), puis, pour deux noms identiques, par un numéro.
+     *
+     * @param array<string, string> $names identifiant => nom saisi par la mairie
+     * @return array<string, string> identifiant => libellé
+     */
+    public static function short_names(array $names) {
+        $parts = array();
+        $len = array();
+        foreach ($names as $id => $name) {
+            $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
+            $words = is_array($words) ? $words : array();
+            $first = (string) array_shift($words);
+            $parts[$id] = array($first, implode(' ', $words));
+            $len[$id] = 1;
+        }
+        $label = function ($id) use (&$parts, &$len) {
+            list($first, $rest) = $parts[$id];
+            if ($rest === '') return $first;
+            if ($len[$id] >= mb_strlen($rest)) return $first . ' ' . $rest;
+            $abbr = mb_substr($rest, 0, $len[$id]);
+            return $first . ' ' . mb_strtoupper(mb_substr($abbr, 0, 1)) . mb_substr($abbr, 1) . '.';
+        };
+        do {
+            $changed = false;
+            $groups = array();
+            foreach (array_keys($parts) as $id) $groups[mb_strtolower($label($id))][] = $id;
+            foreach ($groups as $ids) {
+                if (count($ids) < 2) continue;
+                // Noms identiques : une lettre de plus ne départagerait
+                // rien et finirait par afficher le nom complet.
+                $rests = array();
+                foreach ($ids as $id) $rests[mb_strtolower($parts[$id][1])] = true;
+                if (count($rests) < 2) continue;
+                foreach ($ids as $id) {
+                    if ($len[$id] < mb_strlen($parts[$id][1])) { $len[$id]++; $changed = true; }
+                }
+            }
+        } while ($changed);
+        $out = array();
+        $seen = array();
+        foreach (array_keys($parts) as $id) {
+            $text = $label($id);
+            $key = mb_strtolower($text);
+            $seen[$key] = ($seen[$key] ?? 0) + 1;
+            $out[$id] = $seen[$key] > 1 ? $text . ' (' . $seen[$key] . ')' : $text;
+        }
+        return $out;
     }
 
     /** Intervenant du registre actif à ce jour : ni désactivé, ni expiré. */
