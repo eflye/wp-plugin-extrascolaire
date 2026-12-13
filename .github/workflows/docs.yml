@@ -1,4 +1,4 @@
-# Documentation administrateur (MkDocs Material), cf. docs-plan/PLAN.md
+# Documentation administrateur (MkDocs Material, sources dans documentation/)
 #
 # Deux jobs, volontairement séparés : `build` s'exécute aussi bien sur une
 # pull request que sur `main`, il ne porte donc aucune permission

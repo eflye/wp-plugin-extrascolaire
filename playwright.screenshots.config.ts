@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Configuration Playwright dédiée aux captures d'écran de la documentation
- * administrateur (cf. docs-plan/PLAN.md, étape 04). Volontairement séparée
+ * administrateur (scripts/screenshots/). Volontairement séparée
  * de playwright.config.ts : un troisième `project` dans ce fichier
  * réexécuterait le `globalSetup` du parcours parent-connu (bin/seed-journey.php),
  * sans rapport avec les captures et coûteux pour rien.
