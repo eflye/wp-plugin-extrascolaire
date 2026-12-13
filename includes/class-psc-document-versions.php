@@ -23,6 +23,12 @@ class Psc_Document_Versions {
     /** @var array<string, int> Version courante par type, cache par requête. */
     private static $current = array();
 
+    /**
+     * Vide la version courante mémorisée.
+     *
+     * Réservé aux scripts (bin/verify-*.php), qui modifient la table entre
+     * deux lectures dans une même requête : aucun appelant dans le plugin.
+     */
     public static function flush_cache() {
         self::$current = array();
     }

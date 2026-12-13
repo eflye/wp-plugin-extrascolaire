@@ -186,7 +186,12 @@ class Psc_School_Years {
         );
     }
 
-    /** Vrai si l'enfant est inscrit à l'année donnée (l'année active par défaut). */
+    /**
+     * Vrai si l'enfant est inscrit à l'année donnée (l'année active par défaut).
+     *
+     * Réservé aux scripts (bin/verify-*.php) : le plugin passe par
+     * is_inscrit_ouvert() ou inscrit_ouvert_sql().
+     */
     public static function is_inscrit($child_id, $school_year_id = null) {
         $row = self::enrollment($child_id, $school_year_id);
         return $row && $row->statut === 'inscrit';

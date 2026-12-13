@@ -169,6 +169,9 @@ class Psc_Assurances {
      * qu'un enfant n'existe. Exposé parce que ce chemin est enregistré dans
      * la demande elle-même : le reconstruire à la main ailleurs ferait de
      * nouveau dépendre l'emplacement des fichiers de deux endroits.
+     *
+     * Réservé aux scripts (bin/verify-document-writes.php) : aucun appelant
+     * dans le plugin lui-même.
      */
     public static function pending_rel_path($request_id, $child_index, $ext) {
         return self::BASE . '/pending/' . (int) $request_id . '/child-' . (int) $child_index . '.' . $ext;

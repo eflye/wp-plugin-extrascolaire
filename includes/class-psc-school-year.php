@@ -551,6 +551,9 @@ class Psc_School_Year {
      * les scripts de vérification, qui se partagent les années d'une même
      * rentrée (une seule année par rentrée).
      *
+     * Réservé aux scripts (bin/seed-*.php, bin/verify-*.php) : aucun appelant
+     * dans le plugin lui-même.
+     *
      * @return int|WP_Error Identifiant de l'année.
      */
     public static function ensure($date_debut, $date_fin) {
