@@ -3,7 +3,8 @@ if (!defined('ABSPATH')) exit;
 
 /**
  * Suivi des envois d'e-mails par destinataire : menus de la semaine,
- * factures, commandes fournisseur, notifications de fermeture.
+ * factures, commandes fournisseur, notifications de fermeture, messages
+ * de la mairie aux familles (diffusions).
  *
  * Chaque envoi unitaire (un objet, un destinataire, un lot) est RÉSERVÉ
  * en base avant le moindre mail, sous une clé d'idempotence unique. Un
@@ -21,7 +22,7 @@ if (!defined('ABSPATH')) exit;
  * ponctuelle psc_envois_lot, qui traite le lot par paquets de LOT_TAILLE
  * et se reprogramme tant qu'il reste des envois jamais tentés. L'écran
  * affiche alors « N envois en cours » au lieu d'attendre le serveur
- * d'envoi (modèle de Psc_Messages::send()).
+ * d'envoi.
  *
  * Reprise : une ligne restée a_envoyer (coupure, délai dépassé, requête
  * interrompue) est reprise par la tâche planifiée psc_envois_reprise. Un
@@ -100,7 +101,7 @@ class Psc_Envois {
      * dans la requête courante et confie le reste à la tâche ponctuelle
      * psc_envois_lot (cf. traiter_lot()).
      *
-     * @param string     $type        'menu' | 'facture' | 'commande_fournisseur' | 'reponse_menus' | 'fermeture'
+     * @param string     $type        'menu' | 'facture' | 'commande_fournisseur' | 'reponse_menus' | 'fermeture' | 'message' (cf. sender())
      * @param int        $objet_id
      * @param string     $lot         cf. lot()
      * @param array|null $famille_ids Destinataires ; null = un seul envoi sans foyer (fournisseur).
@@ -441,6 +442,7 @@ class Psc_Envois {
             'fermeture'            => array('Psc_School_Calendar', 'deliver_closure'),
             'fermeture_service'    => array('Psc_School_Calendar', 'deliver_service_closure'),
             'forfait_declasse'     => array('Psc_School_Calendar', 'deliver_forfait_downgrade'),
+            'message'              => array('Psc_Messages', 'deliver'),
         );
         $senders = apply_filters('psc_envoi_senders', $senders);
         return isset($senders[$type]) && is_callable($senders[$type]) ? $senders[$type] : null;

@@ -35,7 +35,7 @@ Ajoutez ensuite `define('DISABLE_WP_CRON', true);` à `wp-config.php` (ou la var
 
 ## Tâches ponctuelles
 
-Trois événements sont déclenchés à l'usage et ne sont pas récurrents : `psc_conversation_notify` regroupe les notifications d'un même échange, `psc_send_message_emails` réalise l'envoi différé d'un message aux familles, et `psc_envois_lot` traite par paquets un envoi de la file (menus, factures, fermetures…).
+Deux événements sont déclenchés à l'usage et ne sont pas récurrents : `psc_conversation_notify` regroupe les notifications d'un même échange, et `psc_envois_lot` traite par paquets un envoi de la file (menus, factures, fermetures, messages aux familles…). L'événement `psc_send_message_emails` ne sert plus qu'aux messages envoyés avant la version qui a fait passer leurs e-mails par la file : il les y verse, comme la tâche `psc_envois_reprise`.
 
 ## Résultat attendu
 

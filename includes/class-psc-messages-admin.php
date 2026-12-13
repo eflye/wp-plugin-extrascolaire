@@ -13,9 +13,10 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         add_action('admin_post_psc_retry_message_failures', array(__CLASS__, 'handle_retry_failures'));
         add_action('admin_post_psc_export_message', array(__CLASS__, 'handle_export'));
         add_action('wp_ajax_psc_message_count_targets', array(__CLASS__, 'ajax_count_targets'));
+        // Les e-mails de diffusion passent par la file Psc_Envois (COM-10) :
+        // l'événement psc_send_message_emails ne sert plus qu'aux diffusions
+        // parties avant, que la tâche de reprise verse aussi dans la file.
         add_action('psc_send_message_emails', array('Psc_Messages', 'process_email_batch'));
-        // Reprise des e-mails de diffusion abandonnés (COM-10), sur la même
-        // tâche que les autres envois suivis (Psc_Envois).
         add_action('psc_envois_reprise', array('Psc_Messages', 'handle_reprise_cron'), 10, 0);
         add_action('psc_send_scheduled_messages', array('Psc_Messages', 'send_scheduled'));
         add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'handle_purge_cron'), 10, 0);
@@ -154,15 +155,24 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     public static function handle_resend() {
         self::guard_messages('psc_resend_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        $count = Psc_Messages::resend_unread($id);
+        $count = Psc_Messages::resend_unread($id, self::posted_lot());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'resent' : 'resent_none'), admin_url('admin.php'))); exit;
+    }
+
+    /**
+     * Lot d'envoi porté par le formulaire de relance (jeton généré à
+     * l'affichage) : une double soumission retombe sur le même lot et ne
+     * renvoie rien (cf. Psc_Envois::lot()).
+     */
+    private static function posted_lot() {
+        return Psc_Envois::lot(isset($_POST['lot']) ? sanitize_text_field(wp_unslash($_POST['lot'])) : '');
     }
 
     /** Relance des seuls e-mails en échec d'un message envoyé (COM-10). */
     public static function handle_retry_failures() {
         self::guard_messages('psc_retry_message_failures');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        $count = Psc_Messages::relancer_echecs($id);
+        $count = Psc_Messages::relancer_echecs($id, self::posted_lot());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'retried' : 'retried_none'), admin_url('admin.php'))); exit;
     }
 
