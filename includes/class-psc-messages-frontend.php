@@ -94,8 +94,10 @@ class Psc_Messages_Frontend {
     /**
      * Jeton retiré de l'URL (RGPD-09) : le lien ?psc_msg=ID&t=JETON de
      * l'e-mail pose le jeton dans un cookie HttpOnly de courte durée, puis
-     * redirige vers ?psc_msg=ID — l'historique du navigateur, les en-têtes
-     * Referer et les journaux d'accès ne gardent plus le jeton.
+     * redirige vers ?psc_msg=ID — l'historique du navigateur et les
+     * en-têtes Referer ne gardent plus le jeton. La première requête, qui
+     * le porte, reste inscrite dans les journaux d'accès du serveur et du
+     * proxy (risque accepté, RGPD-09).
      */
     public static function handle_email_link() {
         if (!isset($_GET['psc_msg']) || !ctype_digit((string) $_GET['psc_msg'])) return;

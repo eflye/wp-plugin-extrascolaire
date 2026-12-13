@@ -156,7 +156,7 @@ function psc_audit_action_registry() {
             'action' => 'message.accuse_lecture', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
         ),
 
-        /* ---------------- Intervenants (écran de pointage, code partagé) ---------------- */
+        /* ---------------- Intervenants (écran de pointage) ---------------- */
         'psc_sidscm_unlock' => array(
             'action' => 'intervenant.deverrouillage', 'categorie' => 'securite', 'niveau' => 'normal',
         ),

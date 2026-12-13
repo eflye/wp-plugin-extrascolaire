@@ -5,10 +5,9 @@ if (!defined('ABSPATH')) exit;
  * "Listes intervenantes SIDSCM" — page publique dédiée (aucun compte
  * WordPress) pour les intervenants sur le terrain (garderie/cantine) :
  * qui est attendu aujourd'hui/cette semaine, par service, avec pointage
- * de présence réelle. Protégée par un code d'accès unique configuré en
- * Registre serveur d'identités individuelles (psc_sidscm_intervenants) —
- * pas d'authentification WordPress, mais un code propre à chaque personne,
- * révocable et expirant. Un jeton opaque éphémère est conservé uniquement
+ * de présence réelle. Protégée par le registre serveur des intervenants
+ * (psc_sidscm_intervenants) — pas d'authentification WordPress, mais un
+ * code propre à chaque personne, révocable et expirant. Un jeton opaque éphémère est conservé uniquement
  * en mémoire JavaScript puis revérifié côté serveur à chaque appel AJAX.
  *
  * Les enfants attendus viennent des inscriptions réelles déjà
