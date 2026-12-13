@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) exit;
  * propres) pour limiter les risques de régression sur Psc_Admin — seul
  * l'enregistrement du menu vit dans Psc_Admin::menu().
  */
-class Psc_Admin_Calendar_V2 {
+class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
 
     public static function init() {
         add_action('admin_enqueue_scripts', array(__CLASS__, 'assets'));
@@ -283,15 +283,8 @@ class Psc_Admin_Calendar_V2 {
      * AJAX
      * ------------------------------------------------------------------ */
 
-    private static function ajax_guard() {
-        if (!current_user_can('psc_manage_config')) {
-            wp_send_json_error(array('code' => 'forbidden'), 403);
-        }
-        check_ajax_referer('psc_calendar_v2', 'nonce');
-    }
-
     public static function ajax_preview_close_day() {
-        self::ajax_guard();
+        self::guard_ajax('psc_calendar_v2');
         $date = psc_valid_date(psc_post('date'));
         if (!$date) wp_send_json_error(array('code' => 'invalid_date'), 400);
 
@@ -303,7 +296,7 @@ class Psc_Admin_Calendar_V2 {
     }
 
     public static function ajax_close_day() {
-        self::ajax_guard();
+        self::guard_ajax('psc_calendar_v2');
         $date  = psc_valid_date(psc_post('date'));
         $label = psc_post('label');
         if (!$date) wp_send_json_error(array('code' => 'invalid_date'), 400);
@@ -315,7 +308,7 @@ class Psc_Admin_Calendar_V2 {
     }
 
     public static function ajax_open_day() {
-        self::ajax_guard();
+        self::guard_ajax('psc_calendar_v2');
         $date = psc_valid_date(psc_post('date'));
         if (!$date) wp_send_json_error(array('code' => 'invalid_date'), 400);
 
@@ -327,7 +320,7 @@ class Psc_Admin_Calendar_V2 {
     }
 
     public static function ajax_preview_close_service() {
-        self::ajax_guard();
+        self::guard_ajax('psc_calendar_v2');
         $date    = psc_valid_date(psc_post('date'));
         $service = psc_post('service');
         if (!$date || !in_array($service, psc_unit_services(), true)) {
@@ -344,7 +337,7 @@ class Psc_Admin_Calendar_V2 {
     }
 
     public static function ajax_close_service() {
-        self::ajax_guard();
+        self::guard_ajax('psc_calendar_v2');
         $date    = psc_valid_date(psc_post('date'));
         $service = psc_post('service');
         $label   = psc_post('label');
@@ -359,7 +352,7 @@ class Psc_Admin_Calendar_V2 {
     }
 
     public static function ajax_open_service() {
-        self::ajax_guard();
+        self::guard_ajax('psc_calendar_v2');
         $date    = psc_valid_date(psc_post('date'));
         $service = psc_post('service');
         if (!$date || !in_array($service, psc_unit_services(), true)) {

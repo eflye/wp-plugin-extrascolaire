@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) exit;
  * journal agrège l'activité de toutes les familles et de tous les
  * agents, une capacité plus large que psc_manage_periscolaire.
  */
-class Psc_Admin_Audit {
+class Psc_Admin_Audit extends Psc_Admin_Base {
     const PER_PAGE = 50;
 
     /** Au-delà, l'ODS (construit en mémoire avant d'être zippé) refuse plutôt que d'épuiser la mémoire PHP. */
@@ -19,13 +19,6 @@ class Psc_Admin_Audit {
         add_action('admin_post_psc_audit_export_csv', array(__CLASS__, 'handle_export_csv'));
         add_action('admin_post_psc_audit_export_ods', array(__CLASS__, 'handle_export_ods'));
         add_action('admin_post_psc_audit_save_retention', array(__CLASS__, 'handle_save_retention'));
-    }
-
-    private static function guard_audit($nonce_action = null) {
-        if (!current_user_can('psc_view_audit')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
-        if ($nonce_action) check_admin_referer($nonce_action);
     }
 
     /**
@@ -87,7 +80,9 @@ class Psc_Admin_Audit {
     }
 
     public static function page_list() {
-        self::guard_audit();
+        if (!current_user_can('psc_view_audit')) {
+            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
+        }
         global $wpdb;
 
         $filters = self::filters_from_request();
@@ -133,7 +128,7 @@ class Psc_Admin_Audit {
     }
 
     public static function handle_verify() {
-        self::guard_audit('psc_audit_verify');
+        self::guard('psc_audit_verify');
 
         $limit = 1000;
         $report = Psc_Audit::verify_chain_report($limit);
@@ -158,7 +153,7 @@ class Psc_Admin_Audit {
     }
 
     public static function handle_reset_failures() {
-        self::guard_audit('psc_audit_reset_failures');
+        self::guard('psc_audit_reset_failures');
         $previous_failures = (int) get_option('psc_audit_failures', 0);
         $previous_lock_timeouts = (int) get_option('psc_audit_lock_timeouts', 0);
         update_option('psc_audit_failures', 0);
@@ -180,7 +175,7 @@ class Psc_Admin_Audit {
      * la ramener à la borne la plus proche viderait le journal sans le dire.
      */
     public static function handle_save_retention() {
-        self::guard_audit('psc_audit_save_retention');
+        self::guard('psc_audit_save_retention');
 
         $before = array();
         $refused = array();
@@ -321,7 +316,7 @@ class Psc_Admin_Audit {
     }
 
     public static function handle_export_csv() {
-        self::guard_audit('psc_audit_export_csv');
+        self::guard('psc_audit_export_csv');
         self::guard_export_rate_limit();
 
         $filters = self::filters_from_request();
@@ -347,7 +342,7 @@ class Psc_Admin_Audit {
     }
 
     public static function handle_export_ods() {
-        self::guard_audit('psc_audit_export_ods');
+        self::guard('psc_audit_export_ods');
         self::guard_export_rate_limit();
 
         $filters = self::filters_from_request();

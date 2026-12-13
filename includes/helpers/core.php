@@ -160,6 +160,8 @@ function psc_capability_map() {
         'psc_close_school_day'              => 'psc_manage_config',
         'psc_cancel_school_day_close'       => 'psc_manage_config',
         'psc_open_school_day'               => 'psc_manage_config',
+        // Calendrier interactif : nonce AJAX commun aux six actions psc_cal_v2_*.
+        'psc_calendar_v2'                   => 'psc_manage_config',
 
         // Messages aux familles et échanges privés.
         'psc_save_message'                  => 'psc_manage_messages',
@@ -176,6 +178,13 @@ function psc_capability_map() {
         'psc_conversation_create'           => 'psc_manage_messages',
         // Nonce propre à la pièce jointe (suffixe _<id>).
         'psc_download_conversation_attachment' => 'psc_manage_messages',
+
+        // Journal d'audit (administrateurs seulement).
+        'psc_audit_verify'                  => 'psc_view_audit',
+        'psc_audit_reset_failures'          => 'psc_view_audit',
+        'psc_audit_save_retention'          => 'psc_view_audit',
+        'psc_audit_export_csv'              => 'psc_view_audit',
+        'psc_audit_export_ods'              => 'psc_view_audit',
     );
 }
 
