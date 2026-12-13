@@ -518,7 +518,8 @@ test.describe('Journal d’audit', () => {
     expect(axe.violations).toEqual([]);
 
     await notice.getByTestId('audit-health-reset').click();
-    await expect(page.getByText('Compteur de défaillances du journal remis à zéro.')).toBeVisible();
+    // L'avis de succès, pas la cellule « résumé » de la ligne d'audit qui porte le même texte.
+    await expect(page.locator('.notice-success').getByText('Compteur de défaillances du journal remis à zéro.')).toBeVisible();
     await expect(page.getByTestId('audit-health-notice')).toHaveCount(0);
     expect(wpEval(`echo (int) get_option('psc_audit_lock_timeouts', 0);`)).toBe('0');
     // Valeur précédente gardée au journal (details.meta, « _ » = un caractère quelconque).
