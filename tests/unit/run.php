@@ -880,6 +880,25 @@ foreach (glob(__DIR__ . '/../../mu-plugins/*.php') as $psc_mu) {
 }
 
 /* ---------------------------------------------------------------- */
+/* Paquet — chaque dossier livré porte un index.php (SLI-11)          */
+/* ---------------------------------------------------------------- */
+
+// Mêmes dossiers que le cp de release.yml : sur un serveur qui liste les
+// répertoires, un index.php vide évite d'exposer les noms de fichiers.
+$psc_root = realpath(__DIR__ . '/../..');
+$psc_shipped = array($psc_root);
+foreach (array('includes', 'templates', 'assets', 'languages') as $psc_top) {
+    $psc_shipped[] = $psc_root . '/' . $psc_top;
+    $psc_it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($psc_root . '/' . $psc_top, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+    foreach ($psc_it as $psc_entry) {
+        if ($psc_entry->isDir()) $psc_shipped[] = $psc_entry->getPathname();
+    }
+}
+foreach ($psc_shipped as $psc_dir) {
+    $assert('index.php présent : ' . (substr($psc_dir, strlen($psc_root)) ?: '/'), is_file($psc_dir . '/index.php'), true);
+}
+
+/* ---------------------------------------------------------------- */
 /* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
 /* ---------------------------------------------------------------- */
 
