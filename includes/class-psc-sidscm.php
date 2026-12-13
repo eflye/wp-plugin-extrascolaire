@@ -52,6 +52,8 @@ class Psc_Sidscm {
 
         add_action('wp_ajax_nopriv_psc_sidscm_unlock', array(__CLASS__, 'ajax_unlock'));
         add_action('wp_ajax_psc_sidscm_unlock', array(__CLASS__, 'ajax_unlock'));
+        add_action('wp_ajax_nopriv_psc_sidscm_lock', array(__CLASS__, 'ajax_lock'));
+        add_action('wp_ajax_psc_sidscm_lock', array(__CLASS__, 'ajax_lock'));
         add_action('wp_ajax_nopriv_psc_sidscm_data', array(__CLASS__, 'ajax_data'));
         add_action('wp_ajax_psc_sidscm_data', array(__CLASS__, 'ajax_data'));
         add_action('wp_ajax_nopriv_psc_sidscm_toggle', array(__CLASS__, 'ajax_toggle'));
@@ -300,7 +302,9 @@ class Psc_Sidscm {
             // elle vaut tant qu'aucune identité individuelle n'est
             // configurée, comme le code lui-même (cf. ci-dessous). Exiger
             // un id refusait toute requête après le déverrouillage.
-            $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants();
+            // Elle meurt aussi quand le code partagé change ou est effacé.
+            $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants()
+                && self::shared_code_fingerprint() !== '' && hash_equals(self::shared_code_fingerprint(), (string) ($actor['code_fp'] ?? ''));
             // Le registre est revérifié à chaque appel (SEC-03) : un
             // intervenant désactivé ou expiré perd sa session
             // tout de suite, pas au bout de 8 h.
@@ -329,11 +333,17 @@ class Psc_Sidscm {
         // Migration fallback: the legacy shared code is accepted only until
         // the first individual identity is configured.
         if (!$rows && self::code_valid($code)) {
-            $actor = array('id' => null, 'nom' => __('écran intervenants (ancien code partagé)', 'periscolaire-registration'));
+            $actor = array('id' => null, 'nom' => __('écran intervenants (ancien code partagé)', 'periscolaire-registration'), 'code_fp' => self::shared_code_fingerprint());
             self::$request_actor = $actor;
             return $actor;
         }
         return false;
+    }
+
+    /** Empreinte du code partagé en vigueur, gardée dans la session ; '' sans code. */
+    private static function shared_code_fingerprint() {
+        $configured = strtoupper(trim((string) get_option('psc_sidscm_access_code', '')));
+        return $configured === '' ? '' : hash_hmac('sha256', $configured, wp_salt('auth'));
     }
 
     /**
@@ -577,7 +587,21 @@ class Psc_Sidscm {
         $token = wp_generate_password(48, false, false);
         set_transient(self::session_key($token), $actor, self::SESSION_TTL);
         Psc_Audit::log('intervenant.deverrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
-        wp_send_json_success(array('session_token' => $token, 'intervenant' => $actor));
+        wp_send_json_success(array('session_token' => $token, 'intervenant' => array('id' => $actor['id'], 'nom' => $actor['nom'])));
+    }
+
+    /**
+     * Verrouillage de l'écran : la session est supprimée côté serveur, pas
+     * seulement oubliée par le navigateur. Sans session valide, rien à faire.
+     */
+    public static function ajax_lock() {
+        check_ajax_referer('psc_sidscm_front', 'nonce');
+        $actor = self::session_actor();
+        if ($actor) {
+            delete_transient(self::session_key((string) psc_post('session_token')));
+            Psc_Audit::log('intervenant.verrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants verrouillé.', 'periscolaire-registration')));
+        }
+        wp_send_json_success();
     }
 
     /* ---------------- Données : semaine en cours ---------------- */

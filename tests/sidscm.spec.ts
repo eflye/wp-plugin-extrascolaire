@@ -179,6 +179,32 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await expect(page.getByTestId('sidscm-lock')).toBeHidden();
 });
 
+// SAU-10 : « Verrouiller » supprime la session côté serveur ; le jeton
+// n'ouvre plus aucun appel de données.
+test('verrouillage — la session est supprimée côté serveur', async ({ page }) => {
+  const data = seed();
+  await page.goto(data.page_url);
+  await page.getByTestId('sidscm-code-input').fill(data.access_code);
+  const unlocked = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('action=psc_sidscm_unlock'));
+  await page.getByTestId('sidscm-code-submit').click();
+  const token = ((await (await unlocked).json()) as { data: { session_token: string } }).data.session_token;
+  await expect(page.getByTestId('sidscm-app')).toBeVisible();
+
+  const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM?: { nonce?: string } }).PSC_SIDSCM?.nonce);
+  const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const before = await page.request.post(ajaxUrl, { form: { action: 'psc_sidscm_data', nonce: nonce as string, session_token: token } });
+  expect(before.status()).toBe(200);
+
+  const locked = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('action=psc_sidscm_lock'));
+  await page.getByTestId('sidscm-lock-button').click();
+  await expect(page.getByTestId('sidscm-lock')).toBeVisible();
+  expect((await locked).status()).toBe(200);
+
+  const after = await page.request.post(ajaxUrl, { form: { action: 'psc_sidscm_data', nonce: nonce as string, session_token: token } });
+  expect(after.status()).toBe(403);
+  expect(((await after.json()) as { data: { code: string } }).data.code).toBe('auth');
+});
+
 test('déverrouillage — chaque refus du serveur a son message (INT-02)', async ({ page }) => {
   const data = seed();
   await page.goto(data.page_url);

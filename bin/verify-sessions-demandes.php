@@ -53,6 +53,8 @@
  *    adresse IP et par heure, un seul refus de lien.
  *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
  *    consultation n'est close que par sa propre échéance.
+ *  - SAU-10 : une session ouverte avec l'ancien code partagé meurt quand
+ *    ce code change.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
  *
@@ -144,11 +146,13 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     }
     $saved_auto = get_option('psc_auto_approve_requests', null);
     $saved_intervenants = get_option('psc_sidscm_intervenants', null);
+    $saved_shared = get_option('psc_sidscm_access_code', null);
     $options_restored = false;
-    $restore_options = function () use (&$options_restored, $saved_intervenants, $saved_auto) {
+    $restore_options = function () use (&$options_restored, $saved_intervenants, $saved_auto, $saved_shared) {
         if ($options_restored) return;
         $options_restored = true;
         if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
+        if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
         if ($saved_auto === null) delete_option('psc_auto_approve_requests'); else update_option('psc_auto_approve_requests', $saved_auto);
     };
     register_shutdown_function($restore_options);
@@ -511,6 +515,21 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         remove_filter('psc_rate_limit_enabled', '__return_true', 100);
         delete_transient($rl_key);
         delete_transient('psc_rl_' . md5('sidscm_bad_' . psc_client_ip()));
+
+        // SAU-10 : une session ouverte avec l'ancien code partagé (registre
+        // vide) meurt quand ce code change.
+        delete_option('psc_sidscm_intervenants');
+        update_option('psc_sidscm_access_code', 'Partage-Verif-1');
+        $legacy_actor = $auth->invoke(null, '', '', 'partage-verif-1');
+        $check(is_array($legacy_actor) && $legacy_actor['id'] === null, 'SAU-10 données : code partagé refusé, registre vide');
+        $legacy_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $legacy_token), $legacy_actor, HOUR_IN_SECONDS);
+        $check(is_array($auth->invoke(null, $legacy_token, '', '')), 'SAU-10 : session du code partagé refusée');
+        update_option('psc_sidscm_access_code', 'Partage-Verif-2');
+        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session du code partagé valide après changement du code');
+        delete_transient($skey->invoke(null, $legacy_token));
+        if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
+        if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
 
         /* ---------- RGPD-06 : minimisation de la liste intervenants ---------- */
         $open_days = psc_open_days(psc_week_start(current_time('Y-m-d')));

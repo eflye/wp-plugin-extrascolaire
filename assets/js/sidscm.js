@@ -862,7 +862,12 @@
             state.viewMode = 'week';
             renderAll();
         });
-        els.lockBtn.addEventListener('click', lock);
+        els.lockBtn.addEventListener('click', function () {
+            // Session supprimée côté serveur aussi ; l'écran se verrouille
+            // sans attendre la réponse.
+            if (state.sessionToken) ajax('psc_sidscm_lock', {}).catch(function () {});
+            lock();
+        });
 
         // Le code n’est conservé ni dans localStorage ni dans sessionStorage.
         // Un rechargement de la page impose une nouvelle authentification.

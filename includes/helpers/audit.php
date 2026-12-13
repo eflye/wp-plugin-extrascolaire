@@ -160,6 +160,9 @@ function psc_audit_action_registry() {
         'psc_sidscm_unlock' => array(
             'action' => 'intervenant.deverrouillage', 'categorie' => 'securite', 'niveau' => 'normal',
         ),
+        'psc_sidscm_lock' => array(
+            'action' => 'intervenant.verrouillage', 'categorie' => 'securite', 'niveau' => 'normal',
+        ),
         // Lecture de l'état du jour pour l'écran de pointage, rafraîchie en continu.
         'psc_sidscm_data' => array('niveau' => 'ignore'),
         'psc_sidscm_toggle' => array(

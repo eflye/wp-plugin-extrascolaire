@@ -23,6 +23,7 @@ function psc_impersonation_action_policy() {
 
         // Écran intervenants indépendant du portail famille.
         'psc_sidscm_unlock'                      => 'hors_portail',
+        'psc_sidscm_lock'                        => 'hors_portail',
         'psc_sidscm_data'                        => 'hors_portail',
         'psc_sidscm_toggle'                      => 'hors_portail',
         'psc_sidscm_all_present'                 => 'hors_portail',
