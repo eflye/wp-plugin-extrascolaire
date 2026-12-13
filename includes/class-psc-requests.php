@@ -369,9 +369,13 @@ class Psc_Requests {
 
         // Si la famille est déjà enregistrée, on ne crée pas de demande :
         // on lui envoie directement son lien de connexion. Le message
-        // affiché reste le même, pour ne rien révéler à un tiers.
+        // affiché reste le même, pour ne rien révéler à un tiers, et
+        // l'envoi attend la fin de la réponse (SAU-02) comme celui de
+        // l'e-mail de confirmation d'une nouvelle demande.
         if (Psc_Parents::get_by_email($email)) {
-            Psc_Parents::send_login_link($email);
+            psc_after_response(static function () use ($email) {
+                Psc_Parents::send_login_link($email);
+            });
             return true;
         }
 
@@ -607,7 +611,11 @@ class Psc_Requests {
 
     /**
      * Insère la demande, puis envoie l'e-mail de confirmation — avec le
-     * mandat SEPA en pièce jointe pour un prélèvement.
+     * mandat SEPA en pièce jointe pour un prélèvement. Mandat et e-mail
+     * attendent la fin de la réponse (psc_after_response(), SAU-02) : une
+     * famille déjà inscrite reçoit son lien de connexion de la même façon,
+     * et une demande déjà en attente rien du tout ; envoyer ici rendait
+     * ces trois cas distincts au chronomètre.
      *
      * @return bool Faux si la demande n'a pas pu être enregistrée : rien
      *              n'est alors envoyé.
@@ -626,35 +634,39 @@ class Psc_Requests {
             return false;
         }
 
-        // Prélèvement : le mandat SEPA est généré tout de suite (la RUM ne
+        // Prélèvement : le mandat SEPA est généré avec l'e-mail (la RUM ne
         // dépend que de l'id de la demande, déjà connu) et joint à l'e-mail
         // de confirmation — jamais persisté sur le serveur, il contient un
         // IBAN en clair. Un échec de génération ne doit jamais bloquer
         // l'inscription : l'e-mail part alors simplement sans pièce jointe.
-        $mandate_attachments = array();
-        if ($payment['mode'] === 'prelevement') {
-            $tmp = Psc_Sepa_Mandate::build_temp_pdf(psc_sepa_mandate_ref($request_id), array(
-                'titulaire'   => $payment['titulaire'],
-                'adresse'     => $payment['adresse'],
-                'code_postal' => $payment['code_postal'],
-                'ville'       => $payment['ville'],
-                'iban'        => $payment['iban'],
-                'bic'         => $payment['bic'],
-            ));
-            if ($tmp) {
-                $mandate_attachments[] = $tmp;
-            } else {
-                Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'demande', 'objet_id' => $request_id));
-            }
-        }
-
         $url = add_query_arg(
             array('psc_req' => $request_id, 'psc_vtoken' => $token),
             Psc_Mailer::form_page_url()
         );
-        Psc_Mailer::send_request_verification($data['email'], $url, $mandate_attachments);
-
-        foreach ($mandate_attachments as $f) { @unlink($f); }
+        $to = $data['email'];
+        psc_after_response(static function () use ($payment, $request_id, $url, $to) {
+            $mandate_attachments = array();
+            if ($payment['mode'] === 'prelevement') {
+                $tmp = Psc_Sepa_Mandate::build_temp_pdf(psc_sepa_mandate_ref($request_id), array(
+                    'titulaire'   => $payment['titulaire'],
+                    'adresse'     => $payment['adresse'],
+                    'code_postal' => $payment['code_postal'],
+                    'ville'       => $payment['ville'],
+                    'iban'        => $payment['iban'],
+                    'bic'         => $payment['bic'],
+                ));
+                if ($tmp) {
+                    $mandate_attachments[] = $tmp;
+                } else {
+                    Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'demande', 'objet_id' => $request_id));
+                }
+            }
+            try {
+                Psc_Mailer::send_request_verification($to, $url, $mandate_attachments);
+            } finally {
+                foreach ($mandate_attachments as $f) { @unlink($f); }
+            }
+        });
         return true;
     }
 

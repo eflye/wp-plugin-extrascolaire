@@ -34,6 +34,7 @@ foreach (array(
     'pdf',
     'settings',
     'emails',
+    'after-response',
     'admin-ui',
     'audit',
     'retention',

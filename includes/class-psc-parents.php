@@ -148,7 +148,9 @@ class Psc_Parents {
      *
      * Renvoie toujours true côté appelant, même si l'adresse est inconnue :
      * répondre différemment permettrait à un tiers de découvrir quelles
-     * familles sont inscrites au service (énumération).
+     * familles sont inscrites au service (énumération). Depuis un
+     * formulaire public, l'appel attend la fin de la réponse
+     * (psc_after_response()) : sa durée, elle, dépend de l'adresse.
      */
     public static function send_login_link($email, $context = 'login', $cible = null) {
         global $wpdb;
@@ -222,7 +224,15 @@ class Psc_Parents {
 
         if ($ok) {
             $cible = isset($_POST['psc_cible']) ? sanitize_text_field(wp_unslash($_POST['psc_cible'])) : null;
-            self::send_login_link($email, 'login', Psc_Login_Tokens::conversation_of($cible) ? $cible : null);
+            $cible = Psc_Login_Tokens::conversation_of($cible) ? $cible : null;
+            // Après la réponse (SAU-02) : le jeton et l'e-mail ne
+            // concernent qu'une adresse inscrite ; faits ici, ils
+            // allongeaient la réponse du temps d'envoi et trahissaient
+            // l'adresse. Même la recherche du foyer attend : la réponse
+            // fait le même travail pour toute adresse.
+            psc_after_response(static function () use ($email, $cible) {
+                self::send_login_link($email, 'login', $cible);
+            });
         } elseif (psc_rate_limit_by_ip('link_refus_log_', 1, HOUR_IN_SECONDS)) {
             // Un refus journalisé par adresse IP et par heure : une boucle
             // de requêtes ne remplit pas le journal.
