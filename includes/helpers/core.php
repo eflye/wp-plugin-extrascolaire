@@ -88,6 +88,10 @@ function psc_capability_map() {
         'psc_toggle_parent'                 => 'psc_manage_families',
         'psc_send_link'                     => 'psc_manage_families',
         'psc_edit_parent'                   => 'psc_manage_families',
+        // Demandes d'inscription (modération).
+        'psc_approve_request'               => 'psc_manage_families',
+        'psc_reject_request'                => 'psc_manage_families',
+        'psc_delete_request'                => 'psc_manage_families',
 
         // Planning, menus, commande fournisseur et présences.
         'psc_save_menu'                     => 'psc_manage_presence',
