@@ -23,7 +23,7 @@ Chaque écran, et chaque action, vérifie côté serveur l'habilitation de son d
 ## Étapes
 
 1. Ouvrez **Utilisateurs** et créez le compte de l'agent, ou ouvrez son compte existant. Donnez-lui le rôle **Abonné** : c'est le rôle qui accorde le moins de droits sur le reste du site. Il ne pourra ni modifier des pages, ni toucher aux réglages de WordPress.
-2. En bas de son profil, dans **Habilitations périscolaires**, cochez les domaines dont il a besoin, puis enregistrez. Cette rubrique n'est visible que par une personne habilitée à la configuration du service (un administrateur, par défaut).
+2. En bas de son profil, dans **Habilitations périscolaires**, cochez les domaines dont il a besoin, puis enregistrez. Cette rubrique n'est visible que par une personne habilitée à la configuration du service (un administrateur, par défaut), et jamais sur son propre profil : personne ne modifie ses propres habilitations. Une habilitation déjà accordée par le rôle du compte (administrateur) apparaît cochée et grisée, avec la mention « Accordée par le rôle ».
 3. À sa prochaine connexion, l'agent voit le menu **Périscolaire** avec les seuls écrans correspondants. Il arrive directement sur son premier écran autorisé.
 
 !!! warning "Rôle Éditeur"

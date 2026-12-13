@@ -88,9 +88,9 @@ class Psc_Admin extends Psc_Admin_Base {
         add_action('admin_notices', array(__CLASS__, 'notice_privacy_incomplete'));
         add_action('admin_notices', array(__CLASS__, 'notice_cron_late'));
         add_action('admin_notices', array(__CLASS__, 'notice_invoice_debug_delete'));
-        add_action('show_user_profile', array(__CLASS__, 'user_capabilities_fields'));
+        // Profil d'autrui seulement : personne ne modifie ses propres
+        // habilitations (ni show_user_profile ni personal_options_update).
         add_action('edit_user_profile', array(__CLASS__, 'user_capabilities_fields'));
-        add_action('personal_options_update', array(__CLASS__, 'save_user_capabilities'));
         add_action('edit_user_profile_update', array(__CLASS__, 'save_user_capabilities'));
 
         foreach (array(
@@ -110,27 +110,60 @@ class Psc_Admin extends Psc_Admin_Base {
         }
     }
 
+    /** Habilitations d'un autre compte, par qui gère la configuration. */
+    private static function can_edit_capabilities_of($user_id) {
+        $user_id = (int) $user_id;
+        return $user_id > 0
+            && $user_id !== get_current_user_id()
+            && current_user_can('edit_user', $user_id)
+            && current_user_can('psc_manage_config');
+    }
+
+    /** Capacité accordée par l'un des rôles du compte. */
+    private static function role_grants($user, $cap) {
+        foreach ((array) $user->roles as $role_name) {
+            $role = get_role($role_name);
+            if ($role && $role->has_cap($cap)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Seules les capacités individuelles sont éditables : une capacité
+     * accordée par le rôle est affichée cochée et désactivée, sinon
+     * l'enregistrer la copierait sur le compte, où elle survivrait à un
+     * changement de rôle.
+     */
     public static function user_capabilities_fields($user) {
-        if (!current_user_can('edit_user', $user->ID) || !current_user_can('psc_manage_config')) return;
+        if (!self::can_edit_capabilities_of($user->ID)) return;
         $caps = psc_domain_capabilities();
         wp_nonce_field('psc_user_capabilities', 'psc_user_capabilities_nonce');
         echo '<h2>' . esc_html__('Habilitations périscolaires', 'periscolaire-registration') . '</h2><p>' . esc_html__('Une personne peut cumuler plusieurs habilitations. Les cases contrôlent les accès métier côté serveur.', 'periscolaire-registration') . '</p><table class="form-table" role="presentation"><tbody>';
         foreach ($caps as $cap => $label) {
-            printf('<tr><th scope="row"><label for="psc-cap-%1$s">%2$s</label></th><td><label><input type="checkbox" id="psc-cap-%1$s" name="psc_caps[]" value="%1$s" %3$s> %4$s</label></td></tr>', esc_attr($cap), esc_html($cap), checked($user->has_cap($cap), true, false), esc_html($label));
+            if (self::role_grants($user, $cap)) {
+                printf(
+                    '<tr><th scope="row"><label for="psc-cap-%1$s">%2$s</label></th><td><label><input type="checkbox" id="psc-cap-%1$s" checked disabled aria-describedby="psc-cap-%1$s-role"> %3$s</label> <span id="psc-cap-%1$s-role" class="description">%4$s</span></td></tr>',
+                    esc_attr($cap), esc_html($cap), esc_html($label), esc_html__('Accordée par le rôle', 'periscolaire-registration')
+                );
+                continue;
+            }
+            printf('<tr><th scope="row"><label for="psc-cap-%1$s">%2$s</label></th><td><label><input type="checkbox" id="psc-cap-%1$s" name="psc_caps[]" value="%1$s" %3$s> %4$s</label></td></tr>', esc_attr($cap), esc_html($cap), checked(!empty($user->caps[$cap]), true, false), esc_html($label));
         }
         echo '</tbody></table>';
     }
 
     public static function save_user_capabilities($user_id) {
-        if (!current_user_can('edit_user', $user_id) || !current_user_can('psc_manage_config')) return;
+        if (!self::can_edit_capabilities_of($user_id)) return;
         if (empty($_POST['psc_user_capabilities_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['psc_user_capabilities_nonce'])), 'psc_user_capabilities')) return;
         $user = get_user_by('id', $user_id);
         if (!$user) return;
         $allowed = array_keys(psc_domain_capabilities());
         $selected = isset($_POST['psc_caps']) && is_array($_POST['psc_caps']) ? array_map('sanitize_key', wp_unslash($_POST['psc_caps'])) : array();
         foreach ($allowed as $cap) {
-            if (in_array($cap, $selected, true)) $user->add_cap($cap);
-            else $user->remove_cap($cap);
+            // Une capacité du rôle n'est jamais copiée sur le compte ; une
+            // copie laissée par un enregistrement antérieur est retirée.
+            if (in_array($cap, $selected, true) && !self::role_grants($user, $cap)) $user->add_cap($cap);
+            elseif (isset($user->caps[$cap])) $user->remove_cap($cap);
         }
         Psc_Audit::log('utilisateur.habilitations_modifiees', array('objet_type' => 'utilisateur', 'objet_id' => (int) $user_id, 'meta' => array('nombre' => count(array_intersect($selected, $allowed)))));
     }
