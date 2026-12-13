@@ -31,8 +31,8 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
         // Dates saisies en heure du site, converties en UTC par Psc_Audit::build_where().
         $default_du = wp_date('Y-m-d', time() - 30 * DAY_IN_SECONDS);
         $default_au = wp_date('Y-m-d');
-        $du = isset($_GET['du']) ? sanitize_text_field(wp_unslash($_GET['du'])) : $default_du;
-        $au = isset($_GET['au']) ? sanitize_text_field(wp_unslash($_GET['au'])) : $default_au;
+        $du = psc_get('du', $default_du);
+        $au = psc_get('au', $default_au);
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $du)) $du = $default_du;
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $au)) $au = $default_au;
 
@@ -56,10 +56,10 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
             'famille_id'  => psc_get_int('famille_id') ?: null,
             'enfant_id'   => psc_get_int('enfant_id') ?: null,
             'categorie'   => $categorie,
-            'action'      => isset($_GET['action_code']) ? sanitize_text_field(wp_unslash($_GET['action_code'])) : '',
+            'action'      => psc_get('action_code'),
             'resultat'    => $resultat,
             'niveau'      => $niveau,
-            'recherche'   => isset($_GET['recherche']) ? sanitize_text_field(wp_unslash($_GET['recherche'])) : '',
+            'recherche'   => psc_get('recherche'),
             'page'        => max(1, psc_get_int('paged') ?: 1),
         );
     }
@@ -91,11 +91,11 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
 
         $families = $wpdb->get_results('SELECT id, nom, prenom, email FROM ' . psc_table('parents') . ' ORDER BY nom, prenom, email');
 
-        $retention_refused = isset($_GET['refus']) ? array_values(array_intersect(explode(',', sanitize_text_field(wp_unslash($_GET['refus']))), array('critique', 'normal', 'volumineux'))) : array();
+        $retention_refused = array_values(array_intersect(explode(',', psc_get('refus')), array('critique', 'normal', 'volumineux')));
 
         $psc_msg = psc_notice_code();
-        $chain_break_id = isset($_GET['rupture_id']) ? absint($_GET['rupture_id']) : 0;
-        $chain_anonymized = isset($_GET['anonymisees']) ? absint($_GET['anonymisees']) : 0;
+        $chain_break_id = psc_get_int('rupture_id');
+        $chain_anonymized = psc_get_int('anonymisees');
 
         // Consulter l'écran est aussi une action journalisée — une seule
         // fois par requête, sans les résultats affichés (les filtres
@@ -145,11 +145,10 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
                 : sprintf(__('Chaîne d’intégrité vérifiée sur les %d dernières lignes : aucune rupture.', 'periscolaire-registration'), $limit),
         ));
 
-        $args = array('page' => 'psc_audit', 'psc_msg' => $rupture_id ? 'chain_broken' : 'chain_ok');
-        if ($rupture_id) $args['rupture_id'] = $rupture_id;
-        if ($anonymized > 0) $args['anonymisees'] = $anonymized;
-        wp_safe_redirect(add_query_arg($args, admin_url('admin.php')));
-        exit;
+        $extra = array();
+        if ($rupture_id) $extra['rupture_id'] = $rupture_id;
+        if ($anonymized > 0) $extra['anonymisees'] = $anonymized;
+        self::redirect('psc_audit', $rupture_id ? 'chain_broken' : 'chain_ok', $extra);
     }
 
     public static function handle_reset_failures() {
@@ -165,8 +164,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
             'resume' => __('Compteur de défaillances du journal remis à zéro.', 'periscolaire-registration'),
         ));
 
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_audit', 'psc_msg' => 'health_reset'), admin_url('admin.php')));
-        exit;
+        self::redirect('psc_audit', 'health_reset');
     }
 
     /**
@@ -204,10 +202,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
             'resume' => __('Durées de rétention du journal d’audit modifiées.', 'periscolaire-registration'),
         ));
 
-        $args = array('page' => 'psc_audit', 'psc_msg' => $refused ? 'retention_refused' : 'retention_saved');
-        if ($refused) $args['refus'] = implode(',', $refused);
-        wp_safe_redirect(add_query_arg($args, admin_url('admin.php')));
-        exit;
+        self::redirect('psc_audit', $refused ? 'retention_refused' : 'retention_saved', $refused ? array('refus' => implode(',', $refused)) : array());
     }
 
     /** Colonnes communes aux deux formats d'export, dans cet ordre. */
