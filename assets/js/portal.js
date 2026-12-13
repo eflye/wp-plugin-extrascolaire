@@ -407,7 +407,7 @@
 
     /* ---------- Bloc "ajout" repliable (Mon profil : second parent) ---------- */
 
-    function initToggleAddBlock(addBtnId, blockId, cancelSelector) {
+    function initToggleAddBlock(addBtnId, blockId) {
         var addBtn = document.getElementById(addBtnId);
         var block  = document.getElementById(blockId);
         if (!addBtn || !block) return;
@@ -418,17 +418,6 @@
             var first = block.querySelector('input');
             if (first) first.focus();
         });
-
-        if (cancelSelector) {
-            var cancelBtn = block.querySelector(cancelSelector);
-            if (cancelBtn) {
-                cancelBtn.addEventListener('click', function () {
-                    block.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]').forEach(function (f) { f.value = ''; });
-                    block.hidden = true;
-                    addBtn.hidden = false;
-                });
-            }
-        }
     }
 
     /* ---------- Mon profil : passage au prélèvement SEPA ---------- */

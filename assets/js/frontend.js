@@ -375,7 +375,7 @@
     function initScrollSave() {
         document.addEventListener('submit', function (e) {
             var form = e.target;
-            if (form.matches('.psc-login-form, .psc-request-form, .psc-child-update-form, .psc-add-child-form')) {
+            if (form.matches('.psc-login-form, .psc-request-form, .psc-add-child-form')) {
                 sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
             }
         });

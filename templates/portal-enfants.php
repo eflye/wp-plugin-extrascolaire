@@ -241,30 +241,3 @@ if ($psc_active_year) {
     <button type="submit" class="psc-portal-btn-gold"><?php esc_html_e('Ajouter', 'periscolaire-registration'); ?></button>
   </form>
 </div>
-<script>
-(function () {
-    'use strict';
-    var toggle = document.getElementById('psc-new-food-allergy-toggle');
-    var field = document.getElementById('psc-new-food-allergy-field');
-    var textarea = document.getElementById('psc-new-food-allergies');
-    var consent = document.getElementById('psc-new-food-allergy-consent');
-    if (!toggle || !field) return;
-    toggle.addEventListener('change', function () {
-        field.hidden = !toggle.checked;
-        if (!toggle.checked) {
-            textarea.value = '';
-            if (consent) consent.checked = false;
-        } else {
-            textarea.required = true;
-            if (consent) consent.required = true;
-        }
-    });
-    var form = toggle.closest('form');
-    form.addEventListener('submit', function (e) {
-        if (!toggle.checked) {
-            textarea.disabled = true;
-            if (consent) consent.disabled = true;
-        }
-    });
-})();
-</script>

@@ -138,7 +138,6 @@
     window.PscReadonly = {
         active: function () { return !!readonlyRoot(); },
         announce: announceReadonly,
-        blocksAction: blocksAction,
         markControl: markControl
     };
 })();

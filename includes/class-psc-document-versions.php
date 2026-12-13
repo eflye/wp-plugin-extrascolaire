@@ -74,14 +74,6 @@ class Psc_Document_Versions {
         return $id ? $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('document_versions') . ' WHERE id = %d', (int) $id)) : null;
     }
 
-    /** Toutes les versions d'un type, de la plus récente à la plus ancienne. */
-    public static function all($type) {
-        global $wpdb;
-        return (array) $wpdb->get_results($wpdb->prepare(
-            'SELECT id, type, empreinte, pdf_sha256, pdf_nom, cree_le FROM ' . psc_table('document_versions') . ' WHERE type = %s ORDER BY id DESC', $type
-        ));
-    }
-
     /** Libellé court d'une version acceptée, pour les écrans et l'export. */
     public static function label($id) {
         $v = self::get($id);
