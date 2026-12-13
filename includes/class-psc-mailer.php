@@ -223,7 +223,7 @@ class Psc_Mailer {
      * changement d'e-mail depuis "Mon profil" (cf. Psc_Parents::request_email_change) —
      * l'ancienne adresse reste active tant que ce lien n'a pas été cliqué.
      */
-    public static function send_email_change_confirmation($parent, $new_email, $url) {
+    public static function send_email_change_confirmation($new_email, $url) {
         $site    = self::site_name();
         $days    = (int) round(psc_email_confirmation_ttl() / DAY_IN_SECONDS);
         $vars    = array('site' => $site, 'nouvelle_adresse' => $new_email, 'jours' => $days);

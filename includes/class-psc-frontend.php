@@ -739,7 +739,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_conversations_data = Psc_Conversations_Frontend::data_for_family((int) $parent->id, $psc_messages_vue === 'echanges');
         $psc_portal_tabs['messages']['badge'] = $psc_messages_data['unread'] + $psc_conversations_data['unread'];
         $psc_portal_dashboard = self::dashboard_data($parent, $children, $psc_year_summary, $invoices);
-        $psc_portal_dashboard['urgent_message'] = Psc_Messages_Frontend::urgent_for_family((int) $parent->id);
+        $psc_portal_dashboard['urgent_message'] = Psc_Messages_Frontend::urgent_message($psc_messages_data['messages']);
         $psc_portal_dashboard['message_digest'] = $psc_messages_data['messages'];
         $psc_portal_dashboard['message_unread'] = $psc_messages_data['unread'];
         $psc_assurance_map = Psc_Assurances::map_for($all_children);

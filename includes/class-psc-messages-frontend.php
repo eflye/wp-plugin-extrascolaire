@@ -79,9 +79,13 @@ class Psc_Messages_Frontend {
         return array('messages' => $messages, 'selected' => $selected, 'unread' => Psc_Messages::unread_count_for_family($family_id), 'standalone' => false);
     }
 
-    public static function urgent_for_family($family_id) {
+    /**
+     * Message urgent non lu le plus récent parmi ceux d'une famille
+     * (data_for_family()['messages'], lecture du message ouvert comprise).
+     */
+    public static function urgent_message($messages) {
         $urgent = null;
-        foreach (Psc_Messages::for_family($family_id) as $message) {
+        foreach ((array) $messages as $message) {
             if ($message->categorie !== 'urgent' || $message->vu_le) continue;
             if (!$urgent || strtotime($message->date_envoi) > strtotime($urgent->date_envoi)) $urgent = $message;
         }

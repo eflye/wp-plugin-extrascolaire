@@ -428,7 +428,7 @@ class Psc_Parents {
             Psc_Mailer::form_page_url()
         );
 
-        Psc_Mailer::send_email_change_confirmation($parent, $new_email, $url);
+        Psc_Mailer::send_email_change_confirmation($new_email, $url);
 
         // L'ancienne adresse est prévenue, avec un lien d'annulation à usage
         // unique (SEC-02) : un changement fait depuis une session volée ne
