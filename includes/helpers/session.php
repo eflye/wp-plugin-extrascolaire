@@ -17,6 +17,27 @@ function psc_session_cookie_name() {
 }
 
 /**
+ * Pose (ou, valeur vide, retire) un cookie du plugin : HttpOnly, SameSite
+ * Lax, Secure en HTTPS, sur le chemin et le domaine de WordPress. $_COOKIE
+ * est tenu à jour pour la suite de la requête.
+ */
+function psc_set_cookie($name, $value, $expires) {
+    setcookie($name, $value, array(
+        'expires'  => $expires,
+        'path'     => COOKIEPATH,
+        'domain'   => COOKIE_DOMAIN ?: '',
+        'secure'   => is_ssl(),
+        'httponly' => true,   // inaccessible au JavaScript
+        'samesite' => 'Lax',  // limite les requêtes inter-sites
+    ));
+    if ($value === '') {
+        unset($_COOKIE[$name]);
+    } else {
+        $_COOKIE[$name] = $value;
+    }
+}
+
+/**
  * Clé de stockage d'une session révoquée.
  *
  * Un cookie signé se vérifie sans rien consulter, ce qui fait sa légèreté

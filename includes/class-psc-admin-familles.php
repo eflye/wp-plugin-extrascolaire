@@ -180,7 +180,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
         $id = (int) $id;
         $t_parent = psc_table('parents');
-        $family_row = $id ? $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_parent WHERE id = %d", $id)) : null;
+        $family_row = Psc_Parents::get_by_id($id, true);
         if (!$family_row) return null;
 
         $t_child = psc_table('children');
@@ -443,9 +443,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // dans la liste courante, au même titre que sur "Mes enfants" et
         // l'écran SIDSCM — jamais des lignes wp_psc_pickup_persons, donc
         // absents de l'historique, cohérent avec le reste du plugin.
-        $parent_row = $child->parent_id ? $wpdb->get_row($wpdb->prepare(
-            'SELECT * FROM ' . psc_table('parents') . ' WHERE id = %d', $child->parent_id
-        )) : null;
+        $parent_row = Psc_Parents::get_by_id($child->parent_id, true);
         $pickup_parent_rows = $parent_row ? Psc_Pickup_Persons::parent_entries($parent_row) : array();
         include PSC_PATH . 'templates/admin-pickup-persons.php';
     }
@@ -469,9 +467,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         global $wpdb;
 
         $id = psc_post_int('id');
-        $parent = $id ? $wpdb->get_row($wpdb->prepare(
-            'SELECT * FROM ' . psc_table('parents') . ' WHERE id = %d', $id
-        )) : null;
+        $parent = Psc_Parents::get_by_id($id, true);
         if (!$parent) self::redirect('psc_parents', 'not_found');
         if (Psc_Privacy::is_anonymized_parent($parent)) self::redirect('psc_parents', 'anonymized_locked');
 

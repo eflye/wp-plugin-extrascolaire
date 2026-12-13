@@ -67,12 +67,6 @@ parameters:
 			path: includes/class-psc-frontend.php
 
 		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
-			count: 1
-			path: includes/class-psc-impersonation.php
-
-		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -113,18 +107,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: includes/class-psc-messages-admin.php
-
-		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
-			count: 1
-			path: includes/class-psc-messages-frontend.php
-
-		-
-			message: '#^Ternary operator condition is always true\.$#'
-			identifier: ternary.alwaysTrue
-			count: 2
-			path: includes/class-psc-parents.php
 
 		-
 			message: '#^Left side of && is always true\.$#'

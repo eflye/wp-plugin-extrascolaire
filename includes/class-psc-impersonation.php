@@ -60,6 +60,15 @@ class Psc_Impersonation {
         ));
     }
 
+    /** Motifs d'une consultation tels que la mairie les choisit et les relit. */
+    public static function admin_motif_labels() {
+        return array(
+            'reclamation'  => __('Problème signalé par la famille', 'periscolaire-registration'),
+            'verification' => __('Vérification avant de répondre', 'periscolaire-registration'),
+            'autre'        => __('Autre', 'periscolaire-registration'),
+        );
+    }
+
     /** Libellé volontairement générique présenté à la famille. */
     public static function family_motif_label($motif_type) {
         $labels = array(
@@ -207,30 +216,11 @@ class Psc_Impersonation {
 
     /** Pose ou retire le cookie distinct de toute session famille. */
     private static function set_cookie($value, $expires) {
-        setcookie(
-            self::COOKIE_NAME,
-            $value,
-            array(
-                'expires'  => $expires,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN,
-                'secure'   => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax',
-            )
-        );
-
-        if ($value === '') {
-            unset($_COOKIE[self::COOKIE_NAME]);
-        } else {
-            $_COOKIE[self::COOKIE_NAME] = $value;
-        }
+        psc_set_cookie(self::COOKIE_NAME, $value, $expires);
     }
 
     public static function clear_cookie() {
-        self::set_cookie('', time() - HOUR_IN_SECONDS);
-        self::$active_cache = null;
-        self::$active_cache_set = true;
+        self::discard_cookie(true);
     }
 
     /** Efface un cookie rejeté sans figer un résultat calculé avant init. */
@@ -361,21 +351,37 @@ class Psc_Impersonation {
         exit;
     }
 
-    public static function handle_start() {
+    /** POST, nonce de l'action et capacité de consultation, ou arrêt. */
+    private static function guard_post($nonce_action) {
         if (strtoupper(isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '') !== 'POST') {
             wp_die(esc_html__('Méthode non autorisée.', 'periscolaire-registration'), '', array('response' => 405));
         }
-        check_admin_referer('psc_impersonate_start');
+        check_admin_referer($nonce_action);
         if (!current_user_can('psc_impersonate_family')) {
             wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         }
+    }
+
+    /** Clôt toutes les consultations encore ouvertes d'un agent. */
+    private static function end_all_for_user($wp_user_id, $reason) {
+        global $wpdb;
+        $wpdb->query($wpdb->prepare(
+            'UPDATE ' . psc_table('impersonations') . ' SET ended_at = %s, ended_reason = %s WHERE wp_user_id = %d AND ended_at IS NULL',
+            current_time('mysql'),
+            $reason,
+            absint($wp_user_id)
+        ));
+    }
+
+    public static function handle_start() {
+        self::guard_post('psc_impersonate_start');
 
         $family_id = psc_post_int('family_id');
         $family = Psc_Parents::get_by_id($family_id);
         if (!$family) self::confirmation_error($family_id, 'family_invalid');
 
         $motif_type = sanitize_key(psc_post('motif_type'));
-        if (!in_array($motif_type, array('reclamation', 'verification', 'autre'), true)) {
+        if (!array_key_exists($motif_type, self::admin_motif_labels())) {
             self::confirmation_error($family_id, 'motif_invalid');
         }
 
@@ -390,11 +396,7 @@ class Psc_Impersonation {
         global $wpdb;
         $table = psc_table('impersonations');
         $wp_user_id = get_current_user_id();
-        $wpdb->query($wpdb->prepare(
-            "UPDATE $table SET ended_at = %s, ended_reason = 'remplacee' WHERE wp_user_id = %d AND ended_at IS NULL",
-            current_time('mysql'),
-            $wp_user_id
-        ));
+        self::end_all_for_user($wp_user_id, 'remplacee');
 
         $ttl = self::ttl();
         $expires = time() + $ttl;
@@ -423,13 +425,7 @@ class Psc_Impersonation {
     }
 
     public static function handle_stop() {
-        if (strtoupper(isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '') !== 'POST') {
-            wp_die(esc_html__('Méthode non autorisée.', 'periscolaire-registration'), '', array('response' => 405));
-        }
-        check_admin_referer('psc_impersonate_stop');
-        if (!current_user_can('psc_impersonate_family')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
+        self::guard_post('psc_impersonate_stop');
 
         $family_id = self::stop_current('manuel');
         if (!$family_id) $family_id = psc_post_int('family_id');
@@ -443,12 +439,7 @@ class Psc_Impersonation {
 
     /** La déconnexion WordPress clôt toute ligne ouverte de cet agent. */
     public static function handle_wp_logout($user_id) {
-        global $wpdb;
-        $wpdb->query($wpdb->prepare(
-            "UPDATE " . psc_table('impersonations') . " SET ended_at = %s, ended_reason = 'deconnexion' WHERE wp_user_id = %d AND ended_at IS NULL",
-            current_time('mysql'),
-            absint($user_id)
-        ));
+        self::end_all_for_user($user_id, 'deconnexion');
         self::clear_cookie();
     }
 }

@@ -18,9 +18,14 @@ if (!defined('ABSPATH')) exit;
  * réactiver en local pour vérifier son comportement de production
  * (bin/verify-rate-limit.php).
  */
-function psc_rate_limit($key, $max, $window) {
+/** La limitation est-elle active ? Cf. psc_rate_limit() et le filtre psc_rate_limit_enabled. */
+function psc_rate_limit_enabled() {
     $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
-    if (!apply_filters('psc_rate_limit_enabled', $enabled)) {
+    return (bool) apply_filters('psc_rate_limit_enabled', $enabled);
+}
+
+function psc_rate_limit($key, $max, $window) {
+    if (!psc_rate_limit_enabled()) {
         return true;
     }
 
@@ -61,8 +66,7 @@ function psc_rate_limit($key, $max, $window) {
  * de l'évaluer (ex. un code testé alors que son titulaire est verrouillé).
  */
 function psc_rate_limit_reached($key, $max) {
-    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
-    if (!apply_filters('psc_rate_limit_enabled', $enabled)) {
+    if (!psc_rate_limit_enabled()) {
         return false;
     }
     $data = get_transient('psc_rl_' . md5($key));

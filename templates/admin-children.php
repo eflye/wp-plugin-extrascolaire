@@ -46,7 +46,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <option value="<?php echo esc_attr($v); ?>"><?php echo esc_html($l); ?></option>
 <?php endforeach; ?>
 </select>
-<?php if (!Psc_School_Years::active_id()): ?>
+<?php if (!$psc_active_year_id): ?>
 <p class="description"><?php esc_html_e("Aucune année scolaire active : la classe ne pourra pas être enregistrée tant qu'une année n'est pas activée.", 'periscolaire-registration'); ?></p>
 <?php endif; ?>
 </td></tr>

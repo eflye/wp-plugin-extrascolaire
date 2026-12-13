@@ -103,14 +103,7 @@ class Psc_Messages_Frontend {
         if (isset($_GET['t'])) {
             $token = sanitize_text_field(wp_unslash($_GET['t']));
             if (!Psc_Messages::recipient($id, $token)) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
-            setcookie(self::VIEW_COOKIE, $id . ':' . $token, array(
-                'expires'  => time() + 10 * MINUTE_IN_SECONDS,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN ?: '',
-                'secure'   => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ));
+            psc_set_cookie(self::VIEW_COOKIE, $id . ':' . $token, time() + 10 * MINUTE_IN_SECONDS);
             nocache_headers();
             wp_safe_redirect(add_query_arg('psc_msg', $id, home_url('/')));
             exit;
