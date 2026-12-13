@@ -24,7 +24,9 @@
  *    fériés retirés conservés, réouvertures refusées sans écriture,
  *    fermeture manuelle avant les vacances, cache des fermetures manuelles ;
  *    RES-06 : réouverture manuelle prioritaire sur une plage de vacances
- *    (l'équivalence des domaines est dans bin/verify-open-day.php).
+ *    (l'équivalence des domaines est dans bin/verify-open-day.php) ;
+ *  - ANN-24 : regroupement des jours fermés et années candidates d'un été
+ *    coupé par une fermeture manuelle.
  *
  * Usage :
  *   wp --require=bin/verify-school-calendar.php verify-school-calendar
@@ -290,6 +292,43 @@ WP_CLI::add_command('verify-school-calendar', function () {
             Psc_School_Year::save($year_key, '2081-09-01', '2082-07-17', $ranges, 24);
             $holidays = Psc_School_Year::holidays($year_key);
             $check(in_array('2082-07-14', $holidays, true) && !in_array('2081-11-11', $holidays, true), 'ANN-08 : fériés après élargissement ' . wp_json_encode($holidays));
+        } finally {
+            $cleanup();
+        }
+    };
+
+    /* ANN-24 : regroupement des jours fermés partagé par l'écran Années et les années candidates. */
+    $sections['ANN-24'] = function () use ($check) {
+        global $wpdb;
+        $t = psc_table('school_calendar');
+        $cleanup = function () use ($wpdb, $t) {
+            $wpdb->query("DELETE FROM $t WHERE jour_date BETWEEN '2094-07-01' AND '2095-08-31'");
+            Psc_School_Calendar::flush_closed_cache();
+        };
+        $cleanup();
+        try {
+            $now = current_time('mysql');
+            $ferme = function ($debut, $fin, $source) use ($wpdb, $t, $now) {
+                for ($d = $debut; $d <= $fin; $d = gmdate('Y-m-d', strtotime($d . ' +1 day'))) {
+                    $wpdb->insert($t, array('jour_date' => $d, 'label' => "Vacances d'Été", 'is_closed' => 1, 'source' => $source, 'created_at' => $now, 'updated_at' => $now));
+                }
+            };
+            // Été 2094 coupé par une fermeture manuelle de même libellé.
+            $ferme('2094-07-05', '2094-08-09', 'import');
+            $ferme('2094-08-10', '2094-08-10', 'manual');
+            $ferme('2094-08-11', '2094-08-31', 'import');
+            $ferme('2095-07-06', '2095-08-31', 'import');
+
+            $rows = $wpdb->get_results("SELECT * FROM $t WHERE jour_date BETWEEN '2094-07-01' AND '2094-08-31' ORDER BY jour_date");
+            $groups = Psc_School_Calendar::group_closed_days($rows);
+            $check(count($groups) === 3 && $groups[1]['source'] === 'manual' && $groups[0]['count'] === 36 && $groups[2]['end'] === '2094-08-31',
+                'ANN-24 : jours fermés mal regroupés ' . wp_json_encode($groups));
+
+            $found = false;
+            foreach (Psc_School_Calendar::candidate_school_years() as $c) {
+                if ($c['date_debut'] === '2094-09-01') $found = $c['date_fin'] === '2095-07-05' && $c['label'] === '2094-2095';
+            }
+            $check($found, 'ANN-24 : année candidate absente ou mal bornée après un été coupé par une fermeture manuelle');
         } finally {
             $cleanup();
         }

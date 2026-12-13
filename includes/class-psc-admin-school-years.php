@@ -287,7 +287,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         // rien au quotidien et coûte une requête à chaque chargement de page.
         $groups = array();
         if (in_array($psc_msg, array('imported', 'uploaded'), true)) {
-            $groups = self::group_closed_days(Psc_School_Calendar::all());
+            $groups = Psc_School_Calendar::group_closed_days(Psc_School_Calendar::all());
         }
 
         // Configuration du planning de l'année en cours (dates, vacances,
@@ -447,33 +447,5 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
             self::redirect_years($result->get_error_code() === 'db_error' ? 'open_failed' : $result->get_error_code());
         }
         self::redirect_years('opened');
-    }
-
-    /**
-     * Regroupe les jours fermés consécutifs (même libellé) en périodes,
-     * pour un affichage lisible plutôt qu'une liste de ~150 lignes.
-     */
-    protected static function group_closed_days($rows) {
-        $groups = array();
-        $current = null;
-
-        foreach ($rows as $row) {
-            if (!$row->is_closed) continue;
-
-            $is_next_day = $current && (strtotime($row->jour_date) - strtotime($current['end'])) === DAY_IN_SECONDS;
-            if ($current && $is_next_day && $row->label === $current['label'] && $row->source === $current['source']) {
-                $current['end'] = $row->jour_date;
-                $current['count']++;
-            } else {
-                if ($current) $groups[] = $current;
-                $current = array(
-                    'start' => $row->jour_date, 'end' => $row->jour_date,
-                    'label' => $row->label, 'source' => $row->source, 'count' => 1,
-                );
-            }
-        }
-        if ($current) $groups[] = $current;
-
-        return $groups;
     }
 }

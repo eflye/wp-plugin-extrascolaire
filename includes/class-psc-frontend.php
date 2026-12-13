@@ -707,15 +707,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_year = Psc_School_Year::active();
         $psc_months = Psc_School_Year::months();
         $psc_month_keys = wp_list_pluck($psc_months, 'key');
-        $psc_month_key = '';
-        foreach ($psc_months as $m) {
-            $t = current_time('Y-m');
-            if ($m['key'] === $t) { $psc_month_key = $m['key']; break; }
-        }
-        if (!$psc_month_key && $psc_month_keys) {
-            // Hors période scolaire (été) : premier mois de l'année.
-            $psc_month_key = $psc_month_keys[0];
-        }
+        $psc_month_key = Psc_School_Year::default_month();
         $requested_month = isset($_GET['psc_mois']) ? sanitize_text_field(wp_unslash($_GET['psc_mois'])) : '';
         if (preg_match('/^\d{4}-\d{2}$/', $requested_month) && in_array($requested_month, $psc_month_keys, true)) {
             $psc_month_key = $requested_month;

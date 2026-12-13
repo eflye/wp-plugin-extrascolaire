@@ -41,9 +41,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         }
         if (!$annee) {
             $annee = Psc_School_Year::active();
-            $month_keys = $annee ? wp_list_pluck($months_by_year[$annee->year_key], 'key') : array();
-            $today = current_time('Y-m');
-            $mois = in_array($today, $month_keys, true) ? $today : ($month_keys ? $month_keys[0] : '');
+            $mois  = $annee ? Psc_School_Year::default_month($annee->year_key) : '';
         }
 
         $parents   = Psc_Parents::all();

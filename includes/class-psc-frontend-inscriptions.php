@@ -143,7 +143,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
 
         if (!preg_match('/^\d{4}-\d{2}$/', (string) $ym)) {
-            $ym = self::default_month($year);
+            $ym = Psc_School_Year::default_month($year->year_key);
         }
 
         // Précharge le calendrier scolaire en 2 requêtes (fermetures
@@ -240,7 +240,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         if (preg_match('/^\d{4}-\d{2}$/', $requested) && in_array($requested, $months, true)) {
             return $requested;
         }
-        return self::default_month($year);
+        return Psc_School_Year::default_month($year->year_key);
     }
 
     /** Libellé lisible d'un mois de l'année ('Septembre 2026'). */
@@ -249,13 +249,6 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             if ($m['key'] === $ym) return $m['label'];
         }
         return $ym;
-    }
-
-    /** Mois par défaut (courant s'il est dans l'année, sinon le premier). */
-    protected static function default_month($year) {
-        $months = wp_list_pluck(Psc_School_Year::months($year->year_key), 'key');
-        $today = current_time('Y-m');
-        return in_array($today, $months, true) ? $today : (string) reset($months);
     }
 
     /* ================================================================

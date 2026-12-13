@@ -97,6 +97,7 @@ WP_CLI::add_command('verify-school-year-model', function () {
         $check($cfg && (int) $cfg->id === (int) $y1 && (int) $cfg->lock_hours === 24, 'calendrier : pas la ligne de l’année');
         $check(Psc_School_Year::set_lock_hours('2085-2086', 12) && Psc_School_Year::lock_hours('2085-2086') === 12, 'délai : écriture dans l’année sans effet');
         $check(Psc_School_Year::is_vacation('2085-10-22'), 'calendrier : vacances non lues');
+        $check(Psc_School_Year::default_month('2085-2086') === '2085-09' && Psc_School_Year::default_month('2079-2080') === '', 'mois par défaut : hors de l’année, pas son premier mois');
         $check(is_wp_error(Psc_School_Year::save('2085-2086', '2090-09-01', '2091-07-04', '[]', 48)), 'calendrier : dates d’une autre rentrée acceptées');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_years WHERE year_key = %s", '2085-2086')) === 1, 'calendrier : seconde ligne créée');
 

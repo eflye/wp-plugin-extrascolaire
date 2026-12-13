@@ -350,6 +350,16 @@ class Psc_School_Year {
     }
 
     /**
+     * Mois affiché par défaut ('Y-m') : le mois courant s'il appartient à
+     * l'année (configurée ou active), sinon son premier mois (été), sinon ''.
+     */
+    public static function default_month($year_key = null) {
+        $keys  = wp_list_pluck(self::months($year_key), 'key');
+        $today = current_time('Y-m');
+        return in_array($today, $keys, true) ? $today : (string) reset($keys);
+    }
+
+    /**
      * Délai de modification d'une année (heures, 0 à 720) — l'année active
      * par défaut —, repli sur l'option psc_lock_hours (48 h) quand l'année
      * n'en porte pas. Seule lecture du réglage : psc_lock_hours() s'y fie.
