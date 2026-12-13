@@ -220,6 +220,15 @@ WP_CLI::add_command('verify-menu-choix', function () {
             'xl/workbook.xml' => '<!DOCTYPE x [<!ENTITY e "x">]><workbook ' . $ns . '><sheets><sheet name="Du 9 au 13 janvier 2090" sheetId="1" r:id="rId1"/></sheets></workbook>',
             'xl/_rels/workbook.xml.rels' => $rels,
         )))) === 'psc_xlsx_format', 'refus : un classeur avec DOCTYPE est accepté');
+        // SIN-03 : le même DOCTYPE encodé en UTF-16 échappe à la recherche d'octets ASCII.
+        $utf16 = "\xFF\xFE" . mb_convert_encoding('<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY e "INJ">]><workbook ' . $ns . '><sheets><sheet name="Du 9 au 13 janvier 2090 &e;" sheetId="1" r:id="rId1"/></sheets></workbook>', 'UTF-16LE', 'UTF-8');
+        $check($code(Psc_Menu_Xlsx::read($make('.xlsx', array(
+            'xl/workbook.xml' => $utf16,
+            'xl/_rels/workbook.xml.rels' => $rels,
+        )))) === 'psc_xlsx_format', 'refus : un classeur avec DOCTYPE en UTF-16 est accepté');
+        $check(is_wp_error(Psc_Ooxml::load($utf16)), 'refus : Psc_Ooxml::load() accepte un DOCTYPE en UTF-16');
+        $utf16_plain = "\xFF\xFE" . mb_convert_encoding('<?xml version="1.0" encoding="UTF-16"?><workbook ' . $ns . '/>', 'UTF-16LE', 'UTF-8');
+        $check(!is_wp_error(Psc_Ooxml::load($utf16_plain)), 'lecture : une partie en UTF-16 sans DOCTYPE est refusée');
         $check($code(Psc_Menu_Xlsx::read($make('.xlsx', array(
             'xl/workbook.xml' => '<workbook ' . $ns . '><sheets><sheet name="Feuil1" sheetId="1" r:id="rId1"/></sheets></workbook>',
             'xl/_rels/workbook.xml.rels' => $rels,

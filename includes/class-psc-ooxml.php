@@ -69,6 +69,9 @@ class Psc_Ooxml {
     /**
      * Charge une partie XML. Une déclaration DOCTYPE n'a rien à faire dans
      * un document Office : refusée d'office (entités externes, expansion).
+     * La recherche d'octets écarte le cas courant avant toute analyse ; le
+     * contrôle après analyse couvre les autres encodages (UTF-16…), où ces
+     * octets n'apparaissent pas.
      *
      * @return DOMDocument|WP_Error psc_ooxml_format.
      */
@@ -81,7 +84,7 @@ class Psc_Ooxml {
         $ok = $doc->loadXML($xml, LIBXML_NONET);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
-        if (!$ok || !$doc->documentElement) {
+        if (!$ok || !$doc->documentElement || $doc->doctype !== null) {
             return new WP_Error('psc_ooxml_format', 'Format inattendu');
         }
         return $doc;
