@@ -252,7 +252,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
      * le wrap, le titre et la barre d'onglets).
      */
     public static function render_tab() {
-        $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg     = psc_notice_code();
         $psc_notices = self::notices();
         $id          = psc_get_int('proposition');
         $proposition = $id ? Psc_Menu_Propositions::get($id) : null;

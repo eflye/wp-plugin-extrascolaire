@@ -74,7 +74,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
             }
         }
 
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         include PSC_PATH . 'templates/admin-inscriptions.php';
     }
 

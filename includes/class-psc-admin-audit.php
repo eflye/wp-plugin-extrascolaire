@@ -93,7 +93,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
 
         $retention_refused = isset($_GET['refus']) ? array_values(array_intersect(explode(',', sanitize_text_field(wp_unslash($_GET['refus']))), array('critique', 'normal', 'volumineux'))) : array();
 
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         $chain_break_id = isset($_GET['rupture_id']) ? absint($_GET['rupture_id']) : 0;
         $chain_anonymized = isset($_GET['anonymisees']) ? absint($_GET['anonymisees']) : 0;
 

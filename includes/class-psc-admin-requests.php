@@ -26,7 +26,7 @@ class Psc_Admin_Requests extends Psc_Admin_Base {
              WHERE r.status IN ('approved','rejected')
              ORDER BY r.decided_at DESC LIMIT 100"
         );
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         include PSC_PATH . 'templates/admin-requests.php';
     }
 

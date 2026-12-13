@@ -407,7 +407,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // Lu une fois pour toute la liste : le gabarit le relisait par enfant.
         $psc_active_year_id = Psc_School_Year::administrative_id();
         $psc_classe_labels = Psc_School_Years::classe_options();
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         include PSC_PATH . 'templates/admin-children.php';
     }
 
@@ -622,7 +622,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         global $wpdb;
         $parents     = Psc_Parents::all();
         $awaiting_confirmation = Psc_Requests::awaiting_confirmation();
-        $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg     = psc_notice_code();
         $edit_id     = psc_get_int('edit');
         $edit_parent = $edit_id ? Psc_Parents::get_by_id($edit_id, true) : null;
         if (Psc_Privacy::is_anonymized_parent($edit_parent)) {
@@ -654,7 +654,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             "SELECT COUNT(*) FROM " . psc_table('children') . ' c WHERE c.parent_id = %d AND ' . Psc_School_Years::inscrit_ouvert_sql('c.id'),
             $family_id
         )) : 0;
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
 
         include PSC_PATH . 'templates/admin-impersonate.php';
     }

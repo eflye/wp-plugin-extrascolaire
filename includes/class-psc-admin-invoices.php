@@ -390,7 +390,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $psc_rm = isset($_GET['psc_rm']) ? absint($_GET['psc_rm']) : 0;
         $psc_st = isset($_GET['psc_st']) ? absint($_GET['psc_st']) : 0;
         $psc_off = isset($_GET['psc_off']) ? absint($_GET['psc_off']) : 0;
-        $psc_msg  = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg  = psc_notice_code();
 
         // Sans ICS, les familles qui activent le prélèvement ne reçoivent
         // aucun mandat et l'export pain.008 est refusé : le dire ici.

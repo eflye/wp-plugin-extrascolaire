@@ -660,7 +660,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
     private static function render() {
         ob_start();
 
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         $parent = Psc_Parents::current();
 
         if (!$parent) {

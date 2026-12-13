@@ -179,7 +179,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
             usort($recent, function ($a, $b) { return strcmp($b->semaine_debut, $a->semaine_debut); });
         }
         $menu_bilans = Psc_Envois::bilans('menu', wp_list_pluck((array) $recent, 'id'));
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         $psc_n   = psc_get_int('psc_n');
         $psc_menu_recipients = count(Psc_Menus::recipient_ids());
         $psc_menu_opted_out  = Psc_Menus::opted_out_count();
@@ -320,7 +320,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
     }
 
     private static function render_reglages_tab() {
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         include PSC_PATH . 'templates/admin-supplier-settings.php';
     }
 
@@ -335,7 +335,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $email_preview = is_wp_error($preview) ? null : Psc_Mailer::build_supplier_order($preview);
         $recent  = Psc_Supplier_Orders::recent(20);
         $supplier_bilans = Psc_Envois::bilans('commande_fournisseur', wp_list_pluck((array) $recent, 'id'));
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         $cantine_n     = psc_get_int('n');
         $cantine_refus = psc_get_int('refus');
         $cantine_mails = psc_get_int('mails');

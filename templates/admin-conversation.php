@@ -4,7 +4,7 @@
   <a href="<?php echo esc_url(admin_url('admin.php?page=psc_conversations')); ?>" class="page-title-action"><?php esc_html_e('Retour aux échanges', 'periscolaire-registration'); ?></a>
   <hr class="wp-header-end">
 
-  <?php psc_admin_notice_map(Psc_Conversations_Admin::notices(), isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '', 'conversation-notice'); ?>
+  <?php psc_admin_notice_map(Psc_Conversations_Admin::notices(), psc_notice_code(), 'conversation-notice'); ?>
 
   <div class="psc-box">
     <p>

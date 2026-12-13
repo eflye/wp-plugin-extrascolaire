@@ -5,7 +5,7 @@ $conv = isset($psc_conversations_data) ? $psc_conversations_data : array(
     'conversations' => array(), 'unread' => 0, 'filtre' => 'tous', 'selected' => null, 'messages' => array(),
     'reply_target' => null, 'draft' => null, 'reply_draft' => null, 'enfants' => array(), 'delai_note' => '', 'objets' => array(),
 );
-$psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+$psc_msg = psc_notice_code();
 $errors = array(
     'psc_conversation_body'                     => __('Le message doit contenir entre 1 et 2000 caractères.', 'periscolaire-registration'),
     'psc_conversation_sujet'                     => __('Le sujet doit contenir entre 1 et 160 caractères.', 'periscolaire-registration'),

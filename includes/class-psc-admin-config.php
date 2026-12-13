@@ -440,7 +440,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         if (!current_user_can('psc_manage_config')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         $services = psc_billing_tariffs();
         $psc_classe_progression = Psc_School_Years::classe_progression();
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         include PSC_PATH . 'templates/admin-settings.php';
     }
 
@@ -483,7 +483,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         }
         $templates = Psc_Email_Templates::get_all();
-        $psc_msg   = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg   = psc_notice_code();
         include PSC_PATH . 'templates/admin-email-templates.php';
     }
 }

@@ -278,7 +278,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
         $imported_at = get_option('psc_school_calendar_imported_at', '');
         $imported_n  = psc_get_int('n');
-        $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg     = psc_notice_code();
         $import_error = in_array($psc_msg, array('import_failed', 'upload_failed', 'import_rejected'), true) ? self::pull_import_error() : '';
 
         // "Jours fermés" n'a de valeur qu'en sortie immédiate d'un import
@@ -310,7 +310,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $to_year   = $staged ? Psc_School_Year::get_by_id($staged['to_year_id']) : null;
         $plan      = $staged ? $staged['plan'] : array();
         $classe_options = Psc_School_Years::classe_options();
-        $choix_requis   = isset($_GET['psc_msg']) && sanitize_key(wp_unslash($_GET['psc_msg'])) === 'promotion_choix_requis'; // phpcs:ignore WordPress.Security.NonceVerification
+        $choix_requis   = psc_notice_code() === 'promotion_choix_requis';
         include PSC_PATH . 'templates/admin-passage-annee.php';
     }
 
