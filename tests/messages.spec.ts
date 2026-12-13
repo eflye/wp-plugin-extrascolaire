@@ -258,8 +258,14 @@ test.describe('Messages aux familles', () => {
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${message.id}`);
     await expect(page.getByTestId('message-retry-failures')).toHaveCount(0);
 
-    // E-mail refusé par le serveur d'envoi : le bouton apparaît, avec le décompte.
-    wpEval(`global $wpdb; $wpdb->update($wpdb->prefix.'psc_message_destinataires',array('email_statut'=>'echec','email_erreur'=>'Échec wp_mail'),array('message_id'=>${message.id})); echo 'ok';`);
+    // E-mail refusé par le serveur d'envoi : le lot de la diffusion est
+    // traité avec un wp_mail() en échec (sinon il resterait en file et
+    // partirait en plus de la relance). Si WP-Cron l'a déjà envoyé,
+    // l'échec est posé à la main : le bouton apparaît, avec le décompte.
+    wpEval(`add_filter('pre_wp_mail', '__return_false'); update_option('psc_copie_mairie_messages', 0);
+      Psc_Messages::process_email_batch(${message.id});
+      delete_option('psc_copie_mairie_messages'); wp_clear_scheduled_hook('psc_send_message_emails');
+      global $wpdb; $wpdb->update($wpdb->prefix.'psc_message_destinataires',array('email_statut'=>'echec','email_erreur'=>'Échec wp_mail'),array('message_id'=>${message.id})); echo 'ok';`);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${message.id}`);
     const retry = page.getByTestId('message-retry-failures');
     await expect(retry).toHaveText('Relancer 1 échec d’envoi');
