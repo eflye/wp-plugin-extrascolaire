@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.49.0
+Stable tag: 5.50.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,12 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.50.0 =
+Pas de changement de schéma (4.26.0). **Mettez à jour le thème du site (Montgeroult Familles 1.3.0) en même temps que l'extension** : sinon le bandeau des visiteurs s'affiche en double.
+
+* **Espaces familles et intervenants :** la bascule entre les deux espaces est affichée par l'extension, sur la page famille (avant et après connexion) comme sur l'écran des intervenants. L'espace courant est indiqué comme tel ; le lien vers l'autre espace n'apparaît que si sa page existe.
+* **Montants :** tous les montants s'écrivent « 1 234,50 € », avec des espaces insécables, sur le portail, dans les écrans de la mairie, les e-mails, l'export des données personnelles et les PDF générés à partir de cette version. Les PDF déjà émis et les exports CSV, ODS et pain.008 ne changent pas.
 
 = 5.49.0 =
 Pas de changement de schéma (4.26.0). **Avant d'installer cette version, créez un intervenant nommé pour chaque agent** (Périscolaire › Réglages, Listes intervenantes SIDSCM) : le code partagé n'ouvre plus l'écran des intervenants. Arbitrages du 13/12/2026 sur l'audit du 11/12/2026.
