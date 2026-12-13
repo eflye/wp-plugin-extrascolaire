@@ -38,9 +38,10 @@
     // l'état renvoyé après chaque écriture, calculés par la règle de
     // facturation unique (psc_billing_services) — les mêmes que la facture.
     // Aucun calcul de prix côté navigateur : il divergerait de la règle.
+    // Montant au format des factures : window.PscMontants (psc-montants.js).
     function totalText(days, amount) {
         return days + ' ' + (days > 1 ? MESSAGES.days : MESSAGES.day) + ' · ' +
-            Number(amount || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+            window.PscMontants.euros(amount);
     }
 
     function applyTotals(state) {

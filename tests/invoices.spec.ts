@@ -304,7 +304,7 @@ test.describe('Facturation libre + export prélèvements', () => {
     expect(invoiceState()).toEqual({ version: 2, total: '0.00', sent: false, archived: 1 });
     const row = page.locator('tr:has-text("FacturesE2E")');
     await expect(row).toContainText('Rectifiée — version 2');
-    await expect(row).toContainText('0,00 €');
+    await expect(row).toContainText(/0,00\u00a0€/); // RED-15 : format des factures
     const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
 

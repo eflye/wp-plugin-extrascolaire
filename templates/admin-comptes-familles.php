@@ -6,7 +6,7 @@
 <?php if (!$accounts): ?>
 <p><?php esc_html_e('Aucune famille enregistrée.', 'periscolaire-registration'); ?></p>
 <?php else: ?>
-<p><strong><?php esc_html_e('Total dû à ce jour :', 'periscolaire-registration'); ?> <?php echo esc_html(number_format(array_sum(array_column($accounts, 'due')) / 100, 2, ',', ' ')); ?> €</strong></p>
+<p><strong><?php esc_html_e('Total dû à ce jour :', 'periscolaire-registration'); ?> <?php echo esc_html(psc_format_euros(array_sum(array_column($accounts, 'due')) / 100.0)); ?></strong></p>
 <table class="widefat striped">
 <caption class="screen-reader-text"><?php esc_html_e('État des comptes des familles', 'periscolaire-registration'); ?></caption>
 <thead><tr>
@@ -28,7 +28,7 @@
 <?php foreach ($account['invoices'] as $invoice): ?>
 <li>
 <a href="<?php echo esc_url(add_query_arg(array('page' => 'psc_factures', 'mois' => $invoice['month']), admin_url('admin.php'))); ?>"><?php echo esc_html(Psc_Invoices::month_label($invoice['month'])); ?></a>
- — <?php echo esc_html(number_format($invoice['cents'] / 100, 2, ',', ' ')); ?> € —
+ — <?php echo esc_html(psc_format_euros($invoice['cents'] / 100.0)); ?> —
 <strong><?php echo $invoice['paid'] ? esc_html__('Payée', 'periscolaire-registration') : esc_html__('Non payée', 'periscolaire-registration'); ?></strong>
 <?php if ($invoice['direct_debit']): ?>
 (<?php echo $invoice['exported_at']
@@ -38,14 +38,14 @@
 <?php elseif ($invoice['received_at']): ?>
 (<?php echo esc_html(sprintf(
     /* translators: 1: date du pointage (jj/mm/aaaa), 2: montant reçu. */
-    __('%2$s € reçus le %1$s', 'periscolaire-registration'),
+    __('%2$s reçus le %1$s', 'periscolaire-registration'),
     date_i18n('d/m/Y', strtotime($invoice['received_at'])),
-    number_format((int) $invoice['received'] / 100, 2, ',', ' ')
+    psc_format_euros((int) $invoice['received'] / 100.0)
 )); ?>)
 <?php if ($invoice['ecart'] > 0): ?>
-— <?php echo esc_html(sprintf(/* translators: %s: reste dû après rectification. */ __('écart après rectification : %s € restent dus', 'periscolaire-registration'), number_format($invoice['ecart'] / 100, 2, ',', ' '))); ?>
+— <?php echo esc_html(sprintf(/* translators: %s: reste dû après rectification. */ __('écart après rectification : %s restent dus', 'periscolaire-registration'), psc_format_euros($invoice['ecart'] / 100.0))); ?>
 <?php elseif ($invoice['ecart'] < 0): ?>
-— <?php echo esc_html(sprintf(/* translators: %s: trop-perçu après rectification. */ __('écart après rectification : trop-perçu de %s €', 'periscolaire-registration'), number_format(abs($invoice['ecart']) / 100, 2, ',', ' '))); ?>
+— <?php echo esc_html(sprintf(/* translators: %s: trop-perçu après rectification. */ __('écart après rectification : trop-perçu de %s', 'periscolaire-registration'), psc_format_euros(abs($invoice['ecart']) / 100.0))); ?>
 <?php endif; ?>
 <?php endif; ?>
 </li>
@@ -54,8 +54,8 @@
 </details>
 <?php endif; ?>
 </td>
-<td style="text-align:right"><?php echo esc_html(number_format($account['paid'] / 100, 2, ',', ' ')); ?> €</td>
-<td style="text-align:right"><strong><?php echo esc_html(number_format($account['due'] / 100, 2, ',', ' ')); ?> €</strong></td>
+<td style="text-align:right"><?php echo esc_html(psc_format_euros($account['paid'] / 100.0)); ?></td>
+<td style="text-align:right"><strong><?php echo esc_html(psc_format_euros($account['due'] / 100.0)); ?></strong></td>
 </tr>
 <?php endforeach; ?>
 </tbody>
