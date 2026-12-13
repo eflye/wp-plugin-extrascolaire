@@ -101,6 +101,9 @@ require __DIR__ . '/../../includes/helpers/ods.php';
 // Géométrie des logos PDF (proportions bornées à la boîte).
 require __DIR__ . '/../../includes/helpers/pdf.php';
 
+// Montants lisibles (RED-15) — cas partagés avec le pendant JS.
+require __DIR__ . '/../../includes/helpers/montants.php';
+
 $failures = array();
 $checks   = 0;
 
@@ -849,6 +852,18 @@ $noise = str_replace('endstream', 'endstreaX', $noise);
 $checks++;
 if (psc_pdf_declares_active_content($pdf_doc(array($catalog, $pdf_obj(3, ' /Filter /FlateDecode', $noise))))) {
     $failures[] = 'psc_pdf_declares_active_content : flux aléatoire de 2 Mo refusé';
+}
+
+/* ---------------------------------------------------------------- */
+/* montants.php — montants lisibles au format des factures (RED-15)    */
+/* ---------------------------------------------------------------- */
+
+// Mêmes cas que tests/unit/montants-browser.cjs : le portail écrit le
+// montant en PHP au chargement, puis en JS après chaque clic.
+$psc_montants = json_decode((string) file_get_contents(__DIR__ . '/montants-cases.json'), true);
+$assert('montants : cas partagés lus', is_array($psc_montants) && count($psc_montants['cases']) > 0, true);
+foreach ($psc_montants['cases'] as $psc_case) {
+    $assert('montants : ' . var_export($psc_case[0], true), psc_format_euros($psc_case[0]), $psc_case[1]);
 }
 
 /* ---------------------------------------------------------------- */
