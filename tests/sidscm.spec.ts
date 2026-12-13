@@ -157,7 +157,9 @@ test.describe.serial('Espace intervenants (SIDSCM)', () => {
 test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de pointage', async ({ page }) => {
   const data = seed();
 
-  await page.goto(data.page_url);
+  const response = await page.goto(data.page_url);
+  // SDO-09 : page servie à tout visiteur, jamais indexée.
+  expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
   await expect(page.getByTestId('sidscm-root')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeVisible();
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
