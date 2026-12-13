@@ -251,11 +251,18 @@ jobs:
                     "montgeroult-familles-${PLUGIN_VERSION}.zip" > SHA256SUMS
           cat SHA256SUMS
 
+      # gh, déjà présent sur le runner, plutôt qu'une action tierce : ce job
+      # tient le jeton d'écriture et publie à la fois les zips et leur
+      # SHA256SUMS, qu'une action compromise pourrait remplacer ensemble.
+      # Une relance du job complète la Release existante.
       - name: Publie la Release GitHub
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            periscolaire-registration-${{ env.PLUGIN_VERSION }}.zip
-            montgeroult-familles-${{ env.PLUGIN_VERSION }}.zip
-            SHA256SUMS
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILES=("periscolaire-registration-${PLUGIN_VERSION}.zip" "montgeroult-familles-${PLUGIN_VERSION}.zip" SHA256SUMS)
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber "${FILES[@]}"
+          else
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" \
+              --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${FILES[@]}"
+          fi
