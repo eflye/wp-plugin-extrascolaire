@@ -74,7 +74,7 @@ function seedFamilyWithChild(email: string): { familyId: number; childId: number
     // l'exige depuis FAM-05, comme la demande d'inscription.
     $wpdb->insert($wpdb->prefix.'psc_children',array('parent_id'=>$pid,'nom'=>'AuditE2E','prenom'=>'Lou','date_naissance'=>gmdate('Y-m-d', strtotime('-8 years')),'created_at'=>current_time('mysql')));
     $cid=(int)$wpdb->insert_id;
-    Psc_School_Years::enroll($cid,Psc_School_Years::active_id(),'CE2','inscrit',current_time('mysql'));
+    Psc_School_Years::enroll($cid,Psc_School_Year::administrative_id(),'CE2','inscrit',current_time('mysql'));
     Psc_Assurances::upsert_row($cid,'test/assurance.pdf','assurance.pdf');
     echo wp_json_encode(array('familyId'=>$pid,'childId'=>$cid));`));
 }

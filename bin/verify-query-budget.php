@@ -66,7 +66,7 @@ WP_CLI::add_command('verify-query-budget', function ($args, $assoc) {
 
     $config = Psc_School_Year::active();
     if (!$config) WP_CLI::error('Aucune configuration d’année scolaire.');
-    $year_id = Psc_School_Years::active_id();
+    $year_id = Psc_School_Year::administrative_id();
 
     // Semaine d'école de l'année configurée.
     $week = null;

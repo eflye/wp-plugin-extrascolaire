@@ -533,7 +533,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
 
         /* ---------- RGPD-06 : minimisation de la liste intervenants ---------- */
         $open_days = psc_open_days(psc_week_start(current_time('Y-m-d')));
-        $year_id = $open_days ? Psc_School_Years::id_for_date(reset($open_days)) : 0;
+        $year_id = $open_days ? Psc_School_Year::id_for_date(reset($open_days)) : 0;
         if ($open_days && $year_id) {
             $sid_family = Psc_Parents::create($emails['sidscm'], 'Verifsessions', array('second_parent_prenom' => 'Second', 'second_parent_nom' => 'Verifsessions', 'second_parent_telephone' => '0612345678'));
             $t_child = psc_table('children');

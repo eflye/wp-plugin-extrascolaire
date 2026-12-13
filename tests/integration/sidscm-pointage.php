@@ -27,7 +27,7 @@ global $wpdb;
 
 $monday = psc_week_start(current_time('Y-m-d'));
 $open_days = psc_open_days($monday);
-$year_id = $open_days ? Psc_School_Years::id_for_date(reset($open_days)) : 0;
+$year_id = $open_days ? Psc_School_Year::id_for_date(reset($open_days)) : 0;
 if (!$open_days || !$year_id) {
     WP_CLI::log('IGNORÉ : aucun jour ouvert (ou aucune année scolaire) cette semaine, pointage non vérifiable.');
     return;

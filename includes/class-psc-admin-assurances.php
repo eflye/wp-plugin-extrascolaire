@@ -38,7 +38,7 @@ class Psc_Admin_Assurances {
         global $wpdb;
         $child = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('children') . ' WHERE id = %d', $child_id));
         $parent = $child ? Psc_Parents::get_by_id((int) $child->parent_id) : null;
-        $year = Psc_School_Years::get($year_id);
+        $year = Psc_School_Year::get_by_id($year_id);
         if (!$child || !$parent || empty($parent->active) || !is_email($parent->email)) return 'saved_no_mail';
         return Psc_Mailer::send_assurance_rejected($parent, $child, $year ? $year->year_key : '', $note) ? 'saved_mailed' : 'saved_mail_failed';
     }
@@ -46,7 +46,7 @@ class Psc_Admin_Assurances {
     public static function page() {
         if (!current_user_can('psc_manage_families')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         global $wpdb;
-        $year_id = Psc_School_Years::active_id();
+        $year_id = Psc_School_Year::administrative_id();
         $children_table = psc_table('children');
         $enrollments = psc_table('child_school_years');
         $rows = $wpdb->get_results($wpdb->prepare(

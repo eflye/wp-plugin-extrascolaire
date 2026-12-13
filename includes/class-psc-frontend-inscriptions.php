@@ -108,7 +108,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             wp_send_json_error(array('code' => 'notfound'), 404);
         }
         if (!Psc_Assurances::has_valid((int) $child->id)) {
-            $year_id = Psc_School_Years::active_id();
+            $year_id = Psc_School_Year::administrative_id();
             $doc = $year_id ? Psc_School_Years::enrollment((int) $child->id, $year_id) : null;
             wp_send_json_error(array(
                 'code'    => 'assurance_missing',
@@ -187,7 +187,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         $child = null;
         $children_list = array();
         foreach ($children as $c) {
-            $assurance_doc = Psc_School_Years::enrollment($c->id, Psc_School_Years::active_id());
+            $assurance_doc = Psc_School_Years::enrollment($c->id, Psc_School_Year::administrative_id());
             $children_list[] = array(
                 'id'     => (int) $c->id,
                 'name'   => trim($c->prenom . ' ' . $c->nom),

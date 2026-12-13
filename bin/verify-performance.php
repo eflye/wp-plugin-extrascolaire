@@ -180,16 +180,16 @@ WP_CLI::add_command('verify-performance', function () {
     /* PERF-06 : lectures répétées mémorisées, invalidées à la moindre écriture. */
     $sections['PERF-06'] = function () use ($check) {
         global $wpdb;
-        Psc_School_Years::flush_cache();
-        $a = Psc_School_Years::active();
+        Psc_School_Year::flush_cache();
+        $a = Psc_School_Year::administrative();
         $q = $wpdb->num_queries;
-        for ($i = 0; $i < 5; $i++) Psc_School_Years::active();
+        for ($i = 0; $i < 5; $i++) Psc_School_Year::administrative();
         $check($wpdb->num_queries === $q, 'PERF-06 : année active relue (' . ($wpdb->num_queries - $q) . ' requêtes)');
         if ($a) {
             // Une écriture sur la table (même en SQL direct) invalide la lecture.
             $wpdb->query($wpdb->prepare('UPDATE ' . psc_table('school_years') . ' SET date_fin = date_fin WHERE id = %d', (int) $a->id));
             $q = $wpdb->num_queries;
-            Psc_School_Years::active();
+            Psc_School_Year::administrative();
             $check($wpdb->num_queries === $q + 1, 'PERF-06 : écriture sur school_years sans invalidation');
         }
         $q = $wpdb->num_queries;
@@ -229,13 +229,13 @@ WP_CLI::add_command('verify-performance', function () {
                 $wpdb->delete($t_ch, array('parent_id' => $pid));
                 $wpdb->delete($t_par, array('id' => $pid));
             }
-            $year = Psc_School_Years::get_by_key($year_key);
-            if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+            $year = Psc_School_Year::get($year_key);
+            if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
             Psc_Planning::flush_cache();
         };
         $purge();
         try {
-            $y = Psc_School_Years::ensure('2083-09-03', '2084-07-03');
+            $y = Psc_School_Year::ensure('2083-09-03', '2084-07-03');
             Psc_School_Year::save($year_key, '2083-09-03', '2084-07-03', '[]', 48);
             $pid = (int) Psc_Parents::create($email, 'Perf09');
             $wpdb->insert($t_ch, array('parent_id' => $pid, 'nom' => 'Perf09', 'prenom' => 'Enfant', 'created_at' => current_time('mysql')));
@@ -337,12 +337,15 @@ WP_CLI::add_command('verify-performance', function () {
         $off = get_option('gmt_offset');
         update_option('timezone_string', 'Europe/Paris');
         try {
-            // 31 août 2026 23:30 à Paris = 21:30 UTC : encore l'année 2025-2026.
-            $ts = (new DateTime('2026-08-31 23:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
-            $check(psc_rentree_year($ts) === 2025, 'PRA-14 : rentrée calculée hors fuseau du site (31/08 23:30)');
-            // 1er septembre 00:30 à Paris = 31 août 22:30 UTC : déjà 2026-2027.
+            // 31 juillet 2026 23:30 à Paris = 21:30 UTC : encore l'année
+            // 2025-2026 ; août ouvre l'année qui commence (COH-11).
+            $ts = (new DateTime('2026-07-31 23:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
+            $check(psc_rentree_year($ts) === 2025, 'PRA-14 : rentrée calculée hors fuseau du site (31/07 23:30)');
+            // 1er août 00:30 à Paris = 31 juillet 22:30 UTC : déjà 2026-2027.
+            $ts = (new DateTime('2026-08-01 00:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
+            $check(psc_rentree_year($ts) === 2026, 'PRA-14 : rentrée calculée hors fuseau du site (01/08 00:30)');
+            // 1er septembre 00:30 à Paris = 31 août 22:30 UTC : date de facture.
             $ts = (new DateTime('2026-09-01 00:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
-            $check(psc_rentree_year($ts) === 2026, 'PRA-14 : rentrée calculée hors fuseau du site (01/09 00:30)');
             $m = new ReflectionMethod('Psc_Invoices', 'french_full_date');
             $m->setAccessible(true);
             $check(strpos((string) $m->invoke(null, $ts), '1 septembre 2026') === 0, 'PRA-14 : date de facture décalée (' . $m->invoke(null, $ts) . ')');

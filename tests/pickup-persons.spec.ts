@@ -353,7 +353,7 @@ test('ajout d’un enfant — reprise des personnes autorisées de la fratrie (F
     `global $wpdb; $pid = Psc_Parents::create('${foreignEmail}', 'PickupForeign');
      $wpdb->insert($wpdb->prefix . 'psc_children', array('parent_id' => $pid, 'nom' => 'PickupForeign', 'prenom' => 'Autre', 'created_at' => current_time('mysql')));
      $cid = (int) $wpdb->insert_id;
-     Psc_School_Years::enroll($cid, Psc_School_Years::active_id(), 'CP');
+     Psc_School_Years::enroll($cid, Psc_School_Year::administrative_id(), 'CP');
      Psc_Pickup_Persons::add($cid, array('prenom' => 'Intrus', 'nom' => 'Externe', 'telephone' => '0600000009', 'lien' => ''), 'mairie');
      echo $cid;`
   );

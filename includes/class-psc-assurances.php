@@ -50,7 +50,7 @@ class Psc_Assurances {
      * déclaration d'un jour (cf. ajax_toggle()).
      */
     public static function has_valid($child_id) {
-        $year_id = Psc_School_Years::active_id();
+        $year_id = Psc_School_Year::administrative_id();
         $doc = $year_id ? Psc_School_Years::enrollment($child_id, $year_id) : null;
         return self::status($doc) === 'approved';
     }
@@ -128,7 +128,7 @@ class Psc_Assurances {
     public static function map_for($children) {
         global $wpdb;
         if (empty($children)) return array();
-        $year_id = Psc_School_Years::active_id();
+        $year_id = Psc_School_Year::administrative_id();
         if (!$year_id) return array();
 
         $ids = array_map('intval', wp_list_pluck($children, 'id'));
@@ -249,10 +249,10 @@ class Psc_Assurances {
         $check = self::validate_upload($file);
         if ($check !== true) return $check;
 
-        $year_id = $school_year_id ? absint($school_year_id) : Psc_School_Years::active_id();
-        $year = $year_id ? Psc_School_Years::get($year_id) : null;
+        $year_id = $school_year_id ? absint($school_year_id) : Psc_School_Year::administrative_id();
+        $year = $year_id ? Psc_School_Year::get_by_id($year_id) : null;
         if (!$year) return 'failed';
-        $rentree_year = (int) date('Y', strtotime($year->date_debut));
+        $rentree_year = Psc_School_Year::rentree_year($year->date_debut);
 
         $filetype = wp_check_filetype($file['name'], self::MIMES);
 
@@ -451,7 +451,7 @@ class Psc_Assurances {
      */
     public static function upsert_row($child_id, $rel_path, $original_filename, $school_year_id = null) {
         global $wpdb;
-        $year_id = $school_year_id ? absint($school_year_id) : Psc_School_Years::active_id();
+        $year_id = $school_year_id ? absint($school_year_id) : Psc_School_Year::administrative_id();
         if (!$year_id) return false;
 
         $t_cy = psc_table('child_school_years');

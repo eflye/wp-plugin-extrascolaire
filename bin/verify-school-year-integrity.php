@@ -37,13 +37,13 @@ WP_CLI::add_command('verify-school-year-integrity', function () {
     $t_child  = psc_table('children');
     $labels   = array('2091-2092', '2092-2093');
     $email    = 'verify-school-year@example.invalid';
-    $original = Psc_School_Years::active_id();
+    $original = Psc_School_Year::administrative_id();
 
     $purge = function () use ($wpdb, $labels, $t_years, $t_cy, $t_parent, $t_child, $email, $original) {
-        if ($original) Psc_School_Years::activate($original);
+        if ($original) Psc_School_Year::activate($original);
         foreach ($labels as $label) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_years WHERE year_key = %s", $label)) as $id) {
-                if ((int) $id === (int) Psc_School_Years::active_id()) {
+                if ((int) $id === (int) Psc_School_Year::administrative_id()) {
                     $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => (int) $id));
                 }
                 $wpdb->delete($t_cy, array('school_year_id' => (int) $id));
@@ -70,13 +70,13 @@ WP_CLI::add_command('verify-school-year-integrity', function () {
     };
 
     try {
-        $y1 = Psc_School_Years::create('2091-09-01', '2092-07-04');
-        $y2 = Psc_School_Years::create('2092-09-01', '2093-07-04');
+        $y1 = Psc_School_Year::create('2091-09-01', '2092-07-04');
+        $y2 = Psc_School_Year::create('2092-09-01', '2093-07-04');
         if (is_wp_error($y1) || is_wp_error($y2)) WP_CLI::error('Années de test impossibles à créer.');
 
         // 1. Activation, puis réactivation sans effet.
-        $check(Psc_School_Years::activate($y1) === true, 'activation refusée');
-        $check(Psc_School_Years::activate($y1) === true, 'réactivation de l’année active refusée');
+        $check(Psc_School_Year::activate($y1) === true, 'activation refusée');
+        $check(Psc_School_Year::activate($y1) === true, 'réactivation de l’année active refusée');
         $check($actives() === array((int) $y1), 'activation : années actives ' . wp_json_encode($actives()));
 
         // 2. Le calendrier de l'année activée est la même ligne (4.15.0).
@@ -89,11 +89,13 @@ WP_CLI::add_command('verify-school-year-integrity', function () {
         };
         add_filter('query', $sabotage);
         $suppress = $wpdb->suppress_errors(true);
-        $result = Psc_School_Years::activate($y2);
+        $result = Psc_School_Year::activate($y2);
         $wpdb->suppress_errors($suppress);
         remove_filter('query', $sabotage);
         $check($result === false, 'activation en échec annoncée réussie');
         $check($actives() === array((int) $y1), 'activation en échec : site laissé avec ' . wp_json_encode($actives()) . ' comme année(s) active(s)');
+        // ANN-17 : la lecture mise en cache voit l'état annulé, pas l'écriture avortée.
+        $check(Psc_School_Year::administrative_id() === (int) $y1, 'activation en échec : année administrative lue ' . Psc_School_Year::administrative_id());
 
         // 4. Passage d'année en échec sur le second enfant : aucun promu.
         $wpdb->insert($t_parent, array('email' => $email, 'nom' => 'VerifyYear', 'active' => 1, 'created_at' => current_time('mysql')));
@@ -128,7 +130,7 @@ WP_CLI::add_command('verify-school-year-integrity', function () {
         $purge();
     }
 
-    $check(Psc_School_Years::active_id() === $original, 'année active d’origine non restaurée');
+    $check(Psc_School_Year::administrative_id() === $original, 'année active d’origine non restaurée');
 
     if ($failures) {
         foreach ($failures as $failure) WP_CLI::warning($failure);

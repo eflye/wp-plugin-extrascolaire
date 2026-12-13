@@ -6,8 +6,9 @@ if (!defined('ABSPATH')) exit;
  *
  * L'unité du portail est l'ANNÉE scolaire — plus aucune notion de trimestre.
  * Depuis 4.15.0, l'année est une seule ligne de psc_school_years, qui porte
- * à la fois le dossier (statut, inscriptions des enfants, cf.
- * Psc_School_Years) et le calendrier lu ici :
+ * à la fois le dossier (statut) et le calendrier. Cette classe est la
+ * seule à lire et écrire cette ligne (ANN-17) ; Psc_School_Years ne garde
+ * que les inscriptions enfant × année et le passage d'année. Colonnes :
  *  - year_key         '2026-2027' (clé unique, format rentrée-année)
  *  - date_debut/fin   exposées ici sous les noms date_start / date_end
  *  - vacation_ranges  JSON [[start, end], …] — vacances de la mairie
@@ -25,12 +26,15 @@ if (!defined('ABSPATH')) exit;
  *
  * Deux règles de sélection, et deux seulement :
  *  - l'année administrative (dossier, classes, enfants inscrits) est celle
- *    au statut 'active' (Psc_School_Years::active()) ;
+ *    au statut 'active' (administrative()) ;
  *  - l'année d'une date (planning, facturation) est celle dont les dates la
- *    couvrent, sinon celle que désigne sa rentrée (year_key_for_date()).
- *    L'année « courante » du planning (active() ci-dessous) est celle qui
- *    couvre aujourd'hui, sinon la plus récente : en juillet, une famille
- *    déclare déjà le rythme de la rentrée.
+ *    couvrent (for_date(), sans repli), sinon l'année « courante » du
+ *    planning (year_key_for_date(), id_for_date()). Celle-ci (active()
+ *    ci-dessous) est celle qui couvre aujourd'hui, sinon la plus récente :
+ *    en juillet, une famille déclare déjà le rythme de la rentrée.
+ *
+ * La rentrée d'une date suit une seule règle, rentree_year() : août
+ * appartient à l'année qui commence (COH-11).
  */
 class Psc_School_Year {
 
@@ -51,9 +55,16 @@ class Psc_School_Year {
 
     /* ---------------- Lectures ---------------- */
 
+    /**
+     * Toutes les années, de la plus récente à la plus ancienne. Seule
+     * lecture de la table (ANN-17) : les autres lectures de la ligne d'année
+     * s'y résolvent. Le cache est vidé à toute écriture sur la table, même
+     * en SQL direct (Psc_School_Years::on_table_write()).
+     */
     public static function all() {
         if (self::$all_cache === null) {
             global $wpdb;
+            self::watch();
             $rows = $wpdb->get_results(
                 'SELECT *, date_debut AS date_start, date_fin AS date_end FROM ' . psc_table('school_years') . ' ORDER BY date_debut DESC'
             );
@@ -62,7 +73,15 @@ class Psc_School_Year {
         return self::$all_cache;
     }
 
-    /** Configuration d'une année par sa clé ('2026-2027'), ou null. */
+    /** Branche l'invalidation du cache sur les écritures de la table (une fois). */
+    private static function watch() {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        Psc_School_Years::on_table_write(array(psc_table('school_years')), array(__CLASS__, 'flush_cache'));
+    }
+
+    /** Année par sa clé ('2026-2027'), ou null. */
     public static function get($year_key) {
         $year_key = self::sanitize_key($year_key);
         if ($year_key === '') return null;
@@ -70,6 +89,35 @@ class Psc_School_Year {
             if ($row->year_key === $year_key) return $row;
         }
         return null;
+    }
+
+    /** Année par son identifiant, ou null. */
+    public static function get_by_id($id) {
+        $id = absint($id);
+        if (!$id) return null;
+        foreach (self::all() as $row) {
+            if ((int) $row->id === $id) return $row;
+        }
+        return null;
+    }
+
+    /**
+     * Année administrative : celle au statut 'active' (dossier, classes,
+     * enfants inscrits, assurances), ou null (installation neuve). Une seule
+     * à la fois (activate()) ; la plus récemment créée l'emporterait sinon.
+     */
+    public static function administrative() {
+        $found = null;
+        foreach (self::all() as $row) {
+            if ($row->statut === 'active' && (!$found || (int) $row->id > (int) $found->id)) $found = $row;
+        }
+        return $found;
+    }
+
+    /** Identifiant de l'année administrative, 0 sans année active. */
+    public static function administrative_id() {
+        $row = self::administrative();
+        return $row ? (int) $row->id : 0;
     }
 
     /**
@@ -88,25 +136,48 @@ class Psc_School_Year {
         return $rows ? $rows[0] : null;
     }
 
-    /** Configuration couvrant une date (date_start <= date <= date_end), sinon l'année active. */
+    /**
+     * Année dont les dates couvrent la date (date_start <= date <=
+     * date_end), ou null : aucun repli implicite, chaque appelant choisit le
+     * sien (année courante du planning, année administrative).
+     */
     public static function for_date($date) {
         $date = psc_valid_date($date);
-        if (!$date) return self::active();
+        if (!$date) return null;
         foreach (self::all() as $row) {
             if ($row->date_start <= $date && $row->date_end >= $date) return $row;
         }
-        return self::active();
+        return null;
     }
 
     /**
-     * Clé d'année d'une date : la config couvrante si elle existe, sinon la
-     * clé déduite de l'année de rentrée (une date de mars 2027 → '2026-2027').
-     * La dérivation garantit qu'une date hors config retrouve quand même
-     * ses patterns (la migration crée une config par année historisée).
+     * Identifiant de l'année couvrant une date (planning, facturation),
+     * sinon de l'année courante du planning (active()) ; 0 sans aucune
+     * année enregistrée.
+     */
+    public static function id_for_date($date) {
+        $row = self::for_date($date) ?: self::active();
+        return $row ? (int) $row->id : 0;
+    }
+
+    /**
+     * Clé d'année d'une date : l'année couvrante, sinon l'année courante du
+     * planning (active()), sinon — aucune année enregistrée — la clé de sa
+     * rentrée (une date de mars 2027 → '2026-2027').
      */
     public static function year_key_for_date($date) {
-        $row = self::for_date($date);
-        return $row ? $row->year_key : Psc_School_Years::key_for_start($date);
+        $row = self::for_date($date) ?: self::active();
+        return $row ? $row->year_key : self::key_for_start($date);
+    }
+
+    /**
+     * Clé d'une année d'après sa date de début : '2026-2027' pour une
+     * rentrée entre août 2026 et juillet 2027 (rentree_year()), '' pour une
+     * date invalide.
+     */
+    public static function key_for_start($date_debut) {
+        $y = self::rentree_year($date_debut);
+        return $y ? $y . '-' . ($y + 1) : '';
     }
 
     /** Normalise une clé d'année ('2026-2027') ou retourne ''. */
@@ -117,8 +188,22 @@ class Psc_School_Year {
 
     /** Clé d'année courante (année de rentrée du jour), sans requête. */
     public static function current_key() {
-        $y = psc_rentree_year();
-        return $y . '-' . ($y + 1);
+        return self::key_for_start(current_time('Y-m-d'));
+    }
+
+    /**
+     * Année de rentrée d'une date Y-m-d : 2026 du 1er août 2026 au 31
+     * juillet 2027, 0 pour une date invalide. Seule règle de rattachement
+     * d'une date à une rentrée (COH-11) : clé d'année (key_for_start()),
+     * année courante (psc_rentree_year()) et dossiers datés la lisent. Août
+     * appartient à l'année qui commence : les années se préparent l'été et
+     * une rentrée peut tomber fin août.
+     */
+    public static function rentree_year($date) {
+        $d = psc_valid_date($date);
+        if (!$d) return 0;
+        $y = (int) substr($d, 0, 4);
+        return (int) substr($d, 5, 2) < 8 ? $y - 1 : $y;
     }
 
     /* ---------------- Vacances / fériés / jours d'école ---------------- */
@@ -393,9 +478,216 @@ class Psc_School_Year {
     /* ---------------- Écritures (écran mairie) ---------------- */
 
     /**
+     * Bornes d'une année : dates valides, fin après début. Seule validation
+     * des dates d'une année (save(), create(), update()).
+     *
+     * @return array{0: string, 1: string}|WP_Error [début, fin] normalisés.
+     */
+    protected static function checked_dates($date_start, $date_end) {
+        $date_start = psc_valid_date($date_start);
+        $date_end   = psc_valid_date($date_end);
+        if (!$date_start || !$date_end) {
+            return new WP_Error('invalid', __('Dates invalides.', 'periscolaire-registration'));
+        }
+        if (strtotime($date_end) < strtotime($date_start)) {
+            return new WP_Error('order_dates', __('La date de fin doit être après la date de début.', 'periscolaire-registration'));
+        }
+        return array($date_start, $date_end);
+    }
+
+    /**
+     * Valide des bornes d'année et en déduit la clé. Une clé déjà prise par
+     * une autre année est refusée : une année par rentrée.
+     *
+     * @return string|WP_Error La clé.
+     */
+    protected static function checked_key($date_debut, $date_fin, $except_id = 0) {
+        $dates = self::checked_dates($date_debut, $date_fin);
+        if (is_wp_error($dates)) return $dates;
+        $key = self::key_for_start($dates[0]);
+        $other = self::get($key);
+        if ($other && (int) $other->id !== (int) $except_id) {
+            return new WP_Error('year_exists', sprintf(
+                /* translators: %s: clé d'année, ex. 2026-2027 */
+                __('L’année %s existe déjà : une seule année par rentrée.', 'periscolaire-registration'),
+                $key
+            ));
+        }
+        return $key;
+    }
+
+    /** @return int|WP_Error Identifiant de l'année créée (en préparation). */
+    public static function create($date_debut, $date_fin) {
+        global $wpdb;
+        $key = self::checked_key($date_debut, $date_fin);
+        if (is_wp_error($key)) return $key;
+
+        $now = current_time('mysql');
+        $inserted = $wpdb->insert(psc_table('school_years'), array(
+            'year_key'   => $key,
+            'date_debut' => psc_valid_date($date_debut),
+            'date_fin'   => psc_valid_date($date_fin),
+            'statut'     => 'preparation',
+            // Délai en vigueur (année active, sinon réglage général) : une
+            // valeur nulle s'affichait « 0 » et l'enregistrement du
+            // calendrier désactivait alors le verrou.
+            'lock_hours' => psc_lock_hours(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ), array('%s', '%s', '%s', '%s', '%d', '%s', '%s'));
+        if (false === $inserted) {
+            self::flush_cache();
+            return new WP_Error('psc_year_create', __('L’année scolaire n’a pas pu être créée.', 'periscolaire-registration'));
+        }
+        $id = (int) $wpdb->insert_id;
+        self::seed_holidays($key, psc_valid_date($date_debut), psc_valid_date($date_fin));
+        self::flush_cache();
+        return $id;
+    }
+
+    /**
+     * Année de la rentrée de $date_debut : créée si elle manque, recalée
+     * sur ces dates sinon. Pour le peuplement des environnements de test et
+     * les scripts de vérification, qui se partagent les années d'une même
+     * rentrée (une seule année par rentrée).
+     *
+     * @return int|WP_Error Identifiant de l'année.
+     */
+    public static function ensure($date_debut, $date_fin) {
+        $existing = self::get(self::key_for_start($date_debut));
+        if (!$existing) return self::create($date_debut, $date_fin);
+        $updated = self::update((int) $existing->id, $date_debut, $date_fin);
+        return is_wp_error($updated) ? $updated : (int) $existing->id;
+    }
+
+    /**
+     * Corrige les dates d'une année existante — mêmes règles que create().
+     * Si la rentrée change, la clé suit, et avec elle rythmes et fériés
+     * (clés étrangères ON UPDATE CASCADE). Les fériés des dates gagnées
+     * sont pré-remplis, comme dans save().
+     */
+    public static function update($id, $date_debut, $date_fin) {
+        global $wpdb;
+        $before = self::get_by_id($id);
+        if (!$before) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        $id = (int) $before->id;
+
+        $key = self::checked_key($date_debut, $date_fin, $id);
+        if (is_wp_error($key)) return $key;
+
+        $updated = $wpdb->update(psc_table('school_years'), array(
+            'year_key'   => $key,
+            'date_debut' => psc_valid_date($date_debut),
+            'date_fin'   => psc_valid_date($date_fin),
+            'updated_at' => current_time('mysql'),
+        ), array('id' => $id), array('%s', '%s', '%s', '%s'), array('%d'));
+        self::flush_cache();
+        if (false === $updated) {
+            return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
+        }
+        self::seed_holidays_extension($key, $before->date_debut, $before->date_fin, psc_valid_date($date_debut), psc_valid_date($date_fin));
+        return true;
+    }
+
+    /**
+     * Supprime une année scolaire. Jamais l'année active (casserait
+     * administrative_id() partout ailleurs dans le plugin) : il faut d'abord
+     * en activer une autre. Les inscriptions enfant × année (classe, statut,
+     * justificatif d'assurance de cette année-là) partent avec elle
+     * (Psc_School_Years::delete_year_enrollments()).
+     */
+    public static function delete($id) {
+        global $wpdb;
+        $year = self::get_by_id($id);
+        if (!$year) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        if ($year->statut === 'active') {
+            return new WP_Error('active_year', __('Impossible de supprimer l\'année active : activez-en une autre au préalable.', 'periscolaire-registration'));
+        }
+
+        Psc_School_Years::delete_year_enrollments((int) $year->id);
+        $wpdb->delete(psc_table('school_years'), array('id' => (int) $year->id), array('%d'));
+        self::flush_cache();
+
+        return true;
+    }
+
+    /**
+     * Active une année : une seule année active à la fois, tout ou rien.
+     *
+     * Archiver l'ancienne puis activer la nouvelle se faisait en deux
+     * écritures indépendantes : un échec entre les deux laissait le site
+     * sans année active (portail des familles vide). Les deux se font
+     * désormais dans une transaction, sous verrou des années, et le
+     * résultat est vérifié avant validation. Réactiver l'année déjà
+     * active ne change rien.
+     *
+     * Dossier et calendrier sont la même ligne : planning et verrous
+     * voient l'année que voient classes et assurances.
+     */
+    public static function activate($id) {
+        global $wpdb;
+        $id = absint($id);
+        $t_years = psc_table('school_years');
+        if (!$id) return false;
+
+        $wpdb->query('START TRANSACTION');
+        $rows = $wpdb->get_results("SELECT id, statut FROM $t_years FOR UPDATE");
+        $target = null;
+        foreach ((array) $rows as $row) {
+            if ((int) $row->id === $id) $target = $row;
+        }
+        if (!$target) {
+            $wpdb->query('ROLLBACK');
+            return false;
+        }
+
+        $ok = $wpdb->query($wpdb->prepare("UPDATE $t_years SET statut = 'archivee' WHERE statut = 'active' AND id <> %d", $id)) !== false
+            && $wpdb->update($t_years, array('statut' => 'active'), array('id' => $id), array('%s'), array('%d')) !== false;
+        $actives = $ok ? $wpdb->get_col("SELECT id FROM $t_years WHERE statut = 'active'") : array();
+        if (!$ok || count($actives) !== 1 || (int) $actives[0] !== $id) {
+            $wpdb->query('ROLLBACK');
+            self::flush_cache();
+            return false;
+        }
+        if ($wpdb->query('COMMIT') === false) {
+            $wpdb->query('ROLLBACK');
+            self::flush_cache();
+            return false;
+        }
+
+        self::flush_cache();
+        return true;
+    }
+
+    /**
+     * Archive une année. Jamais l'année active, comme delete() : le site
+     * resterait sans année active (portail des familles vide, assurances
+     * manquantes). L'archivage retire l'année des années ouvertes aux
+     * familles (Psc_School_Years::inscrit_ouvert_sql()) ; il ne la met pas
+     * en lecture seule.
+     *
+     * @return true|WP_Error
+     */
+    public static function archive($id) {
+        global $wpdb;
+        $year = self::get_by_id($id);
+        if (!$year) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
+        if ($year->statut === 'active') {
+            return new WP_Error('active_year_archive', __('Impossible d’archiver l’année active : activez-en une autre au préalable.', 'periscolaire-registration'));
+        }
+
+        $updated = $wpdb->update(psc_table('school_years'), array('statut' => 'archivee'), array('id' => (int) $year->id), array('%s'), array('%d'));
+        self::flush_cache();
+        if (false === $updated) {
+            return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
+        }
+        return true;
+    }
+
+    /**
      * Crée (ou remplace) le calendrier d'une année : dates, vacances et
      * délai. Une année absente est créée « en préparation » ; son
-     * activation reste un geste de la mairie (Psc_School_Years::activate()).
+     * activation reste un geste de la mairie (activate()).
      * Les fériés métropole sont pré-remplis à la création, puis pour les
      * seules dates gagnées quand les bornes s'élargissent — la mairie les
      * complète (ponts) ou les retire.
@@ -403,17 +695,15 @@ class Psc_School_Year {
     public static function save($year_key, $date_start, $date_end, $vacation_ranges_json, $lock_hours) {
         global $wpdb;
         $year_key = self::sanitize_key($year_key);
-        $date_start = psc_valid_date($date_start);
-        $date_end   = psc_valid_date($date_end);
-        if ($year_key === '' || !$date_start || !$date_end) {
+        if ($year_key === '' || !psc_valid_date($date_start) || !psc_valid_date($date_end)) {
             return new WP_Error('invalid', __('Clé d\'année ou dates invalides.', 'periscolaire-registration'));
         }
-        if (strtotime($date_end) < strtotime($date_start)) {
-            return new WP_Error('order_dates', __('La date de fin doit être après la date de début.', 'periscolaire-registration'));
-        }
+        $dates = self::checked_dates($date_start, $date_end);
+        if (is_wp_error($dates)) return $dates;
+        list($date_start, $date_end) = $dates;
         // La clé nomme la rentrée : des dates d'une autre rentrée
         // désigneraient une autre année.
-        if (Psc_School_Years::key_for_start($date_start) !== $year_key) {
+        if (self::key_for_start($date_start) !== $year_key) {
             return new WP_Error('year_key_mismatch', __('La date de début ne correspond pas à cette année scolaire.', 'periscolaire-registration'));
         }
 
@@ -433,7 +723,7 @@ class Psc_School_Year {
         $now = current_time('mysql');
         $t = psc_table('school_years');
 
-        $existing = $wpdb->get_row($wpdb->prepare("SELECT id, date_debut, date_fin FROM $t WHERE year_key = %s", $year_key));
+        $existing = self::get($year_key);
         $exists = $existing ? (int) $existing->id : 0;
         if ($exists) {
             $written = $wpdb->update($t, array(
@@ -550,14 +840,11 @@ class Psc_School_Year {
         $t = psc_table('school_years');
         if (!$wpdb->get_var("SHOW TABLES LIKE '$t'")) return null;
 
-        $today = current_time('Y-m-d');
-        $covering = $wpdb->get_row($wpdb->prepare(
-            "SELECT *, date_debut AS date_start, date_fin AS date_end FROM $t WHERE date_debut <= %s AND date_fin >= %s ORDER BY id DESC LIMIT 1", $today, $today
-        ));
+        $covering = self::for_date(current_time('Y-m-d'));
         if ($covering) return $covering;
 
-        $y = psc_rentree_year();
-        $year_key = $y . '-' . ($y + 1);
+        $year_key = self::current_key();
+        $y = (int) substr($year_key, 0, 4);
         if (!self::get($year_key)) {
             self::save($year_key, sprintf('%d-09-01', $y), sprintf('%d-07-06', $y + 1), '[]', psc_lock_hours());
         }

@@ -89,7 +89,7 @@ function seedFamily(): number {
      if (!$cid) {
        $wpdb->insert($wpdb->prefix.'psc_children', array('parent_id' => $pid, 'nom' => 'FacturesE2E', 'prenom' => 'Jules', 'created_at' => current_time('mysql')), array('%d','%s','%s','%s','%s'));
        $cid = (int) $wpdb->insert_id;
-       Psc_School_Years::enroll($cid, Psc_School_Years::active_id(), 'CE2', 'inscrit', current_time('mysql'));
+       Psc_School_Years::enroll($cid, Psc_School_Year::administrative_id(), 'CE2', 'inscrit', current_time('mysql'));
        // Rythme posé en base, sans passer par toggle_pattern() : celui-ci
        // gèle les jours déjà verrouillés, or l'horloge est figée par le seed
        // sur un jour d'école qui dépend de la date réelle d'exécution. Ancrée

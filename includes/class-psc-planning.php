@@ -71,7 +71,7 @@ class Psc_Planning {
         $excs     = self::load_exceptions(array($child_id), array($date));
         $exc      = isset($excs[$child_id][$date]) ? $excs[$child_id][$date] : array();
         $exits    = self::exits_for(array($child_id));
-        $open     = psc_after_exit($exits[$child_id], Psc_School_Years::id_for_date($date), $date)
+        $open     = psc_after_exit($exits[$child_id], Psc_School_Year::id_for_date($date), $date)
             ? self::closed_day()
             : self::open_map(array($date))[$date];
 
@@ -159,7 +159,7 @@ class Psc_Planning {
     /** Identifiants d'année des dates, calculés une fois par résolution. */
     protected static function year_ids(array $dates) {
         $out = array();
-        foreach ($dates as $d) $out[$d] = Psc_School_Years::id_for_date($d);
+        foreach ($dates as $d) $out[$d] = Psc_School_Year::id_for_date($d);
         return $out;
     }
 

@@ -409,7 +409,7 @@ test('accessibilité — vue Jour sans violation axe avec des lignes à pointer,
      $parent_id = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM " . psc_table('parents') . " WHERE email = %s", 'sidscm.e2e@example.test'));
      $wpdb->insert(psc_table('children'), array('parent_id' => $parent_id, 'nom' => 'SidscmTest', 'prenom' => 'Lou', 'created_at' => current_time('mysql')));
      $id = (int) $wpdb->insert_id;
-     Psc_School_Years::enroll($id, Psc_School_Years::id_for_date('${data.first_date}'), 'CP');
+     Psc_School_Years::enroll($id, Psc_School_Year::id_for_date('${data.first_date}'), 'CP');
      Psc_Planning::toggle_exception($id, '${data.first_date}', 'GS', true, true);
      Psc_Planning::flush_cache();
      echo $id;`
@@ -439,7 +439,7 @@ test('accessibilité — vue Jour sans violation axe avec des lignes à pointer,
       `global $wpdb;
        $wpdb->delete(psc_table('attendance'), array('child_id' => ${thirdId}), array('%d'));
        Psc_Planning::delete_for_child(${thirdId});
-       Psc_School_Years::unenroll(${thirdId}, Psc_School_Years::id_for_date('${data.first_date}'));
+       Psc_School_Years::unenroll(${thirdId}, Psc_School_Year::id_for_date('${data.first_date}'));
        $wpdb->delete(psc_table('children'), array('id' => ${thirdId}), array('%d'));`
     );
   }

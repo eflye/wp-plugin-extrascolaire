@@ -56,8 +56,8 @@ WP_CLI::add_command('verify-dated-tariffs', function () {
         // Grille d'origine, à l'identique.
         $wpdb->query("DELETE FROM $t_tar");
         foreach ($saved_tarifs as $row) $wpdb->insert($t_tar, $row);
-        $year = Psc_School_Years::get_by_key('2091-2092');
-        if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+        $year = Psc_School_Year::get('2091-2092');
+        if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
         Psc_Tarifs::flush_cache();
         Psc_Planning::flush_cache();
     };
@@ -77,7 +77,7 @@ WP_CLI::add_command('verify-dated-tariffs', function () {
             $check(Psc_Tarifs::history($code) !== array(), "grille : aucun tarif pour $code");
         }
 
-        $y = Psc_School_Years::ensure('2091-09-03', '2092-07-04');
+        $y = Psc_School_Year::ensure('2091-09-03', '2092-07-04');
         Psc_School_Year::save('2091-2092', '2091-09-03', '2092-07-04', '[]', 48);
         $pid = Psc_Parents::create($email, 'Tarifs');
         $wpdb->insert($t_ch, array('parent_id' => $pid, 'nom' => 'Tarif', 'prenom' => 'Lina', 'created_at' => current_time('mysql')));

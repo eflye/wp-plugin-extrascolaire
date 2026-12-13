@@ -137,7 +137,7 @@ WP_CLI::add_command('verify-document-validation', function () {
         // 4. Un dépôt refusé ne détruit pas l'ancien justificatif.
         // Année dédiée, jamais activée : en CI ce script tourne avant tout
         // peuplement, et il ne doit pas toucher aux années réelles.
-        $year_id = Psc_School_Years::create('2090-09-01', '2091-07-04');
+        $year_id = Psc_School_Year::create('2090-09-01', '2091-07-04');
         if (is_wp_error($year_id) || !$year_id) WP_CLI::error('Année scolaire de test impossible à créer.');
         $wpdb->insert($t_parent, array('email' => $email, 'nom' => 'VerifyDocuments', 'active' => 1, 'created_at' => current_time('mysql')));
         $pid = (int) $wpdb->insert_id;
@@ -168,7 +168,7 @@ WP_CLI::add_command('verify-document-validation', function () {
         $check(Psc_Assurances::validate_upload($cases_ok['PDF']) === 'invalid_type', 'analyse : refus de l’antivirus ignoré');
         remove_filter('psc_document_scan', $scan);
     } finally {
-        if (!empty($year_id) && !is_wp_error($year_id)) Psc_School_Years::delete($year_id);
+        if (!empty($year_id) && !is_wp_error($year_id)) Psc_School_Year::delete($year_id);
         foreach ((array) glob($dir . '/*') as $f) @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
         @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
         $purge();

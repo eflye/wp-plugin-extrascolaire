@@ -54,7 +54,7 @@ test.describe.serial('Tarifs et statut sans repas datés', () => {
     cleanup();
     childId = Number(php(`global $wpdb; $pid = Psc_Parents::create('${EMAIL}', 'Tarifs');
       $wpdb->insert(psc_table('children'), array('parent_id'=>$pid, 'nom'=>'Datee', 'prenom'=>'Lise', 'created_at'=>current_time('mysql')));
-      $cid = (int) $wpdb->insert_id; Psc_School_Years::enroll($cid, Psc_School_Years::active_id(), 'CE1');
+      $cid = (int) $wpdb->insert_id; Psc_School_Years::enroll($cid, Psc_School_Year::administrative_id(), 'CE1');
       $id = wp_insert_user(array('user_login'=>'${USER}', 'user_pass'=>'${PASSWORD}', 'user_email'=>'${USER}@example.test', 'role'=>'subscriber'));
       $u = new WP_User($id); $u->add_cap('read'); $u->add_cap('psc_manage_families'); echo $cid;`));
   });

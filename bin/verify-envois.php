@@ -58,10 +58,10 @@ WP_CLI::add_command('verify-envois', function () {
     // Destinataires d'un menu : familles d'un enfant inscrit à une année
     // ouverte. Année de la semaine de test (rentrée 2089), en préparation,
     // propre à ce script.
-    $year_key = Psc_School_Years::key_for_start($week);
+    $year_key = Psc_School_Year::key_for_start($week);
     $purge = function () use ($wpdb, $emails, $t_parent, $t_child, $t_env, $t_menu, $t_inv, $t_sup, $week, $supplier, $year_key) {
-        $year = Psc_School_Years::get_by_key($year_key);
-        if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+        $year = Psc_School_Year::get($year_key);
+        if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
         foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_menu WHERE semaine_debut = %s", $week)) as $id) {
             $wpdb->delete($t_env, array('objet_type' => 'menu', 'objet_id' => (int) $id));
             $wpdb->delete($t_menu, array('id' => (int) $id));
@@ -116,7 +116,7 @@ WP_CLI::add_command('verify-envois', function () {
     update_option('psc_mairie_email', $mairie);
     update_option('psc_copie_mairie_menu', 0);
 
-    $year_id = Psc_School_Years::create('2089-09-01', '2090-07-03');
+    $year_id = Psc_School_Year::create('2089-09-01', '2090-07-03');
     if (is_wp_error($year_id)) WP_CLI::error('Année de test : ' . $year_id->get_error_message());
     $pids = array();
     foreach ($emails as $i => $email) {

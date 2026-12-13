@@ -79,7 +79,7 @@ class Psc_Frontend_Documents extends Psc_Frontend_Base {
             wp_die(esc_html__('Enfant introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         }
 
-        $year_id = Psc_School_Years::active_id();
+        $year_id = Psc_School_Year::administrative_id();
         $doc = $year_id ? Psc_School_Years::enrollment($child_id, $year_id) : null;
         if (!$doc || !$doc->assurance_file_path) {
             wp_die(esc_html__('Aucun document pour cette année.', 'periscolaire-registration'), '', array('response' => 404));

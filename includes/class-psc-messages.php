@@ -125,7 +125,7 @@ class Psc_Messages {
         if (!in_array($type, self::TARGETS, true)) return array();
         $value = self::normalize_target_value($type, $value);
         $parents = psc_table('parents'); $children = psc_table('children'); $enrol = psc_table('child_school_years');
-        $year = Psc_School_Years::active();
+        $year = Psc_School_Year::administrative();
         if (!$year) return array();
         $base = "SELECT DISTINCT p.id FROM $parents p INNER JOIN $children c ON c.parent_id=p.id INNER JOIN $enrol cy ON cy.child_id=c.id AND cy.school_year_id=%d WHERE p.active=1 AND cy.statut='inscrit'";
         $args = array((int) $year->id);
@@ -149,7 +149,7 @@ class Psc_Messages {
         $ids = self::resolve_targets($type, $value);
         if (!$ids) return array('familles' => 0, 'enfants' => 0);
         $ph = implode(',', array_fill(0, count($ids), '%d'));
-        $year = Psc_School_Years::active();
+        $year = Psc_School_Year::administrative();
         $children = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT c.id) FROM ' . psc_table('children') . ' c INNER JOIN ' . psc_table('child_school_years') . " cy ON cy.child_id=c.id AND cy.school_year_id=%d WHERE c.parent_id IN ($ph) AND cy.statut='inscrit'", array_merge(array((int) $year->id), $ids)));
         return array('familles' => count($ids), 'enfants' => $children);
     }

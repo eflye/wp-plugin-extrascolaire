@@ -1050,7 +1050,7 @@ class Psc_Requests {
     private static function approve_children($req, array $children, $parent_id) {
         global $wpdb;
 
-        $active_year_id = Psc_School_Years::active_id();
+        $active_year_id = Psc_School_Year::administrative_id();
 
         // Justificatifs d'assurance à déplacer hors de la zone d'attente :
         // le rename() ne suit pas un rollback, le déplacement attend donc

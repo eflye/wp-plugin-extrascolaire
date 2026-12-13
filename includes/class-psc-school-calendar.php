@@ -666,9 +666,9 @@ class Psc_School_Calendar {
         $first   = reset($dates);
         $last    = end($dates);
 
-        $enrolled = Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($first));
+        $enrolled = Psc_School_Years::inscrit_sql('c.id', Psc_School_Year::id_for_date($first));
         if ($last !== $first) {
-            $enrolled = '(' . $enrolled . ' OR ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($last)) . ')';
+            $enrolled = '(' . $enrolled . ' OR ' . Psc_School_Years::inscrit_sql('c.id', Psc_School_Year::id_for_date($last)) . ')';
         }
         $children = $wpdb->get_results(
             "SELECT c.id, c.nom AS child_nom, c.prenom AS child_prenom, c.parent_id,

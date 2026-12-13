@@ -19,7 +19,7 @@ if (!function_exists('psc_verify_annee_de_test')) {
     /** Crée l'année qui couvre $date si elle n'existe pas encore. */
     function psc_verify_annee_de_test($date) {
         global $wpdb;
-        $key = Psc_School_Years::key_for_start($date);
+        $key = Psc_School_Year::key_for_start($date);
         if ($key === '' || Psc_School_Year::get($key)) return;
         $y = (int) substr($key, 0, 4);
         Psc_School_Year::save($key, $y . '-09-01', ($y + 1) . '-07-05', '[]', 48);
@@ -30,11 +30,11 @@ if (!function_exists('psc_verify_annee_de_test')) {
     /** Supprime l'année de test couvrant $date : archivée et sans enfant inscrit seulement. */
     function psc_verify_purge_annee_de_test($date) {
         global $wpdb;
-        $key = Psc_School_Years::key_for_start($date);
-        $year = $key !== '' ? Psc_School_Years::get_by_key($key) : null;
+        $key = Psc_School_Year::key_for_start($date);
+        $year = $key !== '' ? Psc_School_Year::get($key) : null;
         if (!$year || $year->statut !== 'archivee') return;
         if ($wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('child_school_years') . ' WHERE school_year_id = %d', (int) $year->id))) return;
-        Psc_School_Years::delete((int) $year->id);
+        Psc_School_Year::delete((int) $year->id);
         $wpdb->delete(psc_table('holidays'), array('year_key' => $key));
         Psc_School_Year::flush_cache();
     }
