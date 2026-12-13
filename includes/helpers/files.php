@@ -431,10 +431,15 @@ function psc_validate_document_file($path, $name, $max_size) {
  * elle-même, au même format, si l'insertion en base échoue (cf. sa
  * documentation) — un seul repli à maintenir, pas deux.
  *
+ * Le contexte rattache la ligne à son foyer, à son enfant et à son objet :
+ * sans lui, le téléchargement n'apparaît pas dans le journal filtré d'une
+ * famille ou d'un enfant, ni dans le périmètre de leur effacement.
+ *
  * @param string $kind     Nature du document (« assurance », « facture », « factures », « prelevements », « conversation_attachment »).
  * @param string $rel_path Chemin relatif stocké en base.
+ * @param array  $context  famille_id, enfant_id, objet_id, resume, meta (fusionné), tous facultatifs.
  */
-function psc_log_download($kind, $rel_path) {
+function psc_log_download($kind, $rel_path, array $context = array()) {
     $actions = array(
         'assurance'    => array('action' => 'assurance.telechargement', 'objet' => 'assurance'),
         'facture'      => array('action' => 'facture.telechargement', 'objet' => 'facture'),
@@ -446,9 +451,17 @@ function psc_log_download($kind, $rel_path) {
     $entry = isset($actions[$kind]) ? $actions[$kind] : array('action' => 'inconnu.action', 'objet' => null);
 
     if (class_exists('Psc_Audit')) {
+        $meta = array('type' => (string) $kind, 'fichier' => (string) $rel_path);
+        if (!empty($context['meta']) && is_array($context['meta'])) {
+            $meta = array_merge($meta, $context['meta']);
+        }
         Psc_Audit::log($entry['action'], array(
             'objet_type' => $entry['objet'],
-            'meta'       => array('type' => (string) $kind, 'fichier' => (string) $rel_path),
+            'objet_id'   => isset($context['objet_id']) ? (int) $context['objet_id'] : null,
+            'famille_id' => isset($context['famille_id']) ? (int) $context['famille_id'] : null,
+            'enfant_id'  => isset($context['enfant_id']) ? (int) $context['enfant_id'] : null,
+            'resume'     => isset($context['resume']) ? (string) $context['resume'] : null,
+            'meta'       => $meta,
         ));
     }
 }

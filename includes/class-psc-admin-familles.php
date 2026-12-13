@@ -687,6 +687,10 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             wp_die(esc_html__('Ce justificatif a été remplacé. Rechargez la page de revue.', 'periscolaire-registration'), '', array('response' => 409));
         }
 
-        Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename);
+        global $wpdb;
+        $family_id = $wpdb->get_var($wpdb->prepare('SELECT parent_id FROM ' . psc_table('children') . ' WHERE id = %d', $child_id));
+        Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename, array(
+            'objet_id' => $child_id, 'enfant_id' => $child_id, 'famille_id' => $family_id !== null ? (int) $family_id : null,
+        ));
     }
 }

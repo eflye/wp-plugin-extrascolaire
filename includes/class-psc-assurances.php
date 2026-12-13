@@ -478,7 +478,7 @@ class Psc_Assurances {
      * admin (avec contrôle de capacité) — même principe que
      * Psc_Invoices::download().
      */
-    public static function stream($rel_path, $filename) {
+    public static function stream($rel_path, $filename, array $context = array()) {
         $path = psc_private_path($rel_path);
 
         if (!file_exists($path)) {
@@ -487,7 +487,7 @@ class Psc_Assurances {
 
         // Le document quitte le répertoire privé : c'est ici, au point de
         // service unique, que l'accès est journalisé (cf. psc_log_download()).
-        psc_log_download('assurance', $rel_path);
+        psc_log_download('assurance', $rel_path, $context);
 
         $filetype = wp_check_filetype($path);
         nocache_headers();

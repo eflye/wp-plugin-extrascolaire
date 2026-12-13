@@ -85,13 +85,12 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         if (!$message || empty($message->piece_jointe_path)) {
             wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         }
-        Psc_Audit::log('conversation.piece_jointe_telechargement', array(
-            'objet_type' => 'conversation', 'objet_id' => (int) $message->conversation_id, 'famille_id' => (int) $message->family_id,
-            'meta'       => array('message_id' => (int) $message->id),
+        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom, array(
+            'objet_id' => (int) $message->conversation_id, 'famille_id' => (int) $message->family_id,
+            'meta'     => array('message_id' => (int) $message->id),
             /* translators: %d: identifiant de l'échange */
-            'resume'     => sprintf(__('Pièce jointe de l’échange #%d téléchargée par la mairie.', 'periscolaire-registration'), (int) $message->conversation_id),
+            'resume'   => sprintf(__('Pièce jointe de l’échange #%d téléchargée par la mairie.', 'periscolaire-registration'), (int) $message->conversation_id),
         ));
-        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom);
     }
 
     public static function handle_reply() {

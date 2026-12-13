@@ -95,7 +95,9 @@ class Psc_Frontend_Documents extends Psc_Frontend_Base {
             wp_die(esc_html__('Aucun document pour cette année.', 'periscolaire-registration'), '', array('response' => 404));
         }
 
-        Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename);
+        Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename, array(
+            'objet_id' => $child_id, 'enfant_id' => $child_id, 'famille_id' => (int) $parent->id,
+        ));
     }
 
     /**
