@@ -263,17 +263,25 @@ class Psc_Requests {
             self::submit_redirect('bad_email', $back);
         }
 
-        if (self::submit_silently_accepted($email)) {
+        if (self::submit_rate_limited($email)) {
             self::submit_redirect('request_sent', $back);
         }
 
+        // Le formulaire est validé en entier AVANT de reconnaître une
+        // famille inscrite ou une demande en attente : sinon un formulaire
+        // vide suffirait à savoir si une adresse est connue (réponse
+        // request_sent au lieu d'une erreur de saisie).
         $contact = self::submit_contact();
         if (is_wp_error($contact)) {
             self::submit_redirect($contact->get_error_code(), $back);
         }
 
+        // Adresse du second parent déjà inscrite : refus différé après la
+        // reconnaissance d'une famille connue, qui peut redéclarer son
+        // propre second parent.
         $second_parent = self::submit_second_parent($email);
-        if (is_wp_error($second_parent)) {
+        $second_parent_taken = is_wp_error($second_parent) && $second_parent->get_error_code() === 'second_parent_email_taken';
+        if (is_wp_error($second_parent) && !$second_parent_taken) {
             self::submit_redirect($second_parent->get_error_code(), $back);
         }
 
@@ -290,6 +298,13 @@ class Psc_Requests {
         $payment = self::submit_payment();
         if (is_wp_error($payment)) {
             self::submit_redirect($payment->get_error_code(), $back);
+        }
+
+        if (self::submit_silently_accepted($email)) {
+            self::submit_redirect('request_sent', $back);
+        }
+        if ($second_parent_taken) {
+            self::submit_redirect('second_parent_email_taken', $back);
         }
 
         $token = bin2hex(random_bytes(32));
@@ -330,24 +345,27 @@ class Psc_Requests {
     }
 
     /**
-     * Cas où la demande est acceptée en apparence (« request_sent ») sans
-     * rien créer, réponse identique à un succès pour ne rien révéler à un
-     * tiers : limitation de débit atteinte, famille déjà enregistrée (qui
-     * reçoit directement son lien de connexion), demande confirmée déjà
-     * en attente de la mairie.
+     * Limitation de débit atteinte : la demande est acceptée en apparence
+     * (« request_sent ») sans rien créer, réponse identique à un succès.
+     * Contrôlée avant toute validation : ce formulaire est public.
+     *
+     * @return bool Vrai : répondre « envoyé » sans créer de demande.
+     */
+    private static function submit_rate_limited($email) {
+        $ok_ip = psc_rate_limit_by_ip('req_ip_', 5, HOUR_IN_SECONDS);
+        $ok_mail = psc_rate_limit('req_mail_' . $email, 3, DAY_IN_SECONDS);
+        return !$ok_ip || !$ok_mail;
+    }
+
+    /**
+     * Autres cas acceptés en apparence, une fois le formulaire validé :
+     * famille déjà enregistrée (qui reçoit directement son lien de
+     * connexion), demande confirmée déjà en attente de la mairie.
      *
      * @return bool Vrai : répondre « envoyé » sans créer de demande.
      */
     private static function submit_silently_accepted($email) {
         global $wpdb;
-
-        // Limitation stricte : ce formulaire est public.
-        $ok_ip = psc_rate_limit_by_ip('req_ip_', 5, HOUR_IN_SECONDS);
-        $ok_mail = psc_rate_limit('req_mail_' . $email, 3, DAY_IN_SECONDS);
-        if (!$ok_ip || !$ok_mail) {
-            // Réponse identique : ne pas révéler que la limite est atteinte.
-            return true;
-        }
 
         // Si la famille est déjà enregistrée, on ne crée pas de demande :
         // on lui envoie directement son lien de connexion. Le message

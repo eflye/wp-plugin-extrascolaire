@@ -832,11 +832,25 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         for ($i = 0; $i < 4; $i++) $codes[] = $msg_of($profile_post($pid, $emails['nouvelle']));
         $mails = array();
         $codes[] = $msg_of($profile_post($pid, $emails['nouvelle']));
+        // SAU-02 : quota épuisé, une adresse déjà inscrite reçoit la même
+        // réponse qu'une adresse libre.
+        $taken_code = $msg_of($profile_post($pid, $emails['occupant']));
         remove_filter('psc_rate_limit_enabled', '__return_true', 100);
+        $check($taken_code === 'email_change_rate', 'SAU-02 : adresse inscrite distinguée après le quota → ' . $taken_code);
         delete_transient($rl);
         $check(array_slice($codes, 0, 3) === array_fill(0, 3, 'profil_updated_email_pending'), 'SEC-10 : demandes légitimes refusées : ' . implode(', ', $codes));
         $check($codes[3] === 'email_change_rate' && $codes[4] === 'email_change_rate', 'SEC-10 : 4e demande du jour acceptée : ' . implode(', ', $codes));
         $check(count($mails) === 0, 'SEC-10 : e-mail envoyé au-delà de la limite');
+
+        /* ---------- SAU-02 : formulaire public validé avant de reconnaître une adresse ---------- */
+        $mails = array();
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = $_REQUEST = array('action' => 'psc_submit_request', '_wpnonce' => wp_create_nonce('psc_submit_request'), 'req_email' => $emails['titulaire']);
+        $r = $run(function () { do_action('admin_post_nopriv_psc_submit_request'); });
+        $check($msg_of($r) === 'coordonnees_incomplete' && count($mails) === 0, 'SAU-02 : formulaire vide d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $r = $submit_request('Verifsessions', 'titulaire');
+        $check($msg_of($r) === 'request_sent' && count($mails) === 1, 'SAU-02 : formulaire complet d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $_POST = $_REQUEST = array();
 
         /* ---------- PERF-07 : rapprochement supprimé avec le texte libre (RGPD-10) ---------- */
         $check(!method_exists('Psc_Requests', 'allergies_to_reconcile') && !has_action('admin_post_psc_reconcile_request_allergies'), 'PERF-07 : le rapprochement des allergies existe encore');
