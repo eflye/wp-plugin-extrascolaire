@@ -38,6 +38,11 @@ function psc_audit_action_registry() {
         'psc_cancel_email_change' => array(
             'action' => 'famille.email_change_annule', 'categorie' => 'authentification', 'objet' => 'famille', 'niveau' => 'normal',
         ),
+        // Bouton « Confirmer » de la page ouverte par le lien envoyé à la
+        // nouvelle adresse (SAU-05) : jeton, sans session.
+        'psc_confirm_email_change' => array(
+            'action' => 'famille.email_change_confirme', 'categorie' => 'authentification', 'objet' => 'famille', 'niveau' => 'normal',
+        ),
         // Bouton « Annuler » de l'avis envoyé à l'ancienne adresse (SEC-02) :
         // jeton, sans session.
         'psc_cancel_email_change_link' => array(
