@@ -3,9 +3,10 @@
  * Fige « maintenant » pour l'extension périscolaire, sur demande du banc
  * de test. Inerte tant que l'option ci-dessous n'est pas renseignée.
  *
- * Ce dossier n'est monté que dans l'environnement de développement
- * (docker-compose.yml) et n'entre dans aucune archive de distribution :
- * même principe que mailpit-smtp.php à côté.
+ * Ce dossier est monté par docker-compose.yml (stacks de travail et de
+ * test, CI) et par docker-compose.prod.yml (instance de test bêta), et
+ * n'entre dans aucune archive de distribution : même principe que
+ * mailpit-smtp.php à côté.
  *
  * Pourquoi figer le temps. Le délai de modification d'un jour se mesure
  * par rapport à l'instant présent. Un scénario qui vérifie qu'un jour est

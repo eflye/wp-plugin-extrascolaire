@@ -866,6 +866,20 @@ foreach ($psc_fonts as $psc_font) {
 }
 
 /* ---------------------------------------------------------------- */
+/* mu-plugins — garde d'accès direct en première instruction (SLI-07) */
+/* ---------------------------------------------------------------- */
+
+foreach (glob(__DIR__ . '/../../mu-plugins/*.php') as $psc_mu) {
+    $psc_code = '';
+    foreach (token_get_all((string) file_get_contents($psc_mu)) as $psc_tok) {
+        if (is_array($psc_tok) && in_array($psc_tok[0], array(T_OPEN_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE), true)) continue;
+        $psc_code .= is_array($psc_tok) ? $psc_tok[1] : $psc_tok;
+        if (strlen($psc_code) >= 32) break;
+    }
+    $assert('mu-plugins/' . basename($psc_mu) . ' : garde ABSPATH en tête', strpos($psc_code, "if(!defined('ABSPATH'))exit;") === 0, true);
+}
+
+/* ---------------------------------------------------------------- */
 /* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
 /* ---------------------------------------------------------------- */
 
