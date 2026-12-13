@@ -140,6 +140,30 @@ test.describe.serial('Maintenance du backoffice', () => {
     }
   });
 
+  // SAU-10 : l'ancien code partagé a disparu ; l'étape des réglages
+  // signale l'absence d'intervenant nommé actif, et ne la signale plus
+  // dès qu'il y en a un.
+  test('réglages : absence d’intervenant actif signalée (SAU-10)', async ({ page }) => {
+    const saved = php(`echo base64_encode(serialize(get_option('psc_sidscm_intervenants', null)));`);
+    try {
+      php(`update_option('psc_sidscm_intervenants', array(array('id' => 'e2emaint', 'nom' => 'Inactif Maintenance', 'code_hash' => wp_hash_password('Code-Maint-2026'), 'active' => 0, 'expires_at' => '', 'created_at' => current_time('mysql')))); echo 'ok';`);
+      await loginAsAdmin(page);
+      await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_maintenance`);
+      const row = page.getByTestId('maintenance-reglage-intervenants');
+      await expect(row).toContainText('À faire :');
+      await expect(row).toContainText('personne ne peut pointer');
+      await expect(row.getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', /page=psc_settings#psc-sidscm$/);
+      await expect(page.getByTestId('maintenance-status-reglages')).toHaveText('À faire');
+
+      php(`update_option('psc_sidscm_intervenants', array(array('id' => 'e2emaint', 'nom' => 'Actif Maintenance', 'code_hash' => wp_hash_password('Code-Maint-2026'), 'active' => 1, 'expires_at' => '', 'created_at' => current_time('mysql')))); echo 'ok';`);
+      await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_maintenance`);
+      await expect(page.getByTestId('maintenance-reglage-intervenants')).toContainText('Fait :');
+      await expect(page.getByTestId('maintenance-reglage-intervenants').getByRole('link')).toHaveCount(0);
+    } finally {
+      php(`$v = unserialize(base64_decode('${saved}')); if ($v === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $v); echo 'ok';`);
+    }
+  });
+
   test('droits : réservée à la configuration', async ({ page }) => {
     try {
       php(`$u = get_user_by('login', 'admin'); $u->add_cap('psc_manage_config', false); echo 'ok';`);

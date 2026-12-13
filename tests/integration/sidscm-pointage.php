@@ -88,7 +88,7 @@ try {
     update_option('psc_sidscm_intervenants', $rows);
     $session['id'] = (string) $rows[0]['id'];
     $session['token'] = wp_generate_password(48, false, false);
-    set_transient('psc_sidscm_session_' . hash('sha256', $session['token']), array('id' => $session['id'], 'nom' => 'PscTestPointage'), 600);
+    set_transient('psc_sidscm_session_' . hash('sha256', $session['token']), array('id' => $session['id'], 'nom' => 'PscTestPointage', 'opened_at' => time()), 600);
 
     $wpdb->insert($t_par, array('email' => 'psc-test-pointage@example.test', 'nom' => 'PscTestPointage', 'active' => 1, 'created_at' => current_time('mysql')));
     $parent_id = (int) $wpdb->insert_id;

@@ -70,6 +70,17 @@ foreach ($registry as $hook => $entry) {
     }
 }
 
+// SAC-02 : le blocage d'un intervenant (écrit par le déverrouillage, sans
+// hook propre) et sa levée par la mairie sont des lignes de sécurité.
+if (psc_audit_categorie_for_action('intervenant.blocage') !== 'securite') {
+    throw new RuntimeException('intervenant.blocage : catégorie sécurité attendue.');
+}
+if (($registry['psc_sidscm_unblock']['action'] ?? '') !== 'intervenant.deblocage'
+    || psc_audit_categorie_for_action('intervenant.deblocage') !== 'securite'
+    || !isset($registered['psc_sidscm_unblock'])) {
+    throw new RuntimeException('psc_sidscm_unblock : levée de blocage absente du registre ou du journal de sécurité.');
+}
+
 WP_CLI::log(sprintf(
     'OK : %d actions publiques classées, %d entrées de registre validées (catégories, niveaux).',
     count($registered),

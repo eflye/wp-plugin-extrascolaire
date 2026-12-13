@@ -80,8 +80,8 @@ test('réglages : un visiteur non connecté ne peut rien enregistrer', async ({ 
   expect(php(`echo get_option('psc_mairie_email');`)).toBe(before);
 });
 
-test('réglages des intervenants : l’ancien code partagé disparaît dès qu’une identité existe (ADM-07)', async ({ page }) => {
-  const saved = php(`echo base64_encode(wp_json_encode(array(get_option('psc_sidscm_access_code'), get_option('psc_sidscm_intervenants'))));`);
+test('réglages des intervenants : l’ancien code partagé est effacé à l’enregistrement, les identités gardées (ADM-07, SAU-10)', async ({ page }) => {
+  const saved = php(`echo base64_encode(wp_json_encode(array(get_option('psc_sidscm_access_code', ''), get_option('psc_sidscm_intervenants'))));`);
   try {
     php(`update_option('psc_sidscm_access_code','CODEPARTAGE-E2E');
       update_option('psc_sidscm_intervenants', array(array('id'=>'e2eadm07','nom'=>'Intervenant E2E','code_hash'=>wp_hash_password('code-e2e-adm07'),'active'=>1,'expires_at'=>'','created_at'=>current_time('mysql'))));
@@ -94,6 +94,6 @@ test('réglages des intervenants : l’ancien code partagé disparaît dès qu�
     expect(php(`echo get_option('psc_sidscm_access_code');`)).toBe('');
     expect(php(`echo count(Psc_Sidscm::intervenants());`)).toBe('1');
   } finally {
-    php(`$v = json_decode(base64_decode('${saved}'), true); update_option('psc_sidscm_access_code', $v[0]); update_option('psc_sidscm_intervenants', $v[1] ?: array()); echo 'ok';`);
+    php(`$v = json_decode(base64_decode('${saved}'), true); if ((string) $v[0] === '') delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $v[0]); update_option('psc_sidscm_intervenants', $v[1] ?: array()); echo 'ok';`);
   }
 });

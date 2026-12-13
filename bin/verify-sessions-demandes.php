@@ -29,7 +29,10 @@
  *  - SEC-03 : écran intervenants — session révoquée dès que l'intervenant
  *    est désactivé, code de moins de 8 caractères refusé à la création ou
  *    à la modification (code existant conservé), identifiant obligatoire,
- *    limite d'échecs par intervenant.
+ *    plafond d'échecs par intervenant toutes adresses confondues.
+ *  - SAC-02 : blocage d'un intervenant depuis une adresse IP sans le
+ *    bloquer ailleurs, blocage partout au plafond, une ligne de journal
+ *    par blocage, levée par la mairie sur toutes les adresses.
  *  - RGPD-06 : liste intervenants — allergies et régime (INT-05) transmis
  *    seulement pour un enfant attendu au midi, personnes autorisées seulement sur demande
  *    (semaine en cours).
@@ -53,8 +56,9 @@
  *    adresse IP et par heure, un seul refus de lien.
  *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
  *    consultation n'est close que par sa propre échéance.
- *  - SAU-10 : une session ouverte avec l'ancien code partagé meurt quand
- *    ce code change.
+ *  - SAU-10 : l'ancien code partagé et ses sessions n'ouvrent plus rien ;
+ *    une session vit au plus 12 h depuis le
+ *    déverrouillage, renouvellements compris.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
  *
@@ -129,8 +133,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
     $purge_transients();
 
-    // Registre des intervenants : un registre non vide désactive l'ancien
-    // code partagé (SEC-03). Les intervenants de test laissés par un run
+    // Registre des intervenants : seuls les intervenants nommés ouvrent
+    // l'écran (SAU-10). Les intervenants de test laissés par un run
     // interrompu (erreur fatale, qui contourne finally) sont d'abord
     // retirés, puis la valeur d'origine est sauvegardée et restaurée à
     // l'identique en fin de run, y compris sur erreur fatale (shutdown).
@@ -463,8 +467,24 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $actor = $auth->invoke(null, '', $iid, 'Code-Long-123');
         $check(is_array($actor) && $actor['id'] === $iid, 'SEC-03 : code valide refusé pour son intervenant');
         $token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $token), $actor, HOUR_IN_SECONDS);
+        set_transient($skey->invoke(null, $token), $actor + array('opened_at' => time()), HOUR_IN_SECONDS);
         $check(is_array($auth->invoke(null, $token, $iid, '')), 'SEC-03 : session valide refusée');
+        // SAU-10 : durée de vie absolue de 12 h depuis le déverrouillage,
+        // renouvellements compris ; une session sans instant d'ouverture
+        // (ouverte avant la règle) est échue.
+        $old_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $old_token), $actor + array('opened_at' => time() - Psc_Sidscm::SESSION_MAX_LIFETIME - 1), HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $old_token, '', '') === false, 'SAU-10 : session ouverte depuis plus de 12 h acceptée');
+        $check(get_transient($skey->invoke(null, $old_token)) === false, 'SAU-10 : session de plus de 12 h non supprimée');
+        set_transient($skey->invoke(null, $old_token), $actor, HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $old_token, '', '') === false, 'SAU-10 : session sans instant d’ouverture acceptée');
+        $near_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $near_token), $actor + array('opened_at' => time() - Psc_Sidscm::SESSION_MAX_LIFETIME + 600), HOUR_IN_SECONDS);
+        $check(is_array($auth->invoke(null, $near_token, '', '')), 'SAU-10 : session de moins de 12 h refusée');
+        $near_timeout = (int) get_option('_transient_timeout_' . $skey->invoke(null, $near_token));
+        $check(wp_using_ext_object_cache() || ($near_timeout > 0 && $near_timeout <= time() + 600), 'SAU-10 : renouvellement au-delà des 12 h');
+        delete_transient($skey->invoke(null, $near_token));
+        delete_transient($skey->invoke(null, $old_token));
         // SAC-01 : hors déverrouillage, seule la session authentifie ; le
         // bon code sans session n'ouvre rien, et le déverrouillage refuse
         // même le bon code une fois la limite d'échecs atteinte.
@@ -505,28 +525,85 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         update_option('psc_sidscm_intervenants', $rows);
         $check($auth->invoke(null, $token, $iid, '') === false, 'SEC-03 : session d’un intervenant désactivé acceptée');
         $check(get_transient($skey->invoke(null, $token)) === false, 'SEC-03 : session d’un intervenant désactivé non supprimée');
-        // Limite d'échecs par intervenant (indépendante de l'adresse IP).
+        // SAC-02 : blocage dur par couple (intervenant, adresse IP) ; plafond
+        // par intervenant toutes adresses confondues (SEC-03 : la rotation
+        // d'adresse reste fermée) ; une ligne de journal par blocage ; levée
+        // par la mairie sur toutes les adresses.
         add_filter('psc_rate_limit_enabled', '__return_true', 100);
-        $rl_key = 'psc_rl_' . md5('sidscm_bad_id_' . $iid);
-        delete_transient($rl_key);
-        for ($i = 0; $i < Psc_Sidscm::BAD_CODES_PER_ID; $i++) $bad->invoke(null, $iid);
-        $check(psc_rate_limit_reached('sidscm_bad_id_' . $iid, Psc_Sidscm::BAD_CODES_PER_ID), 'SEC-03 : limite d’échecs par intervenant non atteinte');
-        $check($bad->invoke(null, $iid) === false, 'SEC-03 : échec au-delà de la limite par intervenant accepté');
+        $is_blocked = new ReflectionMethod('Psc_Sidscm', 'is_blocked');
+        $is_blocked->setAccessible(true);
+        $id_key = new ReflectionMethod('Psc_Sidscm', 'bad_id_key');
+        $id_key->setAccessible(true);
+        $pair_key = new ReflectionMethod('Psc_Sidscm', 'bad_pair_key');
+        $pair_key->setAccessible(true);
+        $saved_blocks = get_option(Psc_Sidscm::BLOCKS_OPTION, null);
+        $saved_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $sac02_transients = array();
+        $sac02_ips = array();
+        $use_ip = function ($ip) use (&$sac02_transients, &$sac02_ips) {
+            $_SERVER['REMOTE_ADDR'] = $ip;
+            $sac02_ips[] = $ip;
+            $sac02_transients[] = 'psc_rl_' . md5('sidscm_bad_' . $ip);
+            delete_transient(end($sac02_transients));
+        };
+        $blocages = function () use ($wpdb) {
+            return (int) $wpdb->get_var("SELECT COUNT(*) FROM " . psc_table('audit_log') . " WHERE action = 'intervenant.blocage'");
+        };
+        $check(Psc_Sidscm::unblock($iid), 'SAC-02 : levée refusée pour un intervenant du registre');
+        $check(Psc_Sidscm::unblock('inconnu-sac02') === false, 'SAC-02 : levée acceptée pour un intervenant inconnu');
+        $blocages_avant = $blocages();
+        $use_ip('203.0.113.81');
+        $last = null;
+        for ($i = 0; $i < Psc_Sidscm::BAD_CODES_PER_ID_IP; $i++) $last = $bad->invoke(null, $iid);
+        $check($last === true, 'SAC-02 : échec refusé avant la limite du couple');
+        $check($is_blocked->invoke(null, $iid, '203.0.113.81'), 'SAC-02 : couple non bloqué à la limite');
+        $check(!$is_blocked->invoke(null, $iid, '203.0.113.82'), 'SAC-02 : intervenant bloqué depuis une autre adresse par le blocage d’un couple');
+        $check($bad->invoke(null, $iid) === false, 'SAC-02 : échec au-delà de la limite du couple accepté');
+        $check($blocages() === $blocages_avant + 1, 'SAC-02 : blocage du couple non journalisé une fois');
+        $status = Psc_Sidscm::block_status($iid);
+        $check(is_array($status) && $status['portee'] === 'appareil' && $status['until'] > time(), 'SAC-02 : blocage du couple non visible par la mairie');
+        // Rotation d'adresse : sous la limite de chaque couple, le plafond
+        // par intervenant bloque partout.
+        $n = Psc_Sidscm::BAD_CODES_PER_ID_IP + 1;
+        $k = 82;
+        while ($n < Psc_Sidscm::BAD_CODES_PER_ID && $k < 100) {
+            $use_ip('203.0.113.' . $k++);
+            for ($j = 0; $j < Psc_Sidscm::BAD_CODES_PER_ID_IP - 1 && $n < Psc_Sidscm::BAD_CODES_PER_ID; $j++, $n++) $bad->invoke(null, $iid);
+        }
+        $check(psc_rate_limit_reached($id_key->invoke(null, $iid), Psc_Sidscm::BAD_CODES_PER_ID), 'SEC-03 : plafond par intervenant non atteint');
+        $use_ip('203.0.113.120');
+        $check($is_blocked->invoke(null, $iid, '203.0.113.120'), 'SEC-03 : intervenant non bloqué depuis une nouvelle adresse au-delà du plafond');
+        $check($bad->invoke(null, $iid) === false, 'SEC-03 : échec au-delà du plafond par intervenant accepté');
+        $res = $unlock();
+        $check(empty($res['success']) && ($res['data']['code'] ?? '') === 'rate', 'SAC-02 : déverrouillage tenté malgré le blocage de l’intervenant');
+        $check($blocages() === $blocages_avant + 2, 'SAC-02 : blocage toutes adresses non journalisé une fois');
+        $status = Psc_Sidscm::block_status($iid);
+        $check(is_array($status) && $status['portee'] === 'toutes_adresses', 'SAC-02 : blocage toutes adresses non visible par la mairie');
+        // Levée par la mairie : toutes les adresses, couple compris.
+        $old_keys = array($id_key->invoke(null, $iid));
+        foreach ($sac02_ips as $ip) $old_keys[] = $pair_key->invoke(null, $iid, $ip);
+        $check(Psc_Sidscm::unblock($iid), 'SAC-02 : levée du blocage refusée');
+        $check(!$is_blocked->invoke(null, $iid, '203.0.113.81') && !$is_blocked->invoke(null, $iid, '203.0.113.120'), 'SAC-02 : intervenant toujours bloqué après la levée');
+        $check(Psc_Sidscm::block_status($iid) === null, 'SAC-02 : blocage encore affiché après la levée');
+        foreach ($old_keys as $key) delete_transient('psc_rl_' . md5($key));
+        foreach ($sac02_transients as $t) delete_transient($t);
         remove_filter('psc_rate_limit_enabled', '__return_true', 100);
-        delete_transient($rl_key);
-        delete_transient('psc_rl_' . md5('sidscm_bad_' . psc_client_ip()));
+        if ($saved_blocks === null) delete_option(Psc_Sidscm::BLOCKS_OPTION); else update_option(Psc_Sidscm::BLOCKS_OPTION, $saved_blocks, false);
+        if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+        $_POST = $_REQUEST = array();
 
-        // SAU-10 : une session ouverte avec l'ancien code partagé (registre
-        // vide) meurt quand ce code change.
+        // SAU-10 : l'ancien code partagé a disparu. Même registre vide et
+        // valeur restée dans l'ancienne option, il n'ouvre rien ; une
+        // session ouverte avec lui (sans identifiant) est refusée et
+        // supprimée.
         delete_option('psc_sidscm_intervenants');
         update_option('psc_sidscm_access_code', 'Partage-Verif-1');
-        $legacy_actor = $auth->invoke(null, '', '', 'partage-verif-1');
-        $check(is_array($legacy_actor) && $legacy_actor['id'] === null, 'SAU-10 données : code partagé refusé, registre vide');
+        $check($auth->invoke(null, '', '', 'Partage-Verif-1') === false, 'SAU-10 : ancien code partagé accepté, registre vide');
+        $check($auth->invoke(null, '', '', 'partage-verif-1') === false, 'SAU-10 : ancien code partagé accepté sans tenir compte de la casse');
         $legacy_token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $legacy_token), $legacy_actor, HOUR_IN_SECONDS);
-        $check(is_array($auth->invoke(null, $legacy_token, '', '')), 'SAU-10 : session du code partagé refusée');
-        update_option('psc_sidscm_access_code', 'Partage-Verif-2');
-        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session du code partagé valide après changement du code');
+        set_transient($skey->invoke(null, $legacy_token), array('id' => null, 'nom' => 'écran intervenants (ancien code partagé)', 'opened_at' => time()), HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session de l’ancien code partagé acceptée');
+        $check(get_transient($skey->invoke(null, $legacy_token)) === false, 'SAU-10 : session de l’ancien code partagé non supprimée');
         delete_transient($skey->invoke(null, $legacy_token));
         if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
         if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);

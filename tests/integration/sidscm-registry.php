@@ -13,8 +13,9 @@ if (wp_check_password('mauvais-code', $rows[0]['code_hash'])) {
     fwrite(STDERR, "FAIL: code incorrect accepté\n"); exit(1);
 }
 update_option('psc_sidscm_intervenants', $rows);
-if (Psc_Sidscm::public_intervenants()[0]['nom'] !== 'Agent de test') {
-    fwrite(STDERR, "FAIL: identité active non publiée\n"); exit(1);
+// SDO-09 : avant connexion, prénom et initiale du nom seulement.
+if (Psc_Sidscm::public_intervenants()[0]['nom'] !== 'Agent D.') {
+    fwrite(STDERR, "FAIL: identité active non publiée en prénom et initiale\n"); exit(1);
 }
 $rows[0]['active'] = 0;
 update_option('psc_sidscm_intervenants', $rows);

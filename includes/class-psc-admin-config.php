@@ -8,6 +8,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
 
     public static function init() {
         add_action('admin_post_psc_save_settings', array(__CLASS__, 'handle_save_settings'));
+        add_action('admin_post_psc_sidscm_unblock', array(__CLASS__, 'handle_sidscm_unblock'));
         add_action('admin_post_psc_save_tarif', array(__CLASS__, 'handle_save_tarif'));
         add_action('admin_post_psc_delete_tarif', array(__CLASS__, 'handle_delete_tarif'));
         add_action('admin_post_psc_save_email_templates', array(__CLASS__, 'handle_save_email_templates'));
@@ -40,6 +41,32 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             'resume' => sprintf(__('Tarif %1$s : %2$s € à partir du %3$s.', 'periscolaire-registration'), $code, number_format_i18n((float) $raw, 2), date_i18n('d/m/Y', strtotime($debut))),
         ));
         wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=tarif_saved#psc-tarifs'));
+        exit;
+    }
+
+    /**
+     * Levée du blocage d'un intervenant (SAC-02) : après trop de codes
+     * erronés, l'intervenant est bloqué une heure ; la mairie peut le
+     * débloquer sans attendre, sur toutes les connexions.
+     */
+    public static function handle_sidscm_unblock() {
+        self::guard('psc_sidscm_unblock');
+        $id = sanitize_key((string) psc_post('intervenant_id'));
+        $row = null;
+        foreach (Psc_Sidscm::intervenants() as $candidate) {
+            if ((string) $candidate['id'] === $id) { $row = $candidate; break; }
+        }
+        if (!$row || !Psc_Sidscm::unblock($id)) {
+            wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=sidscm_unblock_invalid#psc-sidscm'));
+            exit;
+        }
+        Psc_Audit::log('intervenant.deblocage', array(
+            'objet_type' => 'reglage',
+            'meta' => array('intervenant_id' => $id),
+            /* translators: %s: nom de l'intervenant */
+            'resume' => sprintf(__('Blocage de l’intervenant %s levé.', 'periscolaire-registration'), (string) $row['nom']),
+        ));
+        wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=sidscm_unblocked#psc-sidscm'));
         exit;
     }
 
@@ -238,19 +265,11 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         update_option('psc_email_confirmation_ttl_days', max(1, min(30, $email_ttl_days)));
     }
 
-    /** Écran des intervenants : code partagé, intervenants nommés, page. */
+    /** Écran des intervenants : intervenants nommés, page. */
     private static function save_sidscm() {
-        $sidscm_code = isset($_POST['sidscm_access_code']) ? mb_substr(trim(sanitize_text_field(wp_unslash($_POST['sidscm_access_code']))), 0, 40) : '';
-        $previous = (string) get_option('psc_sidscm_access_code', '');
-        // Le champ revient à chaque enregistrement : la longueur minimale
-        // (SEC-03) ne vise qu'un code modifié, un ancien code court reste
-        // valable. Vider le champ reste possible.
-        $min = class_exists('Psc_Sidscm') ? Psc_Sidscm::MIN_CODE_LENGTH : 8;
-        if ($sidscm_code !== $previous && $sidscm_code !== '' && mb_strlen($sidscm_code) < $min) {
-            set_transient('psc_sidscm_shared_rejected_' . get_current_user_id(), 1, 5 * MINUTE_IN_SECONDS);
-        } else {
-            update_option('psc_sidscm_access_code', $sidscm_code);
-        }
+        // L'ancien code partagé n'ouvre plus rien (SAU-10) : sa valeur,
+        // gardée en clair, disparaît au premier enregistrement.
+        delete_option('psc_sidscm_access_code');
         if (class_exists('Psc_Sidscm')) {
             $rows = isset($_POST['sidscm_intervenants']) && is_array($_POST['sidscm_intervenants']) ? wp_unslash($_POST['sidscm_intervenants']) : array();
             update_option('psc_sidscm_intervenants', Psc_Sidscm::sanitize_intervenants($rows));
@@ -261,10 +280,6 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             if ($rejected) {
                 set_transient('psc_sidscm_rejected_' . get_current_user_id(), array_values($rejected), 5 * MINUTE_IN_SECONDS);
             }
-            // Dès qu'une identité existe, l'ancien code partagé n'est plus
-            // accepté : effacé, il ne revient pas en silence si toutes les
-            // identités sont supprimées plus tard.
-            if (Psc_Sidscm::intervenants()) update_option('psc_sidscm_access_code', '');
         }
         update_option('psc_sidscm_page_id', psc_post_int('sidscm_page_id', 0));
         update_option('psc_form_page_id', psc_post_int('form_page_id', 0));
