@@ -717,7 +717,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $psc_month_key = $psc_month_keys[0];
         }
         $requested_month = isset($_GET['psc_mois']) ? sanitize_text_field(wp_unslash($_GET['psc_mois'])) : '';
-        if (preg_match('/^\d{4}-\d{2}$/', $requested_month) && in_array($requested_month, $psc_month_keys, true)) {
+        if (psc_valid_month($requested_month) && in_array($requested_month, $psc_month_keys, true)) {
             $psc_month_key = $requested_month;
         }
         $psc_month_index = array_search($psc_month_key, $psc_month_keys, true);

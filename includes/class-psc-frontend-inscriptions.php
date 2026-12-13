@@ -142,7 +142,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         $year = Psc_School_Year::active();
         $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
 
-        if (!preg_match('/^\d{4}-\d{2}$/', (string) $ym)) {
+        if (!psc_valid_month((string) $ym)) {
             $ym = self::default_month($year);
         }
 
@@ -237,7 +237,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
     protected static function ajax_month($year) {
         $requested = psc_post('month');
         $months = wp_list_pluck(Psc_School_Year::months($year->year_key), 'key');
-        if (preg_match('/^\d{4}-\d{2}$/', $requested) && in_array($requested, $months, true)) {
+        if (psc_valid_month($requested) && in_array($requested, $months, true)) {
             return $requested;
         }
         return self::default_month($year);

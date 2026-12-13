@@ -542,7 +542,7 @@ class Psc_Planning {
      */
     public static function sibling_summary($children, $months) {
         $months = array_values(array_filter((array) $months, function ($m) {
-            return is_string($m) && preg_match('/^\d{4}-\d{2}$/', $m);
+            return psc_valid_month($m) !== false;
         }));
         $per_child = array();
         $month_days = 0;
@@ -1233,7 +1233,7 @@ class Psc_Planning {
     public static function reset_month_exceptions($child_id, $ym) {
         global $wpdb;
         $child_id = (int) $child_id;
-        if (!$child_id || !preg_match('/^\d{4}-\d{2}$/', $ym)) return 0;
+        if (!$child_id || !psc_valid_month($ym)) return 0;
 
         $start = $ym . '-01';
         $end   = gmdate('Y-m-t', strtotime($start));
