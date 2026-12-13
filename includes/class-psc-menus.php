@@ -453,16 +453,11 @@ class Psc_Menus {
      * sans_porc/vegan ne filtrent RIEN ici : le menu envoyé est le même
      * pour tout le monde, ces informations servent la cuisine (visible
      * côté admin > Enfants), pas ce message.
+     *
+     * @return int[] Identifiants des familles.
      */
-    public static function recipients() {
-        global $wpdb;
-        $t_parent = psc_table('parents');
-        $t_child  = psc_table('children');
-        return $wpdb->get_results(
-            "SELECT DISTINCT p.* FROM $t_parent p
-             INNER JOIN $t_child c ON c.parent_id = p.id
-             WHERE p.active = 1 AND p.menu_emails = 1 AND " . Psc_School_Years::inscrit_ouvert_sql('c.id')
-        );
+    public static function recipient_ids() {
+        return self::family_ids(1);
     }
 
     /**
@@ -471,14 +466,20 @@ class Psc_Menus {
      * comprenne l'écart avec le nombre de familles inscrites.
      */
     public static function opted_out_count() {
+        return count(self::family_ids(0));
+    }
+
+    /** Familles actives à enfant inscrit, selon leur choix de recevoir les menus (1) ou non (0). */
+    private static function family_ids($menu_emails) {
         global $wpdb;
         $t_parent = psc_table('parents');
         $t_child  = psc_table('children');
-        return (int) $wpdb->get_var(
-            "SELECT COUNT(DISTINCT p.id) FROM $t_parent p
+        return array_map('intval', $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT p.id FROM $t_parent p
              INNER JOIN $t_child c ON c.parent_id = p.id
-             WHERE p.active = 1 AND p.menu_emails = 0 AND " . Psc_School_Years::inscrit_ouvert_sql('c.id')
-        );
+             WHERE p.active = 1 AND p.menu_emails = %d AND " . Psc_School_Years::inscrit_ouvert_sql('c.id'),
+            (int) $menu_emails
+        )));
     }
 
     /* ------------------------------------------------------------------ */
@@ -541,7 +542,7 @@ class Psc_Menus {
      */
     public static function send($menu, $lot = '') {
         global $wpdb;
-        $famille_ids = array_map('intval', wp_list_pluck(self::recipients(), 'id'));
+        $famille_ids = self::recipient_ids();
         $lot = Psc_Envois::lot($lot);
         // Exemplaire de la mairie (Réglages › Notifications) : un seul par
         // envoi. Le même formulaire soumis deux fois (même lot) n'en envoie

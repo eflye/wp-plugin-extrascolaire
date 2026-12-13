@@ -38,6 +38,10 @@ try {
         ob_start(); include PSC_PATH.'templates/'.$file; $html = ob_get_clean();
         $assert(strpos($html, 'Origine de la viande') !== false, 'Titre '.$file);
         $assert(strpos($html, esc_html($origin)) !== false, 'Texte '.$file);
+        // Gabarit partiel commun (MEN-14) : classes et repères propres à chaque vue.
+        $prefix = $file === 'guest-menu.php' ? 'psc-guest-menu' : 'psc-portal-menu';
+        $assert(strpos($html, 'class="'.$prefix.'-table"') !== false && strpos($html, 'data-testid=""') === false, 'Tableau '.$file);
+        $assert(($file === 'portal-menu-block.php') === (strpos($html, 'data-testid="portal-menu-table"') !== false), 'Repère du tableau '.$file);
     }
     $menu = $legacy_menu;
     Psc_Mailer::send_weekly_menu((object) array('email'=>'menu-test@example.invalid'), $menu);
