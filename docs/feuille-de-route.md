@@ -127,19 +127,19 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | Catégorie | Constats | Traités | Restants | Où |
 |---|---|---|---|---|
 | Incohérences fonctionnelles (dont le critique, RES-01) | 144 | 144 | 0 | — |
-| Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 1 | 24 | 6.3, 6.5 |
-| Données personnelles | 13 | 0 | 13 | 6.3, 6.5 |
-| Redondances | 34 | 0 | 34 | 6.4, 6.5 |
-| Code mort | 17 | 0 | 17 | 6.5 |
-| Outillage | 11 | 0 | 11 | 6.4, 6.5 |
+| Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 21 | 4 | 6.3, 6.5 |
+| Données personnelles | 13 | 8 | 5 | 6.3, 6.5 |
+| Redondances | 34 | 25 | 9 | 6.4, 6.5 |
+| Code mort | 17 | 14 | 3 | 6.5 |
+| Outillage | 11 | 10 | 1 | 6.4, 6.5 |
 | Commentaires | 177 | 0 | 177 | 6.6 |
-| **Total** | **421** | **145** | **276** | |
+| **Total** | **421** | **222** | **199** | |
 
-Restent sur le code 99 constats : aucun de gravité haute, 15 moyens, 84 bas. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session.
+Restent sur le code 22 constats, aucun de gravité haute. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
 
 **Incohérences, traitées les 12 et 13/12/2026** (PR #124 pour RES-01, publié en 5.46.1 ; PR #127 pour les 143 autres) : 120 corrigées directement, OUT-13 (P3-02, section 3) et les 22 qui demandaient un arbitrage, implémentées selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0).
 
-**Ordre conseillé pour la suite.** D'abord la sécurité et les données personnelles de 6.3. Ensuite les redondances et l'outillage de 6.4. 6.5 et 6.6 par lots de nettoyage, un domaine à la fois.
+**Ordre conseillé pour la suite.** D'abord les décisions en attente (6.3, 6.4), puis le lot des factorisations transverses RED-09, RED-11 et RED-12, enfin les commentaires de 6.6, par lots.
 
 **Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Sans objet tant que la production n'a pas d'usage réel (constat du 12/12/2026). Qui débloque : exploitation, mairie.
 
@@ -151,45 +151,26 @@ Aucun : SAC-01, le dernier, est corrigé (13/12/2026).
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [FAM-08](audits/2026-12-11/fam.md#fam-08) | Journal d'audit des personnes autorisées : nom et e-mail du titulaire écrits dans le résumé, même quand le second parent agit *(vu aussi en [SDO-04](audits/2026-12-11/sdo.md#sdo-04))* | S | confirmé | développement | ouvert |
-| [CPT-09](audits/2026-12-11/cpt.md#cpt-09) | Désactiver puis réactiver une famille rend leur validité aux sessions et aux liens émis avant la désactivation | S | confirmé | développement | ouvert |
-| [ADM-05](audits/2026-12-11/adm.md#adm-05) | Habilitations : enregistrer le profil d'un administrateur lui fixe les sept capacités à titre individuel | S | confirmé | développement | ouvert |
 | [RGP-02](audits/2026-12-11/rgp.md#rgp-02) | Export RGPD incomplet : colonnes personnelles absentes (demandes d'inscription, profil, scolarité, journal d'audit) *(vu aussi en [SDO-07](audits/2026-12-11/sdo.md#sdo-07))* | M | confirmé | DPO, puis développement | ouvert |
-| [SAC-02](audits/2026-12-11/sac.md#sac-02) | Un visiteur anonyme peut empêcher un intervenant de déverrouiller son écran | M | confirmé | développement | ouvert |
-| [SAC-03](audits/2026-12-11/sac.md#sac-03) | Un agent habilité « Configuration » peut s'attribuer toutes les autres habilitations depuis son propre profil | S | confirmé | développement | ouvert |
+| [SAC-02](audits/2026-12-11/sac.md#sac-02) | Un visiteur anonyme peut empêcher un intervenant de déverrouiller son écran | M | confirmé | développement | partiel, décision en attente |
 | [SAC-04](audits/2026-12-11/sac.md#sac-04) | La validation d'une demande réécrit un foyer existant retrouvé par l'adresse de son second parent | M | confirmé | mairie, puis développement | ouvert |
-| [SIN-01](audits/2026-12-11/sin.md#sin-01) | XSS stocké : esc_js() dans un attribut onclick avec le nom d'une personne autorisée | S | confirmé | développement | ouvert |
-| [SAU-02](audits/2026-12-11/sau.md#sau-02) | Énumération des adresses e-mail des familles par le formulaire public et par le profil | M | confirmé | développement | ouvert |
+| [SAU-02](audits/2026-12-11/sau.md#sau-02) | Énumération des adresses e-mail des familles par le formulaire public et par le profil | M | confirmé | développement | partiel, décision en attente |
 | [SDO-01](audits/2026-12-11/sdo.md#sdo-01) | Pièces jointes des diffusions stockées dans la médiathèque publique, y compris pour un envoi ciblé sur des familles *(vu aussi en [SFI-04](audits/2026-12-11/sfi.md#sfi-04))* | M | confirmé | DPO, puis développement | ouvert |
 | [SDO-02](audits/2026-12-11/sdo.md#sdo-02) | Accès de la mairie aux données d'enfants non journalisés : écrans de lecture et export CSV du planning | M | confirmé | DPO, puis développement | ouvert |
 
 ### 6.4 Incohérences fonctionnelles et dette, gravité moyenne
 
-**Réservations et planning**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| [RES-15](audits/2026-12-11/res.md#res-15) | Règle de résolution du planning recopiée dans six fonctions et deux lectures du calendrier d'ouverture | L | confirmé | développement | ouvert |
-
 **Espace familles**
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| Piste | Champ IBAN (portail, inscription, réglages) : `reportValidity()` à la perte du focus ramène le focus sur un IBAN invalide, l'utilisateur au clavier ne peut plus quitter le champ (piège clavier, RGAA 12.13 / WCAG 2.1.2). Relevé le 12/12/2026 en corrigeant les tests, préexistant | S | constaté | développement | ouvert |
-| [FAM-14](audits/2026-12-11/fam.md#fam-14) | Vestiges du dépôt d'assurance et des personnes autorisées dans le formulaire public (retirés le 10/09/2026) *(vu aussi en [RES-17](audits/2026-12-11/res.md#res-17), [SFI-11](audits/2026-12-11/sfi.md#sfi-11))* | M | non contre-vérifié | développement | ouvert |
+| [FAM-14](audits/2026-12-11/fam.md#fam-14) | Vestiges du dépôt d'assurance et des personnes autorisées dans le formulaire public (retirés le 10/09/2026) *(vu aussi en [RES-17](audits/2026-12-11/res.md#res-17), [SFI-11](audits/2026-12-11/sfi.md#sfi-11))* | M | non contre-vérifié | développement | partiel, vérification en production avant retrait |
 
 **E-mails, diffusions, échanges**
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [COM-10](audits/2026-12-11/com.md#com-10) | Deux files d'envoi : les diffusions restent hors Psc_Envois, sans reprise ni relance des seuls échecs | L | confirmé | développement | ouvert |
-
-**Outillage et dépôt**
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| Piste | Banc local : des specs lancent WP-CLI en root (`podman exec … --allow-root`) et créent des dossiers de `uploads/psc-private/` que www-data ne peut plus écrire ; les scripts `bin/verify` lancés ensuite échouent (`Permission denied`). Passer `-u www-data` dans leurs helpers. Relevé le 13/12/2026 | S | constaté | développement | ouvert |
-| [OUT-01](audits/2026-12-11/out.md#out-01) | Quatorze scripts de test ne sont lancés par aucun workflow ni aucune spec | M | confirmé | développement | ouvert |
+| [COM-10](audits/2026-12-11/com.md#com-10) | Deux files d'envoi : les diffusions restent hors Psc_Envois, sans reprise ni relance des seuls échecs | L | confirmé | développement | partiel, décision en attente |
 
 ### 6.5 Nettoyage, gravité basse
 
@@ -197,44 +178,17 @@ Un lot par domaine et par nature. Chaque référence renvoie au détail (emplace
 
 | Domaine | Nature | Nombre | Effort (S / M / L) | Références |
 |---|---|---|---|---|
-| Facturation | redondances | 1 | 0 / 1 / 0 | [FAC-15](audits/2026-12-11/fac.md#fac-15) |
-| Facturation | code mort | 1 | 1 / 0 / 0 | [FAC-16](audits/2026-12-11/fac.md#fac-16) |
-| Réservations et planning | code mort | 2 | 1 / 1 / 0 | [RES-16](audits/2026-12-11/res.md#res-16), [RES-18](audits/2026-12-11/res.md#res-18) |
-| Espace familles | redondances | 1 | 0 / 1 / 0 | [FAM-18](audits/2026-12-11/fam.md#fam-18) |
-| Espace familles | code mort | 1 | 1 / 0 / 0 | [FAM-17](audits/2026-12-11/fam.md#fam-17) |
-| Comptes et gestion des familles | redondances | 2 | 1 / 1 / 0 | [CPT-11](audits/2026-12-11/cpt.md#cpt-11), [CPT-12](audits/2026-12-11/cpt.md#cpt-12) |
-| Comptes et gestion des familles | code mort | 1 | 1 / 0 / 0 | [CPT-13](audits/2026-12-11/cpt.md#cpt-13) |
-| Années et calendrier | redondances | 2 | 0 / 1 / 1 | [ANN-17](audits/2026-12-11/ann.md#ann-17), [ANN-24](audits/2026-12-11/ann.md#ann-24) |
-| Années et calendrier | code mort | 1 | 1 / 0 / 0 | [ANN-23](audits/2026-12-11/ann.md#ann-23) |
-| Cantine et menus | redondances | 5 | 2 / 3 / 0 | [MEN-07](audits/2026-12-11/men.md#men-07), [MEN-08](audits/2026-12-11/men.md#men-08), [MEN-12](audits/2026-12-11/men.md#men-12), [MEN-13](audits/2026-12-11/men.md#men-13), [MEN-14](audits/2026-12-11/men.md#men-14) |
-| E-mails, diffusions, échanges | redondances | 1 | 0 / 1 / 0 | [COM-15](audits/2026-12-11/com.md#com-15) |
-| E-mails, diffusions, échanges | code mort | 1 | 1 / 0 / 0 | [COM-16](audits/2026-12-11/com.md#com-16) |
-| Socle et réglages | redondances | 1 | 1 / 0 / 0 | [ADM-10](audits/2026-12-11/adm.md#adm-10) |
-| Socle et réglages | code mort | 1 | 1 / 0 / 0 | [ADM-12](audits/2026-12-11/adm.md#adm-12) |
-| RGPD et journal | redondances | 1 | 1 / 0 / 0 | [RGP-15](audits/2026-12-11/rgp.md#rgp-15) |
+| Années et calendrier | redondances | 1 | 0 / 0 / 1 | [ANN-17](audits/2026-12-11/ann.md#ann-17) |
+| Cantine et menus | redondances | 1 | 0 / 1 / 0 | [MEN-13](audits/2026-12-11/men.md#men-13) |
 | RGPD et journal | code mort | 1 | 1 / 0 / 0 | [RGP-14](audits/2026-12-11/rgp.md#rgp-14) |
-| RGPD et journal | données personnelles | 1 | 1 / 0 / 0 | [RGP-13](audits/2026-12-11/rgp.md#rgp-13) |
-| Intervenants et thème | redondances | 3 | 1 / 2 / 0 | [INT-11](audits/2026-12-11/int.md#int-11), [INT-12](audits/2026-12-11/int.md#int-12), [INT-13](audits/2026-12-11/int.md#int-13) |
-| Intervenants et thème | code mort | 2 | 2 / 0 / 0 | [INT-08](audits/2026-12-11/int.md#int-08), [INT-14](audits/2026-12-11/int.md#int-14) |
-| Intervenants et thème | données personnelles | 2 | 2 / 0 / 0 | [INT-05](audits/2026-12-11/int.md#int-05), [INT-07](audits/2026-12-11/int.md#int-07) |
-| Redondances transverses | redondances | 8 | 3 / 5 / 0 | [RED-09](audits/2026-12-11/red.md#red-09), [RED-10](audits/2026-12-11/red.md#red-10), [RED-11](audits/2026-12-11/red.md#red-11), [RED-12](audits/2026-12-11/red.md#red-12), [RED-13](audits/2026-12-11/red.md#red-13), [RED-14](audits/2026-12-11/red.md#red-14), [RED-15](audits/2026-12-11/red.md#red-15), [RED-17](audits/2026-12-11/red.md#red-17) |
-| Redondances transverses | code mort | 2 | 1 / 1 / 0 | [RED-07](audits/2026-12-11/red.md#red-07), [RED-08](audits/2026-12-11/red.md#red-08) |
+| Intervenants et thème | redondances | 1 | 0 / 1 / 0 | [INT-13](audits/2026-12-11/int.md#int-13) |
+| Redondances transverses | redondances | 4 | 1 / 3 / 0 | [RED-09](audits/2026-12-11/red.md#red-09), [RED-11](audits/2026-12-11/red.md#red-11), [RED-12](audits/2026-12-11/red.md#red-12), [RED-15](audits/2026-12-11/red.md#red-15) |
+| Redondances transverses | code mort | 1 | 0 / 1 / 0 | [RED-08](audits/2026-12-11/red.md#red-08) |
 | Cohérence transverse | redondances | 1 | 1 / 0 / 0 | [COH-11](audits/2026-12-11/coh.md#coh-11) |
-| Feuilles de style | redondances | 4 | 1 / 3 / 0 | [CSS-10](audits/2026-12-11/css.md#css-10), [CSS-11](audits/2026-12-11/css.md#css-11), [CSS-14](audits/2026-12-11/css.md#css-14), [CSS-15](audits/2026-12-11/css.md#css-15) |
-| Feuilles de style | code mort | 2 | 1 / 1 / 0 | [CSS-06](audits/2026-12-11/css.md#css-06), [CSS-12](audits/2026-12-11/css.md#css-12) |
-| Outillage et dépôt | redondances | 2 | 0 / 1 / 1 | [OUT-03](audits/2026-12-11/out.md#out-03), [OUT-08](audits/2026-12-11/out.md#out-08) |
-| Outillage et dépôt | outillage | 6 | 5 / 1 / 0 | [OUT-02](audits/2026-12-11/out.md#out-02), [OUT-04](audits/2026-12-11/out.md#out-04), [OUT-05](audits/2026-12-11/out.md#out-05), [OUT-07](audits/2026-12-11/out.md#out-07), [OUT-11](audits/2026-12-11/out.md#out-11), [OUT-12](audits/2026-12-11/out.md#out-12) |
-| Sécurité : accès | défense en profondeur | 1 | 1 / 0 / 0 | [SAC-05](audits/2026-12-11/sac.md#sac-05) |
-| Sécurité : injections | défense en profondeur | 4 | 4 / 0 / 0 | [SIN-02](audits/2026-12-11/sin.md#sin-02), [SIN-03](audits/2026-12-11/sin.md#sin-03), [SIN-04](audits/2026-12-11/sin.md#sin-04), [SIN-05](audits/2026-12-11/sin.md#sin-05) |
-| Sécurité : fichiers | défense en profondeur | 4 | 4 / 0 / 0 | [SFI-03](audits/2026-12-11/sfi.md#sfi-03), [SFI-06](audits/2026-12-11/sfi.md#sfi-06), [SFI-07](audits/2026-12-11/sfi.md#sfi-07), [SFI-10](audits/2026-12-11/sfi.md#sfi-10) |
-| Sécurité : authentification | code mort | 1 | 1 / 0 / 0 | [SAU-12](audits/2026-12-11/sau.md#sau-12) |
-| Sécurité : authentification | défense en profondeur | 5 | 2 / 3 / 0 | [SAU-06](audits/2026-12-11/sau.md#sau-06), [SAU-07](audits/2026-12-11/sau.md#sau-07), [SAU-09](audits/2026-12-11/sau.md#sau-09), [SAU-10](audits/2026-12-11/sau.md#sau-10), [SAU-11](audits/2026-12-11/sau.md#sau-11) |
-| Sécurité : authentification | outillage | 1 | 1 / 0 / 0 | [SAU-03](audits/2026-12-11/sau.md#sau-03) |
-| Sécurité : authentification | commentaires | 1 | 1 / 0 / 0 | [SAU-13](audits/2026-12-11/sau.md#sau-13) |
-| Sécurité : données | données personnelles | 5 | 5 / 0 / 0 | [SDO-03](audits/2026-12-11/sdo.md#sdo-03), [SDO-08](audits/2026-12-11/sdo.md#sdo-08), [SDO-09](audits/2026-12-11/sdo.md#sdo-09), [SDO-11](audits/2026-12-11/sdo.md#sdo-11), [SDO-12](audits/2026-12-11/sdo.md#sdo-12) |
-| Sécurité : livraison | défense en profondeur | 2 | 2 / 0 / 0 | [SLI-05](audits/2026-12-11/sli.md#sli-05), [SLI-11](audits/2026-12-11/sli.md#sli-11) |
+| Outillage et dépôt | outillage | 1 | 1 / 0 / 0 | [OUT-12](audits/2026-12-11/out.md#out-12) |
+| Sécurité : authentification | défense en profondeur | 1 | 0 / 1 / 0 | [SAU-10](audits/2026-12-11/sau.md#sau-10) |
+| Sécurité : données | données personnelles | 1 | 1 / 0 / 0 | [SDO-09](audits/2026-12-11/sdo.md#sdo-09) |
 | Sécurité : livraison | données personnelles | 1 | 0 / 1 / 0 | [SLI-08](audits/2026-12-11/sli.md#sli-08) |
-| Sécurité : livraison | outillage | 3 | 3 / 0 / 0 | [SLI-03](audits/2026-12-11/sli.md#sli-03), [SLI-06](audits/2026-12-11/sli.md#sli-06), [SLI-07](audits/2026-12-11/sli.md#sli-07) |
 
 ### 6.6 Commentaires
 
