@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.47.0
+Stable tag: 5.48.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,16 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.48.0 =
+Pas de changement de schéma (4.26.0). Correctifs de sécurité et nettoyage issus de l'audit du 11/12/2026 : 78 constats, dont le dernier de gravité haute.
+
+* **Intervenants :** l'écran n'accepte plus le code d'accès qu'au déverrouillage, sous ses limites d'essais ; « Verrouiller » ferme aussi la session côté serveur.
+* **Familles :** désactiver une famille ferme ses sessions en cours et invalide ses liens de connexion. La déconnexion passe par un bouton du portail. Les échecs de connexion par lien sont inscrits au journal d'audit.
+* **Accès des agents :** l'écran des droits n'affiche plus comme individuels les droits accordés par le rôle (« Accordée par le rôle »), et un agent ne peut plus modifier ses propres droits depuis son profil.
+* **Maintenance :** l'étape des réglages signale une limitation de fréquence coupée (type d'environnement WordPress à « local » ou « development ») ; la documentation d'installation explique la configuration derrière un proxy inverse.
+* **Accessibilité :** un IBAN invalide est signalé sous le champ sans y ramener le focus.
+* **Et aussi :** fichiers temporaires des exports SEPA dans le répertoire privé, contrôles renforcés des documents déposés et du calendrier importé, code et styles inutilisés retirés, fonctions en double regroupées.
 
 = 5.47.0 =
 Schéma de base 4.26.0 (quatre colonnes ajoutées, mise à jour automatique à l'installation ; les factures déjà pointées ou envoyées reçoivent leur montant reçu et leur mode de paiement). Vérifiez l'étape 2 de Périscolaire › Maintenance. Correction des 143 incohérences relevées par l'audit du 11/12/2026, dont 22 selon les arbitrages du 12/12/2026.
