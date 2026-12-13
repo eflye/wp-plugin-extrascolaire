@@ -42,6 +42,9 @@
         contacts: {},         // childId => { status: 'loading'|'ok'|'error', list: [...] }
         notice: '',           // message d'échec d'enregistrement affiché en vue Jour
         noticeFresh: false,
+        // Incrémenté à chaque verrouillage : une réponse demandée avant
+        // n'est plus appliquée (elle re-remplirait la liste effacée).
+        generation: 0,
     };
 
     var els = {};
@@ -81,13 +84,20 @@
             intervenant_id: state.intervenantId
         };
         Object.keys(params || {}).forEach(function (k) { all[k] = params[k]; });
-        return window.PscAjax.data(PSC_SIDSCM.ajax_url, all).catch(function (err) {
+        var generation = state.generation;
+        // Réponse arrivée après un verrouillage : ni appliquée ni signalée.
+        var stale = function () { return new Promise(function () {}); };
+        return window.PscAjax.data(PSC_SIDSCM.ajax_url, all).then(function (data) {
+            return generation === state.generation ? data : stale();
+        }, function (err) {
+            if (generation !== state.generation) return stale();
             // Session refusée par le serveur (intervenant révoqué, désactivé
             // ou expiré, session échue) : retour immédiat à l'écran de code,
-            // la liste affichée n'est plus à jour ni autorisée.
+            // la liste affichée n'est plus à jour ni autorisée. La session
+            // est déjà fermée côté serveur.
             var code = err && err.data && err.data.data ? err.data.data.code : '';
             if (code === 'auth' && action !== 'psc_sidscm_unlock' && state.sessionToken) {
-                lock();
+                lock(true);
             }
             throw err;
         });
@@ -152,14 +162,37 @@
         });
     }
 
-    function lock() {
+    /**
+     * Verrouillage : la session serveur est fermée (sauf si le serveur
+     * vient de la refuser, `serverClosed`), et rien de la liste ne reste
+     * dans la page — ni dans le DOM masqué, ni en mémoire : noms,
+     * régimes, personnes autorisées et numéros des parents.
+     */
+    function lock(serverClosed) {
+        if (serverClosed !== true && state.sessionToken) {
+            window.PscAjax.data(PSC_SIDSCM.ajax_url, {
+                action: 'psc_sidscm_lock',
+                nonce: PSC_SIDSCM.nonce,
+                session_token: state.sessionToken
+            }).catch(function () { /* la session expirera d'elle-même */ });
+        }
+        state.generation++;
+        // Les pointages en vol ne se résoudront plus (cf. ajax()).
+        inflight = {};
         state.sessionToken = '';
         state.intervenantId = '';
-        // Numéros des parents : jamais conservés au-delà de la session.
+        state.children = [];
+        state.attendance = {};
+        state.arrivals = {};
+        state.departures = {};
+        state.authExpanded = {};
         state.contacts = {};
         state.contactsExpanded = {};
         state.notice = '';
         state.noticeFresh = false;
+        els.content.innerHTML = '';
+        els.days.innerHTML = '';
+        els.services.innerHTML = '';
         els.codeInput.value = '';
         showLock();
     }
@@ -862,7 +895,7 @@
             state.viewMode = 'week';
             renderAll();
         });
-        els.lockBtn.addEventListener('click', lock);
+        els.lockBtn.addEventListener('click', function () { lock(false); });
 
         // Le code n’est conservé ni dans localStorage ni dans sessionStorage.
         // Un rechargement de la page impose une nouvelle authentification.

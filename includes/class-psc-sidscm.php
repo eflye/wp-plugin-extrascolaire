@@ -53,6 +53,8 @@ class Psc_Sidscm {
 
         add_action('wp_ajax_nopriv_psc_sidscm_unlock', array(__CLASS__, 'ajax_unlock'));
         add_action('wp_ajax_psc_sidscm_unlock', array(__CLASS__, 'ajax_unlock'));
+        add_action('wp_ajax_nopriv_psc_sidscm_lock', array(__CLASS__, 'ajax_lock'));
+        add_action('wp_ajax_psc_sidscm_lock', array(__CLASS__, 'ajax_lock'));
         add_action('wp_ajax_nopriv_psc_sidscm_data', array(__CLASS__, 'ajax_data'));
         add_action('wp_ajax_psc_sidscm_data', array(__CLASS__, 'ajax_data'));
         add_action('wp_ajax_nopriv_psc_sidscm_toggle', array(__CLASS__, 'ajax_toggle'));
@@ -579,6 +581,22 @@ class Psc_Sidscm {
         set_transient(self::session_key($token), $actor, self::SESSION_TTL);
         Psc_Audit::log('intervenant.deverrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
         wp_send_json_success(array('session_token' => $token, 'intervenant' => $actor));
+    }
+
+    /**
+     * Bouton « Verrouiller » : la session serveur est fermée, pas seulement
+     * l'écran masqué. Sans passer par require_session() : un jeton échu ou
+     * inconnu n'est pas une tentative de code, il n'y a rien à fermer.
+     */
+    public static function ajax_lock() {
+        check_ajax_referer('psc_sidscm_front', 'nonce');
+        self::end_session((string) psc_post('session_token'));
+        wp_send_json_success();
+    }
+
+    /** Ferme la session d'intervenant désignée par ce jeton (sans effet si inconnue). */
+    public static function end_session($token) {
+        if ($token !== '') delete_transient(self::session_key($token));
     }
 
     /* ---------------- Données : semaine en cours ---------------- */

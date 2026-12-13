@@ -688,6 +688,39 @@ test('contact d’urgence — foyer sans aucun numéro : renvoi vers la mairie (
   await expect(panel.locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
+test('verrouiller — la liste quitte la page et la session serveur est fermée (INT-07)', async ({ page, request }) => {
+  const data = seed();
+  const unlockResponse = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('psc_sidscm_unlock'));
+  await openDay(page, data, 'GS');
+  const token = ((await (await unlockResponse).json()) as { data: { session_token: string } }).data.session_token;
+  expect(token).toBeTruthy();
+  await expect(page.getByTestId('sidscm-content')).toContainText(data.enfant_a_prenom);
+
+  const lockResponse = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('psc_sidscm_lock'));
+  await page.getByTestId('sidscm-lock-button').click();
+  expect((await lockResponse).ok()).toBe(true);
+  await expect(page.getByTestId('sidscm-lock')).toBeVisible();
+
+  // Rien de la liste ne reste dans le DOM masqué.
+  await expect(page.getByTestId('sidscm-content')).toBeEmpty();
+  await expect(page.getByTestId('sidscm-days')).toBeEmpty();
+  await expect(page.getByTestId('sidscm-services')).toBeEmpty();
+  expect(await page.getByTestId('sidscm-app').innerHTML()).not.toContain(data.enfant_a_prenom);
+
+  // Le jeton de la session verrouillée n'ouvre plus aucun appel de données.
+  const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM: { nonce: string } }).PSC_SIDSCM.nonce);
+  const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const afterLock = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_data', nonce, session_token: token } });
+  expect(afterLock.status()).toBe(403);
+  expect(await afterLock.json()).toEqual({ success: false, data: { code: 'auth' } });
+
+  // Un nouveau déverrouillage recharge la liste normalement.
+  await page.getByTestId('sidscm-code-input').fill(data.access_code);
+  await page.getByTestId('sidscm-code-submit').click();
+  await expect(page.getByTestId('sidscm-app')).toBeVisible();
+  await expect(page.getByTestId('sidscm-content')).toContainText(data.enfant_a_prenom);
+});
+
 test('journal — un pointage reste attribué à l’intervenant malgré une session WordPress ouverte (INT-04)', async ({ page }) => {
   const data = seed();
   const user = 'psc-sidscm-e2e-acteur';
