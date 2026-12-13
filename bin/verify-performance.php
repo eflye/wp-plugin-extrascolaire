@@ -337,12 +337,15 @@ WP_CLI::add_command('verify-performance', function () {
         $off = get_option('gmt_offset');
         update_option('timezone_string', 'Europe/Paris');
         try {
-            // 31 août 2026 23:30 à Paris = 21:30 UTC : encore l'année 2025-2026.
-            $ts = (new DateTime('2026-08-31 23:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
-            $check(psc_rentree_year($ts) === 2025, 'PRA-14 : rentrée calculée hors fuseau du site (31/08 23:30)');
-            // 1er septembre 00:30 à Paris = 31 août 22:30 UTC : déjà 2026-2027.
+            // 31 juillet 2026 23:30 à Paris = 21:30 UTC : encore l'année
+            // 2025-2026 ; août ouvre l'année qui commence (COH-11).
+            $ts = (new DateTime('2026-07-31 23:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
+            $check(psc_rentree_year($ts) === 2025, 'PRA-14 : rentrée calculée hors fuseau du site (31/07 23:30)');
+            // 1er août 00:30 à Paris = 31 juillet 22:30 UTC : déjà 2026-2027.
+            $ts = (new DateTime('2026-08-01 00:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
+            $check(psc_rentree_year($ts) === 2026, 'PRA-14 : rentrée calculée hors fuseau du site (01/08 00:30)');
+            // 1er septembre 00:30 à Paris = 31 août 22:30 UTC : date de facture.
             $ts = (new DateTime('2026-09-01 00:30:00', new DateTimeZone('Europe/Paris')))->getTimestamp();
-            $check(psc_rentree_year($ts) === 2026, 'PRA-14 : rentrée calculée hors fuseau du site (01/09 00:30)');
             $m = new ReflectionMethod('Psc_Invoices', 'french_full_date');
             $m->setAccessible(true);
             $check(strpos((string) $m->invoke(null, $ts), '1 septembre 2026') === 0, 'PRA-14 : date de facture décalée (' . $m->invoke(null, $ts) . ')');

@@ -941,6 +941,25 @@ $assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_
 $assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
 
 /* ---------------------------------------------------------------- */
+/* Année de rentrée d'une date — une seule règle (COH-11)            */
+/* ---------------------------------------------------------------- */
+
+// Août appartient à l'année qui commence : même seuil pour la clé d'une
+// année et l'année de rentrée courante (psc_rentree_year() s'y fie).
+require_once __DIR__ . '/../../includes/class-psc-school-year.php';
+foreach (array(
+    '2026-07-31' => 2025,
+    '2026-08-01' => 2026,
+    '2026-08-31' => 2026,
+    '2026-09-01' => 2026,
+    '2027-01-15' => 2026,
+    '2027-07-06' => 2026,
+    'pas-une-date' => 0,
+) as $psc_d => $psc_y) {
+    $assert("rentrée du $psc_d", Psc_School_Year::rentree_year($psc_d), $psc_y);
+}
+
+/* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */
 

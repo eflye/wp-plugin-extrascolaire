@@ -127,11 +127,8 @@ class Psc_School_Years {
      * s'y replie pour une date qu'aucune année ne rattache.
      */
     public static function key_for_start($date_debut) {
-        $d = psc_valid_date($date_debut);
-        if (!$d) return '';
-        $y = (int) substr($d, 0, 4);
-        if ((int) substr($d, 5, 2) < 8) $y--;
-        return $y . '-' . ($y + 1);
+        $y = Psc_School_Year::rentree_year($date_debut);
+        return $y ? $y . '-' . ($y + 1) : '';
     }
 
     /** Année par sa clé ('2026-2027'), ou null. */

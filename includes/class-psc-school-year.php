@@ -121,6 +121,21 @@ class Psc_School_Year {
         return $y . '-' . ($y + 1);
     }
 
+    /**
+     * Année de rentrée d'une date Y-m-d : 2026 du 1er août 2026 au 31
+     * juillet 2027, 0 pour une date invalide. Seule règle de rattachement
+     * d'une date à une rentrée (COH-11) : clé d'année (key_for_start()),
+     * année courante (psc_rentree_year()) et dossiers datés la lisent. Août
+     * appartient à l'année qui commence : les années se préparent l'été et
+     * une rentrée peut tomber fin août.
+     */
+    public static function rentree_year($date) {
+        $d = psc_valid_date($date);
+        if (!$d) return 0;
+        $y = (int) substr($d, 0, 4);
+        return (int) substr($d, 5, 2) < 8 ? $y - 1 : $y;
+    }
+
     /* ---------------- Vacances / fériés / jours d'école ---------------- */
 
     /**

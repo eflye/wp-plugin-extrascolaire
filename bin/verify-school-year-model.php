@@ -78,6 +78,15 @@ WP_CLI::add_command('verify-school-year-model', function () {
         // 1. Une année par rentrée.
         $check(Psc_School_Years::key_for_start('2085-09-01') === '2085-2086', 'clé : rentrée de septembre');
         $check(Psc_School_Years::key_for_start('2086-03-10') === '2085-2086', 'clé : date de début en cours d’année');
+        // COH-11 : une seule règle de rentrée, août ouvre l'année qui commence.
+        $check(Psc_School_Years::key_for_start('2085-08-25') === '2085-2086', 'clé : rentrée de fin août rattachée à l’année qui se termine');
+        $check(Psc_School_Years::key_for_start('2085-07-31') === '2084-2085', 'clé : juillet rattaché à l’année qui commence');
+        foreach (array('2085-07-31' => 2084, '2085-08-01' => 2085, '2085-08-31' => 2085, '2085-09-01' => 2085, '2086-01-15' => 2085) as $d => $y) {
+            $ts = (new DateTime($d . ' 12:00:00', wp_timezone()))->getTimestamp();
+            $check(psc_rentree_year($ts) === $y && Psc_School_Year::rentree_year($d) === $y,
+                "rentrée du $d : " . psc_rentree_year($ts) . " au lieu de $y (COH-11)");
+            $check(Psc_School_Years::key_for_start($d) === $y . '-' . ($y + 1), "clé et rentrée du $d divergentes (COH-11)");
+        }
         $y1 = Psc_School_Years::create('2085-09-01', '2086-07-03');
         $check(!is_wp_error($y1) && $y1 > 0, 'création refusée');
         $check(Psc_School_Years::get($y1)->lock_hours !== null && (int) Psc_School_Years::get($y1)->lock_hours === psc_lock_hours(),

@@ -62,9 +62,11 @@ function psc_next_open_week($from_date) {
 }
 
 /**
- * Année de rentrée en cours (ex : 2026 du 1er septembre 2026 au 31 août
- * 2027). Sert de repère pour dater les documents (assurance, dossiers)
- * quand aucune année scolaire n'est explicitement fournie.
+ * Année de rentrée en cours (ex : 2026 du 1er août 2026 au 31 juillet
+ * 2027), selon la règle unique de Psc_School_Year::rentree_year() : août
+ * appartient à l'année qui commence, comme pour la clé d'une année. Sert de
+ * repère pour dater les documents (assurance, dossiers) quand aucune année
+ * scolaire n'est explicitement fournie.
  *
  * @param int|null $timestamp Horodatage Unix (UTC) ; maintenant par défaut.
  */
@@ -72,7 +74,5 @@ function psc_rentree_year($timestamp = null) {
     // Horodatage Unix réel (UTC), lu au fuseau du site par wp_date() :
     // current_time('timestamp') est déprécié et décalé (AGENTS §4.1).
     $ts = $timestamp ? (int) $timestamp : time();
-    $month = (int) wp_date('n', $ts);
-    $year  = (int) wp_date('Y', $ts);
-    return $month >= 9 ? $year : $year - 1;
+    return Psc_School_Year::rentree_year(wp_date('Y-m-d', $ts));
 }

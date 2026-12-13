@@ -13,7 +13,7 @@ Connectez-vous avec un rôle autorisé à gérer le périscolaire. Préparez les
 1. Ouvrez **Périscolaire › Année scolaire**, puis repérez le formulaire **Créer une année scolaire**.
 2. Renseignez **Date de début** et **Date de fin**, puis cliquez sur **Créer l'année**. La date de fin doit être postérieure à la date de début.
 
-   L'année est nommée d'après sa rentrée : une date de début en septembre 2026 crée l'année **2026-2027**. Il n'existe qu'une année par rentrée ; pour changer les dates d'une année déjà créée, corrigez-la plutôt que d'en créer une seconde.
+   L'année est nommée d'après sa rentrée : une date de début en septembre 2026 crée l'année **2026-2027**. Le mois d'août appartient déjà à l'année qui commence : une rentrée fixée fin août 2026 crée aussi **2026-2027**, et une attestation d'assurance déposée en août est rangée avec l'année qui commence. Il n'existe qu'une année par rentrée ; pour changer les dates d'une année déjà créée, corrigez-la plutôt que d'en créer une seconde.
 
    ![Formulaire « Créer une année scolaire » avec les champs Date de début et Date de fin](../assets/screenshots/annee-scolaire-creer.png)
 
