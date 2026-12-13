@@ -265,7 +265,4 @@ function psc_shortcode_page_id_flush() {
     foreach (array_keys(psc_shortcode_pages()) as $shortcode) {
         delete_transient('psc_page_lookup_' . $shortcode);
     }
-    // Clés d'avant la mutualisation (expirent d'elles-mêmes sous 24 h).
-    delete_transient('psc_form_page_lookup');
-    delete_transient('psc_sidscm_page_lookup');
 }
