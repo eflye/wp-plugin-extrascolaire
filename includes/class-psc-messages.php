@@ -413,7 +413,8 @@ class Psc_Messages {
         $total = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d', $message_id));
         $seen = count($rows); $median = null;
         if ($seen) { $middle = (int) floor($seen / 2); $median = $seen % 2 ? (int) $rows[$middle] : (int) round(((int) $rows[$middle - 1] + (int) $rows[$middle]) / 2); }
-        return array('total' => $total, 'vus' => $seen, 'non_lus' => $total - $seen, 'taux' => $total ? (int) round($seen * 100 / $total) : 0, 'delai_median_minutes' => $median);
+        $failed = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND email_statut=%s', $message_id, 'echec'));
+        return array('total' => $total, 'vus' => $seen, 'non_lus' => $total - $seen, 'taux' => $total ? (int) round($seen * 100 / $total) : 0, 'delai_median_minutes' => $median, 'echecs' => $failed);
     }
 
     public static function get_recipients($message_id, $filter = 'tous') {
@@ -488,8 +489,29 @@ class Psc_Messages {
         if (!$message || empty($channels['email'])) return 0;
         $count = $wpdb->query($wpdb->prepare("UPDATE " . psc_table('message_destinataires') . " SET email_statut='non_envoye',email_erreur=NULL WHERE message_id=%d AND vu_le IS NULL", $message_id));
         if ($count) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message_id));
-        self::log_action('relance', $message_id, array('destinataires' => (int) $count));
+        self::log_action('relance', $message_id, array('portee' => 'non_lecteurs', 'destinataires' => (int) $count));
         return (int) $count;
+    }
+
+    /**
+     * Relance des seuls échecs d'envoi (COM-10) : les familles dont
+     * l'e-mail n'a pas été accepté (email_statut = 'echec') le reçoivent à
+     * nouveau ; celles dont l'e-mail est déjà parti ne reçoivent rien.
+     * Distincte du rappel aux non-lecteurs (resend_unread()).
+     *
+     * @return int Familles remises en file.
+     */
+    public static function relancer_echecs($message_id) {
+        global $wpdb;
+        $message = self::get($message_id);
+        $channels = $message ? json_decode((string) $message->canaux, true) : array();
+        if (!$message || $message->statut !== 'envoye' || empty($channels['email'])) return 0;
+        $count = (int) $wpdb->query($wpdb->prepare('UPDATE ' . psc_table('message_destinataires') . ' SET email_statut=%s,email_erreur=NULL WHERE message_id=%d AND email_statut=%s', 'non_envoye', (int) $message->id, 'echec'));
+        if ($count && !wp_next_scheduled('psc_send_message_emails', array((int) $message->id))) {
+            wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
+        }
+        self::log_action('relance', (int) $message->id, array('portee' => 'echecs', 'destinataires' => $count));
+        return $count;
     }
 
     public static function delete($message_id) {

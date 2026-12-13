@@ -10,6 +10,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         add_action('admin_post_psc_test_message', array(__CLASS__, 'handle_test'));
         add_action('admin_post_psc_delete_message', array(__CLASS__, 'handle_delete'));
         add_action('admin_post_psc_resend_message', array(__CLASS__, 'handle_resend'));
+        add_action('admin_post_psc_retry_message_failures', array(__CLASS__, 'handle_retry_failures'));
         add_action('admin_post_psc_export_message', array(__CLASS__, 'handle_export'));
         add_action('wp_ajax_psc_message_count_targets', array(__CLASS__, 'ajax_count_targets'));
         add_action('psc_send_message_emails', array('Psc_Messages', 'process_email_batch'));
@@ -157,6 +158,14 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'resent' : 'resent_none'), admin_url('admin.php'))); exit;
     }
 
+    /** Relance des seuls e-mails en échec d'un message envoyé (COM-10). */
+    public static function handle_retry_failures() {
+        self::guard_messages('psc_retry_message_failures');
+        $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
+        $count = Psc_Messages::relancer_echecs($id);
+        wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'retried' : 'retried_none'), admin_url('admin.php'))); exit;
+    }
+
     /** @param array<string, mixed>|null $data Saisie à conserver si l'enregistrement échoue. */
     private static function finish_save($result, $message, $data = null) {
         if (is_wp_error($result)) {
@@ -260,6 +269,8 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'options_saved'             => array('success', __('Options enregistrées.', 'periscolaire-registration')),
             'resent'                    => array('success', __('Relance envoyée aux familles qui n’ont pas lu le message.', 'periscolaire-registration')),
             'resent_none'               => array('warning', __('Aucune relance envoyée : ce message n’a pas été diffusé par e-mail, ou toutes les familles l’ont déjà lu.', 'periscolaire-registration')),
+            'retried'                   => array('success', __('Les e-mails en échec sont renvoyés. Les familles déjà servies ne reçoivent rien de plus.', 'periscolaire-registration')),
+            'retried_none'              => array('warning', __('Aucun e-mail en échec à renvoyer pour ce message.', 'periscolaire-registration')),
             'test_sent'                 => array('success', __('Message de test envoyé à votre adresse.', 'periscolaire-registration')),
             'test_failed'               => array('error', __('L’envoi du message de test a échoué.', 'periscolaire-registration')),
             'duplicate'                 => array('warning', __('Ce formulaire a déjà été envoyé : aucun nouvel envoi n’a été fait.', 'periscolaire-registration')),

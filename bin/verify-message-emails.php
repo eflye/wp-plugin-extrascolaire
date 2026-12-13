@@ -7,7 +7,11 @@
  *  - reprise : un envoi resté non_envoye (processus interrompu) est
  *    reprogrammé par la tâche psc_envois_reprise, sans doubler un lot en
  *    cours ni une diffusion qui vient de partir ; chaque famille reçoit
- *    son e-mail une seule fois.
+ *    son e-mail une seule fois ;
+ *  - relance des échecs : seules les familles en échec reçoivent à
+ *    nouveau l'e-mail ; le rappel aux non-lecteurs, lui, repart vers
+ *    toutes les familles qui n'ont pas lu ; un message diffusé au seul
+ *    portail ne se relance pas.
  *
  * Usage :
  *   wp --require=bin/verify-message-emails.php verify-message-emails
@@ -129,6 +133,37 @@ WP_CLI::add_command('verify-message-emails', function () {
         $check(!$scheduled($old), 'reprise : diffusion terminée reprogrammée');
         Psc_Messages::process_email_batch($old);
         $check(count($sent) === 2, 'reprise : e-mail renvoyé à une famille déjà servie');
+
+        /* Relance des seuls échecs, distincte du rappel aux non-lecteurs. */
+        $sent = array();
+        $refuse = array($emails[0]);
+        $failed = $message('echec', 60);
+        Psc_Messages::process_email_batch($failed);
+        $check($statuts($failed) === array('echec', 'envoye'), 'échecs : statuts après envoi ' . wp_json_encode($statuts($failed)));
+        $check(Psc_Messages::get_stats($failed)['echecs'] === 1, 'échecs : décompte du suivi inexact');
+        $refuse = array();
+        $sent = array();
+        $check(Psc_Messages::relancer_echecs($failed) === 1, 'échecs : une seule famille à relancer');
+        $check($scheduled($failed), 'échecs : relance non programmée');
+        wp_clear_scheduled_hook('psc_send_message_emails', array($failed));
+        Psc_Messages::process_email_batch($failed);
+        $check($sent === array($emails[0]), 'échecs : la relance doit viser la seule famille en échec ' . wp_json_encode($sent));
+        $check($statuts($failed) === array('envoye', 'envoye'), 'échecs : statuts après relance ' . wp_json_encode($statuts($failed)));
+        $check(Psc_Messages::relancer_echecs($failed) === 0, 'échecs : seconde relance sans échec non nulle');
+
+        // Rappel aux non-lecteurs : toutes les familles qui n'ont pas lu.
+        $sent = array();
+        $wpdb->update($t_dest, array('vu_le' => current_time('mysql'), 'vu_canal' => 'portail'), array('message_id' => $failed, 'family_id' => $families[$emails[1]]));
+        $check(Psc_Messages::resend_unread($failed) === 1, 'rappel : une famille non lectrice attendue');
+        wp_clear_scheduled_hook('psc_send_message_emails', array($failed));
+        Psc_Messages::process_email_batch($failed);
+        $check($sent === array($emails[0]), 'rappel : doit viser la seule famille qui n’a pas lu ' . wp_json_encode($sent));
+
+        // Diffusion au seul portail : aucune relance d'e-mail.
+        $portal = $message('portail', 60);
+        $wpdb->update($t_msg, array('canaux' => wp_json_encode(array('portail' => true, 'email' => false, 'push' => false))), array('id' => $portal));
+        $wpdb->update($t_dest, array('email_statut' => 'echec'), array('message_id' => $portal));
+        $check(Psc_Messages::relancer_echecs($portal) === 0 && !$scheduled($portal), 'échecs : message sans e-mail relancé');
     } finally {
         remove_filter('pre_wp_mail', $filter, 99);
         if ($old_copie === null) delete_option('psc_copie_mairie_messages'); else update_option('psc_copie_mairie_messages', $old_copie);

@@ -6,6 +6,7 @@
  * figé, envoi idempotent, HTML filtré et première lecture immuable.
  */
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
@@ -242,9 +243,57 @@ test.describe('Messages aux familles', () => {
     wpEval(`global $wpdb; $wpdb->update($wpdb->prefix.'psc_message_destinataires',array('email_statut'=>'envoye'),array('message_id'=>${withEmail.id})); echo 'ok';`);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${withEmail.id}`);
     await expect(page.locator('table.wp-list-table')).toContainText('E-mail accepté');
-    await page.getByRole('button', { name: /Relancer/ }).click();
+    await page.getByRole('button', { name: /non-lecteur/ }).click();
     await page.waitForURL(/psc_msg=resent/);
     wpEval("wp_clear_scheduled_hook('psc_send_message_emails'); echo 'ok';");
+  });
+
+  test('suivi : « Relancer les échecs » ne renvoie qu’aux familles en échec, à côté du rappel aux non-lecteurs (COM-10)', async ({ page }) => {
+    const familyId = seedFamily();
+    const message = createAndSend(familyId, 'information', 'MessagesFrontE2E Échec');
+    // Aucun échec : pas de bouton.
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${message.id}`);
+    await expect(page.getByTestId('message-retry-failures')).toHaveCount(0);
+
+    // E-mail refusé par le serveur d'envoi : le bouton apparaît, avec le décompte.
+    wpEval(`global $wpdb; $wpdb->update($wpdb->prefix.'psc_message_destinataires',array('email_statut'=>'echec','email_erreur'=>'Échec wp_mail'),array('message_id'=>${message.id})); echo 'ok';`);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${message.id}`);
+    const retry = page.getByTestId('message-retry-failures');
+    await expect(retry).toHaveText('Relancer 1 échec d’envoi');
+    await expect(page.getByRole('button', { name: /non-lecteur/ })).toBeVisible();
+    const axe = await new AxeBuilder({ page }).include('.psc-messages-admin').analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+    // Relance : seule la famille en échec repart ; l'écran le confirme.
+    await retry.click();
+    await page.waitForURL(/psc_msg=retried/);
+    await expect(page.locator('.notice-success')).toContainText('Les e-mails en échec sont renvoyés.');
+    const mails = JSON.parse(wpEval(`$mails=array(); add_filter('pre_wp_mail', function($n,$a) use (&$mails){ $mails[]=$a['to']; return true; }, 10, 2);
+      update_option('psc_copie_mairie_messages', 0);
+      Psc_Messages::process_email_batch(${message.id});
+      delete_option('psc_copie_mairie_messages'); wp_clear_scheduled_hook('psc_send_message_emails');
+      global $wpdb; echo wp_json_encode(array('mails'=>count($mails),'statut'=>$wpdb->get_var("SELECT email_statut FROM {$wpdb->prefix}psc_message_destinataires WHERE message_id=${message.id}")));`));
+    // WP-Cron peut avoir déjà traité la relance pendant la navigation : au
+    // plus un e-mail ici, et la famille est servie (l'exactitude du nombre
+    // d'envois est vérifiée par bin/verify-message-emails.php).
+    expect(mails.mails).toBeLessThanOrEqual(1);
+    expect(mails.statut).toBe('envoye');
+
+    // Plus d'échec : le bouton disparaît, une seconde soumission ne renvoie rien.
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_stats&id=${message.id}`);
+    await expect(page.getByTestId('message-retry-failures')).toHaveCount(0);
+    expect(wpEval(`echo Psc_Messages::relancer_echecs(${message.id});`)).toBe('0');
+  });
+
+  test('relance des échecs : refusée sans le droit de gérer les messages (COM-10)', async ({ request }) => {
+    const familyId = seedFamily();
+    const message = createAndSend(familyId, 'information', 'MessagesFrontE2E Échec droits');
+    wpEval(`global $wpdb; $wpdb->update($wpdb->prefix.'psc_message_destinataires',array('email_statut'=>'echec'),array('message_id'=>${message.id})); echo 'ok';`);
+    // Requête anonyme, sans nonce : rien ne repart.
+    await request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: { action: 'psc_retry_message_failures', id: String(message.id) } });
+    const statut = wpEval(`global $wpdb; echo $wpdb->get_var("SELECT email_statut FROM {$wpdb->prefix}psc_message_destinataires WHERE message_id=${message.id}"); wp_clear_scheduled_hook('psc_send_message_emails');`);
+    expect(statut).toBe('echec');
   });
 
   test('respecte l’ordre demandé dans le menu du back-office (réorganisation par sections)', () => {
