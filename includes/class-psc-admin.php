@@ -441,6 +441,17 @@ class Psc_Admin extends Psc_Admin_Base {
     }
 
     /**
+     * Préambule des alertes d'état : capacité requise, et affichage limité
+     * aux écrans du plugin et au tableau de bord WordPress.
+     */
+    private static function notice_allowed($cap) {
+        if (!current_user_can($cap)) return false;
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen) return false;
+        return strpos((string) $screen->id, 'psc_') !== false || $screen->id === 'dashboard';
+    }
+
+    /**
      * Alerte si les documents des familles sont téléchargeables sans
      * authentification.
      *
@@ -452,11 +463,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * serveur à poser.
      */
     public static function notice_private_dir_exposed() {
-        if (!current_user_can('psc_manage_config')) return;
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         // Un chemin déclaré mais inutilisable (droits refusés par
         // l'hébergeur, dossier parent inexistant) rendrait tous les
@@ -602,10 +609,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * nature de la requête et sa table.
      */
     public static function notice_migration_failed() {
-        if (!current_user_can('psc_manage_config')) return;
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         $failed = get_option('psc_migration_failed');
         if (!is_array($failed)) return;
@@ -640,10 +644,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * conflit de contenu demande une décision humaine.
      */
     public static function notice_storage_move_failed() {
-        if (!current_user_can('psc_manage_config')) return;
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         $failed = get_option('psc_storage_move_failed');
         if (!is_array($failed) || !$failed) return;
@@ -682,11 +683,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * pourquoi sa base ne garantit pas la cohérence qu'elle croit avoir.
      */
     public static function notice_db_constraints() {
-        if (!current_user_can('psc_manage_config')) return;
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         $missing = get_option('psc_constraints_missing');
         if (!is_array($missing) || !$missing) return;
@@ -716,11 +713,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * (psc_audit_unknown_actions, journalisées sous 'inconnu.action').
      */
     public static function notice_audit_health() {
-        if (!current_user_can('psc_view_audit')) return;
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_view_audit')) return;
 
         $failures = (int) get_option('psc_audit_failures', 0);
         $unknown = get_option('psc_audit_unknown_actions', array());

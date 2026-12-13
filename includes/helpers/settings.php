@@ -85,21 +85,22 @@ function psc_auto_approve_requests_enabled() {
     return (bool) apply_filters('psc_auto_approve_requests', get_option('psc_auto_approve_requests', 0));
 }
 
-function psc_mairie_email() {
-    $mail = get_option('psc_mairie_email', '');
+/** Adresse lue dans $option, ou l'adresse d'administration du site si elle est vide ou invalide. */
+function psc_email_option($option) {
+    $mail = get_option($option, '');
     if (!$mail || !is_email($mail)) {
         $mail = get_option('admin_email');
     }
     return $mail;
 }
 
+function psc_mairie_email() {
+    return psc_email_option('psc_mairie_email');
+}
+
 /** Destinataire des notifications d'échange famille → mairie (Réglages > Notifications des échanges familles). */
 function psc_conversations_email() {
-    $mail = get_option('psc_conversations_email', '');
-    if (!$mail || !is_email($mail)) {
-        $mail = get_option('admin_email');
-    }
-    return $mail;
+    return psc_email_option('psc_conversations_email');
 }
 
 /**
