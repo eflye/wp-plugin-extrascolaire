@@ -27,12 +27,12 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         global $wpdb;
         $filtre = isset($_GET['filtre']) ? sanitize_key($_GET['filtre']) : 'toutes';
         if (!in_array($filtre, array('non_lues', 'ouvertes', 'closes', 'toutes'), true)) $filtre = 'toutes';
-        $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
-        $page = isset($_GET['paged']) ? max(1, absint($_GET['paged'])) : 1;
-        $message_id = isset($_GET['message_id']) ? absint($_GET['message_id']) : 0;
+        $search = psc_get('s');
+        $page = max(1, psc_get_int('paged', 1));
+        $message_id = psc_get_int('message_id');
         $result = Psc_Conversations::query_admin(array('filtre' => $filtre, 'search' => $search, 'message_id' => $message_id, 'page' => $page));
         $source_message = $message_id ? Psc_Messages::get($message_id) : null;
-        $new_family_id = isset($_GET['psc_new_family']) ? absint($_GET['psc_new_family']) : 0;
+        $new_family_id = psc_get_int('psc_new_family');
         $input = self::take_input(0);
         $families = $wpdb->get_results('SELECT id,nom,prenom,email FROM ' . psc_table('parents') . ' WHERE active=1 ORDER BY nom,prenom,email');
         include PSC_PATH . 'templates/admin-conversations-list.php';
@@ -41,7 +41,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
     public static function page_detail() {
         if (!current_user_can('psc_manage_messages')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         global $wpdb;
-        $id = isset($_GET['id']) ? absint($_GET['id']) : 0;
+        $id = psc_get_int('id');
         $conversation = Psc_Conversations::get($id);
         if (!$conversation) wp_die(esc_html__('Conversation introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         $family = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('parents') . ' WHERE id=%d', (int) $conversation->family_id));
@@ -67,7 +67,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
      * depuis le répertoire privé par Psc_Conversations::stream_attachment().
      */
     public static function handle_download_attachment() {
-        $message_id = isset($_GET['message_id']) ? absint($_GET['message_id']) : 0;
+        $message_id = psc_get_int('message_id');
         self::guard('psc_download_conversation_attachment', '_' . $message_id);
 
         global $wpdb;
@@ -89,7 +89,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
 
     public static function handle_reply() {
         self::guard('psc_conversation_reply');
-        $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
+        $id = psc_post_int('id');
         $conversation = Psc_Conversations::get($id);
         if (!$conversation) wp_die(esc_html__('Conversation introuvable.', 'periscolaire-registration'), '', array('response' => 404));
 
@@ -98,8 +98,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         $result = Psc_Conversations::reply($id, 'mairie', $corps, get_current_user_id());
         if (is_wp_error($result)) {
             self::keep_input(array('id' => $id, 'corps' => $corps));
-            wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => $id, 'psc_msg' => $result->get_error_code()), admin_url('admin.php')));
-            exit;
+            self::redirect('psc_conversation', $result->get_error_code(), array('id' => $id));
         }
         if ($variant === 'reply_close') Psc_Conversations::close($id, get_current_user_id());
         if ($variant === 'reply_reopen') Psc_Conversations::reopen($id);
@@ -110,23 +109,21 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
 
     public static function handle_close() {
         self::guard('psc_conversation_close');
-        $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
+        $id = psc_post_int('id');
         Psc_Conversations::close($id, get_current_user_id());
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => $id, 'psc_msg' => 'conversation_closed'), admin_url('admin.php')));
-        exit;
+        self::redirect('psc_conversation', 'conversation_closed', array('id' => $id));
     }
 
     public static function handle_reopen() {
         self::guard('psc_conversation_reopen');
-        $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
+        $id = psc_post_int('id');
         Psc_Conversations::reopen($id);
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => $id, 'psc_msg' => 'conversation_reopened'), admin_url('admin.php')));
-        exit;
+        self::redirect('psc_conversation', 'conversation_reopened', array('id' => $id));
     }
 
     public static function handle_create() {
         self::guard('psc_conversation_create');
-        $family_id = isset($_POST['family_id']) ? absint($_POST['family_id']) : 0;
+        $family_id = psc_post_int('family_id');
         $sujet = isset($_POST['sujet']) ? wp_unslash($_POST['sujet']) : '';
         $corps = isset($_POST['corps']) ? wp_unslash($_POST['corps']) : '';
         $result = Psc_Conversations::create_by_mairie($family_id, $sujet, $corps, get_current_user_id());
@@ -135,8 +132,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
             wp_safe_redirect(add_query_arg(array('page' => 'psc_conversations', 'psc_new_family' => $family_id, 'psc_msg' => $result->get_error_code()), admin_url('admin.php')) . '#psc-conversation-new');
             exit;
         }
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => (int) $result, 'psc_msg' => 'conversation_sent'), admin_url('admin.php')));
-        exit;
+        self::redirect('psc_conversation', 'conversation_sent', array('id' => (int) $result));
     }
 
     /**
