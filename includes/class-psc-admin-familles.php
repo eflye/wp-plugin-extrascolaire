@@ -483,6 +483,9 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             array('%d')
         );
         if ($updated === false) self::redirect('psc_parents', 'save_failed');
+        // Sessions, lien de connexion et jetons de notification ne doivent
+        // pas redevenir valides si la famille est réactivée.
+        if ($parent->active) Psc_Parents::revoke_access($id);
         Psc_Audit::log('famille.desactivation', array(
             'objet_type' => 'famille', 'objet_id' => $id, 'famille_id' => $id,
             'avant' => array('active' => (int) $parent->active), 'apres' => array('active' => $parent->active ? 0 : 1),

@@ -45,6 +45,8 @@
  *    calculé en heure du site, comme created_at.
  *  - RGPD-04/L1 : les lignes du journal écrites pour le foyer de test ne
  *    contiennent ni e-mail ni nom (résumé et libellé d'acteur).
+ *  - CPT-09 : désactiver puis réactiver une famille révoque sa session, son
+ *    lien de connexion et ses jetons de notification.
  *
  * Usage :
  *   wp --require=bin/verify-sessions-demandes.php verify-sessions-demandes
@@ -586,6 +588,28 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $r = $run(function () { Psc_Parents::maybe_consume_token(); });
         $check($msg_of($r) === 'bad_token', 'SEC-02 : jeton au préfixe modifié accepté');
         $_GET = array();
+
+        /* ---------- CPT-09 : désactiver puis réactiver ne rend rien de valide ---------- */
+        $use_session($pid, $emails['titulaire']);
+        $old_cookie = $_COOKIE[psc_session_cookie_name()];
+        $notif = Psc_Login_Tokens::issue($pid, $emails['titulaire'], Psc_Login_Tokens::MOTIF_ECHANGE);
+        Psc_Parents::send_login_link($emails['titulaire']);
+        $check(!empty($parent_row($pid)->token_hash) && is_string($notif), 'CPT-09 données : lien ou jeton de notification non émis');
+        $admins = get_users(array('role' => 'administrator', 'number' => 1, 'fields' => 'ID'));
+        wp_set_current_user($admins ? (int) $admins[0] : 0);
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $toggles = array();
+        for ($i = 0; $i < 2; $i++) {
+            $_POST = $_REQUEST = array('action' => 'psc_toggle_parent', '_wpnonce' => wp_create_nonce('psc_toggle_parent'), 'id' => (string) $pid);
+            $toggles[] = $msg_of($run(function () { do_action('admin_post_psc_toggle_parent'); }));
+        }
+        wp_set_current_user(0);
+        $_POST = $_REQUEST = array();
+        $check($toggles === array('deactivated', 'reactivated'), 'CPT-09 : désactivation puis réactivation → ' . implode(', ', $toggles));
+        $set_cookie($old_cookie);
+        $check(Psc_Parents::current() === null, 'CPT-09 : session antérieure à la désactivation valide après réactivation');
+        $check(empty($parent_row($pid)->token_hash), 'CPT-09 : lien de connexion antérieur à la désactivation conservé');
+        $check(is_wp_error(Psc_Login_Tokens::consume((string) $notif)), 'CPT-09 : jeton de notification antérieur à la désactivation valide après réactivation');
 
         /* ---------- Changement d'adresse refusé ---------- */
         $use_session($pid, $emails['second']);
