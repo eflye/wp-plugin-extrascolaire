@@ -141,6 +141,9 @@ function psc_capability_map() {
         'psc_save_settings'                 => 'psc_manage_config',
         'psc_sidscm_unblock'                => 'psc_manage_config',
         'psc_save_email_templates'          => 'psc_manage_config',
+        'psc_reset_email_templates'         => 'psc_manage_config',
+        // Nonce propre au modèle (suffixe _<clé>).
+        'psc_reset_email_template'          => 'psc_manage_config',
         'psc_config_maintenance_sauvegarde' => 'psc_manage_config',
         'psc_config_maintenance_relancer'   => 'psc_manage_config',
         'psc_config_maintenance_rechiffrer' => 'psc_manage_config',

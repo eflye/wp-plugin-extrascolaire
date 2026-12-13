@@ -456,11 +456,8 @@ class Psc_Admin_Config extends Psc_Admin_Base {
     }
 
     public static function handle_reset_email_template() {
-        if (!current_user_can('psc_manage_config')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
         $key = isset($_GET['key']) ? sanitize_key(wp_unslash($_GET['key'])) : '';
-        check_admin_referer('psc_reset_email_template_' . $key);
+        self::guard('psc_reset_email_template', '_' . $key);
         if ($key) {
             Psc_Email_Templates::reset($key);
             Psc_Audit::log('reglage.modele_email', array(
@@ -472,10 +469,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
     }
 
     public static function handle_reset_email_templates() {
-        if (!current_user_can('psc_manage_config')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
-        check_admin_referer('psc_reset_email_templates');
+        self::guard('psc_reset_email_templates');
         Psc_Email_Templates::reset();
         Psc_Audit::log('reglage.modele_email', array(
             'objet_type' => 'reglage', 'meta' => array('modeles_reinitialises' => 'tous'),
