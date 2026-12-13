@@ -34,11 +34,6 @@ class Psc_Menu_Propositions {
     /** Marque posée dans la colonne « Enf » du fichier du fournisseur. */
     const CROIX = 'X';
 
-    /** Mêmes types, mêmes libellés que les menus des familles. */
-    public static function categories() {
-        return Psc_Menus::type_labels();
-    }
-
     public static function statuts() {
         return array(
             self::BROUILLON     => __('Choix en cours', 'periscolaire-registration'),
@@ -238,7 +233,7 @@ class Psc_Menu_Propositions {
         $out = array();
         foreach ($semaines as $semaine => $info) {
             foreach ($info['jours'] as $jour => $day) {
-                foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
+                foreach (Psc_Menus::TYPES as $cat) {
                     $plats = isset($day['plats'][$cat]) ? (array) $day['plats'][$cat] : array();
                     $value = self::suggestion($plats);
                     if (isset($saved[$semaine][$jour][$cat])) {
@@ -370,7 +365,7 @@ class Psc_Menu_Propositions {
                 $cells[$info['etab']] = $prefix . ' ' . $etab;
             }
             foreach ($info['jours'] as $jour => $day) {
-                foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
+                foreach (Psc_Menus::TYPES as $cat) {
                     $ligne = (int) ($choix[$semaine][$jour][$cat] ?? 0);
                     if ($ligne > 0 && preg_match('/^[A-Z]{1,3}$/', $day['enf'])) {
                         $cells[$day['enf'] . $ligne] = self::CROIX;
@@ -503,7 +498,7 @@ class Psc_Menu_Propositions {
         foreach (self::plats_retenus($row) as $semaine => $jours) {
             foreach ($jours as $jour => $cats) {
                 $par_type = array();
-                foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
+                foreach (Psc_Menus::TYPES as $cat) {
                     $line = isset($cats[$cat]) ? self::menu_line($cats[$cat], isset($mentions[$semaine][$jour][$cat]) ? $mentions[$semaine][$jour][$cat] : array()) : '';
                     if ($line !== '') $par_type[$cat] = $line;
                 }
@@ -638,19 +633,14 @@ class Psc_Menu_Propositions {
             self::ENVOI, (int) $row->id, $lot
         ));
         if ($existing) {
-            return self::finish((int) $row->id, Psc_Envois::bilan(self::ENVOI, (int) $row->id, $lot));
+            return Psc_Envois::resultat((int) $row->id, Psc_Envois::bilan(self::ENVOI, (int) $row->id, $lot));
         }
         if ($row->statut !== self::BROUILLON) {
             return new WP_Error('psc_proposition_verrouillee', __('La réponse est déjà partie : les choix ne sont plus modifiables.', 'periscolaire-registration'));
         }
 
-        $supplier_email = get_option('psc_supplier_email', '');
-        if (!$supplier_email || !is_email($supplier_email)) {
-            return new WP_Error(
-                'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
-            );
-        }
+        $supplier_email = Psc_Supplier_Orders::supplier_email();
+        if (is_wp_error($supplier_email)) return $supplier_email;
         $marks = self::marks($row);
         if ($marks['croix'] === 0) {
             return new WP_Error('psc_aucun_choix', __('Aucun plat n’est retenu : il n’y a rien à répondre au fournisseur.', 'periscolaire-registration'));
@@ -692,17 +682,12 @@ class Psc_Menu_Propositions {
             self::discard_response_file($row->reponse_path);
         }
 
-        return self::finish((int) $row->id, Psc_Envois::lancer(self::ENVOI, (int) $row->id, $lot, null));
+        return Psc_Envois::resultat((int) $row->id, Psc_Envois::lancer(self::ENVOI, (int) $row->id, $lot, null));
     }
 
     /** Relance l'envoi d'une réponse en échec (même lot). */
     public static function relancer($id) {
-        return self::finish((int) $id, Psc_Envois::relancer_echecs(self::ENVOI, (int) $id));
-    }
-
-    private static function finish($id, $bilan) {
-        if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) return $id;
-        return new WP_Error('psc_mail_failed', __("L'envoi du mail a échoué.", 'periscolaire-registration'));
+        return Psc_Envois::resultat((int) $id, Psc_Envois::relancer_echecs(self::ENVOI, (int) $id));
     }
 
     /**

@@ -149,10 +149,8 @@ if ($affiches) {
         <footer class="foot<?php echo $pied_long ? ' foot--long' : ''; ?>">
             <?php foreach ($legendes as $n => $legende) : ?>
                 <?php if ($n > 0) : ?><span class="sep" aria-hidden="true">·</span><?php endif; ?>
-                <span class="legende"<?php echo $legende['label'] !== '' ? ' data-legende="' . esc_attr($legende['label']) . '"' : ''; ?>>
-                    <?php if ($legende['label'] !== '') : ?>
-                        <?php echo str_replace(' alt="' . esc_attr($mentions[$legende['label']]['alt']) . '"', ' alt=""', $marque($legende['label'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque ; l'icône est décorative ici, son texte suit. ?>
-                    <?php endif; ?>
+                <span class="legende" data-legende="<?php echo esc_attr($legende['label']); ?>">
+                    <?php echo str_replace(' alt="' . esc_attr($mentions[$legende['label']]['alt']) . '"', ' alt=""', $marque($legende['label'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque ; l'icône est décorative ici, son texte suit. ?>
                     <span><?php echo esc_html($legende['texte']); ?></span>
                 </span>
             <?php endforeach; ?>

@@ -7,7 +7,7 @@
 psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 
 $psc_jours    = Psc_Menus::jour_labels();
-$psc_cats     = Psc_Menu_Propositions::categories();
+$psc_cats     = Psc_Menus::type_labels();
 $psc_statuts  = Psc_Menu_Propositions::statuts();
 $psc_list_url = add_query_arg(array('page' => 'psc_menus', 'tab' => 'choix'), admin_url('admin.php'));
 $psc_self_url = add_query_arg(array('proposition' => (int) $proposition->id), $psc_list_url);

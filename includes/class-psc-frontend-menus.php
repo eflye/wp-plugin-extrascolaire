@@ -84,11 +84,7 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
      * que l'école est simplement fermée).
      */
     public static function week_has_school_day($monday) {
-        foreach (Psc_Menus::JOUR_OFFSETS as $offset) {
-            $day_date = gmdate('Y-m-d', strtotime($monday . " +{$offset} days"));
-            if (psc_is_school_day($day_date)) return true;
-        }
-        return false;
+        return !empty(psc_open_days($monday));
     }
 
     /**
@@ -98,8 +94,8 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
      * (cf. week_has_school_day() pour distinguer les deux côté affichage).
      */
     public static function menu_days_for_week($monday) {
-        if (!self::week_has_school_day($monday)) return array();
-
+        // served_days() ne garde que les jours ouverts : une semaine sans
+        // école ne rend aucun jour.
         $menu = Psc_Menus::get_by_week($monday);
         if (!$menu) return array();
 

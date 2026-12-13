@@ -48,7 +48,7 @@ function setMenuEmails(parentId: number, value: 0 | 1): void {
 }
 
 function isRecipient(parentId: number): boolean {
-  return php(`echo in_array(${parentId}, array_map('intval', wp_list_pluck(Psc_Menus::recipients(), 'id')), true) ? 'oui' : 'non';`) === 'oui';
+  return php(`echo in_array(${parentId}, Psc_Menus::recipient_ids(), true) ? 'oui' : 'non';`) === 'oui';
 }
 
 function unsubscribeUrl(parentId: number): string {

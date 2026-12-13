@@ -11,14 +11,12 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Menus {
 
+    /** Colonnes des jours de service (cf. psc_service_jour_offsets()). */
     const JOURS = array('lundi', 'mardi', 'jeudi', 'vendredi');
 
-    /** Décalage en jours depuis le lundi de la semaine. */
-    const JOUR_OFFSETS = array('lundi' => 0, 'mardi' => 1, 'jeudi' => 3, 'vendredi' => 4);
-
     /**
-     * Types de plat, dans l'ordre du service (mêmes clés que
-     * Psc_Menu_Xlsx::CATEGORIES). Le type de chaque ligne d'un jour est
+     * Types de plat, dans l'ordre du service (aussi les catégories du
+     * classeur du fournisseur). Le type de chaque ligne d'un jour est
      * enregistré dans la colonne `<jour>_types`, à côté du texte.
      */
     const TYPES = array('entree', 'plat', 'accompagnement', 'fromage', 'dessert');
@@ -338,11 +336,6 @@ class Psc_Menus {
         return $wpdb->get_results('SELECT * FROM ' . psc_table('menus') . " ORDER BY semaine_debut DESC LIMIT $limit");
     }
 
-    /** Voir psc_open_days() — un jour fermé n'a pas de menu à saisir. */
-    public static function open_days($monday) {
-        return psc_open_days($monday);
-    }
-
     /**
      * Jours servis d'un menu : array(jour => texte), jours ouverts au
      * calendrier du moment et renseignés seulement. Une fermeture posée
@@ -351,7 +344,7 @@ class Psc_Menus {
      */
     public static function served_days($menu) {
         if (!$menu) return array();
-        $open = self::open_days($menu->semaine_debut);
+        $open = psc_open_days($menu->semaine_debut);
         $days = array();
         foreach (self::JOURS as $jour) {
             if (!isset($open[$jour])) continue;
@@ -361,10 +354,6 @@ class Psc_Menus {
         return $days;
     }
 
-    /** Voir psc_next_open_week(). */
-    public static function next_open_week($from_date) {
-        return psc_next_open_week($from_date);
-    }
 
     /**
      * Crée ou met à jour le menu d'une semaine. Une semaine = une seule
@@ -394,7 +383,7 @@ class Psc_Menus {
         // Un jour fermé (vacances, férié, fermeture ponctuelle) n'a jamais de
         // contenu, quoi que le formulaire ait pu envoyer — appliqué ici aussi
         // (pas seulement à l'affichage) car c'est la seule garantie fiable.
-        $open     = self::open_days($semaine);
+        $open     = psc_open_days($semaine);
         $existing = self::get_by_week($semaine);
         // Référence pour conserver les types d'un jour dont le texte ne
         // change pas (appelants qui ne transmettent que du texte).
@@ -464,16 +453,11 @@ class Psc_Menus {
      * sans_porc/vegan ne filtrent RIEN ici : le menu envoyé est le même
      * pour tout le monde, ces informations servent la cuisine (visible
      * côté admin > Enfants), pas ce message.
+     *
+     * @return int[] Identifiants des familles.
      */
-    public static function recipients() {
-        global $wpdb;
-        $t_parent = psc_table('parents');
-        $t_child  = psc_table('children');
-        return $wpdb->get_results(
-            "SELECT DISTINCT p.* FROM $t_parent p
-             INNER JOIN $t_child c ON c.parent_id = p.id
-             WHERE p.active = 1 AND p.menu_emails = 1 AND " . Psc_School_Years::inscrit_ouvert_sql('c.id')
-        );
+    public static function recipient_ids() {
+        return self::family_ids(1);
     }
 
     /**
@@ -482,14 +466,20 @@ class Psc_Menus {
      * comprenne l'écart avec le nombre de familles inscrites.
      */
     public static function opted_out_count() {
+        return count(self::family_ids(0));
+    }
+
+    /** Familles actives à enfant inscrit, selon leur choix de recevoir les menus (1) ou non (0). */
+    private static function family_ids($menu_emails) {
         global $wpdb;
         $t_parent = psc_table('parents');
         $t_child  = psc_table('children');
-        return (int) $wpdb->get_var(
-            "SELECT COUNT(DISTINCT p.id) FROM $t_parent p
+        return array_map('intval', $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT p.id FROM $t_parent p
              INNER JOIN $t_child c ON c.parent_id = p.id
-             WHERE p.active = 1 AND p.menu_emails = 0 AND " . Psc_School_Years::inscrit_ouvert_sql('c.id')
-        );
+             WHERE p.active = 1 AND p.menu_emails = %d AND " . Psc_School_Years::inscrit_ouvert_sql('c.id'),
+            (int) $menu_emails
+        )));
     }
 
     /* ------------------------------------------------------------------ */
@@ -552,7 +542,7 @@ class Psc_Menus {
      */
     public static function send($menu, $lot = '') {
         global $wpdb;
-        $famille_ids = array_map('intval', wp_list_pluck(self::recipients(), 'id'));
+        $famille_ids = self::recipient_ids();
         $lot = Psc_Envois::lot($lot);
         // Exemplaire de la mairie (Réglages › Notifications) : un seul par
         // envoi. Le même formulaire soumis deux fois (même lot) n'en envoie

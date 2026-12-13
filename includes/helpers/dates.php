@@ -44,6 +44,11 @@ function psc_day_label($date_str) {
     return isset($jours[$dow - 1]) ? $jours[$dow - 1] : '';
 }
 
+/** Jour et date d'un jour : « Lundi 14/09/2026 ». */
+function psc_day_date_label($date_str) {
+    return psc_day_label($date_str) . ' ' . date_i18n('d/m/Y', strtotime($date_str));
+}
+
 /**
  * Libellé compact d'un jour de planning, maquette Family Portal v3 :
  * « Mar. 08/09 ». Abréviation figurent dans la grille des exceptions —

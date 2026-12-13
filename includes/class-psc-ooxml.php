@@ -94,4 +94,21 @@ class Psc_Ooxml {
     public static function reason($error) {
         return is_wp_error($error) ? (string) str_replace('psc_ooxml_', '', (string) $error->get_error_code()) : '';
     }
+
+    /**
+     * Erreur de cette classe traduite pour un lecteur : code
+     * « $prefixe_<raison> » (psc_xlsx_taille…), dont dépendent les notices
+     * de l'écran, et $format_message quand le fichier n'est pas du type attendu.
+     */
+    public static function translate($error, $prefixe, $format_message) {
+        switch (self::reason($error)) {
+            case 'extension':
+                return new WP_Error($prefixe . '_extension', __('Les extensions PHP Zip et DOM sont requises pour lire ce fichier.', 'periscolaire-registration'));
+            case 'illisible':
+                return new WP_Error($prefixe . '_illisible', __('Le fichier n’a pas pu être lu.', 'periscolaire-registration'));
+            case 'taille':
+                return new WP_Error($prefixe . '_taille', __('Le fichier est vide ou dépasse 10 Mo.', 'periscolaire-registration'));
+        }
+        return new WP_Error($prefixe . '_format', $format_message);
+    }
 }

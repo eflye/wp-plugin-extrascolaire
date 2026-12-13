@@ -175,6 +175,9 @@ WP_CLI::add_command('verify-menu-notes', function () {
         $check(Psc_Menu_Notes::trouver($menu, 'carotte râpée') === 0, 'rapprochement : singulier et pluriel non rapprochés');
         $check(Psc_Menu_Notes::trouver($menu, 'frites') === -1 && Psc_Menu_Notes::trouver($menu, 'tomme blanche') === -1, 'rapprochement : produit absent rapproché d’une ligne');
         $check(Psc_Menu_Notes::trouver(array('Yaourt aromatisé', 'Yaourt sucré', 'Yaourt sucré*'), 'yaourts sucrés bio') === 2, 'rapprochement : la mention bio ne départage pas deux lignes voisines');
+        $check(Psc_Menu_Notes::trouver(array('Yaourt sucré**', 'Yaourt sucré*'), 'yaourts sucrés bio') === 1, 'rapprochement : la mention durable (**) prise pour du bio (MEN-13)');
+        $check(Psc_Menu_Notes::trouver(array('Yaourt sucré', 'Yaourt sucré #bio'), 'yaourts sucrés bio') === 1, 'rapprochement : le mot-clé #bio ignoré (MEN-13)');
+        $check(Psc_Menu_Notes::trouver(array('Yaourt sucré**', 'Yaourt sucré'), 'yaourts sucrés') === 0, 'rapprochement : la mention durable écarte un produit non bio (MEN-13)');
         $check(Psc_Menu_Notes::trouver($menu, '') === -1 && Psc_Menu_Notes::trouver(array(), 'riz') === -1, 'rapprochement : cas vide mal traité');
         $lines = array(
             'yaourt sucrés classiques' => 'Yaourt sucrés',
@@ -212,6 +215,15 @@ WP_CLI::add_command('verify-menu-notes', function () {
         $row = Psc_Menu_Notes::get($id);
         $ctx = Psc_Menu_Notes::contexte($row);
         $check($ctx['date'] === $week && $ctx['semaine'] === $week && $ctx['jour'] === 'lundi' && $ctx['ouvert'] && count($ctx['lignes']) === 5, 'application : menu visé mal déterminé');
+        $jour_de = function ($offset) use ($week) {
+            return Psc_Menu_Notes::contexte((object) array('jour_date' => gmdate('Y-m-d', strtotime($week . " +{$offset} days"))))['jour'];
+        };
+        $check(array_map($jour_de, range(0, 6)) === array('lundi', 'mardi', '', 'jeudi', 'vendredi', '', ''), 'application : jour de service d’une date mal déduit');
+        $traduit = array();
+        foreach (array('extension', 'illisible', 'taille', 'format', 'autre') as $raison) {
+            $traduit[] = Psc_Ooxml::translate(new WP_Error('psc_ooxml_' . $raison, 'x'), 'psc_docx', 'Pas un .docx')->get_error_code();
+        }
+        $check($traduit === array('psc_docx_extension', 'psc_docx_illisible', 'psc_docx_taille', 'psc_docx_format', 'psc_docx_format'), 'dépôt : erreurs de lecture mal traduites ' . wp_json_encode($traduit));
         $props = Psc_Menu_Notes::propositions($row, $ctx);
         $check(wp_list_pluck($props, 'ligne') === array(4, 3, -1), 'application : lignes proposées inattendues');
         $check(wp_list_pluck($props, 'texte') === array('Crèmes dessert vanille', 'Tomme noire', 'Pommes vapeur'), 'application : textes proposés inattendus');

@@ -500,7 +500,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 if (psc_is_locked($date)) continue;
                 if (!Psc_School_Year::is_school_day($date)) continue;
 
-                $day_label = psc_day_label($date) . ' ' . date_i18n('d/m/Y', strtotime($date));
+                $day_label = psc_day_date_label($date);
                 $forf = psc_forfait_code();
                 if (!empty($services_map[$forf])) {
                     // Un forfait se lit comme les trois prestations qu'il couvre :
@@ -684,15 +684,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_year = Psc_School_Year::active();
         $psc_months = Psc_School_Year::months();
         $psc_month_keys = wp_list_pluck($psc_months, 'key');
-        $psc_month_key = '';
-        foreach ($psc_months as $m) {
-            $t = current_time('Y-m');
-            if ($m['key'] === $t) { $psc_month_key = $m['key']; break; }
-        }
-        if (!$psc_month_key && $psc_month_keys) {
-            // Hors période scolaire (été) : premier mois de l'année.
-            $psc_month_key = $psc_month_keys[0];
-        }
+        $psc_month_key = Psc_School_Year::default_month();
         $requested_month = isset($_GET['psc_mois']) ? sanitize_text_field(wp_unslash($_GET['psc_mois'])) : '';
         if (psc_valid_month($requested_month) && in_array($requested_month, $psc_month_keys, true)) {
             $psc_month_key = $requested_month;
@@ -724,7 +716,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_conversations_data = Psc_Conversations_Frontend::data_for_family((int) $parent->id, $psc_messages_vue === 'echanges');
         $psc_portal_tabs['messages']['badge'] = $psc_messages_data['unread'] + $psc_conversations_data['unread'];
         $psc_portal_dashboard = self::dashboard_data($parent, $children, $psc_year_summary, $invoices);
-        $psc_portal_dashboard['urgent_message'] = Psc_Messages_Frontend::urgent_for_family((int) $parent->id);
+        $psc_portal_dashboard['urgent_message'] = Psc_Messages_Frontend::urgent_message($psc_messages_data['messages']);
         $psc_portal_dashboard['message_digest'] = $psc_messages_data['messages'];
         $psc_portal_dashboard['message_unread'] = $psc_messages_data['unread'];
         $psc_assurance_map = Psc_Assurances::map_for($all_children);

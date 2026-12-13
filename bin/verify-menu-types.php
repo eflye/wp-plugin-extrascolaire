@@ -71,9 +71,8 @@ WP_CLI::add_command('verify-menu-types', function () {
             $col = $columns[$jour . '_types'] ?? null;
             $check($col && strtolower($col->Type) === 'varchar(255)' && $col->Null === 'NO' && (string) $col->Default === '', "schéma : colonne {$jour}_types absente ou mal définie");
         }
-        $check(Psc_Menus::TYPES === Psc_Menu_Xlsx::CATEGORIES, 'référentiel : les types des menus ne sont plus les catégories du classeur du fournisseur');
         $labels = Psc_Menus::type_labels();
-        $check(array_keys($labels) === Psc_Menus::TYPES && $labels['fromage'] === 'Fromage / Laitage' && Psc_Menu_Propositions::categories() === $labels, 'référentiel : libellés des types inattendus');
+        $check(array_keys($labels) === Psc_Menus::TYPES && $labels['fromage'] === 'Fromage / Laitage', 'référentiel : libellés des types inattendus');
 
         /* ---------------- 2. Composition ---------------- */
         $day = Psc_Menus::compose(array(
@@ -99,7 +98,7 @@ WP_CLI::add_command('verify-menu-types', function () {
 
         /* ---------------- 3. Enregistrement ---------------- */
         psc_verify_annee_de_test($week);
-        $open =Psc_Menus::open_days($week);
+        $open = psc_open_days($week);
         $check(count($open) === 4, 'préparation : la semaine de test n’a pas ses quatre jours de cantine');
         $menu_id = Psc_Menus::save(0, $week, array(
             'lundi' => array('entree' => 'Velouté <b>de légumes</b>', 'plat' => 'Lasagnes (plat complet)', 'fromage' => 'Mimolette', 'dessert' => "Compote*\nBiscuit"),

@@ -146,7 +146,7 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check(array_keys($s1['jours']) === array('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'), 'lecture : jours mal repérés');
         $check(wp_list_pluck($s1['jours'], 'enf') === array('lundi' => 'D', 'mardi' => 'G', 'mercredi' => 'J', 'jeudi' => 'M', 'vendredi' => 'P'), 'lecture : colonnes « Enf » mal repérées');
         $lundi = $s1['jours']['lundi']['plats'];
-        $check(array_keys($lundi) === Psc_Menu_Xlsx::CATEGORIES, 'lecture : catégories mal repérées');
+        $check(array_keys($lundi) === Psc_Menus::TYPES, 'lecture : catégories mal repérées');
         $check($lundi['entree'] === array(
             array('r' => 7, 't' => 'Velouté de légumes BIO', 'g' => 'p', 'm' => array('bio')),
             array('r' => 8, 't' => 'Terrine de poisson', 'g' => 'p'),

@@ -41,10 +41,9 @@ class Psc_Mailer {
             $attachment = wp_get_attachment_url((int) $message->piece_jointe_id);
             if ($attachment) $body .= self::info_box('<a href="' . esc_url($attachment) . '">' . esc_html(get_the_title((int) $message->piece_jointe_id) ?: basename(get_attached_file((int) $message->piece_jointe_id))) . '</a>');
         }
-        $headers = array('Content-Type: text/html; charset=UTF-8', 'From: ' . self::site_name() . ' <' . get_option('admin_email') . '>');
         $reply = psc_mairie_email();
-        if (is_email($reply)) $headers[] = 'Reply-To: ' . $reply;
-        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre, is_email($reply)), $headers);
+        $reply_to = is_email($reply) ? array('Reply-To: ' . $reply) : array();
+        return self::send($recipient->email, $message->titre, self::layout($body, $message->titre, (bool) $reply_to), array(), $reply_to);
     }
 
     /**
@@ -188,6 +187,12 @@ class Psc_Mailer {
             . nl2br(esc_html($text)) . '</p>';
     }
 
+    /** Cellule d'en-tête de colonne des tableaux d'e-mail. */
+    protected static function th($label, $align = 'left') {
+        return '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:' . $align . ';border:1px solid #E5DCC3;">'
+            . esc_html($label) . '</th>';
+    }
+
     /* ------------------------------------------------------------------ */
     /* Lien de connexion parent                                             */
     /* ------------------------------------------------------------------ */
@@ -201,10 +206,9 @@ class Psc_Mailer {
         $h2_label  = ($context === 'approved') ? __('Votre compte est activé ✓', 'periscolaire-registration') : __('Votre lien de connexion', 'periscolaire-registration');
 
         $subject = Psc_Email_Templates::subject($tpl_key, array('site' => $site));
-        $intro   = Psc_Email_Templates::body_html($tpl_key, array('site' => $site, 'minutes' => $minutes));
 
         $body = self::h2($h2_label)
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
+            . self::intro($tpl_key, array('site' => $site, 'minutes' => $minutes))
             . self::btn($url, $btn_label)
             . self::info_box(
                 self::field(__('⏱ Durée de validité :', 'periscolaire-registration'), esc_html(sprintf(
@@ -223,7 +227,7 @@ class Psc_Mailer {
      * changement d'e-mail depuis "Mon profil" (cf. Psc_Parents::request_email_change) —
      * l'ancienne adresse reste active tant que ce lien n'a pas été cliqué.
      */
-    public static function send_email_change_confirmation($parent, $new_email, $url) {
+    public static function send_email_change_confirmation($new_email, $url) {
         $site    = self::site_name();
         $days    = (int) round(psc_email_confirmation_ttl() / DAY_IN_SECONDS);
         $vars    = array('site' => $site, 'nouvelle_adresse' => $new_email, 'jours' => $days);
@@ -256,10 +260,9 @@ class Psc_Mailer {
         $site    = self::site_name();
         $vars    = array('site' => $site, 'nouvelle_adresse' => $new_email);
         $subject = Psc_Email_Templates::subject('email_change_old', $vars);
-        $intro   = Psc_Email_Templates::body_html('email_change_old', $vars);
 
         $body = self::h2(__('Changement d\'adresse de connexion demandé', 'periscolaire-registration'))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
+            . self::intro('email_change_old', $vars)
             . self::btn($cancel_url, __('Annuler cette demande', 'periscolaire-registration'));
 
         return self::send($old_email, $subject, self::layout($body, $subject));
@@ -278,12 +281,11 @@ class Psc_Mailer {
     public static function send_recap($parent, $year, $children, $summary, $patterns, $upcoming, $services) {
         $site    = self::site_name();
         $subject = Psc_Email_Templates::subject('recap', array('site' => $site, 'annee' => $year->year_key));
-        $intro   = Psc_Email_Templates::body_html('recap', array('site' => $site, 'annee' => $year->year_key));
         $year_key = $year->year_key;
 
         /* translators: %s: année scolaire, ex. « 2026-2027 » */
         $body = self::h2(sprintf(__('Votre planning — année scolaire %s', 'periscolaire-registration'), $year_key));
-        $body .= '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>';
+        $body .= self::intro('recap', array('site' => $site, 'annee' => $year->year_key));
 
         $jours = array(1 => __('Lundi', 'periscolaire-registration'), 2 => __('Mardi', 'periscolaire-registration'), 4 => __('Jeudi', 'periscolaire-registration'), 5 => __('Vendredi', 'periscolaire-registration'));
 
@@ -317,8 +319,8 @@ class Psc_Mailer {
             if ($has_pattern) {
                 $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:12px;font-size:13px;">'
                     . '<thead><tr>'
-                    . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Jour', 'periscolaire-registration') . '</th>'
-                    . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Prestations', 'periscolaire-registration') . '</th>'
+                    . self::th(__('Jour', 'periscolaire-registration'))
+                    . self::th(__('Prestations', 'periscolaire-registration'))
                     . '</tr></thead><tbody>' . $rhythm_rows . '</tbody></table>';
             } else {
                 $body .= '<p style="color:#8B8279;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun rythme habituel déclaré : chaque jour est déclaré à l\'unité.', 'periscolaire-registration') . '</p>';
@@ -333,16 +335,16 @@ class Psc_Mailer {
                     $svc_lbl = isset($services[$exc['service']]) ? $services[$exc['service']]['label'] : $exc['service'];
                     $type = $exc['value'] ? __('Ajout exceptionnel', 'periscolaire-registration') : __('Retrait exceptionnel', 'periscolaire-registration');
                     $exc_rows .= '<tr>'
-                        . '<td style="padding:6px 10px;border:1px solid #E5DCC3;white-space:nowrap;">' . esc_html(psc_day_label($exc['date']) . ' ' . date_i18n('d/m/Y', strtotime($exc['date']))) . '</td>'
+                        . '<td style="padding:6px 10px;border:1px solid #E5DCC3;white-space:nowrap;">' . esc_html(psc_day_date_label($exc['date'])) . '</td>'
                         . '<td style="padding:6px 10px;border:1px solid #E5DCC3;">' . esc_html($svc_lbl) . '</td>'
                         . '<td style="padding:6px 10px;border:1px solid #E5DCC3;">' . esc_html($type) . '</td>'
                         . '</tr>';
                 }
                 $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:12px;font-size:13px;">'
                     . '<thead><tr>'
-                    . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Date', 'periscolaire-registration') . '</th>'
-                    . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Prestation', 'periscolaire-registration') . '</th>'
-                    . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Type', 'periscolaire-registration') . '</th>'
+                    . self::th(__('Date', 'periscolaire-registration'))
+                    . self::th(__('Prestation', 'periscolaire-registration'))
+                    . self::th(__('Type', 'periscolaire-registration'))
                     . '</tr></thead><tbody>' . $exc_rows . '</tbody></table>';
             } else {
                 $body .= '<p style="color:#8B8279;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun écart à venir : les mois à venir suivent le rythme habituel.', 'periscolaire-registration') . '</p>';
@@ -435,10 +437,9 @@ class Psc_Mailer {
         $child_name = $child ? trim($child->prenom . ' ' . $child->nom) : ('#' . (int) $child_id);
 
         $subject = Psc_Email_Templates::subject('food_allergy', array('site' => $site, 'child' => $child_name));
-        $intro   = Psc_Email_Templates::body_html('food_allergy', array('site' => $site, 'child' => $child_name));
 
         $body = self::h2(__('Échange à prévoir sur l’alimentation', 'periscolaire-registration'));
-        $body .= '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>';
+        $body .= self::intro('food_allergy', array('site' => $site, 'child' => $child_name));
         $body .= self::info_box(
             '<strong>' . esc_html(__('Enfant :', 'periscolaire-registration')) . '</strong> ' . esc_html($child_name) . '<br>'
             . '<strong>' . esc_html(__('Famille :', 'periscolaire-registration')) . '</strong> ' . esc_html(trim($parent->prenom . ' ' . $parent->nom)) . ' — ' . esc_html($parent->email) . '<br>'
@@ -464,10 +465,9 @@ class Psc_Mailer {
         $site = self::site_name();
         $vars = array('site' => $site, 'children' => implode(', ', $child_names), 'annee' => $year_key);
         $subject = Psc_Email_Templates::subject('reinscription_retrait', $vars);
-        $intro   = Psc_Email_Templates::body_html('reinscription_retrait', $vars);
 
         $body = self::h2(__('Réinscription retirée', 'periscolaire-registration'));
-        $body .= '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>';
+        $body .= self::intro('reinscription_retrait', $vars);
         $body .= self::info_box(
             '<strong>' . esc_html(__('Famille :', 'periscolaire-registration')) . '</strong> ' . esc_html(trim($parent->prenom . ' ' . $parent->nom)) . ' — ' . esc_html($parent->email)
         );
@@ -497,10 +497,10 @@ class Psc_Mailer {
 
         $html  = '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:13px;margin-bottom:24px;">';
         $html .= '<thead><tr>'
-               . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Date', 'periscolaire-registration') . '</th>'
-               . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Enfant', 'periscolaire-registration') . '</th>'
-               . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . __('Prestation', 'periscolaire-registration') . '</th>'
-               . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:center;border:1px solid #E5DCC3;">' . __('Modification', 'periscolaire-registration') . '</th>'
+               . self::th(__('Date', 'periscolaire-registration'))
+               . self::th(__('Enfant', 'periscolaire-registration'))
+               . self::th(__('Prestation', 'periscolaire-registration'))
+               . self::th(__('Modification', 'periscolaire-registration'), 'center')
                . '</tr></thead><tbody>';
 
         foreach ($diff_rows as $row) {
@@ -508,7 +508,7 @@ class Psc_Mailer {
             $child     = isset($child_index[(int) $cid]) ? $child_index[(int) $cid] : null;
             $child_lbl = $child ? esc_html($child->prenom . ' ' . $child->nom) : '';
             $svc_lbl   = isset($services[$svc]) ? esc_html($services[$svc]['label']) : esc_html($svc);
-            $date_lbl  = esc_html(psc_day_label($date) . ' ' . date_i18n('d/m/Y', strtotime($date)));
+            $date_lbl  = esc_html(psc_day_date_label($date));
 
             if ($row['type'] === 'add') {
                 $badge = '<span style="background-color:#EAF1EA;color:#4E6C8D;padding:2px 8px;font-weight:bold;font-size:12px;">' . __('+ Ajout', 'periscolaire-registration') . '</span>';
@@ -579,11 +579,10 @@ class Psc_Mailer {
         $semaine_label = date_i18n('d/m/Y', strtotime($menu->semaine_debut));
 
         $subject = Psc_Email_Templates::subject('weekly_menu', array('site' => $site, 'semaine' => $semaine_label));
-        $intro   = Psc_Email_Templates::body_html('weekly_menu', array('site' => $site, 'semaine' => $semaine_label));
 
         /* translators: %s: date du lundi de la semaine (jj/mm/aaaa) */
         $body = self::h2(sprintf(__('Menu de la semaine du %s', 'periscolaire-registration'), $semaine_label))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>';
+            . self::intro('weekly_menu', array('site' => $site, 'semaine' => $semaine_label));
 
         $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;margin:16px 0;">';
         $has_content = false;
@@ -701,7 +700,7 @@ class Psc_Mailer {
      */
     public static function send_closure_recap($fam, $debut, $fin, $label) {
         $site = self::site_name();
-        $day  = function ($d) { return psc_day_label($d) . ' ' . date_i18n('d/m/Y', strtotime($d)); };
+        $day  = function ($d) { return psc_day_date_label($d); };
         $periode = $debut === $fin
             /* translators: %s: jour, ex. « lundi 05/01/2026 » */
             ? sprintf(__('le %s', 'periscolaire-registration'), $day($debut))
@@ -709,7 +708,6 @@ class Psc_Mailer {
             : sprintf(__('du %1$s au %2$s', 'periscolaire-registration'), $day($debut), $day($fin));
         $vars    = array('site' => $site, 'periode' => $periode, 'motif' => $label);
         $subject = Psc_Email_Templates::subject('day_closed', $vars);
-        $intro   = Psc_Email_Templates::body_html('day_closed', $vars);
         $services = psc_services();
 
         $items = $fam['items'];
@@ -725,13 +723,13 @@ class Psc_Mailer {
         }
 
         $body = self::h2(__('Fermeture du service périscolaire', 'periscolaire-registration'))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
+            . self::intro('day_closed', $vars)
             . '<p style="color:#1A1A1A;font-size:14px;font-weight:bold;margin:16px 0 6px;">' . esc_html__('Inscriptions retirées :', 'periscolaire-registration') . '</p>'
             . '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-bottom:12px;font-size:13px;">'
             . '<thead><tr>'
-            . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . esc_html__('Jour', 'periscolaire-registration') . '</th>'
-            . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . esc_html__('Enfant', 'periscolaire-registration') . '</th>'
-            . '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:left;border:1px solid #E5DCC3;">' . esc_html__('Prestation', 'periscolaire-registration') . '</th>'
+            . self::th(__('Jour', 'periscolaire-registration'))
+            . self::th(__('Enfant', 'periscolaire-registration'))
+            . self::th(__('Prestation', 'periscolaire-registration'))
             . '</tr></thead><tbody>' . $rows . '</tbody></table>'
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
@@ -746,26 +744,35 @@ class Psc_Mailer {
      */
     public static function send_cantine_cancelled($fam, $date_str, $classe_label, $reason) {
         $site     = self::site_name();
-        $date_lbl = psc_day_label($date_str) . ' ' . date_i18n('d/m/Y', strtotime($date_str));
+        $date_lbl = psc_day_date_label($date_str);
         $vars     = array('site' => $site, 'date' => $date_lbl, 'classe' => $classe_label, 'motif' => $reason);
         $subject  = Psc_Email_Templates::subject('cantine_cancelled', $vars);
 
         $body = self::h2(__('Cantine annulée', 'periscolaire-registration'))
-            . self::intro('cantine_cancelled', $vars);
+            . self::intro('cantine_cancelled', $vars)
+            . self::unbilled_children($fam['items']);
 
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
+    }
+
+    /**
+     * Fin commune des avis d'annulation et de fermeture d'une prestation :
+     * enfants concernés, prestation non facturée, accès au planning.
+     *
+     * @param object[] $items Lignes portant child_prenom et child_nom.
+     */
+    private static function unbilled_children(array $items) {
         $items_list = '<ul style="margin:8px 0;padding-left:20px;">';
-        foreach ($fam['items'] as $item) {
+        foreach ($items as $item) {
             $items_list .= '<li style="color:#1A1A1A;font-size:14px;margin-bottom:4px;">'
                 . esc_html($item->child_prenom . ' ' . $item->child_nom) . '</li>';
         }
         $items_list .= '</ul>';
 
-        $body .= '<p style="color:#1A1A1A;font-size:14px;font-weight:bold;margin:16px 0 6px;">' . esc_html(_n('Enfant concerné :', 'Enfants concernés :', count($fam['items']), 'periscolaire-registration')) . '</p>'
+        return '<p style="color:#1A1A1A;font-size:14px;font-weight:bold;margin:16px 0 6px;">' . esc_html(_n('Enfant concerné :', 'Enfants concernés :', count($items), 'periscolaire-registration')) . '</p>'
             . $items_list
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
-
-        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -776,25 +783,14 @@ class Psc_Mailer {
      */
     public static function send_service_closed($fam, $date_str, $service_label, $label) {
         $site     = self::site_name();
-        $date_lbl = psc_day_label($date_str) . ' ' . date_i18n('d/m/Y', strtotime($date_str));
+        $date_lbl = psc_day_date_label($date_str);
         $vars     = array('site' => $site, 'prestation' => $service_label, 'date' => $date_lbl, 'motif' => $label);
         $subject  = Psc_Email_Templates::subject('service_closed', $vars);
 
         /* translators: %s: nom de la prestation, ex. « Garderie du soir » */
         $body = self::h2(sprintf(__('%s fermée', 'periscolaire-registration'), $service_label))
-            . self::intro('service_closed', $vars);
-
-        $items_list = '<ul style="margin:8px 0;padding-left:20px;">';
-        foreach ($fam['items'] as $item) {
-            $items_list .= '<li style="color:#1A1A1A;font-size:14px;margin-bottom:4px;">'
-                . esc_html($item->child_prenom . ' ' . $item->child_nom) . '</li>';
-        }
-        $items_list .= '</ul>';
-
-        $body .= '<p style="color:#1A1A1A;font-size:14px;font-weight:bold;margin:16px 0 6px;">' . esc_html(_n('Enfant concerné :', 'Enfants concernés :', count($fam['items']), 'periscolaire-registration')) . '</p>'
-            . $items_list
-            . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
-            . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
+            . self::intro('service_closed', $vars)
+            . self::unbilled_children($fam['items']);
 
         return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
@@ -809,7 +805,7 @@ class Psc_Mailer {
      */
     public static function send_forfait_downgraded($fam, $date_str, $closed_service_label) {
         $site     = self::site_name();
-        $date_lbl = psc_day_label($date_str) . ' ' . date_i18n('d/m/Y', strtotime($date_str));
+        $date_lbl = psc_day_date_label($date_str);
         $vars     = array('site' => $site, 'prestation' => $closed_service_label, 'date' => $date_lbl);
         $subject  = Psc_Email_Templates::subject('forfait_downgraded', $vars);
         $services = psc_services();
@@ -845,7 +841,7 @@ class Psc_Mailer {
      */
     public static function notify_absence_cancelled($parent, $child, $date, $services) {
         $site     = self::site_name();
-        $date_lbl = psc_day_label($date) . ' ' . date_i18n('d/m/Y', strtotime($date));
+        $date_lbl = psc_day_date_label($date);
         $child_name = trim($child->prenom . ' ' . $child->nom);
         $vars     = array('site' => $site, 'child' => $child_name, 'date' => $date_lbl);
         $subject  = Psc_Email_Templates::subject('absence_cancelled', $vars);
@@ -877,17 +873,13 @@ class Psc_Mailer {
     public static function send_request_verification($email, $url, $attachments = array()) {
         $site    = self::site_name();
         $subject = Psc_Email_Templates::subject('request_verify', array('site' => $site));
-        $intro   = Psc_Email_Templates::body_html('request_verify', array('site' => $site));
         $days    = (int) round(psc_email_confirmation_ttl() / DAY_IN_SECONDS);
 
         $body = self::h2(__('Confirmez votre demande d\'inscription', 'periscolaire-registration'))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
+            . self::intro('request_verify', array('site' => $site))
             . self::btn($url, __('Confirmer ma demande', 'periscolaire-registration'))
             . self::validity_days_box($days, esc_html__('Votre demande sera ensuite examinée par la mairie, qui vous contactera par e-mail.', 'periscolaire-registration'))
-            . ($attachments ? self::info_box(
-                '<strong>' . esc_html__('📎 Mandat de prélèvement SEPA joint.', 'periscolaire-registration') . '</strong><br>'
-                . esc_html__('Merci de l\'imprimer, de le signer, puis de l\'adresser à votre banque.', 'periscolaire-registration')
-            ) : '')
+            . ($attachments ? self::sepa_attached_box(esc_html__('Merci de l\'imprimer, de le signer, puis de l\'adresser à votre banque.', 'periscolaire-registration')) : '')
             . self::p(
                 __('Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message : aucune donnée ne sera transmise.', 'periscolaire-registration')
             );
@@ -901,17 +893,21 @@ class Psc_Mailer {
         $subject = Psc_Email_Templates::subject('sepa_enabled', $vars);
         $body = self::h2(__('Prélèvement automatique activé', 'periscolaire-registration'))
             . self::intro('sepa_enabled', $vars)
-            . ($attachments ? self::info_box(
-                '<strong>' . esc_html__('📎 Mandat de prélèvement SEPA joint.', 'periscolaire-registration') . '</strong><br>'
-                . esc_html__('Merci de l’imprimer, de le signer, puis de l’adresser à votre banque. Conservez-en une copie.', 'periscolaire-registration')
-            ) : '');
+            . ($attachments ? self::sepa_attached_box(esc_html__('Merci de l’imprimer, de le signer, puis de l’adresser à votre banque. Conservez-en une copie.', 'periscolaire-registration')) : '');
         return self::send($parent->email, $subject, self::layout($body, $subject), $attachments);
+    }
+
+    /** Encadré « mandat SEPA joint », suivi de la consigne (déjà échappée). */
+    private static function sepa_attached_box($instructions_html) {
+        return self::info_box(
+            '<strong>' . esc_html__('📎 Mandat de prélèvement SEPA joint.', 'periscolaire-registration') . '</strong><br>'
+            . $instructions_html
+        );
     }
 
     public static function notify_mairie_new_request($req, $children) {
         $site    = self::site_name();
         $subject = Psc_Email_Templates::subject('notify_mairie', array('site' => $site));
-        $intro   = Psc_Email_Templates::body_html('notify_mairie', array('site' => $site));
 
         $req_family_name = trim(($req->prenom ?? '') . ' ' . ($req->nom ?? ''));
 
@@ -937,7 +933,7 @@ class Psc_Mailer {
         $children_list .= '</ul>';
 
         $body = self::h2(__('Nouvelle demande d\'inscription', 'periscolaire-registration'))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
+            . self::intro('notify_mairie', array('site' => $site))
             . self::info_box($contact)
             . '<p style="color:#1A1A1A;font-size:14px;font-weight:bold;margin:16px 0 6px;">' . esc_html(_n('Enfant déclaré :', 'Enfants déclarés :', count($children), 'periscolaire-registration')) . '</p>'
             . $children_list;
@@ -1041,9 +1037,8 @@ class Psc_Mailer {
         $admin_link = add_query_arg(array('page' => 'psc_conversation', 'id' => (int) $conversation->id), admin_url('admin.php'));
 
         $subject = Psc_Email_Templates::subject('conversation_mairie', array('site' => $site, 'famille' => $family_label));
-        $intro = Psc_Email_Templates::body_html('conversation_mairie', array('site' => $site, 'famille' => $family_label));
         $body = self::h2(__('Nouveau message d’une famille', 'periscolaire-registration'))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
+            . self::intro('conversation_mairie', array('site' => $site, 'famille' => $family_label))
             . self::conversation_messages_html($conversation, 'mairie')
             . self::btn($admin_link, __('Répondre dans le backoffice', 'periscolaire-registration'));
 
@@ -1078,10 +1073,9 @@ class Psc_Mailer {
     public static function send_request_rejected($email, $note = '') {
         $site    = self::site_name();
         $subject = Psc_Email_Templates::subject('request_rejected', array('site' => $site));
-        $intro   = Psc_Email_Templates::body_html('request_rejected', array('site' => $site));
 
         $body = self::h2(__('Votre demande d\'inscription', 'periscolaire-registration'))
-            . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>';
+            . self::intro('request_rejected', array('site' => $site));
 
         if ($note !== '') {
             $body .= '<p style="color:#1A1A1A;font-size:14px;font-weight:bold;margin:16px 0 6px;">' . __('Motif communiqué :', 'periscolaire-registration') . '</p>'

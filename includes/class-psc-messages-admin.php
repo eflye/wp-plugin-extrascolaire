@@ -62,12 +62,18 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         ));
     }
 
-    private static function posted_data($status) {
+    /** Ciblage saisi : array(type, valeur), commun à l'enregistrement et au décompte. */
+    private static function target_from_request() {
         $type = isset($_POST['cible_type']) ? sanitize_key(wp_unslash($_POST['cible_type'])) : 'all';
         $value = null;
         if ($type === 'ecole') $value = array('ecole' => isset($_POST['cible_ecole']) ? sanitize_key(wp_unslash($_POST['cible_ecole'])) : 'elementaire');
         if ($type === 'service') $value = array('service' => isset($_POST['cible_service']) ? sanitize_key(wp_unslash($_POST['cible_service'])) : 'cantine');
         if ($type === 'familles') $value = array('family_ids' => isset($_POST['family_ids']) ? array_map('absint', (array) $_POST['family_ids']) : array());
+        return array($type, $value);
+    }
+
+    private static function posted_data($status) {
+        list($type, $value) = self::target_from_request();
         return array(
             'id' => isset($_POST['id']) ? absint($_POST['id']) : 0,
             'titre' => isset($_POST['titre']) ? wp_unslash($_POST['titre']) : '',
@@ -267,11 +273,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     public static function ajax_count_targets() {
         if (!current_user_can('psc_manage_messages')) wp_send_json_error(null, 403);
         check_ajax_referer('psc_message_count_targets', 'nonce');
-        $type = isset($_POST['cible_type']) ? sanitize_key(wp_unslash($_POST['cible_type'])) : 'all';
-        $value = null;
-        if ($type === 'ecole') $value = array('ecole' => sanitize_key(wp_unslash($_POST['cible_ecole'] ?? 'elementaire')));
-        if ($type === 'service') $value = array('service' => sanitize_key(wp_unslash($_POST['cible_service'] ?? 'cantine')));
-        if ($type === 'familles') $value = array('family_ids' => array_map('absint', (array) ($_POST['family_ids'] ?? array())));
+        list($type, $value) = self::target_from_request();
         wp_send_json_success(Psc_Messages::count_targets($type, $value));
     }
 
