@@ -72,7 +72,7 @@ WP_CLI::add_command('verify-channel-contracts', function () {
         }
         $wpdb->query($wpdb->prepare('DELETE FROM ' . psc_table('service_closures') . ' WHERE jour_date LIKE %s', '2087-%'));
         $year = Psc_School_Year::get('2087-2088');
-        if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+        if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
         Psc_Planning::flush_cache();
     };
     $purge();
@@ -98,7 +98,7 @@ WP_CLI::add_command('verify-channel-contracts', function () {
     };
 
     try {
-        $y = Psc_School_Years::ensure('2087-09-02', '2088-07-02');
+        $y = Psc_School_Year::ensure('2087-09-02', '2088-07-02');
         Psc_School_Year::save('2087-2088', '2087-09-02', '2088-07-02', '[]', 48);
 
         $kids = array();

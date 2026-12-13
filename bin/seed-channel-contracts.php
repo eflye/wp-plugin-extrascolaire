@@ -40,14 +40,14 @@ WP_CLI::add_command('seed-channel-contracts', function ($args, $assoc) {
         $wpdb->delete($t_par, array('id' => $pid));
     }
     $year = Psc_School_Year::get('2089-2090');
-    if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+    if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
     Psc_Planning::flush_cache();
     if (!empty($assoc['purge'])) {
         WP_CLI::line(wp_json_encode(array('purged' => true)));
         return;
     }
 
-    $y = Psc_School_Years::ensure('2089-09-03', '2090-07-05');
+    $y = Psc_School_Year::ensure('2089-09-03', '2090-07-05');
     Psc_School_Year::save('2089-2090', '2089-09-03', '2090-07-05', '[]', 48);
     $out = array();
     foreach (array('forfait' => 'FORF', 'cantine' => 'CANT', 'sansrepas' => 'MSR') as $key => $svc) {

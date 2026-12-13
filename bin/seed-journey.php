@@ -300,11 +300,11 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
 
     // Une seule année scolaire active à la fois (dossier des enfants), et
     // une seule par rentrée : celle de la rentrée est reprise et recalée.
-    $school_year_id = Psc_School_Years::ensure($config['date_debut'], $config['date_fin']);
+    $school_year_id = Psc_School_Year::ensure($config['date_debut'], $config['date_fin']);
     if (is_wp_error($school_year_id)) {
         WP_CLI::error('Création de l\'année scolaire : ' . $school_year_id->get_error_message());
     }
-    Psc_School_Years::activate($school_year_id);
+    Psc_School_Year::activate($school_year_id);
 
     // Configuration du planning de l'année (v4) : les jours d'école sont
     // calculés à partir de ces bornes — plus de trimestre ni de calendrier

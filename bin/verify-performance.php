@@ -230,12 +230,12 @@ WP_CLI::add_command('verify-performance', function () {
                 $wpdb->delete($t_par, array('id' => $pid));
             }
             $year = Psc_School_Year::get($year_key);
-            if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+            if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
             Psc_Planning::flush_cache();
         };
         $purge();
         try {
-            $y = Psc_School_Years::ensure('2083-09-03', '2084-07-03');
+            $y = Psc_School_Year::ensure('2083-09-03', '2084-07-03');
             Psc_School_Year::save($year_key, '2083-09-03', '2084-07-03', '[]', 48);
             $pid = (int) Psc_Parents::create($email, 'Perf09');
             $wpdb->insert($t_ch, array('parent_id' => $pid, 'nom' => 'Perf09', 'prenom' => 'Enfant', 'created_at' => current_time('mysql')));

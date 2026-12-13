@@ -69,217 +69,6 @@ class Psc_School_Years {
         self::on_table_write(array(psc_table('school_years'), psc_table('child_school_years')), array(__CLASS__, 'flush_cache'));
     }
 
-    /* ---------------- Gestion des années ---------------- */
-
-    /**
-     * Valide des bornes d'année et en déduit la clé. Une clé déjà prise par
-     * une autre année est refusée : une année par rentrée.
-     *
-     * @return string|WP_Error La clé.
-     */
-    protected static function checked_key($date_debut, $date_fin, $except_id = 0) {
-        $date_debut = psc_valid_date($date_debut);
-        $date_fin   = psc_valid_date($date_fin);
-        if (!$date_debut || !$date_fin) {
-            return new WP_Error('invalid', __('Dates invalides.', 'periscolaire-registration'));
-        }
-        if (strtotime($date_fin) < strtotime($date_debut)) {
-            return new WP_Error('order_dates', __('La date de fin doit être après la date de début.', 'periscolaire-registration'));
-        }
-        $key = Psc_School_Year::key_for_start($date_debut);
-        $other = Psc_School_Year::get($key);
-        if ($other && (int) $other->id !== (int) $except_id) {
-            return new WP_Error('year_exists', sprintf(
-                /* translators: %s: clé d'année, ex. 2026-2027 */
-                __('L’année %s existe déjà : une seule année par rentrée.', 'periscolaire-registration'),
-                $key
-            ));
-        }
-        return $key;
-    }
-
-    /** @return int|WP_Error Identifiant de l'année créée (en préparation). */
-    public static function create($date_debut, $date_fin) {
-        global $wpdb;
-        $key = self::checked_key($date_debut, $date_fin);
-        if (is_wp_error($key)) return $key;
-
-        $now = current_time('mysql');
-        $inserted = $wpdb->insert(psc_table('school_years'), array(
-            'year_key'   => $key,
-            'date_debut' => psc_valid_date($date_debut),
-            'date_fin'   => psc_valid_date($date_fin),
-            'statut'     => 'preparation',
-            // Délai en vigueur (année active, sinon réglage général) : une
-            // valeur nulle s'affichait « 0 » et l'enregistrement du
-            // calendrier désactivait alors le verrou.
-            'lock_hours' => psc_lock_hours(),
-            'created_at' => $now,
-            'updated_at' => $now,
-        ), array('%s', '%s', '%s', '%s', '%d', '%s', '%s'));
-        if (false === $inserted) {
-            return new WP_Error('psc_year_create', __('L’année scolaire n’a pas pu être créée.', 'periscolaire-registration'));
-        }
-        $id = (int) $wpdb->insert_id;
-        Psc_School_Year::seed_holidays($key, psc_valid_date($date_debut), psc_valid_date($date_fin));
-        Psc_School_Year::flush_cache();
-        return $id;
-    }
-
-    /**
-     * Année de la rentrée de $date_debut : créée si elle manque, recalée
-     * sur ces dates sinon. Pour le peuplement des environnements de test et
-     * les scripts de vérification, qui se partagent les années d'une même
-     * rentrée (une seule année par rentrée).
-     *
-     * @return int|WP_Error Identifiant de l'année.
-     */
-    public static function ensure($date_debut, $date_fin) {
-        $existing = Psc_School_Year::get(Psc_School_Year::key_for_start($date_debut));
-        if (!$existing) return self::create($date_debut, $date_fin);
-        $updated = self::update((int) $existing->id, $date_debut, $date_fin);
-        return is_wp_error($updated) ? $updated : (int) $existing->id;
-    }
-
-    /**
-     * Corrige les dates d'une année existante — mêmes règles que create().
-     * Si la rentrée change, la clé suit, et avec elle rythmes et fériés
-     * (clés étrangères ON UPDATE CASCADE). Les fériés des dates gagnées
-     * sont pré-remplis, comme dans Psc_School_Year::save().
-     */
-    public static function update($id, $date_debut, $date_fin) {
-        global $wpdb;
-        $id = absint($id);
-        $t_years = psc_table('school_years');
-        $before = $id ? $wpdb->get_row($wpdb->prepare("SELECT date_debut, date_fin FROM $t_years WHERE id = %d", $id)) : null;
-        if (!$before) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
-
-        $key = self::checked_key($date_debut, $date_fin, $id);
-        if (is_wp_error($key)) return $key;
-
-        $updated = $wpdb->update($t_years, array(
-            'year_key'   => $key,
-            'date_debut' => psc_valid_date($date_debut),
-            'date_fin'   => psc_valid_date($date_fin),
-            'updated_at' => current_time('mysql'),
-        ), array('id' => $id), array('%s', '%s', '%s', '%s'), array('%d'));
-        Psc_School_Year::flush_cache();
-        if (false === $updated) {
-            return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
-        }
-        Psc_School_Year::seed_holidays_extension($key, $before->date_debut, $before->date_fin, psc_valid_date($date_debut), psc_valid_date($date_fin));
-        return true;
-    }
-
-    /**
-     * Supprime une année scolaire. Jamais l'année active (casserait
-     * active_id() partout ailleurs dans le plugin) : il faut d'abord en
-     * activer une autre. Les lignes enfant × année (classe, statut,
-     * justificatif d'assurance de cette année-là) sont bien à cette année
-     * précise et sont purgées avec leur fichier, même principe que
-     * Psc_Admin::purge_child().
-     */
-    public static function delete($id) {
-        global $wpdb;
-        $id = absint($id);
-        $t_years = psc_table('school_years');
-        $year = $id ? $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_years WHERE id = %d", $id)) : null;
-        if (!$year) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
-        if ($year->statut === 'active') {
-            return new WP_Error('active_year', __('Impossible de supprimer l\'année active : activez-en une autre au préalable.', 'periscolaire-registration'));
-        }
-
-        $t_cy = psc_table('child_school_years');
-        $paths = $wpdb->get_col($wpdb->prepare(
-            "SELECT assurance_file_path FROM $t_cy WHERE school_year_id = %d AND assurance_file_path IS NOT NULL",
-            $id
-        ));
-        foreach ($paths as $rel_path) {
-            $abs = psc_private_path($rel_path);
-            if (file_exists($abs)) {
-                @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-            }
-        }
-        $wpdb->delete($t_cy, array('school_year_id' => $id), array('%d'));
-
-        $wpdb->delete($t_years, array('id' => $id), array('%d'));
-        Psc_School_Year::flush_cache();
-
-        return true;
-    }
-
-    /**
-     * Active une année : une seule année active à la fois, tout ou rien.
-     *
-     * Archiver l'ancienne puis activer la nouvelle se faisait en deux
-     * écritures indépendantes : un échec entre les deux laissait le site
-     * sans année active (portail des familles vide). Les deux se font
-     * désormais dans une transaction, sous verrou des années, et le
-     * résultat est vérifié avant validation. Réactiver l'année déjà
-     * active ne change rien.
-     *
-     * Dossier et calendrier sont la même ligne : planning et verrous
-     * voient l'année que voient classes et assurances.
-     */
-    public static function activate($id) {
-        global $wpdb;
-        $id = absint($id);
-        $t_years = psc_table('school_years');
-        if (!$id) return false;
-
-        $wpdb->query('START TRANSACTION');
-        $rows = $wpdb->get_results("SELECT id, statut FROM $t_years FOR UPDATE");
-        $target = null;
-        foreach ((array) $rows as $row) {
-            if ((int) $row->id === $id) $target = $row;
-        }
-        if (!$target) {
-            $wpdb->query('ROLLBACK');
-            return false;
-        }
-
-        $ok = $wpdb->query($wpdb->prepare("UPDATE $t_years SET statut = 'archivee' WHERE statut = 'active' AND id <> %d", $id)) !== false
-            && $wpdb->update($t_years, array('statut' => 'active'), array('id' => $id), array('%s'), array('%d')) !== false;
-        $actives = $ok ? $wpdb->get_col("SELECT id FROM $t_years WHERE statut = 'active'") : array();
-        if (!$ok || count($actives) !== 1 || (int) $actives[0] !== $id) {
-            $wpdb->query('ROLLBACK');
-            return false;
-        }
-        if ($wpdb->query('COMMIT') === false) {
-            $wpdb->query('ROLLBACK');
-            return false;
-        }
-
-        Psc_School_Year::flush_cache();
-        return true;
-    }
-
-    /**
-     * Archive une année. Jamais l'année active, comme delete() : le site
-     * resterait sans année active (portail des familles vide, assurances
-     * manquantes). L'archivage retire l'année des années ouvertes aux
-     * familles (inscrit_ouvert_sql()) ; il ne la met pas en lecture seule.
-     *
-     * @return true|WP_Error
-     */
-    public static function archive($id) {
-        global $wpdb;
-        $id = absint($id);
-        $t_years = psc_table('school_years');
-        $statut = $id ? $wpdb->get_var($wpdb->prepare("SELECT statut FROM $t_years WHERE id = %d", $id)) : null;
-        if (!$statut) return new WP_Error('invalid', __('Année scolaire introuvable.', 'periscolaire-registration'));
-        if ($statut === 'active') {
-            return new WP_Error('active_year_archive', __('Impossible d’archiver l’année active : activez-en une autre au préalable.', 'periscolaire-registration'));
-        }
-
-        $updated = $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => $id), array('%s'), array('%d'));
-        Psc_School_Year::flush_cache();
-        if (false === $updated) {
-            return new WP_Error('psc_year_update', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration'));
-        }
-        return true;
-    }
-
     /* ---------------- Inscription enfant x année ---------------- */
 
     /** Ligne d'inscription d'un enfant pour une année (année active par défaut). */
@@ -503,6 +292,30 @@ class Psc_School_Years {
             if (file_exists($abs)) @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
         }
         return true;
+    }
+
+    /**
+     * Supprime toutes les inscriptions d'une année avec leurs justificatifs
+     * d'assurance, quand l'année elle-même est supprimée
+     * (Psc_School_Year::delete()) : classe, statut et justificatif sont à
+     * cette année précise, même principe que Psc_Admin::purge_child().
+     */
+    public static function delete_year_enrollments($school_year_id) {
+        global $wpdb;
+        $school_year_id = absint($school_year_id);
+        if (!$school_year_id) return;
+        $t_cy = psc_table('child_school_years');
+        $paths = $wpdb->get_col($wpdb->prepare(
+            "SELECT assurance_file_path FROM $t_cy WHERE school_year_id = %d AND assurance_file_path IS NOT NULL",
+            $school_year_id
+        ));
+        foreach ($paths as $rel_path) {
+            $abs = psc_private_path($rel_path);
+            if (file_exists($abs)) {
+                @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            }
+        }
+        $wpdb->delete($t_cy, array('school_year_id' => $school_year_id), array('%d'));
     }
 
     /* ---------------- Passage d'année ---------------- */

@@ -35,7 +35,7 @@ export function purgeAnneeDeTestPhp(date: string): string {
     $year = Psc_School_Year::get($k);
     if (!$year || $year->statut !== 'archivee') return;
     if ($wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('child_school_years') . ' WHERE school_year_id = %d', (int) $year->id))) return;
-    Psc_School_Years::delete((int) $year->id);
+    Psc_School_Year::delete((int) $year->id);
     $wpdb->delete(psc_table('holidays'), array('year_key' => $k));
   })();`;
 }

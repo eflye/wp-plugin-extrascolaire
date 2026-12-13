@@ -52,34 +52,34 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     public static function handle_add_school_year() {
         self::guard('psc_add_school_year');
-        $result = Psc_School_Years::create(psc_post('date_debut'), psc_post('date_fin'));
+        $result = Psc_School_Year::create(psc_post('date_debut'), psc_post('date_fin'));
         if (is_wp_error($result)) self::redirect_years($result->get_error_code());
         self::redirect_years('created');
     }
 
     public static function handle_activate_school_year() {
         self::guard('psc_activate_school_year');
-        if (!Psc_School_Years::activate(psc_post_int('id'))) self::redirect_years('invalid');
+        if (!Psc_School_Year::activate(psc_post_int('id'))) self::redirect_years('invalid');
         self::redirect_years('activated');
     }
 
     public static function handle_archive_school_year() {
         self::guard('psc_archive_school_year');
-        $result = Psc_School_Years::archive(psc_post_int('id'));
+        $result = Psc_School_Year::archive(psc_post_int('id'));
         if (is_wp_error($result)) self::redirect_years($result->get_error_code());
         self::redirect_years('archived');
     }
 
     public static function handle_update_school_year() {
         self::guard('psc_update_school_year');
-        $result = Psc_School_Years::update(psc_post_int('id'), psc_post('date_debut'), psc_post('date_fin'));
+        $result = Psc_School_Year::update(psc_post_int('id'), psc_post('date_debut'), psc_post('date_fin'));
         if (is_wp_error($result)) self::redirect_years($result->get_error_code());
         self::redirect_years('updated');
     }
 
     public static function handle_delete_school_year() {
         self::guard('psc_delete_school_year');
-        $result = Psc_School_Years::delete(psc_post_int('id'));
+        $result = Psc_School_Year::delete(psc_post_int('id'));
         if (is_wp_error($result)) self::redirect_years($result->get_error_code());
         self::redirect_years('year_deleted');
     }
@@ -174,7 +174,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     /**
      * Enregistre la configuration de l'année scolaire courante : bornes
-     * (date_start / date_end, via Psc_School_Years::update()), plages de
+     * (date_start / date_end, via Psc_School_Year::update()), plages de
      * vacances (6 lignes de paires date, les vides ignorées) et délai de
      * modification propre à l'année. Les plages vides = repli sur le
      * calendrier scolaire officiel importé.
@@ -208,7 +208,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         // Les dates passent par la même écriture que « Années existantes »
         // (mêmes contrôles, la clé suit la rentrée) ; save() n'enregistre
         // ensuite que plages et préavis sur les dates déjà validées.
-        $updated = Psc_School_Years::update((int) $year->id, $start, $end);
+        $updated = Psc_School_Year::update((int) $year->id, $start, $end);
         if (is_wp_error($updated)) {
             self::redirect_years($updated->get_error_code() === 'invalid' ? 'year_config_invalid' : $updated->get_error_code());
         }

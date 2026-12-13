@@ -52,7 +52,7 @@ WP_CLI::add_command('verify-document-writes', function () {
     $req_ids  = array();
 
     $purge = function () use ($wpdb, $email, $labels, $t_years, $t_parent, $t_child, $t_cy, $t_req, $original, $base, &$req_ids) {
-        if ($original) Psc_School_Years::activate($original);
+        if ($original) Psc_School_Year::activate($original);
         $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_parent WHERE email = %s", $email));
         if ($pid) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_child WHERE parent_id = %d", $pid)) as $cid) {
@@ -140,10 +140,10 @@ WP_CLI::add_command('verify-document-writes', function () {
     };
 
     try {
-        $y1 = Psc_School_Years::create('2093-09-01', '2094-07-04');
-        $y2 = Psc_School_Years::create('2094-09-01', '2095-07-04');
+        $y1 = Psc_School_Year::create('2093-09-01', '2094-07-04');
+        $y2 = Psc_School_Year::create('2094-09-01', '2095-07-04');
         if (is_wp_error($y1) || is_wp_error($y2) || !$y1 || !$y2) WP_CLI::error('Années scolaires de test impossibles à créer.');
-        Psc_School_Years::activate($y1);
+        Psc_School_Year::activate($y1);
 
         // Une classe qui a une suite : la réinscription en a besoin.
         $classe = '';

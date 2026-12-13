@@ -81,13 +81,13 @@ WP_CLI::add_command('verify-school-calendar', function () {
             }
             $wpdb->query("DELETE FROM $t_cal WHERE jour_date BETWEEN '2085-09-01' AND '2086-07-31'");
             $year = Psc_School_Year::get($year_key);
-            if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+            if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
             Psc_School_Calendar::flush_closed_cache();
             Psc_Planning::flush_cache();
         };
         $purge();
         try {
-            $y = Psc_School_Years::ensure('2085-09-03', '2086-07-03');
+            $y = Psc_School_Year::ensure('2085-09-03', '2086-07-03');
             Psc_School_Year::save($year_key, '2085-09-03', '2086-07-03', '[]', 48);
             $pids = array();
             foreach ($emails as $i => $email) {
@@ -236,7 +236,7 @@ WP_CLI::add_command('verify-school-calendar', function () {
         $cleanup = function () use ($wpdb, $t_cal, $year_key) {
             $wpdb->query("DELETE FROM $t_cal WHERE jour_date BETWEEN '2081-08-01' AND '2082-08-31'");
             $year = Psc_School_Year::get($year_key);
-            if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+            if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
             $wpdb->delete(psc_table('holidays'), array('year_key' => $year_key));
             Psc_School_Calendar::flush_closed_cache();
             Psc_School_Year::flush_cache();
@@ -244,7 +244,7 @@ WP_CLI::add_command('verify-school-calendar', function () {
         };
         $cleanup();
         try {
-            $y = Psc_School_Years::ensure('2081-09-01', '2082-07-03');
+            $y = Psc_School_Year::ensure('2081-09-01', '2082-07-03');
             $check(!is_wp_error($y), 'ANN : année de test non créée');
             $ranges = wp_json_encode(array(array('2081-10-20', '2081-11-02')));
             Psc_School_Year::save($year_key, '2081-09-01', '2082-07-03', $ranges, 48);

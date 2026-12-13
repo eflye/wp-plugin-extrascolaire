@@ -52,7 +52,7 @@ WP_CLI::add_command('verify-school-year-model', function () {
     $original = Psc_School_Year::administrative_id();
     $purge = function () use ($wpdb, $email, $keys, $t_years, $t_child, $t_par, $original) {
         // L'année active d'origine est rétablie avant toute suppression.
-        if ($original && Psc_School_Year::administrative_id() !== $original) Psc_School_Years::activate($original);
+        if ($original && Psc_School_Year::administrative_id() !== $original) Psc_School_Year::activate($original);
         $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_par WHERE email = %s", $email));
         if ($pid) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_child WHERE parent_id = %d", $pid)) as $cid) {
@@ -63,7 +63,7 @@ WP_CLI::add_command('verify-school-year-model', function () {
         }
         foreach ($keys as $key) {
             $year = Psc_School_Year::get($key);
-            if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+            if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
         }
         Psc_School_Year::flush_cache();
     };
@@ -89,16 +89,16 @@ WP_CLI::add_command('verify-school-year-model', function () {
                 "rentrée du $d : " . psc_rentree_year($ts) . " au lieu de $y (COH-11)");
             $check(Psc_School_Year::key_for_start($d) === $y . '-' . ($y + 1), "clé et rentrée du $d divergentes (COH-11)");
         }
-        $y1 = Psc_School_Years::create('2085-09-01', '2086-07-03');
+        $y1 = Psc_School_Year::create('2085-09-01', '2086-07-03');
         $check(!is_wp_error($y1) && $y1 > 0, 'création refusée');
         $check(Psc_School_Year::get_by_id($y1)->lock_hours !== null && (int) Psc_School_Year::get_by_id($y1)->lock_hours === psc_lock_hours(),
             'création : délai de modification non repris (RES-04)');
-        $dup = Psc_School_Years::create('2085-10-01', '2086-06-30');
+        $dup = Psc_School_Year::create('2085-10-01', '2086-06-30');
         $check(is_wp_error($dup) && $dup->get_error_code() === 'year_exists', 'seconde année pour la même rentrée acceptée');
-        $y2 = Psc_School_Years::create('2086-09-01', '2087-07-02');
-        $moved = Psc_School_Years::update($y2, '2085-09-15', '2086-07-02');
+        $y2 = Psc_School_Year::create('2086-09-01', '2087-07-02');
+        $moved = Psc_School_Year::update($y2, '2085-09-15', '2086-07-02');
         $check(is_wp_error($moved) && $moved->get_error_code() === 'year_exists', 'correction vers une rentrée déjà prise acceptée');
-        $check(Psc_School_Years::ensure('2085-09-02', '2086-07-04') === $y1, 'ensure : année de la rentrée non reprise');
+        $check(Psc_School_Year::ensure('2085-09-02', '2086-07-04') === $y1, 'ensure : année de la rentrée non reprise');
         $check(Psc_School_Year::get_by_id($y1)->date_debut === '2085-09-02', 'ensure : dates non recalées');
 
         // 2. Calendrier et dossier : une seule ligne.
@@ -146,7 +146,7 @@ WP_CLI::add_command('verify-school-year-model', function () {
 
         // 4. Réinscription décochée après envoi. La classe proposée se lit
         // sur l'année active : 2085-2086 l'est le temps de ce bloc.
-        Psc_School_Years::activate($y1);
+        Psc_School_Year::activate($y1);
         $check(Psc_School_Year::administrative_id() === (int) $y1 && Psc_School_Year::administrative()->statut === 'active', 'activation : année administrative non relue (ANN-17)');
         Psc_School_Years::enroll($a, $y2, 'CE1', 'inscrit', current_time('mysql'));
         Psc_School_Years::enroll($b, $y2, 'CE2', 'inscrit', current_time('mysql'));
@@ -176,12 +176,12 @@ WP_CLI::add_command('verify-school-year-model', function () {
         Psc_School_Years::enroll($c, $y2, null, 'inscrit');
         $r = Psc_Frontend_Reinscription::apply_reinscription(array((object) array('id' => $c, 'prenom' => 'Absent', 'nom' => 'Modele')), array(), $y2, current_time('mysql'), $retires);
         $check($r === 'none' && !$retires && Psc_School_Years::enrollment($c, $y2) !== null, 'réinscription : enfant sans case retiré de l’année cible (' . $r . ')');
-        if ($original) Psc_School_Years::activate($original);
+        if ($original) Psc_School_Year::activate($original);
         $wpdb->update($t_years, array('statut' => 'preparation'), array('id' => $y1));
 
         // 5. Rétention : horloge = dernière sortie ou fin de la dernière année.
-        $old1 = Psc_School_Years::create('2015-09-01', '2016-07-04');
-        $old2 = Psc_School_Years::create('2016-09-01', '2017-07-04');
+        $old1 = Psc_School_Year::create('2015-09-01', '2016-07-04');
+        $old2 = Psc_School_Year::create('2016-09-01', '2017-07-04');
         $wpdb->query($wpdb->prepare("UPDATE $t_years SET statut = 'archivee' WHERE id IN (%d, %d)", $old1, $old2));
         $gone = $child('Parti');       // inscrit en 2015-2016, non réinscrit
         $left = $child('SortiRecent'); // sorti hier
@@ -189,7 +189,7 @@ WP_CLI::add_command('verify-school-year-model', function () {
         Psc_School_Years::enroll($gone, $old1, 'CM1');
         Psc_School_Years::enroll($left, $old2, 'CM1');
         $wpdb->update(psc_table('child_school_years'), array('statut' => 'sorti', 'sorti_le' => gmdate('Y-m-d H:i:s', time() - DAY_IN_SECONDS)), array('child_id' => $left));
-        $open_old = Psc_School_Years::create('2014-09-01', '2015-07-03'); // reste « en préparation »
+        $open_old = Psc_School_Year::create('2014-09-01', '2015-07-03'); // reste « en préparation »
         Psc_School_Years::enroll($kept, $open_old, 'CP');
         $sql = new ReflectionMethod('Psc_Retention', 'departed_sql');
         $sql->setAccessible(true);

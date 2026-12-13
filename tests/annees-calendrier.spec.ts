@@ -40,13 +40,13 @@ const CLEANUP = `
   $wpdb->query("DELETE FROM {$wpdb->prefix}psc_school_calendar WHERE jour_date BETWEEN '2079-06-01' AND '2082-08-31'");
   foreach (array('2079-2080', '2081-2082') as $k) {
     $y = Psc_School_Year::get($k);
-    if ($y && $y->statut !== 'active') Psc_School_Years::delete((int) $y->id);
+    if ($y && $y->statut !== 'active') Psc_School_Year::delete((int) $y->id);
     $wpdb->delete($wpdb->prefix . 'psc_holidays', array('year_key' => $k));
   }`;
 
 const SEED = `
   ${CLEANUP}
-  Psc_School_Years::ensure('2081-09-01', '2082-07-03');
+  Psc_School_Year::ensure('2081-09-01', '2082-07-03');
   Psc_School_Year::save('2081-2082', '2081-09-01', '2082-07-03', wp_json_encode(array(array('2081-10-20', '2081-11-02'))), 48);
   Psc_School_Calendar::close_range('2081-10-06', '2081-10-06', 'Formation E2E');
   // Deux étés importés : une année candidate 2079-2080 entre les deux.
@@ -153,7 +153,7 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
     await expect(page.getByTestId('year-debut-input')).toBeFocused();
 
     // Même rentrée, dates différentes : la candidate n'est plus proposée.
-    wpEval("Psc_School_Years::create('2079-09-03', '2080-07-03');");
+    wpEval("Psc_School_Year::create('2079-09-03', '2080-07-03');");
     await page.reload();
     const again = page.locator('tr[data-testid^="year-candidate-"]', { hasText: '2079-2080' });
     await expect(again).toContainText('Déjà créée');
@@ -167,7 +167,7 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
     const preparationId = wpEval("echo (int) Psc_School_Year::get('2081-2082')->id;");
     await expect(page.getByTestId(`year-archive-${activeId}`)).toHaveCount(0);
     await expect(page.getByTestId(`year-archive-${preparationId}`)).toBeVisible();
-    expect(wpEval('$r = Psc_School_Years::archive(Psc_School_Year::administrative_id()); echo is_wp_error($r) ? $r->get_error_code() : "ok";')).toBe('active_year_archive');
+    expect(wpEval('$r = Psc_School_Year::archive(Psc_School_Year::administrative_id()); echo is_wp_error($r) ? $r->get_error_code() : "ok";')).toBe('active_year_archive');
   });
 
   test('historique : jour férié hors de l’année refusé, fichier .ics refusé avec son motif', async ({ page }) => {

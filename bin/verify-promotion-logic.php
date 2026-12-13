@@ -18,7 +18,7 @@
  * Toutes les données créées (années, enfants, parent) sont scopées par un
  * préfixe de libellé dédié, purgées avant ET après le run : ne laisse rien
  * derrière lui, contrairement aux seed-*.php destinés à Playwright.
- * N'active jamais les années créées (Psc_School_Years::activate() est
+ * N'active jamais les années créées (Psc_School_Year::activate() est
  * volontairement évité) : ce script ne doit jamais perturber l'année
  * active réelle du site.
  */
@@ -94,8 +94,8 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
     $to_debut   = '2098-09-01';
     $to_fin     = '2099-07-03';
 
-    $from_year_id = Psc_School_Years::create($from_debut, $from_fin);
-    $to_year_id   = Psc_School_Years::create($to_debut, $to_fin);
+    $from_year_id = Psc_School_Year::create($from_debut, $from_fin);
+    $to_year_id   = Psc_School_Year::create($to_debut, $to_fin);
     if (is_wp_error($from_year_id) || is_wp_error($to_year_id)) {
         WP_CLI::error('Création des années de test impossible.');
     }

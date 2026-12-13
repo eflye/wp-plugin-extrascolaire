@@ -60,7 +60,7 @@ WP_CLI::add_command('verify-billing-rule', function () {
         }
         $wpdb->query($wpdb->prepare('DELETE FROM ' . psc_table('service_closures') . " WHERE jour_date LIKE %s", '2085-10-%'));
         $year = Psc_School_Year::get('2085-2086');
-        if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
+        if ($year && $year->statut !== 'active') Psc_School_Year::delete((int) $year->id);
         Psc_Planning::flush_cache();
     };
     $purge();
@@ -109,7 +109,7 @@ WP_CLI::add_command('verify-billing-rule', function () {
 
         // 2. Factures : une famille, forfait tous les lundis, cantine
         //    retirée un lundi (cas du cumul de la règle 1).
-        $y = Psc_School_Years::ensure('2085-09-03', '2086-07-04');
+        $y = Psc_School_Year::ensure('2085-09-03', '2086-07-04');
         Psc_School_Year::save('2085-2086', '2085-09-03', '2086-07-04', '[]', 48);
         $pid = Psc_Parents::create($email, 'Facturation');
         $wpdb->insert($t_ch, array('parent_id' => $pid, 'nom' => 'Regle', 'prenom' => 'Lou', 'created_at' => current_time('mysql')));

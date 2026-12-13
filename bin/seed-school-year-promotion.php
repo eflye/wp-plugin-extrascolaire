@@ -12,7 +12,7 @@
  * TRUNCATE).
  *
  * Contrairement à bin/seed-supplier-order.php, ce seed active
- * délibérément son année "A" (Psc_School_Years::activate()) : le passage
+ * délibérément son année "A" (Psc_School_Year::activate()) : le passage
  * d'année et la réinscription lisent tous les deux l'année ACTIVE du site
  * (Psc_School_Year::administrative() / classe_for() par défaut), il n'existe pas
  * d'équivalent de Psc_School_Year::for_date() pour ces deux parcours —
@@ -111,13 +111,13 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
     // campagne de réinscription peut être ciblée à la fois (cf. doc-block).
     $wpdb->query("UPDATE $t_years SET statut = 'archivee' WHERE statut = 'preparation'");
 
-    $year_a_id = Psc_School_Years::create($config['year_a_debut'], $config['year_a_fin']);
+    $year_a_id = Psc_School_Year::create($config['year_a_debut'], $config['year_a_fin']);
     if (is_wp_error($year_a_id)) {
         WP_CLI::error('Création de l\'année A : ' . $year_a_id->get_error_message());
     }
-    Psc_School_Years::activate($year_a_id);
+    Psc_School_Year::activate($year_a_id);
 
-    $year_b_id = Psc_School_Years::create($config['year_b_debut'], $config['year_b_fin']);
+    $year_b_id = Psc_School_Year::create($config['year_b_debut'], $config['year_b_fin']);
     $config['year_a_label'] = Psc_School_Year::key_for_start($config['year_a_debut']);
     $config['year_b_label'] = Psc_School_Year::key_for_start($config['year_b_debut']);
     if (is_wp_error($year_b_id)) {

@@ -34,7 +34,7 @@ if (!function_exists('psc_verify_annee_de_test')) {
         $year = $key !== '' ? Psc_School_Year::get($key) : null;
         if (!$year || $year->statut !== 'archivee') return;
         if ($wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('child_school_years') . ' WHERE school_year_id = %d', (int) $year->id))) return;
-        Psc_School_Years::delete((int) $year->id);
+        Psc_School_Year::delete((int) $year->id);
         $wpdb->delete(psc_table('holidays'), array('year_key' => $key));
         Psc_School_Year::flush_cache();
     }
