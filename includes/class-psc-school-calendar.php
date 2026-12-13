@@ -509,6 +509,41 @@ class Psc_School_Calendar {
     }
 
     /**
+     * Regroupe les jours fermés consécutifs de même libellé (et, si
+     * $by_source, de même source) en périodes : un affichage lisible plutôt
+     * qu'une liste de ~150 lignes, et les étés d'où se déduisent les
+     * années candidates.
+     *
+     * @param object[] $rows      Lignes de psc_school_calendar triées par date.
+     * @param bool     $by_source Couper une période quand la source change.
+     * @return array<int, array{start: string, end: string, label: string, source: ?string, count: int}>
+     */
+    public static function group_closed_days($rows, $by_source = true) {
+        $groups = array();
+        $current = null;
+
+        foreach ($rows as $row) {
+            if (!$row->is_closed) continue;
+            $source = $by_source ? $row->source : null;
+
+            $is_next_day = $current && (strtotime($row->jour_date) - strtotime($current['end'])) === DAY_IN_SECONDS;
+            if ($current && $is_next_day && $row->label === $current['label'] && $source === $current['source']) {
+                $current['end'] = $row->jour_date;
+                $current['count']++;
+            } else {
+                if ($current) $groups[] = $current;
+                $current = array(
+                    'start' => $row->jour_date, 'end' => $row->jour_date,
+                    'label' => $row->label, 'source' => $source, 'count' => 1,
+                );
+            }
+        }
+        if ($current) $groups[] = $current;
+
+        return $groups;
+    }
+
+    /**
      * Années scolaires candidates déduites du calendrier importé : le flux
      * ICS du ministère ne contient aucune date explicite de rentrée/fin
      * d'année (seulement des périodes de vacances), donc une année scolaire
@@ -520,24 +555,10 @@ class Psc_School_Calendar {
         global $wpdb;
         $t = psc_table('school_calendar');
         $rows = $wpdb->get_results(
-            "SELECT jour_date, label FROM $t WHERE is_closed = 1 ORDER BY jour_date"
+            "SELECT jour_date, label, is_closed FROM $t WHERE is_closed = 1 ORDER BY jour_date"
         );
-
-        // Regroupe les jours consécutifs de même libellé en périodes
-        // (même principe que Psc_Admin::group_closed_days(), réimplémenté
-        // ici pour ne pas créer de dépendance entre les deux classes).
-        $periods = array();
-        $current = null;
-        foreach ($rows as $r) {
-            $is_next_day = $current && (strtotime($r->jour_date) - strtotime($current['end'])) === DAY_IN_SECONDS;
-            if ($current && $is_next_day && $r->label === $current['label']) {
-                $current['end'] = $r->jour_date;
-            } else {
-                if ($current) $periods[] = $current;
-                $current = array('start' => $r->jour_date, 'end' => $r->jour_date, 'label' => $r->label);
-            }
-        }
-        if ($current) $periods[] = $current;
+        // Périodes de même libellé, quelle que soit leur source.
+        $periods = self::group_closed_days($rows, false);
 
         $summers = array_values(array_filter($periods, function ($p) {
             return strpos(remove_accents(mb_strtolower($p['label'])), 'ete') !== false;

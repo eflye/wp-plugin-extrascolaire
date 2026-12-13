@@ -107,11 +107,7 @@ class Psc_School_Year {
     public static function year_key_for_date($date) {
         $row = self::for_date($date);
         if ($row) return $row->year_key;
-        $d = psc_valid_date($date);
-        if (!$d) return '';
-        $y = (int) substr($d, 0, 4);
-        if ((int) substr($d, 5, 2) < 8) $y--;
-        return $y . '-' . ($y + 1);
+        return Psc_School_Years::key_for_start($date);
     }
 
     /** Normalise une clé d'année ('2026-2027') ou retourne ''. */

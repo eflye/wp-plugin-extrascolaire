@@ -806,7 +806,7 @@ class Psc_Requests {
 
         $req = self::get(psc_post_int('id'));
         if (!$req || $req->status !== 'pending') {
-            Psc_Admin::redirect_public('psc_requests', 'invalid');
+            Psc_Admin::redirect('psc_requests', 'invalid');
         }
 
         // La mairie peut avoir corrigé les noms/classes avant validation.
@@ -826,7 +826,7 @@ class Psc_Requests {
             // rendue incohérente par l'édition (futur, moins de 3 ans au
             // 1er septembre) est refusée, comme à l'inscription.
             if ($cb && !psc_valid_child_birthdate($cb)) {
-                Psc_Admin::redirect_public('psc_requests', 'child_bad_birthdate');
+                Psc_Admin::redirect('psc_requests', 'child_bad_birthdate');
             }
             $children[] = array(
                 'nom'                          => mb_substr($cn, 0, 190),
@@ -850,15 +850,15 @@ class Psc_Requests {
             $children = $req_children;
         }
         if (empty($children)) {
-            Psc_Admin::redirect_public('psc_requests', 'need_child');
+            Psc_Admin::redirect('psc_requests', 'need_child');
         }
 
         $result = self::approve_request($req, $children);
         if (is_wp_error($result)) {
-            Psc_Admin::redirect_public('psc_requests', self::approve_error_notice($result->get_error_code()));
+            Psc_Admin::redirect('psc_requests', self::approve_error_notice($result->get_error_code()));
         }
 
-        Psc_Admin::redirect_public('psc_requests', 'approved');
+        Psc_Admin::redirect('psc_requests', 'approved');
     }
 
     /**
@@ -1201,7 +1201,7 @@ class Psc_Requests {
         global $wpdb;
         $req = self::get(psc_post_int('id'));
         if (!$req || $req->status !== 'pending') {
-            Psc_Admin::redirect_public('psc_requests', 'invalid');
+            Psc_Admin::redirect('psc_requests', 'invalid');
         }
 
         $note = isset($_POST['note']) ? sanitize_textarea_field(wp_unslash($_POST['note'])) : '';
@@ -1220,7 +1220,7 @@ class Psc_Requests {
             mb_substr($note, 0, 1000), current_time('mysql'), $req->id
         ));
         if (!$decided) {
-            Psc_Admin::redirect_public('psc_requests', 'invalid');
+            Psc_Admin::redirect('psc_requests', 'invalid');
         }
 
         if ($notify) {
@@ -1233,7 +1233,7 @@ class Psc_Requests {
             'resume' => sprintf(__('Demande d’inscription #%d refusée.', 'periscolaire-registration'), (int) $req->id),
         ));
 
-        Psc_Admin::redirect_public('psc_requests', 'rejected');
+        Psc_Admin::redirect('psc_requests', 'rejected');
     }
 
     public static function handle_delete() {
@@ -1248,7 +1248,7 @@ class Psc_Requests {
         if ($from_families) {
             $request = self::get($id);
             if (!$request || $request->status !== 'unverified' || (int) $request->verified !== 0) {
-                Psc_Admin::redirect_public('psc_parents', 'request_not_unverified');
+                Psc_Admin::redirect('psc_parents', 'request_not_unverified');
                 return;
             }
         }
@@ -1256,7 +1256,7 @@ class Psc_Requests {
             Psc_Assurances::delete_pending_files($id);
             $deleted = $wpdb->delete(psc_table('requests'), array('id' => $id), array('%d'));
             if ($from_families && !$deleted) {
-                Psc_Admin::redirect_public('psc_parents', 'request_delete_failed');
+                Psc_Admin::redirect('psc_parents', 'request_delete_failed');
                 return;
             }
             if ($deleted) {
@@ -1267,6 +1267,6 @@ class Psc_Requests {
                 ));
             }
         }
-        Psc_Admin::redirect_public($from_families ? 'psc_parents' : 'psc_requests', $from_families ? 'request_deleted' : 'deleted');
+        Psc_Admin::redirect($from_families ? 'psc_parents' : 'psc_requests', $from_families ? 'request_deleted' : 'deleted');
     }
 }
