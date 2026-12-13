@@ -267,6 +267,14 @@ function psc_pdf_declares_active_content($body) {
     }
     $plain .= substr($body, $pos);
 
+    // Un nom PDF peut écrire tout caractère sous la forme #xx, que les
+    // lecteurs décodent : « /#4AS » vaut « /JS ».
+    $plain = (string) preg_replace_callback('~/[^\s/<>\[\]()%{}]+~', function ($name) {
+        return (string) preg_replace_callback('~#([0-9A-Fa-f]{2})~', function ($hex) {
+            return chr((int) hexdec($hex[1]));
+        }, $name[0]);
+    }, $plain);
+
     return (bool) preg_match('~/(JavaScript|JS|Launch|EmbeddedFile)\b~', $plain);
 }
 

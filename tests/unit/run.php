@@ -807,6 +807,11 @@ $pdf_cases = array(
     'faux flux dans une chaîne : examiné'     => array($pdf_doc(array("3 0 obj\n<< /Length 18 /T (>>\nstream\n) /JS (x) (\nendstream) >>\nendobj\n")), true),
     'faux flux après un commentaire : examiné' => array($pdf_doc(array("3 0 obj\n<< /Length 6 % >>\nstream\n/JS (\nendstream\nendobj\n")), true),
     'sans aucun flux ni marqueur'             => array($pdf_doc(array($catalog)), false),
+    // SFI-03 : noms encodés #xx, décodés par les lecteurs.
+    'JavaScript en nom encodé #xx'            => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /#4AavaScript /#4AS (x) >> '))), true),
+    'Launch en nom encodé #xx'                => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /L#61unch /F (x) >> '))), true),
+    'EmbeddedFile en nom encodé #xx'          => array($pdf_doc(array($pdf_obj(1, ' /Names << /Embedded#46ile 9 0 R >> '))), true),
+    '# dans une chaîne, sans nom actif'       => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /Title (Police #4AS) '))), false),
 );
 foreach ($pdf_cases as $label => list($body, $expected)) {
     $checks++;
