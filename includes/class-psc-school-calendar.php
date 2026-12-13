@@ -170,15 +170,6 @@ class Psc_School_Calendar {
         }
     }
 
-    public static function label($date_str) {
-        global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare(
-            'SELECT is_closed, label FROM ' . psc_table('school_calendar') . ' WHERE jour_date = %s',
-            $date_str
-        ));
-        return ($row && $row->is_closed) ? $row->label : false;
-    }
-
     /** Taille maximale d'un calendrier importé (le flux officiel pèse ~200 Ko). */
     const ICS_MAX_BYTES = 2097152;
 

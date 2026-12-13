@@ -174,7 +174,7 @@ class Psc_School_Year {
             return false;
         }
         // Repli : calendrier scolaire importé (iCal + corrections mairie).
-        return psc_is_school_vacation($date);
+        return Psc_School_Calendar::is_closed($date);
     }
 
     /** Jours fériés à exclure pour l'année couvrant la date (table psc_holidays). */
@@ -220,16 +220,6 @@ class Psc_School_Year {
         return in_array($date, $holidays, true);
     }
 
-    /**
-     * Fermeture manuelle posée par la mairie (school_calendar, source
-     * 'manual'). Toujours soustraite, même quand les plages de vacances
-     * sont configurées : une fermeture exceptionnelle (formation,
-     * dégât des eaux) n'est pas une vacation.
-     */
-    public static function is_manually_closed($date) {
-        return Psc_School_Calendar::is_manually_closed($date);
-    }
-
     /** Une année enregistrée couvre-t-elle la date (date_start <= date <= date_end) ? */
     public static function covers($date) {
         foreach (self::all() as $row) {
@@ -268,7 +258,7 @@ class Psc_School_Year {
             $status = 'weekend';
         } elseif ($dow === 3) {
             $status = 'wednesday';
-        } elseif (self::is_manually_closed($date)) {
+        } elseif (Psc_School_Calendar::is_manually_closed($date)) {
             $status = 'closed';
         } elseif (!Psc_School_Calendar::is_manually_opened($date) && self::is_vacation($date)) {
             $status = 'vacation';
@@ -556,10 +546,10 @@ class Psc_School_Year {
         if (!$wpdb->get_var("SHOW TABLES LIKE '$t'")) return null;
 
         $today = current_time('Y-m-d');
-        $covering = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM $t WHERE date_debut <= %s AND date_fin >= %s ORDER BY id DESC LIMIT 1", $today, $today
+        $covering = $wpdb->get_row($wpdb->prepare(
+            "SELECT *, date_debut AS date_start, date_fin AS date_end FROM $t WHERE date_debut <= %s AND date_fin >= %s ORDER BY id DESC LIMIT 1", $today, $today
         ));
-        if ($covering) return self::get_by_id((int) $covering);
+        if ($covering) return $covering;
 
         $y = psc_rentree_year();
         $year_key = $y . '-' . ($y + 1);
@@ -567,14 +557,5 @@ class Psc_School_Year {
             self::save($year_key, sprintf('%d-09-01', $y), sprintf('%d-07-06', $y + 1), '[]', psc_lock_hours());
         }
         return self::get($year_key);
-    }
-
-    public static function get_by_id($id) {
-        global $wpdb;
-        $id = absint($id);
-        if (!$id) return null;
-        return $wpdb->get_row($wpdb->prepare(
-            'SELECT *, date_debut AS date_start, date_fin AS date_end FROM ' . psc_table('school_years') . ' WHERE id = %d', $id
-        ));
     }
 }

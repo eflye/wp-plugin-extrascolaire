@@ -8,10 +8,6 @@
 
 if (!defined('ABSPATH')) exit;
 
-function psc_is_school_vacation($date_str) {
-    return Psc_School_Calendar::is_closed($date_str);
-}
-
 /**
  * Un jour est-il un jour d'école (donc de service périscolaire/cantine
  * potentiel) ? Même règle que le planning et la facturation
