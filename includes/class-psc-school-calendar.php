@@ -185,6 +185,9 @@ class Psc_School_Calendar {
     /** Redirections suivies au plus, chacune revalidée. */
     const ICS_MAX_REDIRECTS = 3;
 
+    /** Fermeture continue la plus longue admise à l'import (les grandes vacances en font ~60 jours). */
+    const MAX_CLOSURE_DAYS = 100;
+
     /**
      * Une URL de calendrier est-elle sûre à télécharger depuis le serveur ?
      *
@@ -355,7 +358,7 @@ class Psc_School_Calendar {
                 return new WP_Error('psc_ics_aberrant', __('Calendrier refusé : il contient des dates aberrantes.', 'periscolaire-registration'));
             }
             if ($prev !== null && strtotime($date) - strtotime($prev) === DAY_IN_SECONDS) {
-                if (++$run > 100) {
+                if (++$run > self::MAX_CLOSURE_DAYS) {
                     return new WP_Error('psc_ics_aberrant', __('Calendrier refusé : une fermeture continue dépasse 100 jours.', 'periscolaire-registration'));
                 }
             } else {
@@ -479,9 +482,15 @@ class Psc_School_Calendar {
             $zones = explode('/', preg_replace('/^Zones? /', '', $zone_part));
             if (!in_array('C', $zones, true)) continue;
 
+            // Contrôlé ici, avant tout développement jour par jour : une date
+            // impossible ferait échouer DateTime, et un événement de
+            // plusieurs siècles épuiserait la mémoire avant sanity_check().
+            // Le calendrier est alors refusé en bloc, comme par sanity_check().
             $start = self::ics_date_to_ymd($m_start[1]);
             $end   = self::ics_date_to_ymd($m_end[1]);
-            if (!$start || !$end) continue;
+            if (!$start || !$end || strtotime($end) - strtotime($start) > self::MAX_CLOSURE_DAYS * DAY_IN_SECONDS) {
+                return new WP_Error('psc_ics_aberrant', __('Calendrier refusé : il contient des dates aberrantes.', 'periscolaire-registration'));
+            }
 
             $label = trim(preg_replace('/ - Zones?.*/', '', $summary));
 
@@ -505,7 +514,7 @@ class Psc_School_Calendar {
 
     private static function ics_date_to_ymd($ics_date) {
         if (!preg_match('/^(\d{4})(\d{2})(\d{2})$/', $ics_date, $m)) return false;
-        return "{$m[1]}-{$m[2]}-{$m[3]}";
+        return psc_valid_date("{$m[1]}-{$m[2]}-{$m[3]}");
     }
 
     /**
