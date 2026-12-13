@@ -32,7 +32,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         foreach (array_reverse(Psc_School_Year::all()) as $row) {
             $months_by_year[$row->year_key] = Psc_School_Year::months($row->year_key);
         }
-        $mois = isset($_GET['mois']) ? sanitize_text_field(wp_unslash($_GET['mois'])) : '';
+        $mois = psc_get('mois');
         $annee = null;
         if (psc_valid_month($mois)) {
             foreach (Psc_School_Year::all() as $row) {
@@ -191,13 +191,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
     }
 
     private static function redirect_to_inscriptions($parent_id, $mois, $msg) {
-        wp_safe_redirect(add_query_arg(array(
-            'page'         => 'psc_inscriptions',
-            'parent_id'    => $parent_id,
-            'mois'         => $mois,
-            'psc_msg'      => $msg,
-        ), admin_url('admin.php')));
-        exit;
+        self::redirect('psc_inscriptions', $msg, array('parent_id' => $parent_id, 'mois' => $mois));
     }
 
     /**
@@ -210,7 +204,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
     public static function handle_export_csv() {
         self::guard('psc_export_csv');
 
-        $mois = sanitize_text_field(wp_unslash($_GET['mois'] ?? ''));
+        $mois = psc_get('mois');
         if (!psc_valid_month($mois)) {
             wp_die(esc_html__('Mois invalide.', 'periscolaire-registration'));
         }

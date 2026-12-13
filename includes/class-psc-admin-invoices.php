@@ -41,7 +41,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $mois = self::posted_month();
         $received = psc_post('received');
         if (!in_array($received, array('0', '1'), true)) self::back_to_month($mois, 'invalid');
-        $invoice_id = absint(psc_post('invoice_id'));
+        $invoice_id = psc_post_int('invoice_id');
         $month = Psc_Invoices::set_payment_received($invoice_id, $received === '1');
         if (is_wp_error($month)) {
             self::back_to_month($mois, $month->get_error_code() === 'invalid' ? 'payment_invalid' : 'payment_failed');
@@ -112,11 +112,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             'resume' => sprintf(__('Factures du mois %1$s : %2$d supprimée(s), %3$d conservée(s) (mode %4$s).', 'periscolaire-registration'), $mois, $result['deleted'], $result['kept'], $result['debug'] ? 'debug' : 'production'),
         ));
 
-        wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_factures', 'mois' => $mois, 'psc_msg' => $result['kept'] > 0 ? 'deleted_partial' : 'deleted', 'psc_ok' => $result['deleted'], 'psc_ko' => $result['kept']),
-            admin_url('admin.php')
-        ));
-        exit;
+        self::back_to_month($mois, $result['kept'] > 0 ? 'deleted_partial' : 'deleted', array('psc_ok' => $result['deleted'], 'psc_ko' => $result['kept']));
     }
 
     /**
@@ -142,7 +138,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             self::back_to_month($mois, 'sepa_none');
         }
 
-        $format = isset($_POST['format']) && $_POST['format'] === 'csv' ? 'csv' : 'ods';
+        $format = psc_post('format') === 'csv' ? 'csv' : 'ods';
         $tmp = psc_private_temp_file('psc-sepa-', '.' . $format);
         if (!$tmp) {
             self::back_to_month($mois, 'sepa_failed');
@@ -342,16 +338,10 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         } else {
             $msg = 'sent_all';
         }
-        wp_safe_redirect(add_query_arg(
-            array(
-                'page' => 'psc_factures', 'mois' => $mois,
-                'psc_msg' => $msg,
-                'psc_ok' => $bilan[Psc_Envois::ACCEPTE], 'psc_ko' => $bilan[Psc_Envois::ECHEC], 'psc_n' => $bilan[Psc_Envois::A_ENVOYER],
-                'psc_off' => $skipped,
-            ),
-            admin_url('admin.php')
+        self::back_to_month($mois, $msg, array(
+            'psc_ok' => $bilan[Psc_Envois::ACCEPTE], 'psc_ko' => $bilan[Psc_Envois::ECHEC], 'psc_n' => $bilan[Psc_Envois::A_ENVOYER],
+            'psc_off' => $skipped,
         ));
-        exit;
     }
 
     public static function handle_download_invoice() {
@@ -378,18 +368,18 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         if (!current_user_can('psc_manage_billing')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
 
         $all_months    = Psc_Invoices::months_with_data();
-        $selected_mois = isset($_GET['mois']) ? sanitize_text_field(wp_unslash($_GET['mois'])) : '';
+        $selected_mois = psc_get('mois');
         if (!$selected_mois && !empty($all_months)) {
             $selected_mois = $all_months[0];
         }
         $invoices = $selected_mois ? Psc_Invoices::get_for_month($selected_mois) : array();
         $invoice_bilans = Psc_Envois::bilans('facture', wp_list_pluck((array) $invoices, 'id'));
-        $psc_ok = isset($_GET['psc_ok']) ? absint($_GET['psc_ok']) : 0;
-        $psc_ko = isset($_GET['psc_ko']) ? absint($_GET['psc_ko']) : 0;
-        $psc_n  = isset($_GET['psc_n']) ? absint($_GET['psc_n']) : 0;
-        $psc_rm = isset($_GET['psc_rm']) ? absint($_GET['psc_rm']) : 0;
-        $psc_st = isset($_GET['psc_st']) ? absint($_GET['psc_st']) : 0;
-        $psc_off = isset($_GET['psc_off']) ? absint($_GET['psc_off']) : 0;
+        $psc_ok = psc_get_int('psc_ok');
+        $psc_ko = psc_get_int('psc_ko');
+        $psc_n  = psc_get_int('psc_n');
+        $psc_rm = psc_get_int('psc_rm');
+        $psc_st = psc_get_int('psc_st');
+        $psc_off = psc_get_int('psc_off');
         $psc_msg  = psc_notice_code();
 
         // Sans ICS, les familles qui activent le prélèvement ne reçoivent
