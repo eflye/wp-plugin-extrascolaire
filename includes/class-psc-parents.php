@@ -984,11 +984,7 @@ class Psc_Parents {
         }
         if (self::is_impersonated()) {
             $family_id = Psc_Impersonation::stop_current('manuel');
-            wp_safe_redirect(add_query_arg(
-                array('page' => 'psc_parents', 'edit' => $family_id, 'psc_msg' => 'impersonation_stopped'),
-                admin_url('admin.php')
-            ));
-            exit;
+            Psc_Admin_Base::redirect('psc_parents', 'impersonation_stopped', array('edit' => $family_id));
         }
         self::close_session();
         wp_safe_redirect(add_query_arg('psc_msg', 'logged_out', Psc_Mailer::form_page_url()));

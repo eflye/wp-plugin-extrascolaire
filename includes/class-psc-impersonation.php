@@ -349,11 +349,7 @@ class Psc_Impersonation {
 
     /** Redirection PRG vers le futur écran de confirmation. */
     private static function confirmation_error($family_id, $code) {
-        wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_impersonate', 'family_id' => absint($family_id), 'psc_msg' => sanitize_key($code)),
-            admin_url('admin.php')
-        ));
-        exit;
+        Psc_Admin_Base::redirect('psc_impersonate', sanitize_key($code), array('family_id' => absint($family_id)));
     }
 
     /**
@@ -436,11 +432,7 @@ class Psc_Impersonation {
         $family_id = self::stop_current('manuel');
         if (!$family_id) $family_id = psc_post_int('family_id');
 
-        wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_parents', 'edit' => $family_id, 'psc_msg' => 'impersonation_stopped'),
-            admin_url('admin.php')
-        ));
-        exit;
+        Psc_Admin_Base::redirect('psc_parents', 'impersonation_stopped', array('edit' => $family_id));
     }
 
     /** La déconnexion WordPress clôt toute ligne ouverte de cet agent. */
