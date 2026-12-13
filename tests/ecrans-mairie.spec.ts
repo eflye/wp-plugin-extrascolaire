@@ -13,20 +13,15 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 const AGENT_LOGIN = 'psc-e2e-ecrans-presence';
 const AGENT_PASSWORD = 'Ecrans-Presence-E2E-2026';
 
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 test.describe('Écrans de la mairie', () => {

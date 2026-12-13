@@ -8,18 +8,13 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const PASSWORD = 'Assurances-E2E-2026';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 async function loginAs(page: Page, user: string): Promise<void> {

@@ -4,14 +4,14 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 const OPTIONS = ['psc_privacy_municipality', 'psc_privacy_dpo_email', 'psc_privacy_rights_email', 'psc_privacy_policy_url'];
 
 function php(code: string): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code], { encoding: 'utf8' })
+  return wp('eval', code)
     .trim().split('\n').pop() ?? '';
 }
 

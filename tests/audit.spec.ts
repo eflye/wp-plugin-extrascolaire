@@ -18,9 +18,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const LIMITED_USER = 'audit-limited-e2e';
 
 const EMAIL_MOD = 'audit-mod.e2e@example.test';
@@ -32,11 +32,7 @@ const EMAIL_DELETE = 'audit-delete.e2e@example.test';
 const EMAIL_IMPERSONATE = 'audit-imp.e2e@example.test';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function cleanupFamilies(): void {

@@ -29,12 +29,8 @@
 
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { ENGINE, CONTAINER } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
-const CONTAINER_WP_PATH = '/var/www/html';
-const CONTAINER_PLUGIN_PATH = `${CONTAINER_WP_PATH}/wp-content/plugins/periscolaire-registration`;
 
 interface SeedResult {
   page_url: string;
@@ -64,41 +60,12 @@ async function openSession(request: APIRequestContext, ajaxUrl: string, nonce: s
  * dédiée (purge-et-recrée à chaque appel, d'où test.describe.serial).
  */
 function seed(): SeedResult {
-  const output = execFileSync(
-    ENGINE,
-    [
-      'exec',
-      CONTAINER,
-      'php',
-      CONTAINER_WP_CLI,
-      `--require=${CONTAINER_PLUGIN_PATH}/bin/seed-sidscm.php`,
-      'seed-sidscm',
-      `--path=${CONTAINER_WP_PATH}`,
-      '--allow-root',
-    ],
-    { encoding: 'utf8' }
-  );
-
-  const jsonLine = output
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .reverse()
-    .find((l) => l.startsWith('{') && l.endsWith('}'));
-
-  if (!jsonLine) {
-    throw new Error(`seed-sidscm : aucune ligne JSON dans la sortie WP-CLI.\n--- sortie ---\n${output}`);
-  }
-  return JSON.parse(jsonLine) as SeedResult;
+  return runSeed<SeedResult>('seed-sidscm');
 }
 
 /** Requête WP-CLI eval en lecture seule, pour vérifier un invariant côté base. */
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, `--path=${CONTAINER_WP_PATH}`, '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 /** Ligne de pointage (enfant × jour × service) ou null si absente ; present NULL = à pointer. */

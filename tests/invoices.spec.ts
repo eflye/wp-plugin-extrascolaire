@@ -21,9 +21,9 @@ import { readFileSync, unlinkSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 
 const EMAIL = 'factures.e2e@example.test';
 const IBAN = 'FR7630006000011234567890189';
@@ -39,11 +39,7 @@ let YEAR_KEY = '';
 let JEUDIS = 0;
 
 function wpCli(args: string[]): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, ...args, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp(...args).trim();
 }
 
 function wpCliEval(php: string): string {

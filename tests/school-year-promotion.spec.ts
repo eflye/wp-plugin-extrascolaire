@@ -28,10 +28,10 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
 /**
  * Page portant le formulaire, lue dans le résultat du peuplement : c'est
@@ -43,9 +43,6 @@ import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
 const appPage = () => readFormPageUrl();
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
-const CONTAINER_WP_PATH = '/var/www/html';
-const CONTAINER_PLUGIN_PATH = `${CONTAINER_WP_PATH}/wp-content/plugins/periscolaire-registration`;
 
 const ADMIN_USER = process.env.PSC_WP_ADMIN_USER ?? 'admin';
 const ADMIN_PASS = process.env.PSC_WP_ADMIN_PASS ?? 'admin';
@@ -73,41 +70,12 @@ interface SeedResult {
  * réimplémenté côté Node).
  */
 function seed(): SeedResult {
-  const output = execFileSync(
-    ENGINE,
-    [
-      'exec',
-      CONTAINER,
-      'php',
-      CONTAINER_WP_CLI,
-      `--require=${CONTAINER_PLUGIN_PATH}/bin/seed-school-year-promotion.php`,
-      'seed-school-year-promotion',
-      `--path=${CONTAINER_WP_PATH}`,
-      '--allow-root',
-    ],
-    { encoding: 'utf8' }
-  );
-
-  const jsonLine = output
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .reverse()
-    .find((l) => l.startsWith('{') && l.endsWith('}'));
-
-  if (!jsonLine) {
-    throw new Error(`seed-school-year-promotion : aucune ligne JSON dans la sortie WP-CLI.\n--- sortie ---\n${output}`);
-  }
-  return JSON.parse(jsonLine) as SeedResult;
+  return runSeed<SeedResult>('seed-school-year-promotion');
 }
 
 /** Requête WP-CLI eval en lecture seule, pour vérifier un invariant côté base. */
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, `--path=${CONTAINER_WP_PATH}`, '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {

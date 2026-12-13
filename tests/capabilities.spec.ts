@@ -8,10 +8,9 @@
  * psc_view_health.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const PASSWORD = 'Habilitations-E2E-2026';
 const EMAIL = 'habilitations.e2e@example.test';
 // Texte libre supprimé (RGPD-10) : l'écran affiche le signalement.
@@ -25,11 +24,7 @@ const USERS = {
 };
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function login(name: string): string {
@@ -141,12 +136,7 @@ test.describe('Habilitations du backoffice', () => {
   });
 
   test('aucun endpoint admin n’accepte un profil hors de son domaine', () => {
-    const out = execFileSync(
-      ENGINE,
-      ['exec', CONTAINER, 'php', WP, '--allow-root', '--path=/var/www/html', 'eval-file',
-        '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/capabilities-matrix.php'],
-      { encoding: 'utf8' }
-    ).trim().split('\n').pop() ?? '{}';
+    const out = wp('eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/capabilities-matrix.php').trim().split('\n').pop() ?? '{}';
     const result = JSON.parse(out) as { ok: boolean; endpoints: number; failures: string[] };
     expect(result.failures).toEqual([]);
     expect(result.ok).toBe(true);

@@ -8,12 +8,12 @@
  */
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp as wpRaw } from '../helpers/wp-cli';
 
 
 function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' }).trim();
+  return wpRaw(...args).trim();
 }
 
 test('réglages : une adresse de calendrier interne est refusée et l’ancienne conservée', async ({ page }) => {

@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 // Semaine réservée : un jour n'est ouvert que dans une année scolaire
@@ -11,7 +11,7 @@ import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 const WEEK = '2086-09-16';
 
 function wpEval(code: string): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code], { encoding: 'utf8' });
+  return wp('eval', code);
 }
 
 test.beforeAll(() => { wpEval(anneeDeTestPhp(WEEK)); });
@@ -19,7 +19,7 @@ test.afterAll(() => { wpEval(purgeAnneeDeTestPhp(WEEK)); });
 
 test('labels menus : aperçu local, compteur, logos et rendu partagé', async ({ page }, testInfo) => {
   const root = path.resolve(__dirname, '..');
-  const config = JSON.parse(execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', 'eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/menu-label-rendering.php'], { encoding: 'utf8' }));
+  const config = JSON.parse(wp('eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/menu-label-rendering.php'));
   const cases = JSON.parse(readFileSync(path.join(root, 'tests/unit/menu-label-cases.json'), 'utf8'));
   await page.goto(`${APP_BASE}/wp-login.php`);
   await page.locator('#user_login').fill('admin');

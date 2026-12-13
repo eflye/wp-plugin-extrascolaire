@@ -34,11 +34,12 @@ npm ci
 Rien n'est installé sur l'hôte à part Node : PHP et WP-CLI s'exécutent dans le conteneur. Composer n'est installé ni sur l'hôte ni dans l'image WordPress : `vendor/` (PHPStan) s'installe par `composer install` là où Composer est disponible, la CI le fait elle-même, et les outils se lancent ensuite par `php vendor/bin/…` dans le conteneur (cf. [Tests](#tests)).
 
 ```bash
-# WP-CLI
-podman exec plugin-extrascolaire-wordpress-1 php /usr/local/bin/wp-cli.phar --allow-root --path=/var/www/html <commande>
+# WP-CLI, sous l'utilisateur du serveur web
+podman exec -u www-data -e WP_CLI_CACHE_DIR=/tmp/wp-cli-cache plugin-extrascolaire-wordpress-1 \
+  php /usr/local/bin/wp-cli.phar --path=/var/www/html <commande>
 ```
 
-`playwright/global-setup.ts` copie `wp-cli.phar` dans le conteneur au premier lancement des tests, puis peuple la base avec `bin/seed-journey.php`.
+`playwright/global-setup.ts` copie `wp-cli.phar` dans le conteneur au premier lancement des tests (empreinte SHA-512 vérifiée au téléchargement), puis peuple la base avec `bin/seed-journey.php`. Les scénarios appellent WP-CLI par `helpers/wp-cli.ts`, toujours sous `www-data`.
 
 ### Les mu-plugins de développement
 
@@ -53,6 +54,7 @@ Montés par `docker-compose.yml` (stacks de travail et de test, CI) et par `dock
 - **Écrire les fichiers en place.** Un outil qui remplace le fichier (`sed -i`, `git stash`) change son inode, et le montage Podman peut continuer à servir l'ancien contenu un moment.
 - **`/tmp` du Mac n'est pas visible du conteneur.** Pour un fichier à passer au conteneur, utilisez `.cache/` du dépôt (ignoré par Git).
 - **Ne lancez pas les suites sur la stack de travail.** `npx playwright test` nu seede le conteneur `plugin-extrascolaire-wordpress-1` : familles, année active et horloge sont remplacées (le `globalSetup` l'annonce avant de le faire). Utilisez la [stack de test](#la-stack-de-test).
+- **WP-CLI en root crée des dossiers que le serveur web ne peut plus écrire.** Un dossier de `wp-content/uploads/psc-private/` créé par une commande lancée en root (sans `-u www-data`) fait ensuite échouer les dépôts des familles et les scripts `bin/verify-*.php` (« Permission denied »). Sur une stack qui en porte déjà, `bin/test-stack.sh reset` (stack de test) ou un `chown -R www-data:www-data` du dossier dans le conteneur.
 - **Réinitialiser la stack de travail :** `podman compose --profile mailpit down -v` (supprime les volumes, donc la base locale), puis `up -d`, `wp core install` sous `-u www-data` (admin/admin), activation du thème `Archive` et du plugin, et page « Espace familles » avec `[periscolaire_form]` comme page d'accueil — ou, plus simple, `bin/test-stack.sh up` fait tout cela pour la stack de test.
 
 ## La stack de test
