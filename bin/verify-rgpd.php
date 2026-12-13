@@ -71,7 +71,7 @@ WP_CLI::add_command('verify-rgpd', function () {
     // Chaîne vérifiée depuis la dernière ligne antérieure au script.
     $verify = function () use ($wpdb, $t_audit, $start_id) {
         $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $t_audit WHERE id >= %d ORDER BY id ASC", max(1, $start_id)));
-        return psc_audit_verify_chain_rows($rows, Psc_Audit::chain_v2_from());
+        return psc_audit_verify_chain_report($rows, Psc_Audit::chain_v2_from())['rupture'];
     };
     $mentions = function ($needle) use ($wpdb, $t_audit, $start_id) {
         $like = '%' . $wpdb->esc_like($needle) . '%';

@@ -26,10 +26,6 @@ abstract class Psc_Admin_Base {
         check_admin_referer($nonce_action);
     }
 
-    public static function redirect_public($page, $msg) {
-        self::redirect($page, $msg);
-    }
-
     /**
      * Fichier déposé dans le champ $field (une seule pièce) : l'entrée de
      * $_FILES si le dépôt a abouti, sinon 'manquant', 'taille' (limite du
@@ -52,7 +48,8 @@ abstract class Psc_Admin_Base {
         return $file;
     }
 
-    protected static function redirect($page, $msg, $extra = array()) {
+    /** Retour à un écran du plugin avec un code de notice (psc_msg). Ne revient pas. */
+    public static function redirect($page, $msg, $extra = array()) {
         wp_safe_redirect(add_query_arg(
             array_merge(array('page' => $page, 'psc_msg' => $msg), $extra),
             admin_url('admin.php')

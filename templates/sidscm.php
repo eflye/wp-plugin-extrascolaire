@@ -17,7 +17,7 @@
         <div class="psc-sidscm-lock-card">
           <div class="psc-sidscm-eyebrow"><?php esc_html_e('SIDSCM · Montgeroult', 'periscolaire-registration'); ?></div>
           <h1 class="psc-sidscm-lock-title"><?php esc_html_e('Accès intervenants', 'periscolaire-registration'); ?></h1>
-          <?php $psc_sidscm_identities = class_exists('Psc_Sidscm') ? Psc_Sidscm::public_intervenants() : array(); ?>
+          <?php $psc_sidscm_identities = Psc_Sidscm::public_intervenants(); ?>
           <p class="psc-sidscm-lock-intro"><?php
             echo esc_html($psc_sidscm_identities
                 ? __('Sélectionnez votre identité puis saisissez le code communiqué par la mairie pour consulter les listes des enfants attendus.', 'periscolaire-registration')

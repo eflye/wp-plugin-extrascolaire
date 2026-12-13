@@ -86,7 +86,7 @@ $contract('P1-09', 'suppression mairie exécutable hors requête HTTP (donc test
 
 /* ---- Journalisation ---- */
 $contract('P1-11', 'vérification d’intégrité du journal disponible',
-    method_exists('Psc_Audit', 'verify_chain'));
+    method_exists('Psc_Audit', 'verify_chain_report'));
 $contract('P1-11', 'actions de confidentialité classées dans le registre',
     psc_audit_categorie_for_action('privacy.export') === 'donnees_famille'
     && psc_audit_niveau_for_action('privacy.effacement') === 'critique');

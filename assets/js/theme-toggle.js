@@ -17,9 +17,9 @@
     'use strict';
 
     var ATTR = 'data-psc-theme';
-    var COOKIE = 'psc_theme';
-    var STORAGE_KEY = 'psc-theme';
-    var ONE_YEAR = 31536000;
+    // Noms et durée fournis par Psc_Theme_Toggle (une seule source).
+    var CONFIG = window.PSC_THEME;
+    if (!CONFIG) return;
 
     var root = document.documentElement;
     var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-psc-theme-toggle]'));
@@ -42,11 +42,11 @@
 
     function persist(value) {
         try {
-            window.localStorage.setItem(STORAGE_KEY, value);
+            window.localStorage.setItem(CONFIG.storage_key, value);
         } catch (e) {
             // Stockage indisponible (navigation privée, quota) : le cookie suffit.
         }
-        document.cookie = COOKIE + '=' + value + '; path=/; max-age=' + ONE_YEAR + '; SameSite=Lax'
+        document.cookie = CONFIG.cookie + '=' + value + '; path=/; max-age=' + CONFIG.max_age + '; SameSite=Lax'
             + (window.location.protocol === 'https:' ? '; Secure' : '');
     }
 

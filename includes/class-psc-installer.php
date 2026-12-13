@@ -533,6 +533,15 @@ class Psc_Installer {
         ));
     }
 
+    /** Vrai si la colonne existe et accepte NULL (même sonde). */
+    public static function column_nullable($table, $column) {
+        global $wpdb;
+        return 'YES' === $wpdb->get_var($wpdb->prepare(
+            'SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s',
+            $table, $column
+        ));
+    }
+
     /**
      * Liens entre tables, et ce que la base doit faire quand la ligne
      * référencée disparaît.
@@ -594,7 +603,9 @@ class Psc_Installer {
         update_option(
             'psc_constraints_missing',
             array_merge(
-                self::ensure_foreign_keys(), self::ensure_second_parent_email_unique(), self::ensure_envois_status_constraint(),
+                self::ensure_foreign_keys(), self::ensure_second_parent_email_unique(),
+                // États du cycle d'envoi, cf. Psc_Envois.
+                self::ensure_status_constraint('envois', "'a_envoyer','accepte','echec'"),
                 self::ensure_status_constraint('school_years', "'preparation','active','archivee'"),
                 self::ensure_status_constraint('child_school_years', "'inscrit','sorti'")
             ),
@@ -661,8 +672,10 @@ class Psc_Installer {
     }
 
     /**
-     * Restreint la colonne statut d'une table à ses valeurs connues (cf.
-     * ensure_envois_status_constraint(), même principe et même tolérance).
+     * Restreint la colonne statut d'une table à ses valeurs connues.
+     * CHECK plutôt qu'ENUM, que le mode SQL de WordPress remplacerait
+     * silencieusement par ''. Tolérant à l'échec, comme les clés
+     * étrangères : la contrainte refusée est renvoyée à l'appelant.
      *
      * @param string $table  Table sans préfixe.
      * @param string $values Liste SQL des valeurs autorisées.
@@ -686,34 +699,6 @@ class Psc_Installer {
         $wpdb->suppress_errors(false);
         if ($altered === false) {
             return array(array('type' => 'check', 'table' => $table, 'column' => 'statut', 'reason' => 'refused'));
-        }
-        return array();
-    }
-
-    /**
-     * Restreint envois.statut aux états du cycle d'envoi (cf. Psc_Envois).
-     * CHECK plutôt qu'ENUM,
-     * que le mode SQL de WordPress remplacerait silencieusement par ''.
-     */
-    private static function ensure_envois_status_constraint() {
-        global $wpdb;
-
-        $t = psc_table('envois');
-        if (!self::table_exists($t)) return array();
-        $name = substr($t . '_statut_chk', -64);
-
-        $exists = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM information_schema.CHECK_CONSTRAINTS
-             WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = %s",
-            $name
-        ));
-        if ((int) $exists > 0) return array();
-
-        $wpdb->suppress_errors(true);
-        $altered = $wpdb->query("ALTER TABLE $t ADD CONSTRAINT `$name` CHECK (statut IN ('a_envoyer','accepte','echec'))");
-        $wpdb->suppress_errors(false);
-        if ($altered === false) {
-            return array(array('type' => 'check', 'table' => 'envois', 'column' => 'statut', 'reason' => 'refused'));
         }
         return array();
     }
@@ -801,14 +786,7 @@ class Psc_Installer {
             ? "a.$column = 0 OR (a.$column IS NOT NULL AND b.id IS NULL)"
             : "a.$column IS NOT NULL AND b.id IS NULL";
 
-        $nullable = $wpdb->get_var($wpdb->prepare(
-            "SELECT IS_NULLABLE FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
-            $table,
-            $column
-        ));
-
-        if ($nullable === 'YES') {
+        if (self::column_nullable($table, $column)) {
             $wpdb->query(
                 "UPDATE $table a LEFT JOIN $ref b ON a.$column = b.$ref_column
                  SET a.$column = NULL WHERE $broken"

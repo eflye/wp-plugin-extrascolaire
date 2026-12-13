@@ -318,6 +318,15 @@ class Psc_Envois {
         return $total;
     }
 
+    /**
+     * Suivi des envois d'un foyer supprimé : sans dépendre de la cascade
+     * envois.famille_id, qui ne joue pas quand la fiche est anonymisée.
+     */
+    public static function delete_for_family($famille_id) {
+        global $wpdb;
+        $wpdb->delete(psc_table('envois'), array('famille_id' => (int) $famille_id), array('%d'));
+    }
+
     /** Cause du dernier échec d'un lot (code, jamais une adresse), ou null. */
     public static function derniere_erreur($type, $objet_id, $lot) {
         global $wpdb;

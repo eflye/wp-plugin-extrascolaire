@@ -203,6 +203,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         Psc_Login_Tokens::forget_parent($id);
         Psc_Parents::forget_email_cancels($id);
         Psc_Conversations::delete_for_family($id);
+        Psc_Envois::delete_for_family($id);
         // Demandes d'inscription (titulaire et second parent) et accusés de
         // lecture des diffusions : même reliquat que l'effaceur RGPD (RGPD-03).
         Psc_Privacy::forget_requests(array($family_row->email, $family_row->second_parent_email));
@@ -359,13 +360,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $path = psc_private_path($version->pdf_fichier);
         if (!$path || !file_exists($path)) wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         psc_log_download('reglement', $version->pdf_fichier);
-        nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . sanitize_file_name($version->type . '-version-' . (int) $version->id . '.pdf') . '"');
-        header('Content-Length: ' . filesize($path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($path, $version->type . '-version-' . (int) $version->id . '.pdf', 'application/pdf');
     }
 
     public static function page_children() {

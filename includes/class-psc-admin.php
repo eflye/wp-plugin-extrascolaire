@@ -15,10 +15,8 @@ class Psc_Admin extends Psc_Admin_Base {
      * marqués courants (cf. le filtre submenu_file dans menu()) — avec,
      * dans l'ordre du menu, les entrées de chacune et la capacité qu'elles
      * exigent : un intitulé mène à la première entrée que l'utilisateur
-     * peut ouvrir (cf. section_target()). Seule source de vérité pour
-     * section_redirect() ET pour l'interception précoce
-     * redirect_section_slugs() (cf. son docblock : la redirection posée
-     * comme simple $callback de la page ne suffit pas).
+     * peut ouvrir (cf. section_target()). Seule source de vérité de
+     * l'interception précoce redirect_section_slugs().
      */
     const SECTION_TARGETS = array(
         'psc-section-cantine'       => array('psc_inscriptions' => 'psc_manage_presence'),
@@ -68,12 +66,11 @@ class Psc_Admin extends Psc_Admin_Base {
         // cas précis (cf. redirect_legacy_urls()).
         add_action('admin_menu', array(__CLASS__, 'redirect_legacy_urls'), 20);
         // À l'inverse, les intitulés de section restent des pages
-        // valablement enregistrées : leur rediriger depuis leur propre
-        // $callback (section_redirect()) échoue avec "headers already
-        // sent", ce callback s'exécutant après que wp-admin a déjà
-        // commencé à écrire la page (en-tête, menu). admin_init reste ici
-        // le bon moment — avant tout octet de sortie pour une page qui,
-        // elle, existe bel et bien (cf. redirect_section_slugs()).
+        // valablement enregistrées : rediriger depuis leur $callback
+        // échouerait avec "headers already sent", ce callback s'exécutant
+        // après que wp-admin a commencé à écrire la page (en-tête, menu).
+        // admin_init est le bon moment, avant tout octet de sortie (cf.
+        // redirect_section_slugs()).
         add_action('admin_init', array(__CLASS__, 'redirect_section_slugs'));
         add_action('admin_enqueue_scripts', array(__CLASS__, 'assets'));
         // Le menu du plugin est visible sur TOUS les écrans d'administration :
@@ -182,9 +179,9 @@ class Psc_Admin extends Psc_Admin_Base {
      * Les intitulés de section (À TRAITER, CANTINE & GARDERIE...) sont des
      * entrées de sous-menu à part entière — WordPress n'a pas de troisième
      * niveau — rendues non cliquables par CSS (cf. .psc-menu-section dans
-     * assets/css/admin.css) et dont le callback se contente de rediriger
-     * vers la première entrée réelle de la section (sécurité : un accès
-     * direct à l'URL ne tombe jamais sur une page blanche).
+     * assets/css/admin.css) : un accès direct à leur URL est redirigé
+     * vers la première entrée réelle de la section ouverte à l'utilisateur
+     * (redirect_section_slugs(), sur admin_init), jamais une page blanche.
      */
     public static function menu() {
         $cap = psc_manage_cap();
@@ -220,7 +217,7 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Tableau de bord', 'periscolaire-registration'), __('Tableau de bord', 'periscolaire-registration'), $cap, 'psc_dashboard', array(__CLASS__, 'page_dashboard'));
 
         /* ---------------- CANTINE & GARDERIE ---------------- */
-        add_submenu_page('psc_dashboard', __('Cantine & garderie', 'periscolaire-registration'), self::section_label(__('Cantine & garderie', 'periscolaire-registration')), 'psc_manage_presence', 'psc-section-cantine', self::section_redirect('psc-section-cantine'));
+        add_submenu_page('psc_dashboard', __('Cantine & garderie', 'periscolaire-registration'), self::section_label(__('Cantine & garderie', 'periscolaire-registration')), 'psc_manage_presence', 'psc-section-cantine', '__return_null');
         add_submenu_page('psc_dashboard', __('Présences déclarées', 'periscolaire-registration'), __('Présences déclarées', 'periscolaire-registration'), 'psc_manage_presence', 'psc_inscriptions', array('Psc_Admin_Inscriptions', 'page_inscriptions'));
         add_submenu_page('psc_dashboard', __('Menus', 'periscolaire-registration'), __('Menus', 'periscolaire-registration'), 'psc_manage_presence', 'psc_menus', array('Psc_Admin_Cantine', 'page_menus'));
         add_submenu_page('psc_dashboard', __('Commande fournisseur', 'periscolaire-registration'), __('Commande fournisseur', 'periscolaire-registration'), 'psc_manage_presence', 'psc_supplier_orders', array('Psc_Admin_Cantine', 'page_supplier_orders'));
@@ -229,7 +226,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // Échanges (conversations privées), diffusions et modèles d'e-mails
         // réunis. Deux capacités se partagent la section : l'intitulé
         // s'affiche pour qui détient l'une OU l'autre (section_cap()).
-        add_submenu_page('psc_dashboard', __('Communication', 'periscolaire-registration'), self::section_label(__('Communication', 'periscolaire-registration')), self::section_cap(array('psc_manage_messages', 'psc_manage_config')), 'psc-section-communication', self::section_redirect('psc-section-communication'));
+        add_submenu_page('psc_dashboard', __('Communication', 'periscolaire-registration'), self::section_label(__('Communication', 'periscolaire-registration')), self::section_cap(array('psc_manage_messages', 'psc_manage_config')), 'psc-section-communication', '__return_null');
         add_submenu_page('psc_dashboard', __('Échanges familles', 'periscolaire-registration'), __('Échanges familles', 'periscolaire-registration') . self::count_badge($conv_unread), 'psc_manage_messages', 'psc_conversations', array('Psc_Conversations_Admin', 'page_list'));
         // Communication descendante. Les écrans d'édition et de suivi, sans
         // libellé de menu, restent enregistrés par Psc_Messages_Admin.
@@ -237,12 +234,12 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Modèles d\'e-mails', 'periscolaire-registration'), __('Modèles d\'e-mails', 'periscolaire-registration'), 'psc_manage_config', 'psc_email_templates', array('Psc_Admin_Config', 'page_email_templates'));
 
         /* ---------------- FACTURATION ---------------- */
-        add_submenu_page('psc_dashboard', __('Facturation', 'periscolaire-registration'), self::section_label(__('Facturation', 'periscolaire-registration')), 'psc_manage_billing', 'psc-section-facturation', self::section_redirect('psc-section-facturation'));
+        add_submenu_page('psc_dashboard', __('Facturation', 'periscolaire-registration'), self::section_label(__('Facturation', 'periscolaire-registration')), 'psc_manage_billing', 'psc-section-facturation', '__return_null');
         add_submenu_page('psc_dashboard', __('Factures', 'periscolaire-registration'), __('Factures', 'periscolaire-registration'), 'psc_manage_billing', 'psc_factures', array('Psc_Admin_Invoices', 'page_factures'));
         add_submenu_page('psc_dashboard', __('État des comptes', 'periscolaire-registration'), __('État des comptes', 'periscolaire-registration'), 'psc_manage_billing', 'psc_comptes_familles', array('Psc_Admin_Invoices', 'page_comptes_familles'));
 
         /* ---------------- FAMILLES ---------------- */
-        add_submenu_page('psc_dashboard', __('Familles', 'periscolaire-registration'), self::section_label(__('Familles', 'periscolaire-registration')), 'psc_manage_families', 'psc-section-familles', self::section_redirect('psc-section-familles'));
+        add_submenu_page('psc_dashboard', __('Familles', 'periscolaire-registration'), self::section_label(__('Familles', 'periscolaire-registration')), 'psc_manage_families', 'psc-section-familles', '__return_null');
         add_submenu_page('psc_dashboard', __('Demandes d\'inscription', 'periscolaire-registration'), __('Demandes d\'inscription', 'periscolaire-registration') . self::count_badge($pending), 'psc_manage_families', 'psc_requests', array('Psc_Admin_Requests', 'page_requests'));
         // « Fiches familles » plutôt que « Familles » : l'intitulé de la
         // section porte déjà ce mot.
@@ -264,7 +261,7 @@ class Psc_Admin extends Psc_Admin_Base {
         // Slug d'intitulé conservé (psc-section-configuration) pour les
         // liens existants ; intitulé visible pour la configuration OU le
         // seul journal d'audit.
-        add_submenu_page('psc_dashboard', __('Administration', 'periscolaire-registration'), self::section_label(__('Administration', 'periscolaire-registration')), self::section_cap(array('psc_manage_config', 'psc_view_audit')), 'psc-section-configuration', self::section_redirect('psc-section-configuration'));
+        add_submenu_page('psc_dashboard', __('Administration', 'periscolaire-registration'), self::section_label(__('Administration', 'periscolaire-registration')), self::section_cap(array('psc_manage_config', 'psc_view_audit')), 'psc-section-configuration', '__return_null');
         // « Année scolaire » réunit Calendrier scolaire en cours et Années
         // scolaires sous une barre d'onglets (§5) — slug conservé de
         // l'ancien "Calendrier scolaire en cours".
@@ -283,7 +280,7 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Journal d\'audit', 'periscolaire-registration'), __('Journal d\'audit', 'periscolaire-registration'), 'psc_view_audit', 'psc_audit', array('Psc_Admin_Audit', 'page_list'));
 
         // Les intitulés de section redirigent avant tout rendu (cf.
-        // section_redirect()) : dans l'usage normal, WordPress ne les
+        // redirect_section_slugs()) : dans l'usage normal, WordPress ne les
         // marque donc jamais "courants" (aucune page ne reste affichée le
         // temps qu'ils soient sélectionnés). Filet de sécurité explicite
         // demandé par la réorganisation malgré tout, au cas où un contexte
@@ -347,11 +344,9 @@ class Psc_Admin extends Psc_Admin_Base {
 
     /**
      * Interception précoce (admin_init, avant tout octet de sortie) des
-     * intitulés de section : leur propre $callback (section_redirect())
-     * arrive trop tard dans le cycle de wp-admin pour pouvoir rediriger
-     * (l'en-tête d'administration est déjà envoyé) — cf. le commentaire
-     * dans init(). C'est donc ici, et non dans le callback de la page, que
-     * la redirection a réellement lieu en pratique.
+     * intitulés de section, vers la première entrée de la section ouverte
+     * à l'utilisateur : leur $callback de page arriverait trop tard pour
+     * rediriger (cf. le commentaire dans init()), il ne fait donc rien.
      */
     public static function redirect_section_slugs() {
         if (!isset($_GET['page'])) return;
@@ -379,18 +374,6 @@ class Psc_Admin extends Psc_Admin_Base {
             if (current_user_can($cap)) return 'read';
         }
         return 'do_not_allow';
-    }
-
-    /**
-     * Callback d'un intitulé de section : redirige vers la première entrée
-     * de la section ouverte à l'utilisateur, pour qu'un accès direct à
-     * l'URL (favori, lien copié) n'affiche jamais une page blanche.
-     */
-    protected static function section_redirect($section) {
-        return function () use ($section) {
-            wp_safe_redirect(admin_url('admin.php?page=' . self::section_target($section)));
-            exit;
-        };
     }
 
     /**
@@ -474,6 +457,17 @@ class Psc_Admin extends Psc_Admin_Base {
     }
 
     /**
+     * Préambule des alertes d'état : capacité requise, et affichage limité
+     * aux écrans du plugin et au tableau de bord WordPress.
+     */
+    private static function notice_allowed($cap) {
+        if (!current_user_can($cap)) return false;
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen) return false;
+        return strpos((string) $screen->id, 'psc_') !== false || $screen->id === 'dashboard';
+    }
+
+    /**
      * Alerte si les documents des familles sont téléchargeables sans
      * authentification.
      *
@@ -485,11 +479,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * serveur à poser.
      */
     public static function notice_private_dir_exposed() {
-        if (!current_user_can('psc_manage_config')) return;
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         // Un chemin déclaré mais inutilisable (droits refusés par
         // l'hébergeur, dossier parent inexistant) rendrait tous les
@@ -635,10 +625,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * nature de la requête et sa table.
      */
     public static function notice_migration_failed() {
-        if (!current_user_can('psc_manage_config')) return;
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         $failed = get_option('psc_migration_failed');
         if (!is_array($failed)) return;
@@ -673,10 +660,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * conflit de contenu demande une décision humaine.
      */
     public static function notice_storage_move_failed() {
-        if (!current_user_can('psc_manage_config')) return;
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         $failed = get_option('psc_storage_move_failed');
         if (!is_array($failed) || !$failed) return;
@@ -715,11 +699,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * pourquoi sa base ne garantit pas la cohérence qu'elle croit avoir.
      */
     public static function notice_db_constraints() {
-        if (!current_user_can('psc_manage_config')) return;
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_manage_config')) return;
 
         $missing = get_option('psc_constraints_missing');
         if (!is_array($missing) || !$missing) return;
@@ -749,11 +729,7 @@ class Psc_Admin extends Psc_Admin_Base {
      * (psc_audit_unknown_actions, journalisées sous 'inconnu.action').
      */
     public static function notice_audit_health() {
-        if (!current_user_can('psc_view_audit')) return;
-
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        $on_psc = $screen && strpos((string) $screen->id, 'psc_') !== false;
-        if (!$on_psc && !($screen && $screen->id === 'dashboard')) return;
+        if (!self::notice_allowed('psc_view_audit')) return;
 
         $failures = (int) get_option('psc_audit_failures', 0);
         $unknown = get_option('psc_audit_unknown_actions', array());

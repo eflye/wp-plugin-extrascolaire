@@ -327,10 +327,9 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         self::guard_messages('psc_export_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $rows = Psc_Messages::get_recipients($id);
-        nocache_headers(); header('Content-Type: text/csv; charset=UTF-8'); header('Content-Disposition: attachment; filename=suivi-message-' . $id . '.csv');
-        $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, array(__('Famille', 'periscolaire-registration'), __('E-mail', 'periscolaire-registration'), __('Enfants', 'periscolaire-registration'), __('Statut', 'periscolaire-registration'), __('Date de lecture', 'periscolaire-registration'), __('Canal', 'periscolaire-registration')), ';');
-        foreach ($rows as $row) fputcsv($out, array(psc_csv_escape(trim($row->prenom . ' ' . $row->nom)), psc_csv_escape($row->email), psc_csv_escape(self::children_label($row->family_id)), $row->vu_le ? __('A vu', 'periscolaire-registration') : __('Non lu', 'periscolaire-registration'), $row->vu_le ?: '', self::seen_channel_label((string) $row->vu_canal)), ';');
+        $out = psc_csv_start('suivi-message-' . $id . '.csv');
+        psc_csv_put($out, array(__('Famille', 'periscolaire-registration'), __('E-mail', 'periscolaire-registration'), __('Enfants', 'periscolaire-registration'), __('Statut', 'periscolaire-registration'), __('Date de lecture', 'periscolaire-registration'), __('Canal', 'periscolaire-registration')));
+        foreach ($rows as $row) psc_csv_put($out, array(psc_csv_escape(trim($row->prenom . ' ' . $row->nom)), psc_csv_escape($row->email), psc_csv_escape(self::children_label($row->family_id)), $row->vu_le ? __('A vu', 'periscolaire-registration') : __('Non lu', 'periscolaire-registration'), $row->vu_le ?: '', self::seen_channel_label((string) $row->vu_canal)));
         fclose($out); exit;
     }
 

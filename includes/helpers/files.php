@@ -465,3 +465,53 @@ function psc_log_download($kind, $rel_path, array $context = array()) {
         ));
     }
 }
+
+/**
+ * Envoie un fichier déjà autorisé et journalisé par l'appelant, puis
+ * termine la requête : en-têtes privés, type, nom entre guillemets,
+ * taille, nosniff.
+ *
+ * @param string      $path         Chemin absolu du fichier.
+ * @param string      $filename     Nom proposé au navigateur (assaini ici).
+ * @param string|null $content_type Type MIME ; deviné par l'extension si null.
+ * @param string      $disposition  'inline' (affiché) ou 'attachment' (téléchargé).
+ */
+function psc_send_file($path, $filename, $content_type = null, $disposition = 'inline') {
+    if ($content_type === null) {
+        $filetype = wp_check_filetype($path);
+        $content_type = $filetype['type'] ?: 'application/octet-stream';
+    }
+    nocache_headers();
+    header('Content-Type: ' . $content_type);
+    header('Content-Disposition: ' . ($disposition === 'attachment' ? 'attachment' : 'inline') . '; filename="' . sanitize_file_name($filename) . '"');
+    header('Content-Length: ' . filesize($path));
+    header('X-Content-Type-Options: nosniff');
+    readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    exit;
+}
+
+/**
+ * Ouvre un export CSV envoyé au navigateur : en-têtes privés, nom entre
+ * guillemets, nosniff, puis BOM UTF-8 pour Excel. Les lignes s'écrivent
+ * avec psc_csv_put().
+ *
+ * @return resource
+ */
+function psc_csv_start($filename) {
+    nocache_headers();
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . sanitize_file_name($filename) . '"');
+    header('X-Content-Type-Options: nosniff');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    return $out;
+}
+
+/**
+ * Une ligne CSV au format des exports du plugin : point-virgule,
+ * guillemets doubles, sans caractère d'échappement (RFC 4180 ; le
+ * défaut « \ » est déprécié à partir de PHP 8.4).
+ */
+function psc_csv_put($handle, array $fields) {
+    return fputcsv($handle, $fields, ';', '"', '');
+}

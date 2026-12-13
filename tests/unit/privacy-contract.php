@@ -20,8 +20,8 @@ function esc_attr($text) { return esc_html($text); }
 function sanitize_email($email) { return filter_var((string) $email, FILTER_SANITIZE_EMAIL); }
 function wp_json_encode($value) { return json_encode($value); }
 
-require __DIR__ . '/../../includes/class-psc-privacy.php';
 require __DIR__ . '/../../includes/helpers/banking.php';
+require __DIR__ . '/../../includes/class-psc-privacy.php';
 
 $failures = array();
 $assert = function ($label, $actual, $expected) use (&$failures) {

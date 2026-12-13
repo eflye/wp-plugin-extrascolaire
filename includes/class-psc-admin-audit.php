@@ -96,11 +96,6 @@ class Psc_Admin_Audit {
 
         $families = $wpdb->get_results('SELECT id, nom, prenom, email FROM ' . psc_table('parents') . ' ORDER BY nom, prenom, email');
 
-        $failures = (int) get_option('psc_audit_failures', 0);
-        $unknown_actions = get_option('psc_audit_unknown_actions', array());
-        $unknown_actions = is_array($unknown_actions) ? array_values(array_diff($unknown_actions, array_keys(psc_audit_action_registry()))) : array();
-        if (!is_array($unknown_actions)) $unknown_actions = array();
-
         $retention_refused = isset($_GET['refus']) ? array_values(array_intersect(explode(',', sanitize_text_field(wp_unslash($_GET['refus']))), array('critique', 'normal', 'volumineux'))) : array();
 
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
@@ -333,18 +328,12 @@ class Psc_Admin_Audit {
 
         $filename = 'journal-audit-' . $filters['du'] . '_' . $filters['au'] . '-' . gmdate('Ymd-His') . '.csv';
 
-        nocache_headers();
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('X-Content-Type-Options: nosniff');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 pour Excel
-        fputcsv($out, self::export_headers(), ';');
+        $out = psc_csv_start($filename);
+        psc_csv_put($out, self::export_headers());
 
         $flush_counter = 0;
         Psc_Audit::stream($filters, function ($row) use ($out, &$flush_counter) {
-            fputcsv($out, array_map('psc_csv_escape', self::export_row($row)), ';');
+            psc_csv_put($out, array_map('psc_csv_escape', self::export_row($row)));
             $flush_counter++;
             if ($flush_counter % 500 === 0) {
                 flush();

@@ -18,6 +18,7 @@ $assert = function ($condition, $message) use (&$checks) {
 $t_parent = psc_table('parents');
 $t_child  = psc_table('children');
 $t_inv    = psc_table('invoices');
+$t_env    = psc_table('envois');
 
 $make_family = function ($slug) use ($wpdb, $t_parent, $t_child) {
     $wpdb->insert($t_parent, array(
@@ -56,6 +57,25 @@ $make_invoice = function ($parent_id, $mois) use ($wpdb, $t_inv) {
     return array((int) $wpdb->insert_id, $abs);
 };
 
+// Suivi d'envoi d'une facture au foyer : seuls des identifiants, mais
+// rattachés au foyer supprimé (RGP-13).
+$make_envoi = function ($parent_id, $invoice_id) use ($wpdb, $t_env) {
+    $now = gmdate('Y-m-d H:i:s');
+    $wpdb->insert($t_env, array(
+        'objet_type' => 'facture',
+        'objet_id'   => $invoice_id,
+        'lot'        => 'sonde-rgp13',
+        'famille_id' => $parent_id,
+        'cle'        => 'facture:' . $invoice_id . ':sonde-rgp13:' . $parent_id,
+        'statut'     => 'accepte',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ));
+};
+$count_envois = function ($parent_id) use ($wpdb, $t_env) {
+    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_env WHERE famille_id = %d", $parent_id));
+};
+
 $created_files = array();
 
 $wpdb->query('START TRANSACTION');
@@ -70,6 +90,9 @@ try {
     list($other_id, ) = $make_family('temoin');
     list($other_invoice_id, $other_abs) = $make_invoice($other_id, '2026-02');
     $created_files[] = $other_abs;
+
+    $make_envoi($billed_id, $invoice_id);
+    $make_envoi($other_id, $other_invoice_id);
 
     $result = Psc_Admin_Familles::delete_family($billed_id);
     $assert(is_array($result), 'La suppression n’a rien renvoyé pour une famille existante.');
@@ -90,6 +113,8 @@ try {
 
     $assert((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_child WHERE id = %d", $billed_child)) === 0,
         'L’enfant n’a pas été purgé.');
+    $assert($count_envois($billed_id) === 0,
+        'Le suivi des envois survit à la suppression d’un foyer anonymisé (aucune cascade).');
 
     /* Le reliquat doit être exactement celui de l'effaceur RGPD : si un
        chemin ajoute un champ sensible, l'autre doit le nettoyer aussi. */
@@ -103,6 +128,7 @@ try {
     $assert(file_exists($other_abs), 'Le PDF d’une autre famille a été supprimé.');
     $assert((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_parent WHERE id = %d", $other_id)) === 1,
         'La suppression a touché une autre famille.');
+    $assert($count_envois($other_id) === 1, 'La suppression a touché le suivi des envois d’une autre famille.');
 
     /* 4. Foyer sans facture : rien à conserver, suppression complète. */
     list($plain_id, $plain_child) = $make_family('sans-facture');

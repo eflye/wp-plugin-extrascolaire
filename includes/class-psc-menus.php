@@ -354,7 +354,6 @@ class Psc_Menus {
         return $days;
     }
 
-
     /**
      * Crée ou met à jour le menu d'une semaine. Une semaine = une seule
      * ligne : si $id ne correspond pas à la semaine visée mais qu'une

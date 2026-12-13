@@ -255,6 +255,13 @@ $assert('mois : un chiffre -> false', psc_valid_month('2026-9'), false);
 $assert('mois : hors bornes -> false', psc_valid_month('1999-12'), false);
 $assert('mois : non chaîne -> false', psc_valid_month(array('2026-10')), false);
 
+// Noms de jours : une seule liste (RED-10), les jours de service en sont un extrait.
+require_once __DIR__ . '/../../includes/helpers/dates.php';
+require_once __DIR__ . '/../../includes/helpers/school-calendar.php';
+$assert('jours de service : lundi, mardi, jeudi, vendredi (numéros ISO)', psc_service_weekday_labels(), array(1 => 'Lundi', 2 => 'Mardi', 4 => 'Jeudi', 5 => 'Vendredi'));
+$assert('libellé du jour : dimanche', psc_day_label('2026-12-13'), 'Dimanche');
+$assert('libellé du jour : lundi', psc_day_label('2026-12-14'), 'Lundi');
+
 // Lecteurs d'entrées (CPT-14) : un tableau renvoie la valeur par défaut,
 // jamais l'enregistrement n° 1. Stubs des trois fonctions WordPress lues.
 if (!function_exists('absint')) {
@@ -794,6 +801,15 @@ require __DIR__ . '/family-emails.php';
 /* ---------------------------------------------------------------- */
 
 require_once __DIR__ . '/../../includes/helpers/files.php';
+
+// Ligne CSV des exports (RED-13) : point-virgule, guillemets doublés, une
+// barre oblique inverse n'échappe rien (sans paramètre d'échappement).
+$csv = fopen('php://memory', 'w+');
+psc_csv_put($csv, array('C:\\dossier\\', 'dit "oui"', 'a;b'));
+rewind($csv);
+$assert('csv : format des exports', stream_get_contents($csv), "C:\\dossier\\;\"dit \"\"oui\"\"\";\"a;b\"\n");
+fclose($csv);
+
 $pdf_obj = function ($n, $dict, $data = null) {
     $out = "$n 0 obj\n<<" . $dict;
     if ($data === null) return $out . ">>\nendobj\n";

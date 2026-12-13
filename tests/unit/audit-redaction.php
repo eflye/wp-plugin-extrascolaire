@@ -71,6 +71,9 @@ $assert('audit : détail tronqué tient sous 8 Ko', strlen($details_long) < 8192
 $assert('audit : résumé tronqué à 255 caractères', mb_strlen(psc_audit_truncate_resume(str_repeat('x', 500))), 255);
 
 /* ---- Chaînage d'intégrité : trois lignes saines, puis rupture détectée au bon id ---- */
+$rupture = function ($rows, $seuil = 0) {
+    return psc_audit_verify_chain_report($rows, $seuil)['rupture'];
+};
 $rows = array();
 $previous_hash = '';
 foreach (array(
@@ -85,10 +88,10 @@ foreach (array(
     $previous_hash = $line['empreinte'];
     $rows[] = $line;
 }
-$assert('audit : chaîne intacte -> aucune rupture détectée', psc_audit_verify_chain_rows($rows), null);
+$assert('audit : chaîne intacte -> aucune rupture détectée', $rupture($rows), null);
 
 $rows[1]['empreinte'] = str_repeat('0', 64); // altération directe en base, simulée
-$assert('audit : rupture de chaîne détectée au bon id (2)', psc_audit_verify_chain_rows($rows), 2);
+$assert('audit : rupture de chaîne détectée au bon id (2)', $rupture($rows), 2);
 
 /* ---- Durées de rétention (étape 6) : valeurs par défaut, bornées, réglables ---- */
 $assert('audit : rétention critique par défaut = 1095 jours', psc_audit_retention_days('critique'), 1095);
@@ -160,17 +163,17 @@ $purge = function (array $row) {
 };
 // Lignes 1-2 en v1 (antérieures à la mise à jour), 3-6 en v2.
 $rows = $chain(array($mk(1, 'a'), $mk(2, 'b'), $mk(3, 'c'), $mk(4, 'd'), $mk(5, 'e'), $mk(6, 'f')), 3);
-$assert('chaînage mixte v1/v2 : intact', psc_audit_verify_chain_rows($rows, 3), null);
+$assert('chaînage mixte v1/v2 : intact', $rupture($rows, 3), null);
 $assert('chaînage v2 : empreinte = précédente + contenu', $rows[3]['empreinte'], psc_audit_chain_hash($rows[2]['empreinte'], $rows[3]['empreinte_contenu']));
 $purged = $rows; $purged[3] = $purge($rows[3]); $purged[1] = $purge($rows[1]);
-$assert('lignes purgées (v1 et v2) au milieu : chaîne toujours vérifiable', psc_audit_verify_chain_rows($purged, 3), null);
+$assert('lignes purgées (v1 et v2) au milieu : chaîne toujours vérifiable', $rupture($purged, 3), null);
 $bad = $purged; $bad[3]['empreinte_contenu'] = str_repeat('0', 64);
-$assert('ligne purgée v2 falsifiée : détectée', psc_audit_verify_chain_rows($bad, 3), 4);
+$assert('ligne purgée v2 falsifiée : détectée', $rupture($bad, 3), 4);
 $bad = $rows; $bad[4]['resume'] = 'altéré';
-$assert('ligne v2 altérée : détectée', psc_audit_verify_chain_rows($bad, 3), 5);
+$assert('ligne v2 altérée : détectée', $rupture($bad, 3), 5);
 $bad = $rows; $bad[4]['empreinte_contenu'] = str_repeat('1', 64);
-$assert('empreinte de contenu v2 altérée seule : détectée', psc_audit_verify_chain_rows($bad, 3), 5);
+$assert('empreinte de contenu v2 altérée seule : détectée', $rupture($bad, 3), 5);
 $bad = $rows; $bad[1]['resume'] = 'altéré';
-$assert('ligne v1 altérée : toujours détectée', psc_audit_verify_chain_rows($bad, 3), 2);
-$assert('sans seuil (avant mise à jour) : tout en v1', psc_audit_verify_chain_rows($chain(array($mk(1, 'a'), $mk(2, 'b')), 0), 0), null);
+$assert('ligne v1 altérée : toujours détectée', $rupture($bad, 3), 2);
+$assert('sans seuil (avant mise à jour) : tout en v1', $rupture($chain(array($mk(1, 'a'), $mk(2, 'b')), 0), 0), null);
 $assert('ligne sans empreinte de contenu après le seuil : v1', psc_audit_row_chain_version(array('id' => 9, 'empreinte_contenu' => null), 3), 1);
