@@ -611,6 +611,31 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check(empty($parent_row($pid)->token_hash), 'CPT-09 : lien de connexion antérieur à la désactivation conservé');
         $check(is_wp_error(Psc_Login_Tokens::consume((string) $notif)), 'CPT-09 : jeton de notification antérieur à la désactivation valide après réactivation');
 
+        /* ---------- SAC-05 : nonce anonyme seul refusé (déconnexion, annulation) ---------- */
+        $family_action = function ($action, $method, $with_portal_nonce) use ($run, $pid) {
+            wp_set_current_user(0);
+            $_SERVER['REQUEST_METHOD'] = $method;
+            $_POST = $_REQUEST = array('action' => $action, '_wpnonce' => wp_create_nonce($action));
+            if ($with_portal_nonce) $_POST['psc_nonce'] = $_REQUEST['psc_nonce'] = psc_parent_nonce($action, $pid);
+            $r = $run(function () use ($action) { @do_action('admin_post_nopriv_' . $action); });
+            $_POST = $_REQUEST = array();
+            Psc_Parents::reset_current_cache();
+            return $r;
+        };
+        $use_session($pid, $emails['titulaire']);
+        $family_action('psc_logout', 'GET', true);
+        $check(Psc_Parents::current() !== null, 'SAC-05 : déconnexion par un simple GET');
+        $family_action('psc_logout', 'POST', false);
+        $check(Psc_Parents::current() !== null, 'SAC-05 : déconnexion sans jeton du portail');
+        $r = $family_action('psc_logout', 'POST', true);
+        $check($msg_of($r) === 'logged_out' && Psc_Parents::current() === null, 'SAC-05 : déconnexion légitime refusée → ' . $msg_of($r));
+        $use_session($pid, $emails['titulaire']);
+        $wpdb->update($t_par, array('pending_email' => $emails['nouvelle']), array('id' => $pid));
+        $family_action('psc_cancel_email_change', 'POST', false);
+        $check($parent_row($pid)->pending_email === $emails['nouvelle'], 'SAC-05 : changement d’adresse annulé sans jeton du portail');
+        $r = $family_action('psc_cancel_email_change', 'POST', true);
+        $check($msg_of($r) === 'email_change_cancelled' && empty($parent_row($pid)->pending_email), 'SAC-05 : annulation légitime refusée → ' . $msg_of($r));
+
         /* ---------- Changement d'adresse refusé ---------- */
         $use_session($pid, $emails['second']);
         $r = $profile_post($pid, $emails['nouvelle']);

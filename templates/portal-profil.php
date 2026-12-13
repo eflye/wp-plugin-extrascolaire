@@ -9,7 +9,7 @@
   <?php esc_html_e("Vérifiez votre boîte mail pour l'activer.", 'periscolaire-registration'); ?>
 </p>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-bottom:24px;">
-  <?php wp_nonce_field('psc_cancel_email_change'); ?>
+  <?php wp_nonce_field('psc_cancel_email_change'); psc_parent_nonce_field('psc_cancel_email_change'); ?>
   <input type="hidden" name="action" value="psc_cancel_email_change">
   <button type="submit" class="psc-portal-btn-sm" data-testid="profil-cancel-email-change"><?php esc_html_e('Annuler ce changement', 'periscolaire-registration'); ?></button>
 </form>

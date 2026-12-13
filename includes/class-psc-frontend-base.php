@@ -36,8 +36,7 @@ abstract class Psc_Frontend_Base {
         $parent = Psc_Parents::current();
         if (!$parent) return null;
 
-        $nonce = isset($_POST['psc_nonce']) ? sanitize_text_field(wp_unslash($_POST['psc_nonce'])) : '';
-        if (!psc_verify_parent_nonce($action, $parent->id, $nonce)) return null;
+        if (!psc_verify_posted_parent_nonce($action, $parent->id)) return null;
 
         return $parent;
     }

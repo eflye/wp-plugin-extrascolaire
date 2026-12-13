@@ -152,7 +152,7 @@ class Psc_Messages_Frontend {
             exit;
         }
         $parent = Psc_Parents::current();
-        if (!$parent) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
+        if (!$parent || !psc_verify_posted_parent_nonce('psc_message_ack', $parent->id)) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
         $id = isset($_POST['message_id']) ? absint($_POST['message_id']) : 0;
         $owned = false;
         foreach (Psc_Messages::for_family($parent->id) as $message) if ((int) $message->id === $id) { $owned = true; break; }

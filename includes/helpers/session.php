@@ -161,6 +161,12 @@ function psc_verify_parent_nonce($action, $parent_id, $nonce) {
     return false;
 }
 
+/** Jeton du portail reçu en POST (psc_nonce), vérifié pour ce foyer. */
+function psc_verify_posted_parent_nonce($action, $parent_id) {
+    $nonce = isset($_POST['psc_nonce']) ? sanitize_text_field(wp_unslash($_POST['psc_nonce'])) : '';
+    return psc_verify_parent_nonce($action, $parent_id, $nonce);
+}
+
 /**
  * Champ caché à placer dans chaque formulaire du portail — équivalent de
  * wp_nonce_field() pour une famille. Sans session ouverte, aucun jeton

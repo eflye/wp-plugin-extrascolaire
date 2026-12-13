@@ -725,8 +725,10 @@ class Psc_Parents {
             exit;
         }
 
+        // Le nonce WordPress d'un visiteur non connecté est commun à tous :
+        // seul le jeton du portail rattache la demande à ce foyer.
         $parent = self::current();
-        if (!$parent) {
+        if (!$parent || !psc_verify_posted_parent_nonce('psc_cancel_email_change', $parent->id)) {
             wp_safe_redirect(Psc_Mailer::form_page_url());
             exit;
         }
@@ -978,6 +980,14 @@ class Psc_Parents {
 
     public static function handle_logout() {
         check_admin_referer('psc_logout');
+        // Un lien (GET) ou un formulaire tiers ne déconnecte pas une
+        // famille : POST et jeton du portail de son foyer exigés.
+        $parent = self::current();
+        $is_post = isset($_SERVER['REQUEST_METHOD']) && strtoupper((string) $_SERVER['REQUEST_METHOD']) === 'POST';
+        if (!$is_post || ($parent && !self::is_impersonated() && !psc_verify_posted_parent_nonce('psc_logout', $parent->id))) {
+            wp_safe_redirect(Psc_Mailer::form_page_url());
+            exit;
+        }
         if (self::is_impersonated()) {
             $family_id = Psc_Impersonation::stop_current('manuel');
             wp_safe_redirect(add_query_arg(
