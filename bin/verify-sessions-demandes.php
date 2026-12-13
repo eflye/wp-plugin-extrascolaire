@@ -451,6 +451,42 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $token = wp_generate_password(48, false, false);
         set_transient($skey->invoke(null, $token), $actor, HOUR_IN_SECONDS);
         $check(is_array($auth->invoke(null, $token, $iid, '')), 'SEC-03 : session valide refusée');
+        // SAC-01 : hors déverrouillage, seule la session authentifie ; le
+        // bon code sans session n'ouvre rien, et le déverrouillage refuse
+        // même le bon code une fois la limite d'échecs atteinte.
+        $sess = new ReflectionMethod('Psc_Sidscm', 'session_actor');
+        $sess->setAccessible(true);
+        $_POST = array('intervenant_id' => $iid, 'code' => 'Code-Long-123', 'session_token' => '');
+        $check($sess->invoke(null) === false && !Psc_Sidscm::is_authenticated_request(), 'SAC-01 : bon code accepté sans session');
+        $_POST = array('session_token' => $token);
+        $check(is_array($sess->invoke(null)) && Psc_Sidscm::is_authenticated_request(), 'SAC-01 : session valide refusée');
+        $unlock = function () use ($iid) {
+            $_POST = $_REQUEST = array('nonce' => wp_create_nonce('psc_sidscm_front'), 'intervenant_id' => $iid, 'code' => 'Code-Long-123');
+            $ajax_die = function () { return function () { throw new Psc_Verify_Sessions_Demandes_Stop('die', '', 0); }; };
+            add_filter('wp_doing_ajax', '__return_true');
+            add_filter('wp_die_ajax_handler', $ajax_die, 99);
+            ob_start();
+            try { Psc_Sidscm::ajax_unlock(); } catch (Psc_Verify_Sessions_Demandes_Stop $e) { /* fin de wp_send_json */ }
+            $out = (string) ob_get_clean();
+            remove_filter('wp_die_ajax_handler', $ajax_die, 99);
+            remove_filter('wp_doing_ajax', '__return_true');
+            $json = json_decode($out, true);
+            return is_array($json) ? $json : array();
+        };
+        $saved_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.71';
+        $ip_key = 'psc_rl_' . md5('sidscm_bad_203.0.113.71');
+        delete_transient($ip_key);
+        add_filter('psc_rate_limit_enabled', '__return_true', 100);
+        $res = $unlock();
+        $check(!empty($res['success']) && !empty($res['data']['session_token']), 'SAC-01 : déverrouillage par le bon code refusé');
+        for ($i = 0; $i < Psc_Sidscm::BAD_CODES_PER_IP; $i++) $bad->invoke(null, '');
+        $res = $unlock();
+        $check(empty($res['success']) && ($res['data']['code'] ?? '') === 'rate', 'SAC-01 : bon code accepté au déverrouillage malgré la limite par adresse IP');
+        remove_filter('psc_rate_limit_enabled', '__return_true', 100);
+        delete_transient($ip_key);
+        if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+        $_POST = $_REQUEST = array();
         $rows[0]['active'] = 0;
         update_option('psc_sidscm_intervenants', $rows);
         $check($auth->invoke(null, $token, $iid, '') === false, 'SEC-03 : session d’un intervenant désactivé acceptée');

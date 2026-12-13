@@ -27,7 +27,7 @@
  * l'écran.
  */
 
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { ENGINE, CONTAINER } from '../helpers/env';
@@ -45,6 +45,17 @@ interface SeedResult {
   enfant_b_prenom: string;
   first_jour: string;
   first_date: string;
+}
+
+/**
+ * Jeton de session obtenu comme le fait l'écran : seul le déverrouillage
+ * accepte le code, les autres appels exigent la session (SAC-01).
+ */
+async function openSession(request: APIRequestContext, ajaxUrl: string, nonce: string, code: string): Promise<string> {
+  const resp = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_unlock', nonce, code, intervenant_id: '' } });
+  const body = (await resp.json()) as { success: boolean; data: { session_token?: string } };
+  expect(body.success, 'déverrouillage par le code').toBe(true);
+  return body.data.session_token as string;
 }
 
 /**
@@ -507,11 +518,12 @@ test('cohérence jour/service — pointage et heures forgés refusés, aucune li
   expect(nonce).toBeTruthy();
 
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const token = await openSession(request, ajaxUrl, nonce as string, data.access_code);
   const forgedToggle = (childId: number, date: string, service: string) =>
     request.post(ajaxUrl, {
       form: {
         action: 'psc_sidscm_toggle',
-        code: data.access_code,
+        session_token: token,
         nonce: nonce as string,
         child_id: String(childId),
         jour_date: date,
@@ -543,7 +555,7 @@ test('cohérence jour/service — pointage et heures forgés refusés, aucune li
   // (not_present), aucune ligne n'est créée pour une heure seule.
   const forgedTime = (action: string, param: string, childId: number, time: string) =>
     request.post(ajaxUrl, {
-      form: { action, code: data.access_code, nonce: nonce as string, child_id: String(childId), jour_date: data.first_date, [param]: time },
+      form: { action, session_token: token, nonce: nonce as string, child_id: String(childId), jour_date: data.first_date, [param]: time },
     });
   const respDeparture = await forgedTime('psc_sidscm_departure', 'departure_time', data.enfant_b_id, '17:05');
   expect(respDeparture.status()).toBe(400);
@@ -569,12 +581,13 @@ test('pointages simultanés (double appui) — tous enregistrés, une seule lign
   // doit répondre succès et la base n'en garder qu'une (écriture atomique
   // de Psc_Sidscm::save_attendance()).
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const token = await openSession(request, ajaxUrl, nonce as string, data.access_code);
   const responses = await Promise.all(
     Array.from({ length: 4 }, () =>
       request.post(ajaxUrl, {
         form: {
           action: 'psc_sidscm_toggle',
-          code: data.access_code,
+          session_token: token,
           nonce: nonce as string,
           child_id: String(data.enfant_a_id),
           jour_date: data.first_date,
@@ -645,14 +658,19 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   // Consultation journalisée : quel intervenant, quel enfant, quelle famille.
   await expect.poll(consultations, { intervals: [500], timeout: 10_000 }).toBe(before + 1);
 
-  // Droits : sans code valide, ou pour un enfant non attendu cette semaine, rien n'est renvoyé.
+  // Droits : sans session, même avec le bon code, ou pour un enfant non attendu cette semaine, rien n'est renvoyé.
   const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM: { nonce: string } }).PSC_SIDSCM.nonce);
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
   const ask = (form: Record<string, string>) => request.post(ajaxUrl, { form: { action: 'psc_sidscm_contacts', nonce, ...form } });
   const noCode = await ask({ code: '', child_id: String(data.enfant_a_id) });
   expect(noCode.status()).toBe(403);
   expect(await noCode.text()).not.toContain('06 12');
-  const notExpected = await ask({ code: data.access_code, child_id: '999999999' });
+  // Le bon code sans session ne suffit pas : seul le déverrouillage l'accepte (SAC-01).
+  const codeOnly = await ask({ code: data.access_code, child_id: String(data.enfant_a_id) });
+  expect(codeOnly.status()).toBe(403);
+  expect(await codeOnly.text()).not.toContain('06 12');
+  const token = await openSession(request, ajaxUrl, nonce, data.access_code);
+  const notExpected = await ask({ session_token: token, child_id: '999999999' });
   expect(await notExpected.json()).toEqual({ success: false, data: { code: 'not_expected' } });
 });
 
