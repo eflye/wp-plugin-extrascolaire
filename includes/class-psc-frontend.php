@@ -521,7 +521,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 if (psc_is_locked($date)) continue;
                 if (!Psc_School_Year::is_school_day($date)) continue;
 
-                $day_label = psc_day_label($date) . ' ' . date_i18n('d/m/Y', strtotime($date));
+                $day_label = psc_day_date_label($date);
                 $forf = psc_forfait_code();
                 if (!empty($services_map[$forf])) {
                     // Un forfait se lit comme les trois prestations qu'il couvre :

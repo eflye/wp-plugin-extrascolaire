@@ -196,7 +196,13 @@ WP_CLI::add_command('verify-notifications', function () {
                 $check(count($mails) === 1, "PRA-10 : $k — " . count($mails) . ' e-mail(s)');
                 $check($mails && $mails[0]['subject'] === "PERSO-$k", "PRA-10 : $k — sujet personnalisé ignoré");
                 $check($mails && strpos((string) $mails[0]['message'], "CORPS-$k") !== false, "PRA-10 : $k — corps personnalisé ignoré");
+                if (in_array($k, array('service_closed', 'cantine_cancelled'), true)) {
+                    // Fin commune (COM-15) : enfant, prestation non facturée, accès au planning.
+                    $msg = $mails ? (string) $mails[0]['message'] : '';
+                    $check(strpos($msg, 'A B') !== false && strpos($msg, 'Cette prestation ne sera pas facturée.') !== false && strpos($msg, 'Consulter mon planning') !== false, "COM-15 : $k — enfants concernés ou mention de non-facturation absents");
+                }
             }
+            $check(psc_day_date_label('2030-01-07') === psc_day_label('2030-01-07') . ' 07/01/2030', 'COM-15 : libellé jour et date inattendu');
             $src = (string) file_get_contents(PSC_PATH . 'includes/class-psc-invoices.php');
             $check(strpos($src, 'Psc_Mailer::send_html(') !== false && strpos($src, "'From: '") === false && strpos($src, 'wp_mail(') === false,
                 'PRA-10 : la facture contourne encore le Mailer');
