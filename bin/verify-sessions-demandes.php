@@ -1022,10 +1022,15 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         psc_after_response_run();
         $check(count($mails) === 1, 'SAU-02 : formulaire d’une famille inscrite, lien non envoyé après la réponse');
         $mails = array();
+        // Sans ICS, aucun mandat n'est généré (Psc_Sepa_Mandate::build_temp_pdf()) :
+        // la base de test n'en a pas forcément un, il est posé le temps du contrôle.
+        $ics_before = get_option('psc_billing_org_ics', '');
+        if ($ics_before === '') update_option('psc_billing_org_ics', 'FR00ZZZ000000');
         $r = $submit_request('Verifsessions', 'sau02', true, false);
         $pending_new = psc_after_response_pending();
         $check($msg_of($r) === 'request_sent' && count($mails) === 0 && $pending_new === 1, 'SAU-02 : nouvelle demande, e-mail avant la réponse (' . count($mails) . ', ' . $pending_new . ' en attente)');
         psc_after_response_run();
+        if ($ics_before === '') update_option('psc_billing_org_ics', '');
         list($new_id, ) = $verify_token_of($mails);
         $check(count($mails) === 1 && $new_id > 0 && !empty($mails[0]['attachments']), 'SAU-02 : e-mail de confirmation (avec mandat SEPA) non envoyé après la réponse');
         foreach ((array) ($mails[0]['attachments'] ?? array()) as $f) {
