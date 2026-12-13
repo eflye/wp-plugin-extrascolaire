@@ -841,6 +841,18 @@ $assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' =
 $assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
 
 /* ---------------------------------------------------------------- */
+/* core.php — confirmation dans un attribut onclick (SIN-01)          */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/core.php';
+
+$psc_onclick = psc_confirm_onclick("Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
+// Seuls les guillemets qui délimitent la chaîne JSON subsistent ; esc_attr() les encode.
+$assert('confirm onclick : aucun caractère réinterprétable dans la chaîne', (bool) preg_match('/[&<>\'"]/', substr($psc_onclick, strlen('return confirm("'), -3)), false);
+$assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_onclick, strlen('return confirm('), -2)), "Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
+$assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
+
+/* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */
 

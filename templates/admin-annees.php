@@ -320,7 +320,7 @@ if ($planning_year):
 <?php wp_nonce_field('psc_delete_school_year'); ?>
 <input type="hidden" name="action" value="psc_delete_school_year">
 <input type="hidden" name="id" value="<?php echo esc_attr($y->id); ?>">
-<button class="button" onclick="return confirm('<?php echo esc_js(__("Supprimer définitivement l'année", 'periscolaire-registration')); ?> <?php echo esc_js($y->year_key); ?> <?php echo esc_js(__("? Les inscriptions des enfants pour cette année (classe, justificatif d'assurance) seront supprimées.", 'periscolaire-registration')); ?>');" data-testid="year-delete-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
+<button class="button" onclick="<?php echo esc_attr(psc_confirm_onclick(__("Supprimer définitivement l'année", 'periscolaire-registration') . ' ' . $y->year_key . ' ' . __("? Les inscriptions des enfants pour cette année (classe, justificatif d'assurance) seront supprimées.", 'periscolaire-registration'))); ?>" data-testid="year-delete-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
 </form>
 <?php endif; ?>
 </td>

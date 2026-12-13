@@ -249,3 +249,21 @@ function psc_csv_escape($value) {
     }
     return $value;
 }
+
+/**
+ * Valeur d'un attribut onclick « return confirm(…) » pour un message qui
+ * contient une saisie (nom, adresse, clé d'année).
+ *
+ * esc_js() ne suffit pas dans un attribut : il laisse intactes les entités
+ * déjà formées (« &#92; »), que le navigateur décode avant d'évaluer le JS,
+ * ce qui permet de refermer la chaîne. Encodée ici en JSON sans aucun
+ * caractère &, <, >, ' ni ", la chaîne ne peut plus être réinterprétée ; la
+ * valeur reste à passer par esc_attr().
+ */
+function psc_confirm_onclick($message) {
+    $json = json_encode(
+        (string) $message,
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+    );
+    return 'return confirm(' . ($json === false ? '""' : $json) . ');';
+}
