@@ -12,7 +12,9 @@
     // Toute écriture vise cet enfant-là, jamais l'onglet visé.
     var shownChild = null;
     var DAY_ABBR = { 1: 'day_short_1', 2: 'day_short_2', 3: 'day_short_3', 4: 'day_short_4', 5: 'day_short_5', 6: 'day_short_6', 0: 'day_short_0' };
-    var SERVICES = ['GM', 'CANT', 'GS', 'FORF', 'MSR'];
+    // Fournie par le serveur (psc_allowed_services(), PSC.services) : une
+    // seule source pour les colonnes de la grille, PHP et JavaScript confondus.
+    var SERVICES = window.PSC.services;
 
     // Socle commun du portail (psc-ajax.js) : chaînes traduites côté
     // serveur (PSC.i18n, cf. Psc_Frontend::assets()), message d'erreur
@@ -96,7 +98,7 @@
     function renderServiceColumns(state) {
         var child = activeChildMeta();
         var withoutMeal = !!(child && child.cantine_sans_repas);
-        var order = withoutMeal ? ['GM', 'MSR', 'GS', 'FORF', 'CANT'] : SERVICES;
+        var order = withoutMeal ? boot.without_meal_order : SERVICES;
         var month = monthMealColumns(state, withoutMeal);
         // Grille du rythme : statut du jour, comme le serveur l'applique au
         // rythme habituel ; grille du mois : statut de ses jours.

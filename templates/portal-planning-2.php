@@ -59,7 +59,10 @@ foreach ($children as $c) {
     if ((int) $c->id === $psc_active_child_id) { $psc_active_name = $c->prenom; $psc_active_sans_repas = !empty($c->cantine_sans_repas); break; }
 }
 // Conserver les cellules masquées pour pouvoir changer d’enfant sans rechargement.
-$psc_column_order = $psc_active_sans_repas ? array('GM', 'MSR', 'GS', 'FORF', 'CANT') : psc_allowed_services();
+// Ordre « sans repas » : la colonne du midi sans repas prend la place de
+// la cantine. Transmis à planning-2.js (boot.without_meal_order).
+$psc_without_meal_order = array('GM', 'MSR', 'GS', 'FORF', 'CANT');
+$psc_column_order = $psc_active_sans_repas ? $psc_without_meal_order : psc_allowed_services();
 $psc_columns = array();
 $psc_billing = psc_billing_tariffs();
 foreach (psc_allowed_services() as $code) {
@@ -78,6 +81,7 @@ $psc_without_meal_columns['FORF'] = array(
 );
 $psc_v2_boot['columns'] = $psc_columns;
 $psc_v2_boot['without_meal_columns'] = $psc_without_meal_columns;
+$psc_v2_boot['without_meal_order'] = $psc_without_meal_order;
 $psc_display_columns = $psc_active_sans_repas ? $psc_without_meal_columns : $psc_columns;
 // Grille du mois : colonnes du midi d'après le statut de chacun de ses jours
 // (même règle que monthMealColumns() dans planning-2.js).

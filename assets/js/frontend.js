@@ -176,10 +176,12 @@
         //    déjeune à la cantine ou y est sans repas, jamais les deux.
         // Chaque case décochée part en exception de retrait pour CE jour
         // seulement : le rythme de la semaine n'est pas touché.
+        // Table des exclusions fournie par le serveur
+        // (psc_conflicting_services(), PSC.service_conflicts) : aucune
+        // copie de la règle dans le navigateur.
         function pscConflicts(a, b) {
-            if (a === b) return false;
-            if (a === 'FORF' || b === 'FORF') return true;
-            return (a === 'CANT' && b === 'MSR') || (a === 'MSR' && b === 'CANT');
+            var conflicts = (window.PSC.service_conflicts || {})[a] || [];
+            return conflicts.indexOf(b) !== -1;
         }
         var siblingsToUncheck = [];
         if (willBeChecked) {
