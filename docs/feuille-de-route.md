@@ -122,11 +122,26 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 
 **Lecture des tableaux.** La référence renvoie à la fiche du constat. Effort : S (moins d'une heure), M (une demi-journée), L (plus). Vérification : « confirmé » = relu et confirmé par un second agent ; « non contre-vérifié » = constat du seul lecteur, à relire avant de corriger. Un point traité est retiré d'ici.
 
-**Ordre conseillé.** D'abord 6.2, en partant des quatre points qui demandent une décision de la mairie. 6.3 et 6.4 par domaine, au fil des évolutions. 6.5 et 6.6 par lots de nettoyage, un domaine à la fois.
+**Progression au 13/12/2026**
 
-**Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Qui débloque : exploitation, mairie.
+| Catégorie | Constats | Traités | Restants | Où |
+|---|---|---|---|---|
+| Incohérences fonctionnelles (dont le critique, RES-01) | 144 | 144 | 0 | — |
+| Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 0 | 25 | 6.2 (SAC-01), 6.3, 6.5 |
+| Données personnelles | 13 | 0 | 13 | 6.3, 6.5 |
+| Redondances | 34 | 0 | 34 | 6.4, 6.5 |
+| Code mort | 17 | 0 | 17 | 6.5 |
+| Outillage | 11 | 0 | 11 | 6.4, 6.5 |
+| Commentaires | 177 | 0 | 177 | 6.6 |
+| **Total** | **421** | **144** | **277** | |
 
-**Incohérences traitées les 12 et 13/12/2026** : les 143 constats de catégorie incohérence sont traités et retirés d'ici — 120 corrigés directement, OUT-13 (P3-02, section 3), et les 22 qui demandaient un arbitrage, implémentés selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0). Les autres catégories (sécurité, redondances, code mort, commentaires) restent entières.
+Restent sur le code 100 constats : 1 de gravité haute (SAC-01), 15 moyens, 84 bas.
+
+**Incohérences, traitées les 12 et 13/12/2026** (PR #124 pour RES-01, publié en 5.46.1 ; PR #127 pour les 143 autres) : 120 corrigées directement, OUT-13 (P3-02, section 3) et les 22 qui demandaient un arbitrage, implémentées selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0).
+
+**Ordre conseillé pour la suite.** D'abord SAC-01 (6.2) puis la sécurité et les données personnelles de 6.3. Ensuite les redondances et l'outillage de 6.4. 6.5 et 6.6 par lots de nettoyage, un domaine à la fois.
+
+**Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Sans objet tant que la production n'a pas d'usage réel (constat du 12/12/2026). Qui débloque : exploitation, mairie.
 
 ### 6.2 Défauts de gravité haute
 
