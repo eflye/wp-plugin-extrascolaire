@@ -25,6 +25,7 @@ Renseignez en tête la date, la personne qui a conduit la recette et la version 
 | --- | --- | --- | --- | --- |
 | TLS | Le site n'est joignable qu'en HTTPS, certificat valide et renouvelé automatiquement | Ouvrir l'URL en `http://` : redirection vers `https://` | Hébergeur | À vérifier |
 | Cookies de session | Cookie de session famille marqué `Secure` et `HttpOnly` | Outils de développement du navigateur, onglet Application | Développement | À vérifier |
+| Adresse IP cliente | PHP voit l'adresse du visiteur, pas celle du proxy inverse | Deux connexions depuis deux réseaux différents (mobile et box), puis export du journal d'audit : la colonne `ip` porte deux adresses distinctes ; sinon, voir l'étape 8 des [Prérequis](prerequis.md) | Hébergeur | À vérifier |
 | Cache partagé | Deux familles connectées simultanément ne voient jamais la page de l'autre, et un visiteur anonyme ne reçoit aucune page de portail | Test à trois navigateurs derrière le cache réellement utilisé, puis purge du cache et nouvel essai | Hébergeur | À vérifier |
 
 ## Stockage des documents
