@@ -25,11 +25,6 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         Psc_Messages::ensure_crons();
     }
 
-    private static function guard_messages($nonce_action) {
-        if (!current_user_can('psc_manage_messages')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        check_admin_referer($nonce_action);
-    }
-
     public static function menu() {
         // Le lien visible est enregistré par Psc_Admin::menu() afin que sa
         // position reste déterministe juste sous le tableau de bord.
@@ -94,7 +89,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_save() {
-        self::guard_messages('psc_save_message');
+        self::guard('psc_save_message');
         $existing = Psc_Messages::get(isset($_POST['id']) ? absint($_POST['id']) : 0);
         if ($existing && $existing->statut === 'envoye') {
             $result = Psc_Messages::save(array(
@@ -111,7 +106,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_send() {
-        self::guard_messages('psc_send_message');
+        self::guard('psc_send_message');
         // Le nonce WordPress est partagé par plusieurs formulaires pendant sa
         // fenêtre de validité : il ne peut pas identifier un clic précis. Un
         // jeton propre au formulaire bloque le double envoi sans empêcher le
@@ -135,7 +130,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
      * d'abord, sans quoi la saisie disparaîtrait au retour sur l'écran.
      */
     public static function handle_test() {
-        self::guard_messages('psc_test_message');
+        self::guard('psc_test_message');
         $existing = Psc_Messages::get(isset($_POST['id']) ? absint($_POST['id']) : 0);
         $data = self::posted_data($existing && $existing->statut === 'programme' ? 'programme' : 'brouillon');
         $id = Psc_Messages::save($data);
@@ -147,13 +142,13 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_delete() {
-        self::guard_messages('psc_delete_message');
+        self::guard('psc_delete_message');
         Psc_Messages::delete(isset($_POST['id']) ? absint($_POST['id']) : 0);
         wp_safe_redirect(add_query_arg(array('page' => 'psc_messages', 'psc_msg' => 'deleted'), admin_url('admin.php'))); exit;
     }
 
     public static function handle_resend() {
-        self::guard_messages('psc_resend_message');
+        self::guard('psc_resend_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $count = Psc_Messages::resend_unread($id, self::posted_lot());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'resent' : 'resent_none'), admin_url('admin.php'))); exit;
@@ -170,7 +165,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
 
     /** Relance des seuls e-mails en échec d'un message envoyé (COM-10). */
     public static function handle_retry_failures() {
-        self::guard_messages('psc_retry_message_failures');
+        self::guard('psc_retry_message_failures');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $count = Psc_Messages::relancer_echecs($id, self::posted_lot());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'retried' : 'retried_none'), admin_url('admin.php'))); exit;
@@ -295,8 +290,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     }
 
     public static function ajax_count_targets() {
-        if (!current_user_can('psc_manage_messages')) wp_send_json_error(null, 403);
-        check_ajax_referer('psc_message_count_targets', 'nonce');
+        self::guard_ajax('psc_message_count_targets');
         list($type, $value) = self::target_from_request();
         wp_send_json_success(Psc_Messages::count_targets($type, $value));
     }
@@ -348,7 +342,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_export() {
-        self::guard_messages('psc_export_message');
+        self::guard('psc_export_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $rows = Psc_Messages::get_recipients($id);
         $out = psc_csv_start('suivi-message-' . $id . '.csv');

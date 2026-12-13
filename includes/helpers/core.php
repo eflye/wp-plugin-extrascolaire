@@ -160,6 +160,22 @@ function psc_capability_map() {
         'psc_close_school_day'              => 'psc_manage_config',
         'psc_cancel_school_day_close'       => 'psc_manage_config',
         'psc_open_school_day'               => 'psc_manage_config',
+
+        // Messages aux familles et échanges privés.
+        'psc_save_message'                  => 'psc_manage_messages',
+        'psc_send_message'                  => 'psc_manage_messages',
+        'psc_test_message'                  => 'psc_manage_messages',
+        'psc_delete_message'                => 'psc_manage_messages',
+        'psc_resend_message'                => 'psc_manage_messages',
+        'psc_retry_message_failures'        => 'psc_manage_messages',
+        'psc_export_message'                => 'psc_manage_messages',
+        'psc_message_count_targets'         => 'psc_manage_messages', // AJAX
+        'psc_conversation_reply'            => 'psc_manage_messages',
+        'psc_conversation_close'            => 'psc_manage_messages',
+        'psc_conversation_reopen'           => 'psc_manage_messages',
+        'psc_conversation_create'           => 'psc_manage_messages',
+        // Nonce propre à la pièce jointe (suffixe _<id>).
+        'psc_download_conversation_attachment' => 'psc_manage_messages',
     );
 }
 

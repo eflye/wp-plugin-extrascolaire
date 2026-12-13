@@ -17,11 +17,6 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         Psc_Conversations::ensure_crons();
     }
 
-    private static function guard_conversations($nonce_action) {
-        if (!current_user_can('psc_manage_messages')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        check_admin_referer($nonce_action);
-    }
-
     /** Écran de détail, sans lien de menu visible (même pattern que Psc_Messages_Admin::menu()). */
     public static function menu() {
         add_submenu_page('psc_dashboard', __('Conversation', 'periscolaire-registration'), null, 'psc_manage_messages', 'psc_conversation', array(__CLASS__, 'page_detail'));
@@ -72,9 +67,8 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
      * depuis le répertoire privé par Psc_Conversations::stream_attachment().
      */
     public static function handle_download_attachment() {
-        if (!current_user_can('psc_manage_messages')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         $message_id = isset($_GET['message_id']) ? absint($_GET['message_id']) : 0;
-        check_admin_referer('psc_download_conversation_attachment_' . $message_id);
+        self::guard('psc_download_conversation_attachment', '_' . $message_id);
 
         global $wpdb;
         $message = $wpdb->get_row($wpdb->prepare(
@@ -94,7 +88,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_reply() {
-        self::guard_conversations('psc_conversation_reply');
+        self::guard('psc_conversation_reply');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $conversation = Psc_Conversations::get($id);
         if (!$conversation) wp_die(esc_html__('Conversation introuvable.', 'periscolaire-registration'), '', array('response' => 404));
@@ -115,7 +109,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_close() {
-        self::guard_conversations('psc_conversation_close');
+        self::guard('psc_conversation_close');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         Psc_Conversations::close($id, get_current_user_id());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => $id, 'psc_msg' => 'conversation_closed'), admin_url('admin.php')));
@@ -123,7 +117,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_reopen() {
-        self::guard_conversations('psc_conversation_reopen');
+        self::guard('psc_conversation_reopen');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         Psc_Conversations::reopen($id);
         wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => $id, 'psc_msg' => 'conversation_reopened'), admin_url('admin.php')));
@@ -131,7 +125,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
     }
 
     public static function handle_create() {
-        self::guard_conversations('psc_conversation_create');
+        self::guard('psc_conversation_create');
         $family_id = isset($_POST['family_id']) ? absint($_POST['family_id']) : 0;
         $sujet = isset($_POST['sujet']) ? wp_unslash($_POST['sujet']) : '';
         $corps = isset($_POST['corps']) ? wp_unslash($_POST['corps']) : '';
