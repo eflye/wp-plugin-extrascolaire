@@ -127,15 +127,15 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | Catégorie | Constats | Traités | Restants | Où |
 |---|---|---|---|---|
 | Incohérences fonctionnelles (dont le critique, RES-01) | 144 | 144 | 0 | — |
-| Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 21 | 4 | 6.3, 6.5 |
-| Données personnelles | 13 | 8 | 5 | 6.3, 6.5 |
-| Redondances | 34 | 25 | 9 | 6.4, 6.5 |
-| Code mort | 17 | 14 | 3 | 6.5 |
+| Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 24 | 1 | 6.3, 6.5 |
+| Données personnelles | 13 | 10 | 3 | 6.3, 6.5 |
+| Redondances | 34 | 29 | 5 | 6.4, 6.5 |
+| Code mort | 17 | 15 | 2 | 6.5 |
 | Outillage | 11 | 10 | 1 | 6.4, 6.5 |
 | Commentaires | 177 | 0 | 177 | 6.6 |
-| **Total** | **421** | **222** | **199** | |
+| **Total** | **421** | **232** | **189** | |
 
-Restent sur le code 22 constats, aucun de gravité haute. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
+Restent sur le code 12 constats, aucun de gravité haute. Le 13/12/2026 au soir, neuf constats sont corrigés selon les arbitrages de l'utilisateur (SAU-02, SAU-10, SAC-02, SDO-09, ANN-17, COH-11, MEN-13, RGP-14, COM-10) ; SLI-08 est clos sans correction : l'historique git n'est pas réécrit, risque accepté. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
 
 **Incohérences, traitées les 12 et 13/12/2026** (PR #124 pour RES-01, publié en 5.46.1 ; PR #127 pour les 143 autres) : 120 corrigées directement, OUT-13 (P3-02, section 3) et les 22 qui demandaient un arbitrage, implémentées selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0).
 
@@ -152,9 +152,7 @@ Aucun : SAC-01, le dernier, est corrigé (13/12/2026).
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
 | [RGP-02](audits/2026-12-11/rgp.md#rgp-02) | Export RGPD incomplet : colonnes personnelles absentes (demandes d'inscription, profil, scolarité, journal d'audit) *(vu aussi en [SDO-07](audits/2026-12-11/sdo.md#sdo-07))* | M | confirmé | DPO, puis développement | ouvert |
-| [SAC-02](audits/2026-12-11/sac.md#sac-02) | Un visiteur anonyme peut empêcher un intervenant de déverrouiller son écran | M | confirmé | développement | partiel, décision en attente |
 | [SAC-04](audits/2026-12-11/sac.md#sac-04) | La validation d'une demande réécrit un foyer existant retrouvé par l'adresse de son second parent | M | confirmé | mairie, puis développement | ouvert |
-| [SAU-02](audits/2026-12-11/sau.md#sau-02) | Énumération des adresses e-mail des familles par le formulaire public et par le profil | M | confirmé | développement | partiel, décision en attente |
 | [SDO-01](audits/2026-12-11/sdo.md#sdo-01) | Pièces jointes des diffusions stockées dans la médiathèque publique, y compris pour un envoi ciblé sur des familles *(vu aussi en [SFI-04](audits/2026-12-11/sfi.md#sfi-04))* | M | confirmé | DPO, puis développement | ouvert |
 | [SDO-02](audits/2026-12-11/sdo.md#sdo-02) | Accès de la mairie aux données d'enfants non journalisés : écrans de lecture et export CSV du planning | M | confirmé | DPO, puis développement | ouvert |
 
@@ -170,7 +168,6 @@ Aucun : SAC-01, le dernier, est corrigé (13/12/2026).
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [COM-10](audits/2026-12-11/com.md#com-10) | Deux files d'envoi : les diffusions restent hors Psc_Envois, sans reprise ni relance des seuls échecs | L | confirmé | développement | partiel, décision en attente |
 
 ### 6.5 Nettoyage, gravité basse
 
@@ -178,17 +175,10 @@ Un lot par domaine et par nature. Chaque référence renvoie au détail (emplace
 
 | Domaine | Nature | Nombre | Effort (S / M / L) | Références |
 |---|---|---|---|---|
-| Années et calendrier | redondances | 1 | 0 / 0 / 1 | [ANN-17](audits/2026-12-11/ann.md#ann-17) |
-| Cantine et menus | redondances | 1 | 0 / 1 / 0 | [MEN-13](audits/2026-12-11/men.md#men-13) |
-| RGPD et journal | code mort | 1 | 1 / 0 / 0 | [RGP-14](audits/2026-12-11/rgp.md#rgp-14) |
 | Intervenants et thème | redondances | 1 | 0 / 1 / 0 | [INT-13](audits/2026-12-11/int.md#int-13) |
 | Redondances transverses | redondances | 4 | 1 / 3 / 0 | [RED-09](audits/2026-12-11/red.md#red-09), [RED-11](audits/2026-12-11/red.md#red-11), [RED-12](audits/2026-12-11/red.md#red-12), [RED-15](audits/2026-12-11/red.md#red-15) |
 | Redondances transverses | code mort | 1 | 0 / 1 / 0 | [RED-08](audits/2026-12-11/red.md#red-08) |
-| Cohérence transverse | redondances | 1 | 1 / 0 / 0 | [COH-11](audits/2026-12-11/coh.md#coh-11) |
 | Outillage et dépôt | outillage | 1 | 1 / 0 / 0 | [OUT-12](audits/2026-12-11/out.md#out-12) |
-| Sécurité : authentification | défense en profondeur | 1 | 0 / 1 / 0 | [SAU-10](audits/2026-12-11/sau.md#sau-10) |
-| Sécurité : données | données personnelles | 1 | 1 / 0 / 0 | [SDO-09](audits/2026-12-11/sdo.md#sdo-09) |
-| Sécurité : livraison | données personnelles | 1 | 0 / 1 / 0 | [SLI-08](audits/2026-12-11/sli.md#sli-08) |
 
 ### 6.6 Commentaires
 
