@@ -97,6 +97,44 @@ function psc_valid_french_rib($iban) {
 }
 
 /**
+ * Mandat de prélèvement saisi par une famille (demande d'inscription,
+ * activation depuis « Mon profil ») : règlement accepté, titulaire,
+ * IBAN de la zone SEPA, BIC, code postal contrôlé s'il est renseigné.
+ *
+ * @return array|WP_Error Clés titulaire, adresse, code_postal, ville, iban,
+ *                        bic ; ou 'sepa_reglement_required', 'sepa_missing',
+ *                        'bad_iban', 'bad_bic', 'bad_code_postal'.
+ */
+function psc_validate_sepa_input() {
+    if (empty($_POST['sepa_reglement_accepted'])) {
+        return new WP_Error('sepa_reglement_required');
+    }
+    $input = array(
+        'titulaire'   => psc_post('sepa_titulaire'),
+        'adresse'     => psc_post('sepa_adresse'),
+        'code_postal' => psc_post('sepa_code_postal'),
+        'ville'       => psc_post('sepa_ville'),
+    );
+    if ($input['titulaire'] === '') {
+        return new WP_Error('sepa_missing');
+    }
+    $input['iban'] = psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? ''));
+    if (!$input['iban'] || !psc_iban_in_sepa_zone($input['iban'])) {
+        return new WP_Error('bad_iban');
+    }
+    $input['bic'] = psc_valid_bic(psc_post('sepa_bic'));
+    if (!$input['bic']) {
+        return new WP_Error('bad_bic');
+    }
+    // Facultatif mais contrôlé s'il est renseigné : même convention que le
+    // téléphone du second parent.
+    if ($input['code_postal'] !== '' && !psc_valid_postcode($input['code_postal'])) {
+        return new WP_Error('bad_code_postal');
+    }
+    return $input;
+}
+
+/**
  * Valide un BIC/SWIFT : 8 caractères (siège) ou 11 (agence).
  * Renvoie le BIC normalisé (majuscules, sans espaces) ou false.
  */

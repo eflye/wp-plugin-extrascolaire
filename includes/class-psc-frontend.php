@@ -87,12 +87,17 @@ class Psc_Frontend extends Psc_Frontend_Base {
         return $parts;
     }
 
+    /** La page affichée porte-t-elle le shortcode du portail ? */
+    public static function is_portal_page() {
+        if (!is_singular()) return false;
+        $post = get_post();
+        return $post && has_shortcode($post->post_content, 'periscolaire_form');
+    }
+
     /** Vrai si la page courante affiche le portail famille connecté (donc
      *  doit céder toute la page — titre et texte d'intro compris). */
     protected static function portal_takes_over_page() {
-        if (!is_singular() || !Psc_Parents::current()) return false;
-        $post = get_post();
-        return $post && has_shortcode($post->post_content, 'periscolaire_form');
+        return Psc_Parents::current() && self::is_portal_page();
     }
 
     /**
@@ -119,9 +124,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
     }
 
     public static function assets() {
-        if (!is_singular()) return;
-        $post = get_post();
-        if (!$post || !has_shortcode($post->post_content, 'periscolaire_form')) return;
+        if (!self::is_portal_page()) return;
 
         self::disable_wp_emoji();
         wp_enqueue_style('psc-frontend', PSC_URL . 'assets/css/frontend.css', array(), PSC_VERSION);
@@ -634,11 +637,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
      * aussi des acceptations (SEPA, règlement).
      */
     public static function portal_private_headers() {
-        if (!is_singular()) {
-            return;
-        }
-        $post = get_post();
-        if ($post && has_shortcode($post->post_content, 'periscolaire_form')) {
+        if (self::is_portal_page()) {
             self::send_private_headers();
         }
     }
@@ -696,6 +695,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
 
         $all_children = self::children_of($parent->id);               // pour la section "Mes enfants"
+        // Enfants inscrits cette année : « Mes enfants » et « Habilitations ».
+        $psc_active_children = array_filter($all_children, function ($c) { return $c->statut === 'actif'; });
         $children     = self::children_of($parent->id, true);         // uniquement actifs → planning
         $services = psc_services();
         $invoices = Psc_Invoices::get_for_parent($parent->id);

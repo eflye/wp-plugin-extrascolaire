@@ -13,8 +13,7 @@ class Psc_Messages_Frontend {
 
     public static function assets() {
         $email_view = isset($_GET['psc_msg']) && (isset($_GET['t']) || isset($_COOKIE[self::VIEW_COOKIE]));
-        $post = is_singular() ? get_post() : null;
-        $portal = $post && has_shortcode($post->post_content, 'periscolaire_form') && Psc_Parents::current();
+        $portal = Psc_Frontend::is_portal_page() && Psc_Parents::current();
         if (!$email_view && !$portal) return;
         wp_enqueue_style('psc-messages', PSC_URL . 'assets/css/psc-messages.css', $email_view ? array() : array('psc-portal'), PSC_VERSION);
         // Une consultation restitue les messages tels que la famille les a

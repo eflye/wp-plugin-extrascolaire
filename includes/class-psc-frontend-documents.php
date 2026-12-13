@@ -40,13 +40,8 @@ class Psc_Frontend_Documents extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_upload_assurance');
         if (!$parent) self::upload_redirect('auth');
 
-        global $wpdb;
         $child_id = psc_post_int('child_id');
-        $t_child  = psc_table('children');
-        $owned = $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM $t_child WHERE id = %d AND parent_id = %d", $child_id, $parent->id
-        ));
-        if (!$owned) self::upload_redirect('assurance_invalid');
+        if (!self::owned_child($child_id, $parent->id)) self::upload_redirect('assurance_invalid');
 
         $result = Psc_Assurances::store_upload($child_id, isset($_FILES['assurance_file']) ? $_FILES['assurance_file'] : null);
         if ($result !== true) {
@@ -80,12 +75,7 @@ class Psc_Frontend_Documents extends Psc_Frontend_Base {
         $child_id = psc_get_int('child_id');
         check_admin_referer('psc_parent_download_assurance_' . $child_id);
 
-        global $wpdb;
-        $t_child = psc_table('children');
-        $child = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM $t_child WHERE id = %d AND parent_id = %d", $child_id, $parent->id
-        ));
-        if (!$child) {
+        if (!self::owned_child($child_id, $parent->id)) {
             wp_die(esc_html__('Enfant introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         }
 

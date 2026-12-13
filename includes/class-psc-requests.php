@@ -531,33 +531,11 @@ class Psc_Requests {
             return $payment;
         }
 
-        if (empty($_POST['sepa_reglement_accepted'])) {
-            return new WP_Error('sepa_reglement_required');
+        $sepa = psc_validate_sepa_input();
+        if (is_wp_error($sepa)) {
+            return $sepa;
         }
-
-        $payment['titulaire']   = psc_post('sepa_titulaire');
-        $payment['adresse']     = psc_post('sepa_adresse');
-        $payment['code_postal'] = psc_post('sepa_code_postal');
-        $payment['ville']       = psc_post('sepa_ville');
-        if ($payment['titulaire'] === '') {
-            return new WP_Error('sepa_missing');
-        }
-
-        $payment['iban'] = psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? ''));
-        if (!$payment['iban'] || !psc_iban_in_sepa_zone($payment['iban'])) {
-            return new WP_Error('bad_iban');
-        }
-        $payment['bic'] = psc_valid_bic(psc_post('sepa_bic'));
-        if (!$payment['bic']) {
-            return new WP_Error('bad_bic');
-        }
-
-        // Facultatif mais contrôlé s'il est renseigné : même convention
-        // que le téléphone du second parent.
-        if ($payment['code_postal'] !== '' && !psc_valid_postcode($payment['code_postal'])) {
-            return new WP_Error('bad_code_postal');
-        }
-
+        $payment = array_merge($payment, $sepa);
         $payment['sepa_reglement_accepted_at'] = current_time('mysql');
         return $payment;
     }

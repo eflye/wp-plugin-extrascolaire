@@ -21,11 +21,7 @@ class Psc_Frontend_Pickup extends Psc_Frontend_Base {
 
     /** Vrai si l'enfant de $person appartient bien à $parent_id. */
     protected static function pickup_person_owned_by($person, $parent_id) {
-        global $wpdb;
-        $t_child = psc_table('children');
-        return (bool) $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM $t_child WHERE id = %d AND parent_id = %d", (int) $person->child_id, $parent_id
-        ));
+        return self::owned_child($person->child_id, $parent_id) !== null;
     }
 
     protected static function pickup_fields_from_post() {
