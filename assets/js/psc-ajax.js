@@ -140,4 +140,129 @@
         announce: announceReadonly,
         markControl: markControl
     };
+
+    /* ---------- Traduction (RED-11) ---------- */
+
+    /**
+     * Remplace les marqueurs d'une chaîne traduite côté serveur :
+     * numérotés (%1$s, %2$s — l'ordre peut changer d'une langue à
+     * l'autre), puis simples (%s, remplacés dans l'ordre des arguments).
+     * Écrite auparavant cinq fois, dont une seule gérait « %1$s ».
+     */
+    function format(s, args) {
+        s = s.replace(/%(\d+)\$s/g, function (m, n) {
+            var v = args[parseInt(n, 10) - 1];
+            return v === undefined ? m : String(v);
+        });
+        args.forEach(function (v) { s = s.replace('%s', String(v)); });
+        return s;
+    }
+
+    /**
+     * Fabrique la fonction t('cle', args…) d'un écran. dict est lu à
+     * chaque appel (fonction) : l'objet injecté par wp_localize_script()
+     * peut être imprimé après ce script. Clé inconnue : chaîne vide.
+     */
+    function translator(dict) {
+        return function (key) {
+            var strings = typeof dict === 'function' ? dict() : dict;
+            var s = (strings && strings[key]) || '';
+            return format(s, Array.prototype.slice.call(arguments, 1));
+        };
+    }
+
+    window.PscI18n = { format: format, translator: translator };
+
+    /* ---------- Portail famille (RED-11) ---------- */
+
+    // Socle des scripts du portail (frontend.js, planning-2.js, portal.js,
+    // guest.js), qui en portaient chacun une copie. window.PSC est injecté
+    // par Psc_Frontend::assets() sur le handle psc-frontend : il est lu à
+    // l'appel, jamais au chargement de ce fichier.
+    function portalConfig() {
+        return window.PSC || {};
+    }
+
+    var portalT = translator(function () { return portalConfig().i18n; });
+
+    /**
+     * Appel AJAX du portail : jetons (nonce WordPress et jeton de la
+     * famille), puis defaults, puis payload. Rend toujours { success, data }.
+     */
+    function portalPost(payload, defaults) {
+        var cfg = portalConfig();
+        var params = { nonce: cfg.nonce, parent_nonce: cfg.parent_nonce || '' };
+        [defaults, payload].forEach(function (src) {
+            Object.keys(src || {}).forEach(function (k) { params[k] = src[k]; });
+        });
+        return window.PscAjax.envelope(cfg.ajax_url, params);
+    }
+
+    /** Message du serveur, sinon libellé du code, sinon celui de fallback. */
+    function messageFor(res, fallback) {
+        if (res && res.data && res.data.message) return res.data.message;
+        var strings = portalConfig().i18n || {};
+        var code = res && res.data && res.data.code;
+        return strings[code] || strings[fallback] || portalT('generic');
+    }
+
+    /**
+     * Erreur annoncée (role="alert") dans la cellule du contrôle, retirée
+     * au bout de 7 s. opts.within : sélecteur du conteneur (par défaut la
+     * cellule td, à défaut th) ; opts.testid : data-testid du message.
+     */
+    function notice(el, message, opts) {
+        opts = opts || {};
+        var cell = opts.within ? el.closest(opts.within) : (el.closest('td') || el.closest('th'));
+        if (!cell) return;
+        var old = cell.querySelector('.psc-error');
+        if (old) old.remove();
+
+        var span = document.createElement('span');
+        span.className = 'psc-error';
+        span.setAttribute('role', 'alert');
+        if (opts.testid) span.setAttribute('data-testid', opts.testid);
+        span.textContent = message;
+        cell.appendChild(span);
+        setTimeout(function () { span.remove(); }, 7000);
+    }
+
+    /**
+     * Bouton « M'envoyer le récapitulatif » (action psc_confirm) : bouton
+     * occupé pendant l'envoi, verdict dans feedback. send : fonction d'envoi
+     * de l'écran (par défaut portalPost).
+     */
+    function confirmation(btn, feedback, send) {
+        send = send || portalPost;
+        btn.disabled = true;
+        var original = btn.textContent;
+        btn.textContent = portalT('sending');
+        feedback.textContent = '';
+        feedback.className = 'psc-confirm-feedback';
+
+        send({ action: 'psc_confirm' }).then(function (res) {
+            btn.disabled = false;
+            btn.textContent = original;
+            if (res && res.success) {
+                feedback.className = 'psc-confirm-feedback psc-ok-text';
+                feedback.textContent = (res.data && res.data.message) || portalT('summary_sent');
+            } else {
+                feedback.className = 'psc-confirm-feedback psc-err-text';
+                feedback.textContent = messageFor(res, 'generic');
+            }
+        }).catch(function () {
+            btn.disabled = false;
+            btn.textContent = original;
+            feedback.className = 'psc-confirm-feedback psc-err-text';
+            feedback.textContent = portalT('network');
+        });
+    }
+
+    window.PscPortail = {
+        t: portalT,
+        post: portalPost,
+        messageFor: messageFor,
+        notice: notice,
+        confirmation: confirmation
+    };
 })();
