@@ -4,7 +4,7 @@
    (connexion, demande d'inscription) qui gardent frontend.css.
    Classes fonctionnelles réutilisées telles quelles depuis frontend.css/
    frontend.js (comportement inchangé, cf. handoff "ne pas changer la
-   logique serveur") : .psc-check, .psc-month-block, .psc-toast,
+   logique serveur") : .psc-check, .psc-toast,
    .psc-notice, .psc-error, .psc-row-locked, #psc-confirm(-feedback).
    =================================================================== */
 
@@ -93,9 +93,6 @@ body.psc-portal-active main.site-main > .entry-content {
     max-width: none;
     margin: 0;
     padding: 0;
-}
-body.psc-portal-active main.site-main > .psc-portal {
-    flex: 1;
 }
 
 .psc-portal, .psc-guest {
@@ -1015,8 +1012,6 @@ a.psc-portal-switch-link:focus-visible {
     background: var(--psc-paper);
     color: var(--psc-forest);
 }
-.psc-portal-pill--pending { background: rgba(224, 138, 95, 0.18); color: #9C5230; }
-.psc-portal-pill--muted { background: none; color: var(--psc-stone); padding-left: 0; }
 
 /* ---- Mes enfants : formulaire d'ajout / édition inline ---- */
 .psc-portal-panel {
@@ -1232,10 +1227,8 @@ a.psc-portal-switch-link:focus-visible {
     .psc-portal-table th,
     .psc-portal-table td { padding: 8px 10px; }
 
-    /* En-tête d'un mois repliable / d'un enfant : autorise le retour à la
-       ligne plutôt que de couper le texte (ex : "Aucun jour déclaré"). */
-    .psc-month-block > summary { gap: 8px; padding: 12px 14px; flex-wrap: wrap; }
-    .psc-month-summary { white-space: normal; }
+    /* En-tête d'un enfant : autorise le retour à la ligne plutôt que de
+       couper le texte. */
     .psc-portal-child-header { flex-wrap: wrap; }
     .psc-portal-diet-checks { flex-wrap: wrap; }
 }
@@ -1637,13 +1630,6 @@ a.psc-portal-switch-link:focus-visible {
     border-top: 1px dashed var(--psc-rule-lighter);
 }
 .psc-wizard-pickup-title { font-size: 12px; color: var(--psc-stone); margin: 0 0 10px; }
-.psc-wizard-pickup-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 14px;
-    align-items: end;
-    margin-bottom: 12px;
-}
 .psc-wizard-add-pickup-btn {
     background: none;
     border: 1px dashed var(--psc-forest);
