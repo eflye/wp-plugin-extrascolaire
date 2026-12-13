@@ -96,11 +96,6 @@ class Psc_Admin_Audit {
 
         $families = $wpdb->get_results('SELECT id, nom, prenom, email FROM ' . psc_table('parents') . ' ORDER BY nom, prenom, email');
 
-        $failures = (int) get_option('psc_audit_failures', 0);
-        $unknown_actions = get_option('psc_audit_unknown_actions', array());
-        $unknown_actions = is_array($unknown_actions) ? array_values(array_diff($unknown_actions, array_keys(psc_audit_action_registry()))) : array();
-        if (!is_array($unknown_actions)) $unknown_actions = array();
-
         $retention_refused = isset($_GET['refus']) ? array_values(array_intersect(explode(',', sanitize_text_field(wp_unslash($_GET['refus']))), array('critique', 'normal', 'volumineux'))) : array();
 
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
