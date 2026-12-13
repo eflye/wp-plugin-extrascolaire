@@ -34,7 +34,7 @@ class Psc_Tarifs {
             // juste même après une écriture directe en base.
             foreach ($rows as $i => $r) {
                 $next = $rows[$i + 1] ?? null;
-                $rows[$i]['fin'] = ($next && $next['code'] === $r['code']) ? gmdate('Y-m-d', strtotime($next['debut'] . ' -1 day')) : null;
+                $rows[$i]['fin'] = ($next && $next['code'] === $r['code']) ? self::end_before($next['debut']) : null;
             }
             self::$rows = $rows;
         }
@@ -96,6 +96,11 @@ class Psc_Tarifs {
         return true;
     }
 
+    /** Fin d'un tarif : la veille du début du tarif suivant du même code. */
+    private static function end_before($next_debut) {
+        return gmdate('Y-m-d', strtotime($next_debut . ' -1 day'));
+    }
+
     /** fin = veille du début suivant ; la dernière ligne reste sans fin. */
     private static function refresh_ends($code) {
         global $wpdb;
@@ -103,7 +108,7 @@ class Psc_Tarifs {
         $rows = $wpdb->get_results($wpdb->prepare("SELECT id, debut, fin FROM $t WHERE code = %s ORDER BY debut", $code));
         $count = count($rows);
         foreach ($rows as $i => $r) {
-            $fin = $i + 1 < $count ? gmdate('Y-m-d', strtotime($rows[$i + 1]->debut . ' -1 day')) : null;
+            $fin = $i + 1 < $count ? self::end_before($rows[$i + 1]->debut) : null;
             if ($fin !== $r->fin) $wpdb->update($t, array('fin' => $fin), array('id' => (int) $r->id));
         }
         self::flush_cache();

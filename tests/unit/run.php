@@ -665,6 +665,8 @@ $assert('ods : retour à la ligne -> text:line-break', strpos($xml_lb, '<text:li
 /* ---------------------------------------------------------------- */
 /* pdf.php — logos bornés (jamais sous le bloc d'adresse)             */
 /* ---------------------------------------------------------------- */
+// Texte des factures et mandats : ISO-8859-1, translittéré au besoin.
+$assert('pdf : accents en ISO-8859-1', psc_pdf_text('Écoles été'), "\xC9coles \xE9t\xE9");
 // Logo paysage : toute la largeur, hauteur proportionnelle.
 list($lw, $lh) = psc_logo_fit_dimensions(600, 200, 35, 25);
 $assert('logo paysage : largeur = max', $lw, 35.0);

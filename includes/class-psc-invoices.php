@@ -13,12 +13,8 @@ class Psc_Invoices {
         $months = array();
 
         foreach (Psc_School_Year::all() as $year) {
-            $cursor = new DateTime($year->date_start);
-            $end = new DateTime($year->date_end);
-            $guard = 0;
-            while ($cursor <= $end && $guard++ < 24) {
-                $months[$cursor->format('Y-m')] = true;
-                $cursor->modify('first day of next month');
+            foreach (Psc_School_Year::months($year->year_key) as $m) {
+                $months[$m['key']] = true;
             }
         }
 
@@ -961,6 +957,22 @@ class Psc_Invoices {
         );
     }
 
+    /**
+     * Ligne d'un prélèvement, dans l'ordre de sepa_export_headers() ; le
+     * montant est passé tel quel à $amount (texte pour le CSV, cellule
+     * numérique pour l'ODS).
+     */
+    private static function sepa_export_row(array $r, $amount) {
+        return array(
+            $r['titulaire'], $r['email'], $r['iban'], $r['bic'],
+            $r['adresse'], $r['code_postal'], $r['ville'],
+            $r['mandate_ref'], $r['invoice_ref'], $r['mois_label'],
+            $amount,
+            /* translators: %s: mois facturé, ex. « octobre 2026 » */
+            sprintf(__('Périscolaire — %s', 'periscolaire-registration'), $r['mois_label']),
+        );
+    }
+
     /** CSV UTF-8 avec BOM, séparateur français et protection contre les formules. */
     public static function build_sepa_csv($target, array $rows) {
         $stream = fopen($target, 'wb');
@@ -970,14 +982,7 @@ class Psc_Invoices {
         $ok = fwrite($stream, "\xEF\xBB\xBF") !== false;
         $ok = fputcsv($stream, self::sepa_export_headers(), ';', '"', '') !== false && $ok;
         foreach ($rows as $r) {
-            $data = array(
-                $r['titulaire'], $r['email'], $r['iban'], $r['bic'],
-                $r['adresse'], $r['code_postal'], $r['ville'],
-                $r['mandate_ref'], $r['invoice_ref'], $r['mois_label'],
-                number_format($r['montant'], 2, ',', ''),
-                /* translators: %s: mois facturé, ex. « octobre 2026 » */
-                sprintf(__('Périscolaire — %s', 'periscolaire-registration'), $r['mois_label']),
-            );
+            $data = self::sepa_export_row($r, number_format($r['montant'], 2, ',', ''));
             $ok = fputcsv($stream, array_map('psc_csv_escape', $data), ';', '"', '') !== false && $ok;
         }
         $ok = fclose($stream) && $ok;
@@ -999,21 +1004,7 @@ class Psc_Invoices {
 
         $data = array();
         foreach ($rows as $r) {
-            $data[] = array(
-                $r['titulaire'],
-                $r['email'],
-                $r['iban'],
-                $r['bic'],
-                $r['adresse'],
-                $r['code_postal'],
-                $r['ville'],
-                $r['mandate_ref'],
-                $r['invoice_ref'],
-                $r['mois_label'],
-                array('float' => $r['montant']),
-                /* translators: %s: mois facturé, ex. « octobre 2026 » */
-                sprintf(__('Périscolaire — %s', 'periscolaire-registration'), $r['mois_label']),
-            );
+            $data[] = self::sepa_export_row($r, array('float' => $r['montant']));
         }
 
         if (!class_exists('ZipArchive')) {
@@ -1385,11 +1376,6 @@ class Psc_Invoices {
         return $abs && is_file($abs) ? $abs : '';
     }
 
-    /** Encode une chaîne UTF-8 en ISO-8859-1 pour FPDF. */
-    private static function enc($str) {
-        return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', (string) $str);
-    }
-
     /**
      * Formate un montant pour une cellule FPDF.
      * Le signe € est le caractère 0x80 (CP1252) directement — il ne doit pas
@@ -1414,7 +1400,7 @@ class Psc_Invoices {
         return psc_logo_fit_dimensions($w_px, $h_px, $max_w, $max_h);
     }
 
-    /** Retourne une date au format "7 juillet 2026" (UTF-8, pour passer ensuite dans enc()). */
+    /** Retourne une date au format "7 juillet 2026" (UTF-8, pour passer ensuite dans psc_pdf_text()). */
     private static function french_full_date($ts) {
         // Initialisation paresseuse, même raison que month_label() :
         // __() n'est pas une expression constante avant PHP 8.3.
@@ -1464,17 +1450,15 @@ class Psc_Invoices {
      * @return true|WP_Error
      */
     private static function build_pdf($parent, $mois, $children, $grid, $services, $path, $invoice_id, $version = 1) {
-        require_once PSC_PATH . 'includes/fpdf/fpdf.php';
-
         $org = self::pdf_org_settings();
 
         $invoice_num  = self::number($invoice_id, $mois, $version);
         $month_label  = self::month_label($mois);
         // Horodatage réel : french_full_date() applique lui-même le fuseau du site.
         $date_fr      = self::french_full_date(time());
-        $city_date    = $org['city'] ? self::enc(sprintf(
+        $city_date    = $org['city'] ? psc_pdf_text(sprintf(
             /* translators: 1: ville de la mairie, 2: date en toutes lettres. */
-            __('%1$s, le %2$s', 'periscolaire-registration'), $org['city'], $date_fr)) : self::enc($date_fr);
+            __('%1$s, le %2$s', 'periscolaire-registration'), $org['city'], $date_fr)) : psc_pdf_text($date_fr);
 
         // Margins: left=20, right=20 → usable = 170mm
         $ml = 20;
@@ -1485,10 +1469,7 @@ class Psc_Invoices {
         // impossible à écrire) : sans ce filet, la requête s'arrêterait en
         // laissant une facture sans PDF.
         try {
-            $pdf = new FPDF('P', 'mm', 'A4');
-            $pdf->SetMargins($ml, 15, $mr);
-            $pdf->SetAutoPageBreak(true, 20);
-            $pdf->AddPage();
+            $pdf = psc_pdf_a4_document($ml, $mr);
 
             self::pdf_header($pdf, $org, $ml, $mr, $pw);
             self::pdf_address_block($pdf, $parent, $city_date, $ml, $pw);
@@ -1563,15 +1544,15 @@ class Psc_Invoices {
         $pdf->SetXY($txt_x, $y_hdr);
         if ($org['intro']) {
             $pdf->SetFont('Helvetica', '', 10);
-            $pdf->MultiCell($txt_w, 5, self::enc($org['intro']), 0, 'C');
+            $pdf->MultiCell($txt_w, 5, psc_pdf_text($org['intro']), 0, 'C');
             $pdf->SetX($txt_x);
         }
         $pdf->SetFont('Helvetica', 'B', 13);
-        $pdf->MultiCell($txt_w, 6, self::enc($org['name']), 0, 'C');
+        $pdf->MultiCell($txt_w, 6, psc_pdf_text($org['name']), 0, 'C');
         $pdf->SetFont('Helvetica', '', 9);
         if ($org['address']) {
             $pdf->SetX($txt_x);
-            $pdf->MultiCell($txt_w, 4, self::enc($org['address']), 0, 'C');
+            $pdf->MultiCell($txt_w, 4, psc_pdf_text($org['address']), 0, 'C');
         }
         if ($org['phone'] || $org['fax']) {
             $tel_line = '';
@@ -1580,11 +1561,11 @@ class Psc_Invoices {
             /* translators: %s: numéro de télécopie */
             if ($org['fax'])   $tel_line .= ($tel_line ? ' – ' : '') . sprintf(__('Télécopie : %s', 'periscolaire-registration'), $org['fax']);
             $pdf->SetX($txt_x);
-            $pdf->MultiCell($txt_w, 4, self::enc($tel_line), 0, 'C');
+            $pdf->MultiCell($txt_w, 4, psc_pdf_text($tel_line), 0, 'C');
         }
         if ($org['email']) {
             $pdf->SetX($txt_x);
-            $pdf->MultiCell($txt_w, 4, self::enc($org['email']), 0, 'C');
+            $pdf->MultiCell($txt_w, 4, psc_pdf_text($org['email']), 0, 'C');
         }
 
         $pdf->SetY(max($pdf->GetY(), $y_hdr + $logo_drawn_h) + 4);
@@ -1607,18 +1588,18 @@ class Psc_Invoices {
         $y_addr = $pdf->GetY();
         $pdf->SetFont('Helvetica', '', 10);
         $pdf->SetXY($ml, $y_addr);
-        $pdf->Cell($pw / 2, 5, self::enc($nom_famille), 0, 2, 'L');
+        $pdf->Cell($pw / 2, 5, psc_pdf_text($nom_famille), 0, 2, 'L');
         if (!empty($parent->adresse)) {
             $pdf->SetX($ml);
-            $pdf->Cell($pw / 2, 5, self::enc($parent->adresse), 0, 2, 'L');
+            $pdf->Cell($pw / 2, 5, psc_pdf_text($parent->adresse), 0, 2, 'L');
         }
         if (!empty($parent->code_postal) || !empty($parent->ville)) {
             $pdf->SetX($ml);
-            $pdf->Cell($pw / 2, 5, self::enc(trim(($parent->code_postal ?? '') . ' ' . ($parent->ville ?? ''))), 0, 2, 'L');
+            $pdf->Cell($pw / 2, 5, psc_pdf_text(trim(($parent->code_postal ?? '') . ' ' . ($parent->ville ?? ''))), 0, 2, 'L');
         }
         if (empty($parent->adresse) && empty($parent->ville)) {
             $pdf->SetX($ml);
-            $pdf->Cell($pw / 2, 5, self::enc($parent->email), 0, 0, 'L');
+            $pdf->Cell($pw / 2, 5, psc_pdf_text($parent->email), 0, 0, 'L');
         }
 
         // Ville + date sur la même ligne que le nom famille
@@ -1639,16 +1620,16 @@ class Psc_Invoices {
         $pdf->SetTextColor(0, 0, 0);
         // "FACTURE N°" en noir, numéro en rouge (comme le PDF de référence)
         $pdf->SetX($ml);
-        $pdf->Write(5, self::enc(__('FACTURE N°', 'periscolaire-registration') . ' '));
+        $pdf->Write(5, psc_pdf_text(__('FACTURE N°', 'periscolaire-registration') . ' '));
         $pdf->SetTextColor(180, 30, 30);
-        $pdf->Write(5, self::enc($invoice_num));
+        $pdf->Write(5, psc_pdf_text($invoice_num));
         $pdf->SetTextColor(0, 0, 0);
         $pdf->Ln(9);
 
         $pdf->SetFont('Helvetica', '', 10);
-        $pdf->Cell($pw, 5, self::enc(__('Prestation du mois de :', 'periscolaire-registration')), 0, 1, 'L');
+        $pdf->Cell($pw, 5, psc_pdf_text(__('Prestation du mois de :', 'periscolaire-registration')), 0, 1, 'L');
         $pdf->SetFont('Helvetica', 'B', 10);
-        $pdf->Cell($pw, 5, self::enc($month_label), 0, 1, 'L');
+        $pdf->Cell($pw, 5, psc_pdf_text($month_label), 0, 1, 'L');
         $pdf->Ln(5);
     }
 
@@ -1674,9 +1655,9 @@ class Psc_Invoices {
         // En-tête tableau : #D3D3D3
         $pdf->SetFillColor(211, 211, 211);
         self::tbl_header_cell($pdf, $x0,                            $y0, $cw[0], $hdr, '');
-        self::tbl_header_cell($pdf, $x0 + $cw[0],                   $y0, $cw[1], $hdr, self::enc(__('Tarif par', 'periscolaire-registration')),   self::enc(__('prestation', 'periscolaire-registration')));
-        self::tbl_header_cell($pdf, $x0 + $cw[0] + $cw[1],          $y0, $cw[2], $hdr, self::enc(__('Nombre de', 'periscolaire-registration')),  self::enc(__('prestations', 'periscolaire-registration')));
-        self::tbl_header_cell($pdf, $x0 + $cw[0] + $cw[1] + $cw[2], $y0, $cw[3], $hdr, self::enc(__('Total', 'periscolaire-registration')));
+        self::tbl_header_cell($pdf, $x0 + $cw[0],                   $y0, $cw[1], $hdr, psc_pdf_text(__('Tarif par', 'periscolaire-registration')),   psc_pdf_text(__('prestation', 'periscolaire-registration')));
+        self::tbl_header_cell($pdf, $x0 + $cw[0] + $cw[1],          $y0, $cw[2], $hdr, psc_pdf_text(__('Nombre de', 'periscolaire-registration')),  psc_pdf_text(__('prestations', 'periscolaire-registration')));
+        self::tbl_header_cell($pdf, $x0 + $cw[0] + $cw[1] + $cw[2], $y0, $cw[3], $hdr, psc_pdf_text(__('Total', 'periscolaire-registration')));
 
         $pdf->SetXY($x0, $y0 + $hdr);
 
@@ -1695,7 +1676,7 @@ class Psc_Invoices {
             // Ligne service : #E4E4E4
             $pdf->SetFillColor(228, 228, 228);
             $pdf->SetFont('Helvetica', 'B', 9);
-            $pdf->Cell($cw[0], $row_h, self::enc(' ' . $svc['label']), 1, 0, 'L', true);
+            $pdf->Cell($cw[0], $row_h, psc_pdf_text(' ' . $svc['label']), 1, 0, 'L', true);
             $pdf->Cell($cw[1], $row_h, self::price_cell($price),       1, 0, 'C', true);
             $pdf->Cell($cw[2], $row_h, '',                              1, 0, 'C', true);
             $pdf->Cell($cw[3], $row_h, '',                              1, 1, 'C', true);
@@ -1711,7 +1692,7 @@ class Psc_Invoices {
                 $child_label = '   ' . $child->nom . ' ' . $child->prenom;
                 $cnt_display = $cnt > 0 ? (string) $cnt : '';
 
-                $pdf->Cell($cw[0], $row_h, self::enc($child_label),       1, 0, 'L', true);
+                $pdf->Cell($cw[0], $row_h, psc_pdf_text($child_label),       1, 0, 'L', true);
                 $pdf->Cell($cw[1], $row_h, '',                             1, 0, 'C', true);
                 $pdf->Cell($cw[2], $row_h, $cnt_display,                   1, 0, 'C', true);
                 $pdf->Cell($cw[3], $row_h, self::price_cell($line_total / 100), 1, 1, 'R', true);
@@ -1723,7 +1704,7 @@ class Psc_Invoices {
         if (!$grid) {
             $pdf->SetFillColor(255, 255, 255);
             $pdf->SetFont('Helvetica', 'I', 9);
-            $pdf->Cell(array_sum($cw), $row_h, self::enc(' ' . __('Aucune prestation due ce mois-ci.', 'periscolaire-registration')), 1, 1, 'L', true);
+            $pdf->Cell(array_sum($cw), $row_h, psc_pdf_text(' ' . __('Aucune prestation due ce mois-ci.', 'periscolaire-registration')), 1, 1, 'L', true);
         }
 
         // Ligne total : #D3D3D3
@@ -1745,7 +1726,7 @@ class Psc_Invoices {
             $pdf->Ln(10);
             $pdf->SetFont('Helvetica', 'B', 10);
             $pdf->SetTextColor(0, 0, 0);
-            $pdf->Write(5, self::enc($footer_text));
+            $pdf->Write(5, psc_pdf_text($footer_text));
         }
     }
 }

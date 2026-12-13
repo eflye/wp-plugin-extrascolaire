@@ -1106,7 +1106,7 @@ class Psc_Planning {
     public static function reset_month_exceptions($child_id, $ym) {
         global $wpdb;
         $child_id = (int) $child_id;
-        if (!$child_id || !preg_match('/^\d{4}-\d{2}$/', $ym)) return 0;
+        if (!$child_id || !psc_valid_month($ym)) return 0;
 
         $start = $ym . '-01';
         $end   = gmdate('Y-m-t', strtotime($start));

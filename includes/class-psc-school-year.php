@@ -324,7 +324,7 @@ class Psc_School_Year {
 
     /** Jours d'école d'un mois (YYYY-MM), triés — une seule résolution par mois et par requête (frise, récapitulatifs). */
     public static function school_days_in_month($ym) {
-        if (!preg_match('/^\d{4}-\d{2}$/', $ym)) return array();
+        if (!psc_valid_month($ym)) return array();
         if (isset(self::$school_days_month_cache[$ym])) return self::$school_days_month_cache[$ym];
         $start = $ym . '-01';
         $end = gmdate('Y-m-t', strtotime($start));

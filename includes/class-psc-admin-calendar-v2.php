@@ -108,7 +108,7 @@ class Psc_Admin_Calendar_V2 {
             $month      = null;
         } else {
             $month_raw = isset($_GET['month']) ? sanitize_text_field(wp_unslash($_GET['month'])) : '';
-            $month     = preg_match('/^\d{4}-\d{2}$/', $month_raw) ? $month_raw : substr(psc_today(), 0, 7);
+            $month     = psc_valid_month($month_raw) ? $month_raw : substr(psc_today(), 0, 7);
             $dates     = self::month_dates($month);
             $week_start = null;
         }
