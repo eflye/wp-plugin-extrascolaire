@@ -560,7 +560,7 @@ class Psc_Sidscm {
         // Trop d'échecs pour cet intervenant ou depuis cette adresse :
         // refusé avant même de tester le code (sinon le bon code finirait
         // par passer).
-        $ip = psc_client_ip();
+        $ip = psc_rate_limit_ip_key(psc_client_ip());
         if (($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID))
             || ($ip !== '' && psc_rate_limit_reached('sidscm_bad_' . $ip, self::BAD_CODES_PER_IP))) {
             wp_send_json_error(array('code' => 'rate'), 429);
