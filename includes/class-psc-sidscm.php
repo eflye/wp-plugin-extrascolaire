@@ -29,6 +29,8 @@ class Psc_Sidscm {
     const MIN_CODE_LENGTH = 8;
     /** Codes erronés tolérés par heure pour un même intervenant (SEC-03). */
     const BAD_CODES_PER_ID = 10;
+    /** Codes erronés tolérés par heure depuis une même adresse IP. */
+    const BAD_CODES_PER_IP = 20;
     private static $request_actor = null;
     /** @var string[] Noms des intervenants dont le nouveau code a été refusé au dernier enregistrement. */
     private static $rejected_codes = array();
@@ -346,38 +348,39 @@ class Psc_Sidscm {
     }
 
     /**
-     * Le code de la requête AJAX courante est-il valide ? Utilisé par
-     * Psc_Audit pour attribuer une action à « écran intervenants » sans
-     * dupliquer la comparaison hash_equals() de code_valid() ailleurs
-     * dans le plugin — une seule vérité sur ce qui authentifie cet écran.
+     * La requête AJAX courante porte-t-elle une session d'intervenant
+     * valide ? Utilisé par Psc_Audit pour attribuer une action à l'écran
+     * intervenants. Le code n'est pas pris en compte : seul ajax_unlock()
+     * l'accepte, sous ses limites d'essais.
      */
     public static function is_authenticated_request() {
-        return (bool) self::authenticate((string) psc_post('session_token'), sanitize_key((string) psc_post('intervenant_id')), (string) psc_post('code'));
+        return (bool) self::session_actor();
     }
 
     /**
-     * Le code est la seule barrière des endpoints anonymes de cet écran
-     * (pas d'authentification WordPress) : chaque tentative à code
-     * erroné, sur n'importe quel endpoint, alimente le même seau —
-     * 20 mauvais codes par heure et par IP, comme ajax_unlock(). Sans
-     * cela, ajax_data / ajax_toggle / ajax_set_departure offraient une
-     * porte d'énumération à débit illimité : les noms, classes et
-     * régimes des mineurs, et la falsification des pointages, à
-     * raison d'autant d'essais de code que l'attaquant veut.
+     * Intervenant de la session portée par la requête, ou false. Le
+     * couple identifiant + code n'ouvre jamais un appel de données : il
+     * ne sert qu'au déverrouillage (ajax_unlock()), seul endroit où les
+     * limites d'essais sont vérifiées AVANT le test du code (SAC-01).
      *
-     * Les appels légitimes portent toujours le bon code (sidscm.js le
-     * renvoie depuis son état à chaque requête), donc seul un attaquant
-     * ou un code périmé dans un localStorage consomme ce seau : une
-     * rafale de pointage ne peut pas s'y faire bloquer.
+     * @return array{id: string|null, nom: string}|false
      */
-    protected static function require_code() {
-        $id = sanitize_key((string) psc_post('intervenant_id'));
-        $actor = self::authenticate((string) psc_post('session_token'), $id, (string) psc_post('code'));
-        if ($actor) return $actor;
+    private static function session_actor() {
+        $token = (string) psc_post('session_token');
+        return $token === '' ? false : self::authenticate($token, '', '');
+    }
 
-        if (!self::count_bad_code($id)) {
-            wp_send_json_error(array('code' => 'rate'), 429);
-        }
+    /**
+     * Les appels de données et de pointage exigent la session ouverte par
+     * ajax_unlock(). Accepter aussi le code ici en ferait un oracle hors
+     * des limites d'essais du déverrouillage (SAC-01) ; le jeton, tiré au
+     * hasard sur 48 caractères, ne se devine pas.
+     *
+     * @return array{id: string|null, nom: string}
+     */
+    protected static function require_session() {
+        $actor = self::session_actor();
+        if ($actor) return $actor;
         wp_send_json_error(array('code' => 'auth'), 403);
     }
 
@@ -399,7 +402,7 @@ class Psc_Sidscm {
      * code indéfiniment. Faux si une limite est atteinte.
      */
     private static function count_bad_code($id) {
-        $ok_ip = psc_rate_limit_by_ip('sidscm_bad_', 20, HOUR_IN_SECONDS);
+        $ok_ip = psc_rate_limit_by_ip('sidscm_bad_', self::BAD_CODES_PER_IP, HOUR_IN_SECONDS);
         $ok_id = $id === '' || psc_rate_limit('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID, HOUR_IN_SECONDS);
         return $ok_ip && $ok_id;
     }
@@ -555,16 +558,16 @@ class Psc_Sidscm {
         }
 
         $id = sanitize_key((string) psc_post('intervenant_id'));
-        // Intervenant verrouillé par trop d'échecs : refusé avant même de
-        // tester le code (sinon le bon code finirait par passer).
-        if ($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID)) {
+        // Trop d'échecs pour cet intervenant ou depuis cette adresse :
+        // refusé avant même de tester le code (sinon le bon code finirait
+        // par passer).
+        $ip = psc_client_ip();
+        if (($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID))
+            || ($ip !== '' && psc_rate_limit_reached('sidscm_bad_' . $ip, self::BAD_CODES_PER_IP))) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
         $actor = self::authenticate('', $id, (string) psc_post('code'));
         if (!$actor) {
-            // Les échecs de déverrouillage comptent aussi dans le seau
-            // partagé des mauvais codes (cf. require_code()) : 20 essais
-            // ratés par heure et par IP, 10 par intervenant visé.
             if (!self::count_bad_code($id)) {
                 wp_send_json_error(array('code' => 'rate'), 429);
             }
@@ -596,7 +599,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_data_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        self::require_session();
 
         global $wpdb;
         $current_week = psc_week_start(current_time('Y-m-d'));
@@ -818,7 +821,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_contacts_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         if (!$child_id) wp_send_json_error(array('code' => 'invalid'), 400);
@@ -909,7 +912,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_toggle_', 300, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
@@ -987,7 +990,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_all_present_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $date    = psc_valid_date(psc_post('jour_date'));
         $service = psc_post('service');
@@ -1110,7 +1113,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_arrival_', 240, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
@@ -1148,7 +1151,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_depart_', 240, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));

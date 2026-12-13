@@ -20,7 +20,6 @@
     var SERVICE_ORDER = PSC_SIDSCM.services;
 
     var state = {
-        code: '',
         sessionToken: '',
         intervenantId: '',
         viewMode: 'day',
@@ -76,11 +75,8 @@
         var all = {
             action: action,
             nonce: PSC_SIDSCM.nonce,
-            // Le code d'accès est revalidé côté serveur à chaque appel (voir
-            // Psc_Sidscm::code_valid) : toujours envoyé depuis l'état courant,
-            // sauf si l'appelant fournit le sien explicitement (unlock, avant
-            // que state.code ne soit renseigné).
-            code: state.code,
+            // Seul le déverrouillage envoie le code (dans ses paramètres) ;
+            // les autres appels ne sont acceptés qu'avec la session.
             session_token: state.sessionToken,
             intervenant_id: state.intervenantId
         };
@@ -144,7 +140,6 @@
         var unlocked = false;
         return ajax('psc_sidscm_unlock', { code: code, intervenant_id: els.intervenantId ? els.intervenantId.value : '' }).then(function (data) {
             unlocked = true;
-            state.code = '';
             state.sessionToken = data.session_token || '';
             state.intervenantId = data.intervenant ? data.intervenant.id : '';
             els.codeError.hidden = true;
@@ -158,7 +153,6 @@
     }
 
     function lock() {
-        state.code = '';
         state.sessionToken = '';
         state.intervenantId = '';
         // Numéros des parents : jamais conservés au-delà de la session.
