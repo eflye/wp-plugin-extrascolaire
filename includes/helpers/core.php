@@ -99,6 +99,10 @@ function psc_capability_map() {
         'psc_reject_request'                => 'psc_manage_families',
         'psc_delete_request'                => 'psc_manage_families',
 
+        // Consultation de l'espace d'une famille par la mairie.
+        'psc_impersonate_start'             => 'psc_impersonate_family',
+        'psc_impersonate_stop'              => 'psc_impersonate_family',
+
         // Planning, menus, commande fournisseur et présences.
         'psc_save_menu'                     => 'psc_manage_presence',
         'psc_send_menu'                     => 'psc_manage_presence',

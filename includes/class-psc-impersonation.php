@@ -356,14 +356,13 @@ class Psc_Impersonation {
         exit;
     }
 
-    /** POST, nonce de l'action et capacité de consultation, ou arrêt. */
-    private static function guard_post($nonce_action) {
+    /**
+     * POST exigé, ou arrêt. Capacité de consultation et nonce de l'action
+     * sont contrôlés ensuite par la garde commune (psc_capability_map()).
+     */
+    private static function require_post() {
         if (strtoupper(isset($_SERVER['REQUEST_METHOD']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])) : '') !== 'POST') {
             wp_die(esc_html__('Méthode non autorisée.', 'periscolaire-registration'), '', array('response' => 405));
-        }
-        check_admin_referer($nonce_action);
-        if (!current_user_can('psc_impersonate_family')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         }
     }
 
@@ -379,7 +378,8 @@ class Psc_Impersonation {
     }
 
     public static function handle_start() {
-        self::guard_post('psc_impersonate_start');
+        self::require_post();
+        Psc_Admin_Base::guard('psc_impersonate_start');
 
         $family_id = psc_post_int('family_id');
         $family = Psc_Parents::get_by_id($family_id);
@@ -430,7 +430,8 @@ class Psc_Impersonation {
     }
 
     public static function handle_stop() {
-        self::guard_post('psc_impersonate_stop');
+        self::require_post();
+        Psc_Admin_Base::guard('psc_impersonate_stop');
 
         $family_id = self::stop_current('manuel');
         if (!$family_id) $family_id = psc_post_int('family_id');
