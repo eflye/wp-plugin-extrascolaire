@@ -141,7 +141,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'ajax_url'     => admin_url('admin-ajax.php'),
             'nonce'        => wp_create_nonce('psc_front'),
             'parent_nonce' => $psc_parent ? psc_parent_nonce('psc_front', $psc_parent->id) : '',
-            'readonly'     => Psc_Parents::is_impersonated(),
             'read_actions' => Psc_Impersonation::read_actions(),
             // Chaînes traduites côté serveur, consommées par frontend.js,
             // guest.js et portal.js : les codes d'erreur restent ceux
@@ -164,7 +163,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'generic'           => __("Une erreur est survenue. Merci de réessayer.", 'periscolaire-registration'),
                 'impersonation_readonly' => __('Mode consultation : aucune modification n’est possible.', 'periscolaire-registration'),
                 'readonly_attempt'  => __('Mode consultation : modification impossible', 'periscolaire-registration'),
-                'summary_none'      => __('Aucun jour déclaré', 'periscolaire-registration'),
                 'day'               => __('jour', 'periscolaire-registration'),
                 'days'              => __('jours', 'periscolaire-registration'),
                 'tout'              => __('Tout', 'periscolaire-registration'),
@@ -173,14 +171,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'summary_sent'      => __('Récapitulatif envoyé.', 'periscolaire-registration'),
                 'phone'             => __('Téléphone', 'periscolaire-registration'),
                 'insurance_unreadable' => __('Ce fichier est vide ou inaccessible. Enregistrez le PDF dans les fichiers de votre appareil, puis sélectionnez-le à nouveau.', 'periscolaire-registration'),
-                'pickup_title'      => __('Personnes autorisées à récupérer cet enfant en fin de garderie du soir (facultatif)', 'periscolaire-registration'),
-                'pickup_add'        => __('+ Ajouter une personne autorisée', 'periscolaire-registration'),
-                'pickup_firstname'  => __('Prénom de la personne autorisée', 'periscolaire-registration'),
-                'pickup_lastname'   => __('Nom de la personne autorisée', 'periscolaire-registration'),
-                'pickup_phone'      => __('Téléphone de la personne autorisée', 'periscolaire-registration'),
-                'pickup_link'       => __('Lien avec l’enfant', 'periscolaire-registration'),
-                'link_placeholder'  => __('Lien (ex : Grand-parent)', 'periscolaire-registration'),
-                'pickup_remove'     => __('Retirer cette personne autorisée', 'periscolaire-registration'),
                 'week_load_failed'  => __('Impossible de charger cette semaine. Merci de réessayer.', 'periscolaire-registration'),
                 'pickup_add_all_title' => __('Ajouter une personne autorisée', 'periscolaire-registration'),
                 'pickup_edit_title' => __('Modifier — %s', 'periscolaire-registration'),
@@ -194,18 +184,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'address_service_error'      => __('Recherche d\'adresse momentanément indisponible. Vous pouvez saisir votre adresse manuellement.', 'periscolaire-registration'),
                 'address_toggle_manual'      => __('Saisir l\'adresse manuellement', 'periscolaire-registration'),
                 'address_toggle_search'      => __('Rechercher mon adresse', 'periscolaire-registration'),
-                // Messages natifs de validation (attributs pattern/max/title).
-                'phone_pattern_title'   => __('Format attendu : 06 12 34 56 78 ou +33 6 12 34 56 78.', 'periscolaire-registration'),
-                'postcode_pattern_title' => __('Format attendu : 5 chiffres.', 'periscolaire-registration'),
                 // Écran Planning - 2 (planning-2.js) : libellés d'état et
                 // confirmations côté client.
-                'day_0'          => __('Dimanche', 'periscolaire-registration'),
-                'day_1'          => __('Lundi', 'periscolaire-registration'),
-                'day_2'          => __('Mardi', 'periscolaire-registration'),
-                'day_3'          => __('Mercredi', 'periscolaire-registration'),
-                'day_4'          => __('Jeudi', 'periscolaire-registration'),
-                'day_5'          => __('Vendredi', 'periscolaire-registration'),
-                'day_6'          => __('Samedi', 'periscolaire-registration'),
                 'day_short_0'    => __('Dim.', 'periscolaire-registration'),
                 'day_short_1'    => __('Lun.', 'periscolaire-registration'),
                 'day_short_2'    => __('Mar.', 'periscolaire-registration'),
@@ -230,8 +210,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'apply_siblings_confirm' => __("Appliquer ce rythme à toute la fratrie ? Le rythme habituel des autres enfants sera remplacé (leurs exceptions personnelles sont conservées).", 'periscolaire-registration'),
                 'apply_siblings_done'    => __('Rythme appliqué à toute la fratrie.', 'periscolaire-registration'),
                 'apply_siblings_empty'   => __('Cochez d\'abord au moins une case du rythme habituel.', 'periscolaire-registration'),
-                /* translators: 1: nombre de jours du mois, 2: montant en euros. */
-                'recap_month'       => __('Mois : %1$s jour(s) · %2$s €', 'periscolaire-registration'),
                 /* translators: 1: nombre de jours de l'année, 2: montant en euros. */
                 'recap_year'        => __('Année : %1$s jour(s) · %2$s €', 'periscolaire-registration'),
             ),
