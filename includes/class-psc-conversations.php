@@ -10,7 +10,6 @@ if (!defined('ABSPATH')) exit;
  * diffusion (message_id).
  */
 class Psc_Conversations {
-    const STATUSES = array('ouverte', 'close');
     const SIDES = array('famille', 'mairie');
     /** Catégorie de routage saisie par la famille à l'ouverture d'un échange (écran « Écrire à la mairie »). */
     const OBJETS = array('cantine', 'planning', 'facturation', 'habilitations', 'autre');

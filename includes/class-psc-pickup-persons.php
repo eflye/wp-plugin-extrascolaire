@@ -33,7 +33,7 @@ class Psc_Pickup_Persons {
     /**
      * Synthétise les entrées "Parent" (le titulaire du compte, et le
      * second parent s'il est renseigné) d'une ligne wp_psc_parents — jamais
-     * des lignes wp_psc_pickup_persons. Partagé par authorized_for_child()
+     * des lignes wp_psc_pickup_persons. Partagé par authorized_for_children()
      * (par enfant, ex. SIDSCM) et Psc_Frontend::shortcode() (vue foyer,
      * "Habilitations", qui a déjà $parent en main et n'a pas besoin de
      * repasser par un enfant particulier — un foyer sans enfant actif doit
@@ -62,26 +62,14 @@ class Psc_Pickup_Persons {
     }
 
     /**
-     * Liste complète des personnes autorisées à récupérer un enfant :
-     * le(s) parent(s) du foyer (synthétisés depuis wp_psc_parents — jamais
-     * des lignes wp_psc_pickup_persons, jamais supprimables depuis cette
-     * liste, jamais dans l'historique) suivis des tiers réellement
-     * enregistrés via add()/update()/remove(). Source unique pour
-     * "Habilitations" (vue foyer) et l'écran SIDSCM (vue par enfant) —
-     * toujours lue à la demande, jamais une copie figée à l'inscription.
-     */
-    public static function authorized_for_child($child_id) {
-        $child_id = absint($child_id);
-        if (!$child_id) return array();
-        $lists = self::authorized_for_children(array($child_id));
-        return $lists[$child_id] ?? array();
-    }
-
-    /**
-     * authorized_for_child() pour une liste d'enfants, en trois requêtes
-     * quel que soit leur nombre (enfants, foyers, tiers) : l'écran SIDSCM
-     * en faisait trois PAR enfant attendu à la garderie du soir.
-     * Retour : [child_id => liste], même forme et même ordre.
+     * Liste complète des personnes autorisées à récupérer chacun de ces
+     * enfants : le(s) parent(s) du foyer (synthétisés depuis wp_psc_parents
+     * — jamais des lignes wp_psc_pickup_persons, jamais supprimables depuis
+     * cette liste, jamais dans l'historique) suivis des tiers réellement
+     * enregistrés via add()/update()/remove(). Toujours lue à la demande,
+     * jamais une copie figée à l'inscription. Trois requêtes quel que soit
+     * le nombre d'enfants (enfants, foyers, tiers).
+     * Retour : [child_id => liste].
      */
     public static function authorized_for_children(array $child_ids) {
         global $wpdb;
