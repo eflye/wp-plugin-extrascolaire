@@ -89,9 +89,12 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
 
         $checks = array(
             'confidentialite' => trim((string) get_option('psc_privacy_municipality', '')) !== '',
-            'annee_active'    => Psc_School_Years::active_id() > 0,
+            'annee_active'    => Psc_School_Year::administrative_id() > 0,
             'debug_inactif'   => !get_option('psc_invoice_debug_delete'),
             'limitation'      => psc_rate_limit_enabled(),
+            // Seuls les intervenants nommés ouvrent l'écran des intervenants
+            // (SAU-10) : sans aucun actif, personne ne peut pointer.
+            'intervenants'    => !class_exists('Psc_Sidscm') || (bool) Psc_Sidscm::public_intervenants(),
             'modeles'         => (bool) $state['modeles'],
         );
         $steps['reglages'] = array('status' => in_array(false, $checks, true) ? 'a_faire' : 'ok', 'checks' => $checks, 'modeles' => $state['modeles']);

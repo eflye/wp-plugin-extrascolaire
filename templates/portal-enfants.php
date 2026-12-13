@@ -100,7 +100,7 @@
 <?php endif; ?>
 
 <?php
-$psc_active_year = Psc_School_Years::active();
+$psc_active_year = Psc_School_Year::administrative();
 if ($psc_active_year) {
     $psc_assurance_year_label = str_replace('-', '–', $psc_active_year->year_key);
 } else {

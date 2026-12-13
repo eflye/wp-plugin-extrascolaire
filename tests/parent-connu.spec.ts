@@ -20,7 +20,7 @@ import { test, expect, type Response } from '@playwright/test';
 import { readSeedResult, readFormPageUrl } from '../playwright/seed-result';
 import { installDemoOverlay, spotlight, subtitle, carton } from '../helpers/demo-overlay';
 import { installMouseHelper } from '../helpers/mouse-helper';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 
 /**
  * Page portant le formulaire, lue dans le résultat du peuplement : c'est
@@ -188,6 +188,8 @@ test('parent déjà connu — de la connexion au récapitulatif', async ({ page,
       // psc_msg, et attendre une regex qui ne matchera jamais dégénère en
       // timeout de 10-30s indiscernable d'un vrai blocage réseau. On attend
       // n'importe quel notice, vite, puis on vérifie lequel c'est.
+      // Le lien part après la réponse (SAU-02) : écarter celui d'une exécution précédente.
+      await clearMessages(seed.parent_email, "Votre lien d'accès");
       const anyNotice = page.locator('[data-testid^="notice-"]');
       await Promise.all([
         anyNotice.waitFor({ state: 'visible', timeout: 2_000 }),

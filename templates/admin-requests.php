@@ -36,7 +36,11 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <?php if (empty($pending)): ?>
   <div class="psc-box"><p><?php esc_html_e('Aucune demande en attente.', 'periscolaire-registration'); ?></p></div>
 <?php else: foreach ($pending as $req):
-    $req_children = Psc_Requests::children_of($req); ?>
+    $req_children = Psc_Requests::children_of($req);
+    $req_second_name = trim(($req->second_parent_prenom ?? '') . ' ' . ($req->second_parent_nom ?? ''));
+    $req_has_second = $req_second_name !== '' || !empty($req->second_parent_email) || !empty($req->second_parent_telephone);
+    $req_second_conflict = Psc_Requests::second_parent_conflict($req);
+    $req_conflict_id = 'psc-request-conflict-' . (int) $req->id; ?>
 
   <div class="psc-box psc-request">
     <?php $req_family_name = trim(($req->prenom ?? '') . ' ' . ($req->nom ?? '')); ?>
@@ -47,6 +51,14 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
       <tr><th scope="row"><?php esc_html_e('E-mail', 'periscolaire-registration'); ?></th><td><?php echo esc_html($req->email); ?></td></tr>
       <?php if ($req->telephone): ?>
       <tr><th scope="row"><?php esc_html_e('Téléphone', 'periscolaire-registration'); ?></th><td><?php echo esc_html($req->telephone); ?></td></tr>
+      <?php endif; ?>
+      <?php if ($req_has_second): ?>
+      <tr>
+        <th scope="row"><?php esc_html_e('Second parent', 'periscolaire-registration'); ?></th>
+        <td data-testid="request-second-parent-<?php echo esc_attr($req->id); ?>">
+          <?php echo esc_html(implode(' — ', array_filter(array($req_second_name, (string) ($req->second_parent_email ?? ''), (string) ($req->second_parent_telephone ?? ''))))); ?>
+        </td>
+      </tr>
       <?php endif; ?>
       <tr><th scope="row"><?php esc_html_e('Reçue le', 'periscolaire-registration'); ?></th><td><?php echo esc_html(date_i18n('d/m/Y à H:i', strtotime($req->created_at))); ?></td></tr>
       <?php if ($req->message): ?>
@@ -89,6 +101,15 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
       </tr>
     </table>
 
+    <?php if ($req_second_conflict): ?>
+    <div class="notice notice-warning inline" id="<?php echo esc_attr($req_conflict_id); ?>" data-testid="request-second-parent-conflict-<?php echo esc_attr($req->id); ?>">
+      <p>
+        <strong><?php esc_html_e('Adresse du second parent déjà utilisée par un autre foyer.', 'periscolaire-registration'); ?></strong>
+        <?php esc_html_e('Une adresse ne peut ouvrir qu’un seul espace famille : la validation sera refusée tant que cette adresse reste celle d’un autre foyer. Le demandeur n’en a pas été informé (aucune réponse du formulaire public ne dit si une adresse est inscrite). Contactez la famille, puis refusez la demande, ou créez le foyer depuis Familles avec une autre adresse pour le second parent.', 'periscolaire-registration'); ?>
+      </p>
+    </div>
+    <?php endif; ?>
+
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="psc-approve-form">
       <?php wp_nonce_field('psc_approve_request'); ?>
       <input type="hidden" name="action" value="psc_approve_request">
@@ -104,9 +125,13 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
             if (!$c && $i >= count($req_children) + 1) break; // une ligne vide en plus
         ?>
           <tr>
-            <td><input type="text" name="child_prenom_<?php echo (int) $i; ?>" maxlength="190"
+            <td><input type="text" name="child_prenom_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Prénom de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>" maxlength="190"
                        value="<?php echo $c ? esc_attr($c['prenom']) : ''; ?>"></td>
-            <td><input type="text" name="child_nom_<?php echo (int) $i; ?>" maxlength="190"
+            <td><input type="text" name="child_nom_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Nom de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>" maxlength="190"
                        value="<?php echo $c ? esc_attr($c['nom']) : ''; ?>"></td>
             <td><select name="child_classe_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
                     /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
@@ -115,7 +140,9 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
               <option value="<?php echo esc_attr($psc_cv); ?>" <?php selected($c ? (string) $c['classe'] : '', (string) $psc_cv); ?>><?php echo esc_html($psc_cl); ?></option>
               <?php endforeach; ?>
             </select></td>
-            <td><input type="date" name="child_naissance_<?php echo (int) $i; ?>"
+            <td><input type="date" name="child_naissance_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Date de naissance de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>"
                        max="<?php echo esc_attr(psc_child_birthdate_max()); ?>"
                        value="<?php echo ($c && !empty($c['date_naissance'])) ? esc_attr($c['date_naissance']) : ''; ?>"></td>
             <td class="psc-diet-options">
@@ -146,7 +173,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
       </table>
 
       <p class="psc-actions">
-        <button class="button button-primary"
+        <button class="button button-primary"<?php if ($req_second_conflict): ?> aria-describedby="<?php echo esc_attr($req_conflict_id); ?>"<?php endif; ?>
                 onclick="return confirm('<?php echo esc_js(__("Valider cette demande ? La famille recevra immédiatement son lien d'accès.", 'periscolaire-registration')); ?>');">
           <?php esc_html_e("Valider et donner l'accès", 'periscolaire-registration'); ?>
         </button>

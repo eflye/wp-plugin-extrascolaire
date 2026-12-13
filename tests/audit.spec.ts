@@ -14,10 +14,11 @@
  * (playwright.config.ts) : une seule base, un seul compte admin.
  */
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -74,7 +75,7 @@ function seedFamilyWithChild(email: string): { familyId: number; childId: number
     // l'exige depuis FAM-05, comme la demande d'inscription.
     $wpdb->insert($wpdb->prefix.'psc_children',array('parent_id'=>$pid,'nom'=>'AuditE2E','prenom'=>'Lou','date_naissance'=>gmdate('Y-m-d', strtotime('-8 years')),'created_at'=>current_time('mysql')));
     $cid=(int)$wpdb->insert_id;
-    Psc_School_Years::enroll($cid,Psc_School_Years::active_id(),'CE2','inscrit',current_time('mysql'));
+    Psc_School_Years::enroll($cid,Psc_School_Year::administrative_id(),'CE2','inscrit',current_time('mysql'));
     Psc_Assurances::upsert_row($cid,'test/assurance.pdf','assurance.pdf');
     echo wp_json_encode(array('familyId'=>$pid,'childId'=>$cid));`));
 }
@@ -98,6 +99,8 @@ async function loginAsWordPressUser(page: Page, login: string, password: string)
 async function loginAsFamily(page: Page, email: string): Promise<void> {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(email);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(email, "Votre lien d'accès");
   await page.getByTestId('login-submit-button').click();
   const mail = await findLatestMessage(email, 'Votre lien d\'accès aux inscriptions périscolaires');
   const link = mail.Text.match(/https?:\/\/\S*psc_pid=\d+&psc_token=[0-9a-f]+/);
@@ -134,6 +137,7 @@ test.describe('Journal d’audit', () => {
       update_option('psc_audit_chain_v2_from', 1, false); // identifiants repartis de 1 : tout en v2
       delete_option('psc_audit_last_hash');
       delete_option('psc_audit_failures');
+      delete_option('psc_audit_lock_timeouts');
       delete_option('psc_audit_unknown_actions');
       update_option('psc_audit_retention_critique', 1095);
       update_option('psc_audit_retention_normal', 365);
@@ -496,6 +500,30 @@ test.describe('Journal d’audit', () => {
     await expect(page.locator('#psc-retention-critique')).toHaveValue('1095');
 
     wpEval(`update_option('psc_audit_retention_volumineux',180);echo 'ok';`);
+  });
+
+  test('santé : les verrous de chaînage manqués sont signalés et remis à zéro avec le compteur', async ({ page }) => {
+    // RGP-14 : seul un verrou manqué, sans écriture en échec ni action inconnue.
+    wpEval(`delete_option('psc_audit_failures'); delete_option('psc_audit_unknown_actions'); update_option('psc_audit_lock_timeouts', 3, false); echo 'ok';`);
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_audit`);
+
+    const notice = page.getByTestId('audit-health-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice.getByTestId('audit-health-lock-timeouts')).toContainText('3 écritures du journal ont eu lieu sans le verrou de chaînage');
+    const axe = await new AxeBuilder({ page })
+      .include('[data-testid="audit-health-notice"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(axe.violations).toEqual([]);
+
+    await notice.getByTestId('audit-health-reset').click();
+    // L'avis de succès, pas la cellule « résumé » de la ligne d'audit qui porte le même texte.
+    await expect(page.locator('.notice-success').getByText('Compteur de défaillances du journal remis à zéro.')).toBeVisible();
+    await expect(page.getByTestId('audit-health-notice')).toHaveCount(0);
+    expect(wpEval(`echo (int) get_option('psc_audit_lock_timeouts', 0);`)).toBe('0');
+    // Valeur précédente gardée au journal (details.meta, « _ » = un caractère quelconque).
+    expect(countAuditRows(`action='audit.sante_reinitialisee' AND details LIKE '%verrous_manques_precedent__3%'`), 'remise à zéro non journalisée').toBe(1);
   });
 
   test('écran : 403 pour un utilisateur WordPress sans la capacité psc_view_audit', async ({ page }) => {

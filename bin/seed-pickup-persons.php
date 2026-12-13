@@ -94,7 +94,7 @@ WP_CLI::add_command('seed-pickup-persons', function ($args, $assoc_args) {
     ), array('%d', '%s', '%s', '%s', '%s'));
     $living_child_id = (int) $wpdb->insert_id;
 
-    $active_year_id = Psc_School_Years::active_id();
+    $active_year_id = Psc_School_Year::administrative_id();
     if ($active_year_id) {
         Psc_School_Years::enroll($living_child_id, $active_year_id, $config['living_child_classe'], 'inscrit', current_time('mysql'));
     }

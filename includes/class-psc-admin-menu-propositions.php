@@ -221,6 +221,19 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         return (bool) preg_match('/\bbio\b/iu', (string) $texte);
     }
 
+    /**
+     * Vrai si un plat proposé est bio (fond vert de la grille de choix) : le
+     * mot « bio » dans son libellé, ou la mention bio lue sur le pictogramme
+     * du fournisseur ($plat['m']), seule source quand le libellé ne le dit
+     * pas. Le récapitulatif, qui n'a que le texte retenu, garde est_bio().
+     *
+     * @param array<string, mixed> $plat Plat lu par Psc_Menu_Xlsx (clés 't', 'm').
+     */
+    public static function plat_est_bio(array $plat) {
+        if (!empty($plat['m']) && is_array($plat['m']) && in_array('bio', $plat['m'], true)) return true;
+        return self::est_bio(isset($plat['t']) ? $plat['t'] : '');
+    }
+
     /** Motif d'une feuille écartée à la lecture, en clair. */
     public static function motif_label($motif) {
         $labels = array(

@@ -15,6 +15,7 @@ Vous devez pouvoir configurer WordPress ou demander cette intervention à votre 
 3. Vérifiez que le nom de domaine, l'adresse d'expédition et les mécanismes d'authentification demandés par le relais sont correctement configurés (DNS, chiffrement et identifiants selon les règles de l'hébergeur).
 4. Réalisez un envoi de test réel depuis WordPress, puis vérifiez la réception, les en-têtes et les liens dans la boîte cible. Testez notamment un lien de connexion famille sans mot de passe avant toute ouverture publique.
 5. Après chaque changement d'hébergement ou de relais, refaites ce test et surveillez les journaux d'erreur d'envoi.
+6. Sachez que les e-mails des formulaires publics (lien de connexion, confirmation d'une demande d'inscription) partent **juste après** la réponse affichée au visiteur, dans la même requête : la page répond aussi vite que l'adresse soit connue ou non, ce qui empêche de deviner qu'une adresse appartient à une famille inscrite. Le message arrive en quelques secondes, au rythme du relais ; aucune tâche planifiée n'intervient. Sous PHP-FPM, la réponse est close par `fastcgi_finish_request()` ; sous Apache avec mod_php, elle est envoyée en entier avant l'envoi. Si le serveur ne permet ni l'un ni l'autre, l'e-mail part quand même, la page attendant alors la fin de l'envoi comme auparavant.
 
    !!! warning
        Sans e-mail fonctionnel, aucune famille ne peut se connecter : le lien d'accès est transmis uniquement par e-mail. N'ouvrez pas le service tant qu'un test réel n'a pas abouti.

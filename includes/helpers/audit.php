@@ -234,6 +234,11 @@ function psc_audit_action_registry() {
         'psc_resend_message' => array(
             'action' => 'message.envoi', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
         ),
+        // Relance des seuls e-mails en échec (COM-10) : même code que le
+        // rappel aux non-lecteurs, Psc_Messages::log_action('relance').
+        'psc_retry_message_failures' => array(
+            'action' => 'message.envoi', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
+        ),
         'psc_export_message' => array(
             'action' => 'message.export', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
         ),
@@ -474,6 +479,10 @@ function psc_audit_action_registry() {
         ),
 
         /* ---------------- Réglages ---------------- */
+        // Levée par la mairie du blocage d'un intervenant (SAC-02).
+        'psc_sidscm_unblock' => array(
+            'action' => 'intervenant.deblocage', 'categorie' => 'securite', 'objet' => 'reglage', 'niveau' => 'critique',
+        ),
         'psc_save_settings' => array(
             'action' => 'reglage.modification', 'categorie' => 'configuration', 'objet' => 'reglage', 'niveau' => 'critique',
         ),
@@ -607,6 +616,10 @@ function psc_audit_semantic_extra() {
         'assurance.promotion_reprise'   => array('categorie' => 'donnees_famille', 'niveau' => 'normal'),
         // Enfant décoché par la famille après une réinscription déjà envoyée.
         'enfant.reinscription_retiree'  => array('categorie' => 'donnees_famille', 'niveau' => 'normal'),
+        // Intervenant bloqué après trop de codes erronés (SAC-02), depuis une
+        // connexion ou partout : écrit par le déverrouillage, une fois par
+        // blocage. La mairie le lève depuis les réglages (intervenant.deblocage).
+        'intervenant.blocage'           => array('categorie' => 'securite', 'niveau' => 'normal'),
     );
 }
 

@@ -335,6 +335,11 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check(Psc_Menu_Propositions::menu_line('Jambon blanc HVE', array('porc', 'durable')) === 'Jambon blanc #durable #porc', 'menu : mentions non portées en mots-clés');
         $check(Psc_Menu_Propositions::menu_line('Camembert BIO', array('bio', 'local')) === 'Camembert* #local', 'menu : bio et autre mention mal cumulés');
         $check(Psc_Menu_Propositions::menu_line('Fruit frais', array('bio')) === 'Fruit frais*', 'menu : pictogramme bio sans le mot non retenu');
+        // MEN-13 : le fond vert de la grille suit aussi le pictogramme bio du fournisseur.
+        $check(Psc_Admin_Menu_Propositions::plat_est_bio(array('t' => 'Fruit frais', 'm' => array('bio'))), 'grille : pictogramme bio sans le mot non mis en vert');
+        $check(Psc_Admin_Menu_Propositions::plat_est_bio(array('t' => 'Velouté de légumes BIO')), 'grille : mot « BIO » sans pictogramme non mis en vert');
+        $check(!Psc_Admin_Menu_Propositions::plat_est_bio(array('t' => 'Fruit frais', 'm' => array('durable', 'local'))), 'grille : plat non bio mis en vert');
+        $check(!Psc_Admin_Menu_Propositions::plat_est_bio(array('t' => 'Biscuit', 'm' => 'bio')), 'grille : mentions mal formées prises pour du bio');
         $check(Psc_Menus::parse_menu_lines(Psc_Menu_Propositions::menu_line('Camembert BIO', array('bio', 'local'))) === array(array('name' => 'Camembert', 'labels' => array('bio', 'local'))), 'menu : ligne produite non relue avec ses mentions');
         $prevus = Psc_Menu_Propositions::menus_prevus($row);
         $check(($prevus['2090-01-09']['lundi'] ?? '') === "Velouté de légumes (chaud)\nFilet de poulet Vallée d'auge #durable\nPoêlée de légumes*\nCamembert*\nArlequin de fruits coupelle", 'menu : texte du lundi inattendu');

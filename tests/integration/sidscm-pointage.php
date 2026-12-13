@@ -27,7 +27,7 @@ global $wpdb;
 
 $monday = psc_week_start(current_time('Y-m-d'));
 $open_days = psc_open_days($monday);
-$year_id = $open_days ? Psc_School_Years::id_for_date(reset($open_days)) : 0;
+$year_id = $open_days ? Psc_School_Year::id_for_date(reset($open_days)) : 0;
 if (!$open_days || !$year_id) {
     WP_CLI::log('IGNORÉ : aucun jour ouvert (ou aucune année scolaire) cette semaine, pointage non vérifiable.');
     return;
@@ -88,7 +88,7 @@ try {
     update_option('psc_sidscm_intervenants', $rows);
     $session['id'] = (string) $rows[0]['id'];
     $session['token'] = wp_generate_password(48, false, false);
-    set_transient('psc_sidscm_session_' . hash('sha256', $session['token']), array('id' => $session['id'], 'nom' => 'PscTestPointage'), 600);
+    set_transient('psc_sidscm_session_' . hash('sha256', $session['token']), array('id' => $session['id'], 'nom' => 'PscTestPointage', 'opened_at' => time()), 600);
 
     $wpdb->insert($t_par, array('email' => 'psc-test-pointage@example.test', 'nom' => 'PscTestPointage', 'active' => 1, 'created_at' => current_time('mysql')));
     $parent_id = (int) $wpdb->insert_id;

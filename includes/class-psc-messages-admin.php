@@ -10,9 +10,14 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         add_action('admin_post_psc_test_message', array(__CLASS__, 'handle_test'));
         add_action('admin_post_psc_delete_message', array(__CLASS__, 'handle_delete'));
         add_action('admin_post_psc_resend_message', array(__CLASS__, 'handle_resend'));
+        add_action('admin_post_psc_retry_message_failures', array(__CLASS__, 'handle_retry_failures'));
         add_action('admin_post_psc_export_message', array(__CLASS__, 'handle_export'));
         add_action('wp_ajax_psc_message_count_targets', array(__CLASS__, 'ajax_count_targets'));
+        // Les e-mails de diffusion passent par la file Psc_Envois (COM-10) :
+        // l'événement psc_send_message_emails ne sert plus qu'aux diffusions
+        // parties avant, que la tâche de reprise verse aussi dans la file.
         add_action('psc_send_message_emails', array('Psc_Messages', 'process_email_batch'));
+        add_action('psc_envois_reprise', array('Psc_Messages', 'handle_reprise_cron'), 10, 0);
         add_action('psc_send_scheduled_messages', array('Psc_Messages', 'send_scheduled'));
         add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'handle_purge_cron'), 10, 0);
         // Une mise à jour par zip ne rejoue pas l'activation : les tâches
@@ -150,8 +155,25 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     public static function handle_resend() {
         self::guard_messages('psc_resend_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        $count = Psc_Messages::resend_unread($id);
+        $count = Psc_Messages::resend_unread($id, self::posted_lot());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'resent' : 'resent_none'), admin_url('admin.php'))); exit;
+    }
+
+    /**
+     * Lot d'envoi porté par le formulaire de relance (jeton généré à
+     * l'affichage) : une double soumission retombe sur le même lot et ne
+     * renvoie rien (cf. Psc_Envois::lot()).
+     */
+    private static function posted_lot() {
+        return Psc_Envois::lot(isset($_POST['lot']) ? sanitize_text_field(wp_unslash($_POST['lot'])) : '');
+    }
+
+    /** Relance des seuls e-mails en échec d'un message envoyé (COM-10). */
+    public static function handle_retry_failures() {
+        self::guard_messages('psc_retry_message_failures');
+        $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
+        $count = Psc_Messages::relancer_echecs($id, self::posted_lot());
+        wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'retried' : 'retried_none'), admin_url('admin.php'))); exit;
     }
 
     /** @param array<string, mixed>|null $data Saisie à conserver si l'enregistrement échoue. */
@@ -257,6 +279,8 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'options_saved'             => array('success', __('Options enregistrées.', 'periscolaire-registration')),
             'resent'                    => array('success', __('Relance envoyée aux familles qui n’ont pas lu le message.', 'periscolaire-registration')),
             'resent_none'               => array('warning', __('Aucune relance envoyée : ce message n’a pas été diffusé par e-mail, ou toutes les familles l’ont déjà lu.', 'periscolaire-registration')),
+            'retried'                   => array('success', __('Les e-mails en échec sont renvoyés. Les familles déjà servies ne reçoivent rien de plus.', 'periscolaire-registration')),
+            'retried_none'              => array('warning', __('Aucun e-mail en échec à renvoyer pour ce message.', 'periscolaire-registration')),
             'test_sent'                 => array('success', __('Message de test envoyé à votre adresse.', 'periscolaire-registration')),
             'test_failed'               => array('error', __('L’envoi du message de test a échoué.', 'periscolaire-registration')),
             'duplicate'                 => array('warning', __('Ce formulaire a déjà été envoyé : aucun nouvel envoi n’a été fait.', 'periscolaire-registration')),
@@ -283,7 +307,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         $status = isset($_GET['statut']) ? sanitize_key(wp_unslash($_GET['statut'])) : '';
         $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
         $messages = Psc_Messages::query(array('statut' => $status, 'search' => $search, 'limit' => 100));
-        $year = Psc_School_Years::active();
+        $year = Psc_School_Year::administrative();
         $summary = array('sent' => 0, 'rate' => 0, 'families' => 0, 'invalid' => 0);
         if ($year) {
             $start = $year->date_debut . ' 00:00:00';
@@ -335,7 +359,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
 
     public static function children_label($family_id) {
         global $wpdb;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT c.prenom,cy.classe FROM ' . psc_table('children') . ' c LEFT JOIN ' . psc_table('child_school_years') . ' cy ON cy.child_id=c.id AND cy.school_year_id=%d WHERE c.parent_id=%d AND cy.statut=%s ORDER BY c.prenom', Psc_School_Years::active_id(), $family_id, 'inscrit'));
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT c.prenom,cy.classe FROM ' . psc_table('children') . ' c LEFT JOIN ' . psc_table('child_school_years') . ' cy ON cy.child_id=c.id AND cy.school_year_id=%d WHERE c.parent_id=%d AND cy.statut=%s ORDER BY c.prenom', Psc_School_Year::administrative_id(), $family_id, 'inscrit'));
         return implode(', ', array_map(function ($r) { return $r->prenom . ($r->classe ? ' (' . $r->classe . ')' : ''); }, $rows));
     }
 }

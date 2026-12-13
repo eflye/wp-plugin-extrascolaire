@@ -760,7 +760,7 @@ class Psc_Privacy {
 
     private static function enrollments_of_child($child_id) {
         $out = array();
-        foreach (Psc_School_Years::all() as $year) {
+        foreach (Psc_School_Year::all() as $year) {
             $enrollment = Psc_School_Years::enrollment($child_id, $year->id);
             if (!$enrollment) continue;
             $out[] = array(

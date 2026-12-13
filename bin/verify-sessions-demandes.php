@@ -29,7 +29,10 @@
  *  - SEC-03 : écran intervenants — session révoquée dès que l'intervenant
  *    est désactivé, code de moins de 8 caractères refusé à la création ou
  *    à la modification (code existant conservé), identifiant obligatoire,
- *    limite d'échecs par intervenant.
+ *    plafond d'échecs par intervenant toutes adresses confondues.
+ *  - SAC-02 : blocage d'un intervenant depuis une adresse IP sans le
+ *    bloquer ailleurs, blocage partout au plafond, une ligne de journal
+ *    par blocage, levée par la mairie sur toutes les adresses.
  *  - RGPD-06 : liste intervenants — allergies et régime (INT-05) transmis
  *    seulement pour un enfant attendu au midi, personnes autorisées seulement sur demande
  *    (semaine en cours).
@@ -53,10 +56,18 @@
  *    adresse IP et par heure, un seul refus de lien.
  *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
  *    consultation n'est close que par sa propre échéance.
- *  - SAU-10 : une session ouverte avec l'ancien code partagé meurt quand
- *    ce code change.
+ *  - SAU-10 : l'ancien code partagé et ses sessions n'ouvrent plus rien ;
+ *    une session vit au plus 12 h depuis le
+ *    déverrouillage, renouvellements compris.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
+ *  - SAU-02 : une adresse de second parent déjà inscrite reçoit la même
+ *    réponse qu'une autre ; le conflit est signalé sur l'écran de
+ *    validation (Psc_Requests::second_parent_conflict()).
+ *  - SAU-02 : les e-mails des formulaires publics (lien de connexion,
+ *    confirmation d'une demande) partent après la réponse ; avec un relais
+ *    SMTP simulé lent, l'écart de temps de réponse entre une adresse
+ *    inscrite et une adresse inconnue est mesuré avant et après.
  *
  * Usage :
  *   wp --require=bin/verify-sessions-demandes.php verify-sessions-demandes
@@ -102,10 +113,11 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         'perf1'      => 'verify-sessions-perf1@example.invalid',
         'perf2'      => 'verify-sessions-perf2@example.invalid',
         'perf3'      => 'verify-sessions-perf3@example.invalid',
+        'sau02'      => 'verify-sessions-sau02@example.invalid',
     );
     $t_req = psc_table('requests');
     $purge_requests = function () use ($wpdb, $emails, $t_req) {
-        foreach (array('demande', 'sepa_refus', 'sepa_ok', 'perf1', 'perf2', 'perf3') as $k) {
+        foreach (array('demande', 'sepa_refus', 'sepa_ok', 'perf1', 'perf2', 'perf3', 'sau02') as $k) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_req WHERE email = %s", $emails[$k])) as $rid) {
                 Psc_Assurances::delete_pending_files((int) $rid);
                 $wpdb->delete($t_req, array('id' => (int) $rid));
@@ -129,8 +141,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
     $purge_transients();
 
-    // Registre des intervenants : un registre non vide désactive l'ancien
-    // code partagé (SEC-03). Les intervenants de test laissés par un run
+    // Registre des intervenants : seuls les intervenants nommés ouvrent
+    // l'écran (SAU-10). Les intervenants de test laissés par un run
     // interrompu (erreur fatale, qui contourne finally) sont d'abord
     // retirés, puis la valeur d'origine est sauvegardée et restaurée à
     // l'identique en fin de run, y compris sur erreur fatale (shutdown).
@@ -196,17 +208,24 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     add_filter('wp_die_handler', $die_handler, 99);
     add_filter('psc_rate_limit_enabled', '__return_false', 99);
 
-    /** Exécute un callable qui se termine par une redirection ou wp_die(). */
-    $run = function (callable $fn) {
+    /**
+     * Exécute un callable qui se termine par une redirection ou wp_die().
+     * Les tâches repoussées après la réponse (psc_after_response(),
+     * SAU-02) s'exécutent ensuite, comme à la fin d'une vraie requête —
+     * sauf $after_response faux, pour observer la réponse seule.
+     */
+    $run = function (callable $fn, $after_response = true) {
         ob_start();
         try {
             $fn();
             ob_end_clean();
-            return array('kind' => 'return', 'value' => '', 'status' => 0);
+            $result = array('kind' => 'return', 'value' => '', 'status' => 0);
         } catch (Psc_Verify_Sessions_Demandes_Stop $stop) {
             ob_end_clean();
-            return array('kind' => $stop->kind, 'value' => $stop->getMessage(), 'status' => $stop->status);
+            $result = array('kind' => $stop->kind, 'value' => $stop->getMessage(), 'status' => $stop->status);
         }
+        if ($after_response) psc_after_response_run();
+        return $result;
     };
     $msg_of = function (array $r) {
         $q = array();
@@ -281,7 +300,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
 
     /** Soumission publique du formulaire d'inscription (anonyme). */
-    $submit_request = function ($nom, $email_key = 'demande', $sepa = false) use ($run, $emails) {
+    $submit_request = function ($nom, $email_key = 'demande', $sepa = false, $after_response = true, array $extra = array()) use ($run, $emails) {
         wp_set_current_user(0);
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_GET = array();
@@ -316,7 +335,10 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             $_POST['payment_mode'] = 'prelevement';
             $_REQUEST = $_POST;
         }
-        return $run(function () { do_action('admin_post_nopriv_psc_submit_request'); });
+        if ($extra) {
+            $_POST = $_REQUEST = array_merge($_POST, $extra);
+        }
+        return $run(function () { do_action('admin_post_nopriv_psc_submit_request'); }, $after_response);
     };
     $verify_token_of = function (array $mails) {
         foreach (array_reverse($mails) as $m) {
@@ -463,8 +485,24 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $actor = $auth->invoke(null, '', $iid, 'Code-Long-123');
         $check(is_array($actor) && $actor['id'] === $iid, 'SEC-03 : code valide refusé pour son intervenant');
         $token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $token), $actor, HOUR_IN_SECONDS);
+        set_transient($skey->invoke(null, $token), $actor + array('opened_at' => time()), HOUR_IN_SECONDS);
         $check(is_array($auth->invoke(null, $token, $iid, '')), 'SEC-03 : session valide refusée');
+        // SAU-10 : durée de vie absolue de 12 h depuis le déverrouillage,
+        // renouvellements compris ; une session sans instant d'ouverture
+        // (ouverte avant la règle) est échue.
+        $old_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $old_token), $actor + array('opened_at' => time() - Psc_Sidscm::SESSION_MAX_LIFETIME - 1), HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $old_token, '', '') === false, 'SAU-10 : session ouverte depuis plus de 12 h acceptée');
+        $check(get_transient($skey->invoke(null, $old_token)) === false, 'SAU-10 : session de plus de 12 h non supprimée');
+        set_transient($skey->invoke(null, $old_token), $actor, HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $old_token, '', '') === false, 'SAU-10 : session sans instant d’ouverture acceptée');
+        $near_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $near_token), $actor + array('opened_at' => time() - Psc_Sidscm::SESSION_MAX_LIFETIME + 600), HOUR_IN_SECONDS);
+        $check(is_array($auth->invoke(null, $near_token, '', '')), 'SAU-10 : session de moins de 12 h refusée');
+        $near_timeout = (int) get_option('_transient_timeout_' . $skey->invoke(null, $near_token));
+        $check(wp_using_ext_object_cache() || ($near_timeout > 0 && $near_timeout <= time() + 600), 'SAU-10 : renouvellement au-delà des 12 h');
+        delete_transient($skey->invoke(null, $near_token));
+        delete_transient($skey->invoke(null, $old_token));
         // SAC-01 : hors déverrouillage, seule la session authentifie ; le
         // bon code sans session n'ouvre rien, et le déverrouillage refuse
         // même le bon code une fois la limite d'échecs atteinte.
@@ -505,35 +543,92 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         update_option('psc_sidscm_intervenants', $rows);
         $check($auth->invoke(null, $token, $iid, '') === false, 'SEC-03 : session d’un intervenant désactivé acceptée');
         $check(get_transient($skey->invoke(null, $token)) === false, 'SEC-03 : session d’un intervenant désactivé non supprimée');
-        // Limite d'échecs par intervenant (indépendante de l'adresse IP).
+        // SAC-02 : blocage dur par couple (intervenant, adresse IP) ; plafond
+        // par intervenant toutes adresses confondues (SEC-03 : la rotation
+        // d'adresse reste fermée) ; une ligne de journal par blocage ; levée
+        // par la mairie sur toutes les adresses.
         add_filter('psc_rate_limit_enabled', '__return_true', 100);
-        $rl_key = 'psc_rl_' . md5('sidscm_bad_id_' . $iid);
-        delete_transient($rl_key);
-        for ($i = 0; $i < Psc_Sidscm::BAD_CODES_PER_ID; $i++) $bad->invoke(null, $iid);
-        $check(psc_rate_limit_reached('sidscm_bad_id_' . $iid, Psc_Sidscm::BAD_CODES_PER_ID), 'SEC-03 : limite d’échecs par intervenant non atteinte');
-        $check($bad->invoke(null, $iid) === false, 'SEC-03 : échec au-delà de la limite par intervenant accepté');
+        $is_blocked = new ReflectionMethod('Psc_Sidscm', 'is_blocked');
+        $is_blocked->setAccessible(true);
+        $id_key = new ReflectionMethod('Psc_Sidscm', 'bad_id_key');
+        $id_key->setAccessible(true);
+        $pair_key = new ReflectionMethod('Psc_Sidscm', 'bad_pair_key');
+        $pair_key->setAccessible(true);
+        $saved_blocks = get_option(Psc_Sidscm::BLOCKS_OPTION, null);
+        $saved_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $sac02_transients = array();
+        $sac02_ips = array();
+        $use_ip = function ($ip) use (&$sac02_transients, &$sac02_ips) {
+            $_SERVER['REMOTE_ADDR'] = $ip;
+            $sac02_ips[] = $ip;
+            $sac02_transients[] = 'psc_rl_' . md5('sidscm_bad_' . $ip);
+            delete_transient(end($sac02_transients));
+        };
+        $blocages = function () use ($wpdb) {
+            return (int) $wpdb->get_var("SELECT COUNT(*) FROM " . psc_table('audit_log') . " WHERE action = 'intervenant.blocage'");
+        };
+        $check(Psc_Sidscm::unblock($iid), 'SAC-02 : levée refusée pour un intervenant du registre');
+        $check(Psc_Sidscm::unblock('inconnu-sac02') === false, 'SAC-02 : levée acceptée pour un intervenant inconnu');
+        $blocages_avant = $blocages();
+        $use_ip('203.0.113.81');
+        $last = null;
+        for ($i = 0; $i < Psc_Sidscm::BAD_CODES_PER_ID_IP; $i++) $last = $bad->invoke(null, $iid);
+        $check($last === true, 'SAC-02 : échec refusé avant la limite du couple');
+        $check($is_blocked->invoke(null, $iid, '203.0.113.81'), 'SAC-02 : couple non bloqué à la limite');
+        $check(!$is_blocked->invoke(null, $iid, '203.0.113.82'), 'SAC-02 : intervenant bloqué depuis une autre adresse par le blocage d’un couple');
+        $check($bad->invoke(null, $iid) === false, 'SAC-02 : échec au-delà de la limite du couple accepté');
+        $check($blocages() === $blocages_avant + 1, 'SAC-02 : blocage du couple non journalisé une fois');
+        $status = Psc_Sidscm::block_status($iid);
+        $check(is_array($status) && $status['portee'] === 'appareil' && $status['until'] > time(), 'SAC-02 : blocage du couple non visible par la mairie');
+        // Rotation d'adresse : sous la limite de chaque couple, le plafond
+        // par intervenant bloque partout.
+        $n = Psc_Sidscm::BAD_CODES_PER_ID_IP + 1;
+        $k = 82;
+        while ($n < Psc_Sidscm::BAD_CODES_PER_ID && $k < 100) {
+            $use_ip('203.0.113.' . $k++);
+            for ($j = 0; $j < Psc_Sidscm::BAD_CODES_PER_ID_IP - 1 && $n < Psc_Sidscm::BAD_CODES_PER_ID; $j++, $n++) $bad->invoke(null, $iid);
+        }
+        $check(psc_rate_limit_reached($id_key->invoke(null, $iid), Psc_Sidscm::BAD_CODES_PER_ID), 'SEC-03 : plafond par intervenant non atteint');
+        $use_ip('203.0.113.120');
+        $check($is_blocked->invoke(null, $iid, '203.0.113.120'), 'SEC-03 : intervenant non bloqué depuis une nouvelle adresse au-delà du plafond');
+        $check($bad->invoke(null, $iid) === false, 'SEC-03 : échec au-delà du plafond par intervenant accepté');
+        $res = $unlock();
+        $check(empty($res['success']) && ($res['data']['code'] ?? '') === 'rate', 'SAC-02 : déverrouillage tenté malgré le blocage de l’intervenant');
+        $check($blocages() === $blocages_avant + 2, 'SAC-02 : blocage toutes adresses non journalisé une fois');
+        $status = Psc_Sidscm::block_status($iid);
+        $check(is_array($status) && $status['portee'] === 'toutes_adresses', 'SAC-02 : blocage toutes adresses non visible par la mairie');
+        // Levée par la mairie : toutes les adresses, couple compris.
+        $old_keys = array($id_key->invoke(null, $iid));
+        foreach ($sac02_ips as $ip) $old_keys[] = $pair_key->invoke(null, $iid, $ip);
+        $check(Psc_Sidscm::unblock($iid), 'SAC-02 : levée du blocage refusée');
+        $check(!$is_blocked->invoke(null, $iid, '203.0.113.81') && !$is_blocked->invoke(null, $iid, '203.0.113.120'), 'SAC-02 : intervenant toujours bloqué après la levée');
+        $check(Psc_Sidscm::block_status($iid) === null, 'SAC-02 : blocage encore affiché après la levée');
+        foreach ($old_keys as $key) delete_transient('psc_rl_' . md5($key));
+        foreach ($sac02_transients as $t) delete_transient($t);
         remove_filter('psc_rate_limit_enabled', '__return_true', 100);
-        delete_transient($rl_key);
-        delete_transient('psc_rl_' . md5('sidscm_bad_' . psc_client_ip()));
+        if ($saved_blocks === null) delete_option(Psc_Sidscm::BLOCKS_OPTION); else update_option(Psc_Sidscm::BLOCKS_OPTION, $saved_blocks, false);
+        if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+        $_POST = $_REQUEST = array();
 
-        // SAU-10 : une session ouverte avec l'ancien code partagé (registre
-        // vide) meurt quand ce code change.
+        // SAU-10 : l'ancien code partagé a disparu. Même registre vide et
+        // valeur restée dans l'ancienne option, il n'ouvre rien ; une
+        // session ouverte avec lui (sans identifiant) est refusée et
+        // supprimée.
         delete_option('psc_sidscm_intervenants');
         update_option('psc_sidscm_access_code', 'Partage-Verif-1');
-        $legacy_actor = $auth->invoke(null, '', '', 'partage-verif-1');
-        $check(is_array($legacy_actor) && $legacy_actor['id'] === null, 'SAU-10 données : code partagé refusé, registre vide');
+        $check($auth->invoke(null, '', '', 'Partage-Verif-1') === false, 'SAU-10 : ancien code partagé accepté, registre vide');
+        $check($auth->invoke(null, '', '', 'partage-verif-1') === false, 'SAU-10 : ancien code partagé accepté sans tenir compte de la casse');
         $legacy_token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $legacy_token), $legacy_actor, HOUR_IN_SECONDS);
-        $check(is_array($auth->invoke(null, $legacy_token, '', '')), 'SAU-10 : session du code partagé refusée');
-        update_option('psc_sidscm_access_code', 'Partage-Verif-2');
-        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session du code partagé valide après changement du code');
+        set_transient($skey->invoke(null, $legacy_token), array('id' => null, 'nom' => 'écran intervenants (ancien code partagé)', 'opened_at' => time()), HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session de l’ancien code partagé acceptée');
+        $check(get_transient($skey->invoke(null, $legacy_token)) === false, 'SAU-10 : session de l’ancien code partagé non supprimée');
         delete_transient($skey->invoke(null, $legacy_token));
         if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
         if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
 
         /* ---------- RGPD-06 : minimisation de la liste intervenants ---------- */
         $open_days = psc_open_days(psc_week_start(current_time('Y-m-d')));
-        $year_id = $open_days ? Psc_School_Years::id_for_date(reset($open_days)) : 0;
+        $year_id = $open_days ? Psc_School_Year::id_for_date(reset($open_days)) : 0;
         if ($open_days && $year_id) {
             $sid_family = Psc_Parents::create($emails['sidscm'], 'Verifsessions', array('second_parent_prenom' => 'Second', 'second_parent_nom' => 'Verifsessions', 'second_parent_telephone' => '0612345678'));
             $t_child = psc_table('children');
@@ -873,6 +968,93 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($msg_of($r) === 'request_sent' && count($mails) === 1, 'SAU-02 : formulaire complet d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
         $_POST = $_REQUEST = array();
 
+        /* ---------- SAU-02 : e-mails des formulaires publics envoyés après la réponse ---------- */
+        // Un relais SMTP lent est simulé (pre_wp_mail, avant la capture) :
+        // c'est la durée de l'envoi qui distinguait une adresse inscrite.
+        $smtp_delay_us = 150000;
+        $slow_smtp = function ($null) use ($smtp_delay_us) { usleep($smtp_delay_us); return $null; };
+        add_filter('pre_wp_mail', $slow_smtp, 1);
+        $unknown = 'verify-sessions-inconnue@example.invalid';
+        $link_post = function ($email) use ($run) {
+            wp_set_current_user(0);
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $_GET = array();
+            $_POST = $_REQUEST = array('action' => 'psc_request_link', '_wpnonce' => wp_create_nonce('psc_request_link'), 'psc_email' => $email);
+            $t0 = microtime(true);
+            $r = $run(function () { do_action('admin_post_nopriv_psc_request_link'); }, false);
+            return array($r, microtime(true) - $t0);
+        };
+        // Meilleur de trois passages : le bruit de la machine ne compte pas.
+        $best = function (callable $fn) {
+            $times = array();
+            for ($i = 0; $i < 3; $i++) $times[] = $fn();
+            return min($times);
+        };
+        // Avant : l'envoi se faisait dans la requête (appel direct, comme
+        // l'ancien handle_request_link()).
+        $sync_known = $best(function () use ($emails) { $t0 = microtime(true); Psc_Parents::send_login_link($emails['titulaire']); return microtime(true) - $t0; });
+        $sync_unknown = $best(function () use ($unknown) { $t0 = microtime(true); Psc_Parents::send_login_link($unknown); return microtime(true) - $t0; });
+        // Après : la réponse rend la main avant tout envoi.
+        $mails = array();
+        list($r, $dt) = $link_post($emails['titulaire']);
+        $check($msg_of($r) === 'link_sent' && count($mails) === 0 && psc_after_response_pending() === 1, 'SAU-02 : lien d’une adresse inscrite envoyé avant la réponse (' . count($mails) . ' e-mail(s), ' . psc_after_response_pending() . ' tâche(s) en attente)');
+        psc_after_response_run();
+        $to = $mails ? (is_array($mails[0]['to']) ? $mails[0]['to'][0] : $mails[0]['to']) : '';
+        $check(count($mails) === 1 && strcasecmp($to, $emails['titulaire']) === 0 && strpos((string) $mails[0]['message'], 'psc_token=') !== false, 'SAU-02 : lien d’une adresse inscrite non envoyé après la réponse');
+        $mails = array();
+        list($r, $dt) = $link_post($unknown);
+        psc_after_response_run();
+        $check($msg_of($r) === 'link_sent' && count($mails) === 0, 'SAU-02 : adresse inconnue → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $after_known = $best(function () use ($link_post, $emails) { list(, $dt) = $link_post($emails['titulaire']); psc_after_response_run(); return $dt; });
+        $after_unknown = $best(function () use ($link_post, $unknown) { list(, $dt) = $link_post($unknown); psc_after_response_run(); return $dt; });
+        $gap_before = (int) round(($sync_known - $sync_unknown) * 1000);
+        $gap_after = (int) round(($after_known - $after_unknown) * 1000);
+        WP_CLI::log(sprintf('SAU-02 : écart de temps de réponse adresse inscrite / inconnue, relais simulé à %d ms : avant %d ms, après %d ms.', $smtp_delay_us / 1000, $gap_before, $gap_after));
+        $check($gap_before >= $smtp_delay_us / 1000 - 10, 'SAU-02 : mesure « avant » sans effet du relais simulé (' . $gap_before . ' ms)');
+        $check(abs($gap_after) < $smtp_delay_us / 2000, 'SAU-02 : écart de temps de réponse de ' . $gap_after . ' ms entre une adresse inscrite et une adresse inconnue');
+
+        // Formulaire d'inscription : famille inscrite (lien de connexion)
+        // et nouvelle demande (e-mail de confirmation), rien avant la réponse.
+        $mails = array();
+        $r = $submit_request('Verifsessions', 'titulaire', false, false);
+        $pending_known = psc_after_response_pending();
+        $check($msg_of($r) === 'request_sent' && count($mails) === 0 && $pending_known === 1, 'SAU-02 : formulaire d’une famille inscrite, e-mail avant la réponse (' . count($mails) . ', ' . $pending_known . ' en attente)');
+        psc_after_response_run();
+        $check(count($mails) === 1, 'SAU-02 : formulaire d’une famille inscrite, lien non envoyé après la réponse');
+        $mails = array();
+        // Sans ICS, aucun mandat n'est généré (Psc_Sepa_Mandate::build_temp_pdf()) :
+        // la base de test n'en a pas forcément un, il est posé le temps du contrôle.
+        $ics_before = get_option('psc_billing_org_ics', '');
+        if ($ics_before === '') update_option('psc_billing_org_ics', 'FR00ZZZ000000');
+        $r = $submit_request('Verifsessions', 'sau02', true, false);
+        $pending_new = psc_after_response_pending();
+        $check($msg_of($r) === 'request_sent' && count($mails) === 0 && $pending_new === 1, 'SAU-02 : nouvelle demande, e-mail avant la réponse (' . count($mails) . ', ' . $pending_new . ' en attente)');
+        psc_after_response_run();
+        if ($ics_before === '') update_option('psc_billing_org_ics', '');
+        list($new_id, ) = $verify_token_of($mails);
+        $check(count($mails) === 1 && $new_id > 0 && !empty($mails[0]['attachments']), 'SAU-02 : e-mail de confirmation (avec mandat SEPA) non envoyé après la réponse');
+        foreach ((array) ($mails[0]['attachments'] ?? array()) as $f) {
+            $check(!file_exists($f), 'SAU-02 : mandat SEPA temporaire laissé sur le disque');
+        }
+        remove_filter('pre_wp_mail', $slow_smtp, 1);
+        $mails = array();
+        $_POST = $_REQUEST = array();
+
+        /* ---------- SAU-02 : second parent déjà inscrit, réponse neutre ---------- */
+        // L'adresse d'un autre foyer en second parent ne se distingue plus
+        // d'une adresse libre : la demande part, la mairie voit le conflit.
+        $r = $submit_request('Verifsessions', 'sau02', false, true, array('second_parent_email' => strtoupper($emails['occupant'])));
+        list($conflict_id, ) = $verify_token_of($mails);
+        $check($msg_of($r) === 'request_sent' && count($mails) === 1 && $conflict_id > 0, 'SAU-02 : second parent inscrit ailleurs → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $conflict_req = Psc_Requests::get($conflict_id);
+        $check($conflict_req && $conflict_req->second_parent_email === $emails['occupant'], 'SAU-02 : adresse du second parent non enregistrée dans la demande');
+        $check($conflict_req && Psc_Requests::second_parent_conflict($conflict_req), 'SAU-02 : conflit du second parent non signalé à la mairie');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['sau02'], 'second_parent_email' => 'verify-sessions-libre@example.invalid')), 'SAU-02 : conflit signalé pour une adresse libre');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['titulaire'], 'second_parent_email' => $emails['second'])), 'SAU-02 : le second parent du foyer demandeur lui-même compté en conflit');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['sau02'], 'second_parent_email' => null)), 'SAU-02 : conflit signalé sans second parent');
+        $mails = array();
+        $_POST = $_REQUEST = array();
+
         /* ---------- PERF-07 : rapprochement supprimé avec le texte libre (RGPD-10) ---------- */
         $check(!method_exists('Psc_Requests', 'allergies_to_reconcile') && !has_action('admin_post_psc_reconcile_request_allergies'), 'PERF-07 : le rapprochement des allergies existe encore');
 
@@ -933,6 +1115,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     } catch (Throwable $e) {
         $failures[] = 'exception ' . get_class($e) . ' : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
     } finally {
+        if (isset($slow_smtp)) remove_filter('pre_wp_mail', $slow_smtp, 1);
+        psc_after_response_run();
         remove_filter('pre_wp_mail', $capture_mail, 10);
         remove_filter('wp_redirect', $redirect, 99);
         remove_filter('wp_die_handler', $die_handler, 99);

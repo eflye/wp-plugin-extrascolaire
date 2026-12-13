@@ -12,10 +12,26 @@ Connectez-vous avec un rôle autorisé à gérer les réglages. Créez une page 
 
 1. Ouvrez **Périscolaire › Réglages**, rubrique **Listes intervenantes SIDSCM**.
 2. Dans **Page "Accès intervenants"**, laissez **Détection automatique** si une seule page porte le shortcode, ou choisissez la page. Le lien **Espace intervenants** de l'espace familles pointe vers elle.
-3. Dans **Identités intervenantes**, créez une ligne par agent : son **Nom**, son **Code individuel**, une date d'**Expiration** facultative et la case **Actif**. Pour changer un code, saisissez-le dans **Nouveau code (facultatif)** ; laissé vide, le code existant est conservé. Pour couper l'accès d'un agent, même en urgence, décochez **Actif** et enregistrez : sa session ouverte tombe aussitôt. Communiquez à chaque agent son code directement, jamais par un e-mail aux familles.
-4. Le **Code d'accès intervenantes SIDSCM** (ancien code partagé) n'est accepté que tant qu'aucune identité n'est enregistrée, et n'est affiché qu'à ce moment-là. Le premier enregistrement d'une identité l'efface : seul le code individuel ouvre ensuite l'écran, y compris si toutes les identités sont supprimées plus tard. Sans aucun code, personne ne peut déverrouiller la page.
+3. Dans **Identités intervenantes**, créez une ligne par agent : son prénom puis son nom (avant connexion, la page n'affiche que le prénom et l'initiale du nom, par exemple « Marie D. » ; deux agents homonymes sont départagés par une lettre de plus ou un numéro), son **Code individuel**, une date d'**Expiration** facultative et la case **Actif**. Pour changer un code, saisissez-le dans **Nouveau code (facultatif)** ; laissé vide, le code existant est conservé. Pour couper l'accès d'un agent, même en urgence, décochez **Actif** et enregistrez : sa session ouverte tombe aussitôt. Communiquez à chaque agent son code directement, jamais par un e-mail aux familles.
+4. Seuls les intervenants nommés et actifs ouvrent l'écran : il n'existe plus de code partagé. Sans aucun intervenant actif, la page l'indique (« L'accès n'est pas encore ouvert : aucun intervenant n'est enregistré. Prévenez la mairie. ») et personne ne peut la déverrouiller ; la rubrique affiche alors l'avertissement **Aucun intervenant actif**, et **Périscolaire › Maintenance** le signale à l'étape des réglages.
 
-Sur la page, l'intervenant choisit son identité dans **Choisir votre identité**, saisit son **Code d'accès**, puis clique sur **Accéder à la liste**. Un code faux affiche « Code incorrect. Réessayez. » ; après trop d'essais, l'écran indique que l'accès est bloqué pendant une heure, et une page restée ouverte depuis la veille demande d'être rechargée. La session est gardée dans l'onglet ouvert, jamais sur l'appareil : recharger la page, fermer l'onglet ou laisser le téléphone le décharger redemande le code. Sans action pendant 8 heures, elle se ferme d'elle-même. Le bouton **Verrouiller** la ferme avant, par exemple sur une tablette partagée.
+Sur la page, l'intervenant choisit son identité dans **Choisir votre identité**, saisit son **Code d'accès**, puis clique sur **Accéder à la liste**. Un code faux affiche « Code incorrect. Réessayez. » ; après trop d'essais, l'écran indique que l'accès est bloqué pendant une heure (voir [Débloquer un intervenant](#debloquer-un-intervenant)), et une page restée ouverte depuis la veille demande d'être rechargée. La session est gardée dans l'onglet ouvert, jamais sur l'appareil : recharger la page, fermer l'onglet ou laisser le téléphone le décharger redemande le code. Elle se ferme d'elle-même après 8 heures sans action, et dans tous les cas 12 heures après le déverrouillage, même utilisée sans interruption : le code est alors redemandé. Le bouton **Verrouiller** la ferme avant, par exemple sur une tablette partagée.
+
+## Débloquer un intervenant
+
+Pour qu'un code ne puisse pas être deviné, les codes erronés sont limités, par heure :
+
+- **10 pour un même intervenant depuis une même connexion** : l'intervenant est bloqué depuis cette connexion (le téléphone ou le réseau de l'école) ; il peut encore se connecter depuis une autre ;
+- **50 pour un même intervenant, toutes connexions confondues** : il est bloqué partout ;
+- **20 depuis une même connexion, tous intervenants confondus** : la connexion est bloquée pour tout le monde.
+
+Chaque blocage d'un intervenant est inscrit au **Journal d'audit** (« Intervenant … bloqué une heure ») et se lève de lui-même au bout d'une heure. Pour le lever plus tôt, après avoir vérifié avec l'intervenant que c'est bien lui qui s'est trompé :
+
+1. Ouvrez **Périscolaire › Réglages**, rubrique **Listes intervenantes SIDSCM**.
+2. La ligne de l'intervenant porte la mention « Bloqué jusqu'à … », avec la portée du blocage.
+3. Cliquez sur **Lever le blocage** : l'intervenant peut de nouveau saisir son code, depuis toute connexion. La levée est inscrite au journal d'audit.
+
+Le blocage d'une connexion pour tous les intervenants (20 erreurs) ne se lève pas depuis cet écran : il cesse au bout d'une heure. Des blocages répétés sans erreur de l'intervenant signalent une tentative d'intrusion : changez son code.
 
 ## Lire la liste
 

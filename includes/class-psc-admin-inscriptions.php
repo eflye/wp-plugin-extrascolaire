@@ -228,7 +228,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         $t_cy = psc_table('child_school_years');
         // Année du mois exporté, pas l'année active : un export de
         // septembre fait avant le passage d'année reste juste.
-        $year_id = Psc_School_Years::id_for_date(reset($dates));
+        $year_id = Psc_School_Year::id_for_date(reset($dates));
         $children = $wpdb->get_results(
             "SELECT c.*, cy.classe, p.email AS parent_email
              FROM $t_child c

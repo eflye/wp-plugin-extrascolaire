@@ -941,6 +941,69 @@ $assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_
 $assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
 
 /* ---------------------------------------------------------------- */
+/* Année de rentrée d'une date — une seule règle (COH-11)            */
+/* ---------------------------------------------------------------- */
+
+// Août appartient à l'année qui commence : même seuil pour la clé d'une
+// année et l'année de rentrée courante (psc_rentree_year() s'y fie).
+require_once __DIR__ . '/../../includes/class-psc-school-year.php';
+foreach (array(
+    '2026-07-31' => 2025,
+    '2026-08-01' => 2026,
+    '2026-08-31' => 2026,
+    '2026-09-01' => 2026,
+    '2027-01-15' => 2026,
+    '2027-07-06' => 2026,
+    'pas-une-date' => 0,
+) as $psc_d => $psc_y) {
+    $assert("rentrée du $psc_d", Psc_School_Year::rentree_year($psc_d), $psc_y);
+}
+
+/* ---------------------------------------------------------------- */
+/* Écran des intervenants — durée de vie d'une session (SAU-10)       */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/class-psc-sidscm.php';
+
+$psc_now = 1765000000;
+$assert('session intervenant : 8 h sans action après le déverrouillage', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now), $psc_now), 8 * 3600);
+$assert('session intervenant : bornée à 12 h depuis le déverrouillage', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now - 11 * 3600), $psc_now), 3600);
+$assert('session intervenant : échue à 12 h', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now - 12 * 3600), $psc_now), 0);
+$assert('session intervenant : échue au-delà de 12 h', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now - 13 * 3600), $psc_now), 0);
+$assert('session intervenant : sans instant d’ouverture, échue', Psc_Sidscm::session_remaining(array('id' => 'x', 'nom' => 'X'), $psc_now), 0);
+$assert('session intervenant : ouverture dans le futur, échue', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now + 60), $psc_now), 0);
+
+/* Libellés des intervenants avant connexion : prénom et initiale (SDO-09) */
+$assert('intervenants : prénom et initiale du nom', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => '  Jean-Pierre   martin ', 'c' => 'Camille')), array('a' => 'Marie D.', 'b' => 'Jean-Pierre M.', 'c' => 'Camille'));
+$assert('intervenants : nom composé, initiale du premier mot', Psc_Sidscm::short_names(array('a' => 'Léa Éluard-Martin')), array('a' => 'Léa É.'));
+$assert('intervenants : homonymes d’initiale départagés', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Durand', 'c' => 'Marie Lefèvre')), array('a' => 'Marie Dup.', 'b' => 'Marie Dur.', 'c' => 'Marie L.'));
+$assert('intervenants : homonymes complets numérotés, sans le nom complet', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Dupont')), array('a' => 'Marie D.', 'b' => 'Marie D. (2)'));
+$assert('intervenants : homonymes complets parmi d’autres', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Dupont', 'c' => 'Marie Durand')), array('a' => 'Marie Dup.', 'b' => 'Marie Dup. (2)', 'c' => 'Marie Dur.'));
+$assert('intervenants : le nom complet n’apparaît jamais sans homonyme', Psc_Sidscm::short_names(array('x1' => 'Sophie Bernard', 'x2' => 'Paul Bernard')), array('x1' => 'Sophie B.', 'x2' => 'Paul B.'));
+
+/* ---------------------------------------------------------------- */
+/* after-response.php — e-mails repoussés après la réponse (SAU-02)   */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/after-response.php';
+
+$psc_trace = array();
+psc_after_response(function () use (&$psc_trace) { $psc_trace[] = 'a'; });
+psc_after_response(function () { throw new RuntimeException('échec simulé'); });
+psc_after_response(function () use (&$psc_trace) {
+    $psc_trace[] = 'b';
+    // Une tâche ajoutée pendant l'exécution passe dans le même vidage.
+    psc_after_response(function () use (&$psc_trace) { $psc_trace[] = 'c'; });
+});
+$assert('après réponse : rien n\'est exécuté à la mise en attente', $psc_trace, array());
+$assert('après réponse : tâches en attente', psc_after_response_pending(), 3);
+$psc_log = ini_set('error_log', '/dev/null');
+$assert('après réponse : toutes exécutées, dans l\'ordre, malgré un échec', array(psc_after_response_run(), $psc_trace), array(4, array('a', 'b', 'c')));
+ini_set('error_log', (string) $psc_log);
+$assert('après réponse : file vidée', array(psc_after_response_pending(), psc_after_response_run()), array(0, 0));
+$assert('après réponse : rien à clore en ligne de commande', psc_finish_response(), 'cli');
+
+/* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */
 

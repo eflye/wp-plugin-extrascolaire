@@ -23,13 +23,32 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Sidscm {
 
+    /** Session d'intervenant : 8 h sans action, renouvelées à chaque appel. */
     const SESSION_TTL = 28800;
+    /**
+     * Durée de vie absolue d'une session, renouvellements compris (SAU-10) :
+     * 12 h depuis le déverrouillage couvrent une journée de garderie
+     * (7 h 30 à 19 h). Au-delà, le code est redemandé.
+     */
+    const SESSION_MAX_LIFETIME = 43200;
     /** Longueur minimale d'un code individuel créé ou modifié (SEC-03). */
     const MIN_CODE_LENGTH = 8;
-    /** Codes erronés tolérés par heure pour un même intervenant (SEC-03). */
-    const BAD_CODES_PER_ID = 10;
+    /**
+     * Codes erronés tolérés par heure pour un même intervenant depuis une
+     * même adresse IP (SAC-02) : au-delà, ce couple est bloqué, pas
+     * l'intervenant sur ses autres appareils.
+     */
+    const BAD_CODES_PER_ID_IP = 10;
+    /**
+     * Plafond par heure pour un même intervenant, toutes adresses IP
+     * confondues (SEC-03, SAC-02) : un vrai blocage, pour qu'un attaquant
+     * changeant d'adresse ne puisse pas éprouver un code indéfiniment.
+     */
+    const BAD_CODES_PER_ID = 50;
     /** Codes erronés tolérés par heure depuis une même adresse IP. */
     const BAD_CODES_PER_IP = 20;
+    /** Blocages en cours et génération des compteurs, par intervenant (SAC-02). */
+    const BLOCKS_OPTION = 'psc_sidscm_blocages';
     private static $request_actor = null;
     /** @var string[] Noms des intervenants dont le nouveau code a été refusé au dernier enregistrement. */
     private static $rejected_codes = array();
@@ -225,10 +244,74 @@ class Psc_Sidscm {
         })) : array();
     }
 
+    /**
+     * Intervenants actifs proposés à l'écran de déverrouillage, servi à
+     * tout visiteur : prénom et initiale du nom seulement (SDO-09), jamais
+     * le nom complet.
+     *
+     * @return array<int, array{id: string, nom: string}>
+     */
     public static function public_intervenants() {
-        return array_values(array_map(function ($row) {
-            return array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
-        }, array_filter(self::intervenants(), array(__CLASS__, 'is_active'))));
+        $active = array_values(array_filter(self::intervenants(), array(__CLASS__, 'is_active')));
+        $names = array();
+        foreach ($active as $row) $names[(string) $row['id']] = (string) $row['nom'];
+        $labels = self::short_names($names);
+        return array_map(function ($row) use ($labels) {
+            return array('id' => (string) $row['id'], 'nom' => $labels[(string) $row['id']]);
+        }, $active);
+    }
+
+    /**
+     * Libellés non nominatifs (SDO-09) : premier mot (le prénom) suivi de
+     * l'initiale du reste (« Marie Dupont » → « Marie D. »). Deux libellés
+     * identiques sont départagés par une lettre de plus (« Marie Du. »,
+     * « Marie Da. »), puis, pour deux noms identiques, par un numéro.
+     *
+     * @param array<string, string> $names identifiant => nom saisi par la mairie
+     * @return array<string, string> identifiant => libellé
+     */
+    public static function short_names(array $names) {
+        $parts = array();
+        $len = array();
+        foreach ($names as $id => $name) {
+            $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
+            $words = is_array($words) ? $words : array();
+            $first = (string) array_shift($words);
+            $parts[$id] = array($first, implode(' ', $words));
+            $len[$id] = 1;
+        }
+        $label = function ($id) use (&$parts, &$len) {
+            list($first, $rest) = $parts[$id];
+            if ($rest === '') return $first;
+            if ($len[$id] >= mb_strlen($rest)) return $first . ' ' . $rest;
+            $abbr = mb_substr($rest, 0, $len[$id]);
+            return $first . ' ' . mb_strtoupper(mb_substr($abbr, 0, 1)) . mb_substr($abbr, 1) . '.';
+        };
+        do {
+            $changed = false;
+            $groups = array();
+            foreach (array_keys($parts) as $id) $groups[mb_strtolower($label($id))][] = $id;
+            foreach ($groups as $ids) {
+                if (count($ids) < 2) continue;
+                // Noms identiques : une lettre de plus ne départagerait
+                // rien et finirait par afficher le nom complet.
+                $rests = array();
+                foreach ($ids as $id) $rests[mb_strtolower($parts[$id][1])] = true;
+                if (count($rests) < 2) continue;
+                foreach ($ids as $id) {
+                    if ($len[$id] < mb_strlen($parts[$id][1])) { $len[$id]++; $changed = true; }
+                }
+            }
+        } while ($changed);
+        $out = array();
+        $seen = array();
+        foreach (array_keys($parts) as $id) {
+            $text = $label($id);
+            $key = mb_strtolower($text);
+            $seen[$key] = ($seen[$key] ?? 0) + 1;
+            $out[$id] = $seen[$key] > 1 ? $text . ' (' . $seen[$key] . ')' : $text;
+        }
+        return $out;
     }
 
     /** Intervenant du registre actif à ce jour : ni désactivé, ni expiré. */
@@ -300,65 +383,59 @@ class Psc_Sidscm {
 
     public static function current_intervenant() { return self::$request_actor; }
 
+    /**
+     * Secondes de vie restantes d'une session à l'instant $now : le délai
+     * sans action (SESSION_TTL), borné par la durée de vie absolue comptée
+     * depuis le déverrouillage (SESSION_MAX_LIFETIME, SAU-10). 0 = échue.
+     * Une session sans instant d'ouverture (ouverte avant cette règle) est
+     * échue : le code est redemandé une fois.
+     *
+     * @param array $actor Session enregistrée (clé opened_at, horodatage Unix).
+     */
+    public static function session_remaining(array $actor, $now) {
+        $opened = isset($actor['opened_at']) ? (int) $actor['opened_at'] : 0;
+        if ($opened <= 0 || $opened > (int) $now) return 0;
+        return max(0, min(self::SESSION_TTL, $opened + self::SESSION_MAX_LIFETIME - (int) $now));
+    }
+
+    /**
+     * Intervenant authentifié par sa session ($token) ou, au
+     * déverrouillage seulement, par son identifiant et son code. Seuls
+     * les intervenants nommés du registre ouvrent l'écran : l'ancien code
+     * partagé a disparu (SAU-10).
+     *
+     * @return array{id: string, nom: string}|false
+     */
     private static function authenticate($token, $id, $code) {
         if ($token !== '') {
             $actor = get_transient(self::session_key($token));
-            // Une session ouverte avec l'ancien code partagé n'a pas d'id :
-            // elle vaut tant qu'aucune identité individuelle n'est
-            // configurée, comme le code lui-même (cf. ci-dessous). Exiger
-            // un id refusait toute requête après le déverrouillage.
-            // Elle meurt aussi quand le code partagé change ou est effacé.
-            $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants()
-                && self::shared_code_fingerprint() !== '' && hash_equals(self::shared_code_fingerprint(), (string) ($actor['code_fp'] ?? ''));
             // Le registre est revérifié à chaque appel (SEC-03) : un
-            // intervenant désactivé ou expiré perd sa session
-            // tout de suite, pas au bout de 8 h.
+            // intervenant désactivé ou expiré perd sa session tout de
+            // suite, pas au bout de 8 h. Une session sans identifiant
+            // (ancien code partagé) n'ouvre plus rien.
             $row = is_array($actor) && !empty($actor['id']) ? self::find_active_intervenant($actor['id']) : null;
-            if (is_array($actor) && !empty($actor['nom']) && ($row || $legacy_ok)) {
-                if ($row) $actor['nom'] = (string) $row['nom'];
-                set_transient(self::session_key($token), $actor, self::SESSION_TTL);
+            // Durée de vie absolue (SAU-10) : le renouvellement à chaque
+            // appel ne prolonge jamais une session au-delà de 12 h.
+            $ttl = is_array($actor) ? self::session_remaining($actor, time()) : 0;
+            if (is_array($actor) && $row && $ttl > 0) {
+                $actor['id'] = (string) $row['id'];
+                $actor['nom'] = (string) $row['nom'];
+                set_transient(self::session_key($token), $actor, $ttl);
                 self::$request_actor = $actor;
                 return $actor;
             }
             if ($actor !== false) delete_transient(self::session_key($token));
         }
-        $rows = self::intervenants();
-        foreach ($rows as $row) {
-            if (!self::is_active($row)) continue;
-            // L'intervenant est désigné (SEC-03) : un code n'est jamais
-            // essayé contre tout le registre. L'écran de déverrouillage
-            // transmet toujours l'identifiant choisi.
-            if ($id === '' || (string) $row['id'] !== $id) continue;
-            if (!empty($row['code_hash']) && wp_check_password($code, $row['code_hash'])) {
-                $actor = array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
-                self::$request_actor = $actor;
-                return $actor;
-            }
-        }
-        // Migration fallback: the legacy shared code is accepted only until
-        // the first individual identity is configured.
-        if (!$rows && self::code_valid($code)) {
-            $actor = array('id' => null, 'nom' => __('écran intervenants (ancien code partagé)', 'periscolaire-registration'), 'code_fp' => self::shared_code_fingerprint());
+        // L'intervenant est désigné (SEC-03) : un code n'est jamais
+        // essayé contre tout le registre. L'écran de déverrouillage
+        // transmet toujours l'identifiant choisi.
+        $row = self::find_active_intervenant($id);
+        if ($row && !empty($row['code_hash']) && wp_check_password((string) $code, $row['code_hash'])) {
+            $actor = array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
             self::$request_actor = $actor;
             return $actor;
         }
         return false;
-    }
-
-    /** Empreinte du code partagé en vigueur, gardée dans la session ; '' sans code. */
-    private static function shared_code_fingerprint() {
-        $configured = strtoupper(trim((string) get_option('psc_sidscm_access_code', '')));
-        return $configured === '' ? '' : hash_hmac('sha256', $configured, wp_salt('auth'));
-    }
-
-    /**
-     * Aucun code configuré = accès désactivé pour tout le monde (pas de
-     * "code vide accepte tout" par défaut).
-     */
-    protected static function code_valid($submitted) {
-        $configured = trim((string) get_option('psc_sidscm_access_code', ''));
-        if ($configured === '') return false;
-        return hash_equals(strtoupper($configured), strtoupper(trim((string) $submitted)));
     }
 
     /**
@@ -377,7 +454,7 @@ class Psc_Sidscm {
      * ne sert qu'au déverrouillage (ajax_unlock()), seul endroit où les
      * limites d'essais sont vérifiées AVANT le test du code (SAC-01).
      *
-     * @return array{id: string|null, nom: string}|false
+     * @return array{id: string, nom: string}|false
      */
     private static function session_actor() {
         $token = (string) psc_post('session_token');
@@ -390,7 +467,7 @@ class Psc_Sidscm {
      * des limites d'essais du déverrouillage (SAC-01) ; le jeton, tiré au
      * hasard sur 48 caractères, ne se devine pas.
      *
-     * @return array{id: string|null, nom: string}
+     * @return array{id: string, nom: string}
      */
     protected static function require_session() {
         $actor = self::session_actor();
@@ -403,22 +480,150 @@ class Psc_Sidscm {
      * lui, Psc_Audit attribuerait l'action à la session WordPress ou
      * famille ouverte dans le même navigateur.
      *
-     * @param array{id: string|null, nom: string} $actor
+     * @param array{id: string, nom: string} $actor
      */
     private static function audit_actor(array $actor) {
         return array('type' => 'intervenant', 'id' => $actor['id'], 'libelle' => $actor['nom'], 'pour_le_compte_de' => null);
     }
 
     /**
-     * Compte un échec d'authentification : 20 par heure et par IP, et en
-     * plus 10 par heure et par intervenant visé (SEC-03), pour qu'un
-     * attaquant changeant d'adresse IP ne puisse pas éprouver un même
-     * code indéfiniment. Faux si une limite est atteinte.
+     * Compte un échec d'authentification (SAC-02) : 20 par heure et par
+     * adresse IP ; pour un intervenant du registre, 10 par heure depuis
+     * une même adresse (le couple est alors bloqué : un collègue ou un
+     * curieux sur un autre appareil ne bloque plus l'intervenant partout)
+     * et 50 par heure toutes adresses confondues (SEC-03 : la rotation
+     * d'adresse IP reste fermée). Chaque blocage est journalisé une fois
+     * et visible par la mairie, qui peut le lever. Faux si une limite est
+     * atteinte.
      */
     private static function count_bad_code($id) {
         $ok_ip = psc_rate_limit_by_ip('sidscm_bad_', self::BAD_CODES_PER_IP, HOUR_IN_SECONDS);
-        $ok_id = $id === '' || psc_rate_limit('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID, HOUR_IN_SECONDS);
-        return $ok_ip && $ok_id;
+        // Un identifiant inventé n'a pas de compteur propre : il ne
+        // remplirait que l'option des blocages. La limite par IP suffit.
+        $row = $id !== '' ? self::find_intervenant($id) : null;
+        if (!$row) return $ok_ip;
+
+        $ip = psc_rate_limit_ip_key(psc_client_ip());
+        $ok_pair = true;
+        if ($ip !== '') {
+            $pair_key = self::bad_pair_key($id, $ip);
+            $ok_pair = psc_rate_limit($pair_key, self::BAD_CODES_PER_ID_IP, HOUR_IN_SECONDS);
+            if ($ok_pair && psc_rate_limit_reached($pair_key, self::BAD_CODES_PER_ID_IP)) {
+                self::record_block($row, 'appareil', $pair_key);
+            }
+        }
+        $id_key = self::bad_id_key($id);
+        $ok_id = psc_rate_limit($id_key, self::BAD_CODES_PER_ID, HOUR_IN_SECONDS);
+        if ($ok_id && psc_rate_limit_reached($id_key, self::BAD_CODES_PER_ID)) {
+            self::record_block($row, 'toutes_adresses', $id_key);
+        }
+        return $ok_ip && $ok_pair && $ok_id;
+    }
+
+    /**
+     * L'intervenant est-il bloqué depuis cette adresse IP ($ip, clé de
+     * seau de psc_rate_limit_ip_key()) ou partout ? Lecture seule.
+     */
+    private static function is_blocked($id, $ip) {
+        if ($id === '') return false;
+        if (psc_rate_limit_reached(self::bad_id_key($id), self::BAD_CODES_PER_ID)) return true;
+        return $ip !== '' && psc_rate_limit_reached(self::bad_pair_key($id, $ip), self::BAD_CODES_PER_ID_IP);
+    }
+
+    /** Intervenant du registre, actif ou non, ou null. */
+    private static function find_intervenant($id) {
+        foreach (self::intervenants() as $row) {
+            if ((string) $row['id'] === (string) $id) return $row;
+        }
+        return null;
+    }
+
+    /** @return array<string, array{gen?: int, until?: int, portee?: string}> */
+    private static function blocks() {
+        $all = get_option(self::BLOCKS_OPTION, array());
+        return is_array($all) ? array_filter($all, 'is_array') : array();
+    }
+
+    /**
+     * Génération des compteurs d'un intervenant : la lever (unblock())
+     * change les clés de tous ses compteurs, y compris ceux de chaque
+     * adresse IP, qu'on ne saurait énumérer.
+     */
+    private static function block_generation($id) {
+        $all = self::blocks();
+        return isset($all[$id]['gen']) ? (int) $all[$id]['gen'] : 0;
+    }
+
+    private static function bad_id_key($id) {
+        return 'sidscm_bad_id_' . $id . '_' . self::block_generation($id);
+    }
+
+    private static function bad_pair_key($id, $ip) {
+        return 'sidscm_bad_pair_' . $id . '_' . self::block_generation($id) . '_' . $ip;
+    }
+
+    /**
+     * Blocage d'un intervenant : retenu pour l'écran des réglages (fin du
+     * blocage, portée) et journalisé une fois. Ni l'adresse IP ni le code
+     * essayé ne sont retenus ici.
+     *
+     * @param array $row     Intervenant du registre.
+     * @param string $portee 'appareil' (une adresse IP) ou 'toutes_adresses'.
+     */
+    private static function record_block(array $row, $portee, $key) {
+        $id = (string) $row['id'];
+        $window = get_transient('psc_rl_' . md5($key));
+        $until = is_array($window) && !empty($window['expires']) ? (int) $window['expires'] : time() + HOUR_IN_SECONDS;
+        $all = self::blocks();
+        $entry = $all[$id] ?? array();
+        // Un blocage partout en cours l'emporte sur un blocage d'appareil.
+        $global_running = ($entry['portee'] ?? '') === 'toutes_adresses' && (int) ($entry['until'] ?? 0) > time();
+        $entry['portee'] = $global_running ? 'toutes_adresses' : $portee;
+        $entry['until'] = max((int) ($entry['until'] ?? 0), $until);
+        $all[$id] = $entry;
+        update_option(self::BLOCKS_OPTION, $all, false);
+        Psc_Audit::log('intervenant.blocage', array(
+            'resultat' => 'refus',
+            'meta'     => array('intervenant_id' => $id, 'portee' => $portee, 'jusqu_a' => wp_date('Y-m-d H:i', $until)),
+            'resume'   => sprintf(
+                $portee === 'toutes_adresses'
+                    /* translators: %s: nom de l'intervenant */
+                    ? __('Intervenant %s bloqué une heure : trop de codes erronés, toutes connexions confondues.', 'periscolaire-registration')
+                    /* translators: %s: nom de l'intervenant */
+                    : __('Intervenant %s bloqué une heure depuis une connexion : trop de codes erronés.', 'periscolaire-registration'),
+                (string) $row['nom']
+            ),
+        ));
+    }
+
+    /**
+     * Blocage en cours d'un intervenant, pour l'écran des réglages : fin
+     * (horodatage Unix) et portée, ou null.
+     *
+     * @return array{until: int, portee: string}|null
+     */
+    public static function block_status($id) {
+        $all = self::blocks();
+        $entry = $all[(string) $id] ?? array();
+        $until = (int) ($entry['until'] ?? 0);
+        if ($until <= time()) return null;
+        return array('until' => $until, 'portee' => (string) ($entry['portee'] ?? 'appareil'));
+    }
+
+    /**
+     * Lève les blocages d'un intervenant (SAC-02), sur toutes les adresses
+     * IP : ses compteurs repartent à zéro. La limite par adresse IP, qui
+     * ne vise pas un intervenant, n'est pas touchée. Faux si l'intervenant
+     * n'est pas au registre.
+     */
+    public static function unblock($id) {
+        $id = (string) $id;
+        if ($id === '' || !self::find_intervenant($id)) return false;
+        $all = self::blocks();
+        $gen = isset($all[$id]['gen']) ? (int) $all[$id]['gen'] : 0;
+        $all[$id] = array('gen' => $gen + 1);
+        update_option(self::BLOCKS_OPTION, $all, false);
+        return true;
     }
 
     /* ---------------- Cohérence jour/service ---------------- */
@@ -563,11 +768,11 @@ class Psc_Sidscm {
         }
 
         $id = sanitize_key((string) psc_post('intervenant_id'));
-        // Trop d'échecs pour cet intervenant ou depuis cette adresse :
-        // refusé avant même de tester le code (sinon le bon code finirait
-        // par passer).
+        // Trop d'échecs pour cet intervenant (depuis cette adresse ou
+        // partout) ou depuis cette adresse : refusé avant même de tester le
+        // code (sinon le bon code finirait par passer).
         $ip = psc_rate_limit_ip_key(psc_client_ip());
-        if (($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID))
+        if (self::is_blocked($id, $ip)
             || ($ip !== '' && psc_rate_limit_reached('sidscm_bad_' . $ip, self::BAD_CODES_PER_IP))) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
@@ -581,6 +786,9 @@ class Psc_Sidscm {
         }
 
         $token = wp_generate_password(48, false, false);
+        // Instant d'ouverture gardé dans la session, jamais transmis au
+        // navigateur : il borne la durée de vie absolue (SAU-10).
+        $actor['opened_at'] = time();
         set_transient(self::session_key($token), $actor, self::SESSION_TTL);
         Psc_Audit::log('intervenant.deverrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
         wp_send_json_success(array('session_token' => $token, 'intervenant' => array('id' => $actor['id'], 'nom' => $actor['nom'])));
@@ -698,7 +906,7 @@ class Psc_Sidscm {
 
         $t_child = psc_table('children');
         // Enfants inscrits à l'année de la semaine affichée.
-        $year_id = Psc_School_Years::id_for_date(reset($open_days));
+        $year_id = Psc_School_Year::id_for_date(reset($open_days));
         $children = $wpdb->get_results("SELECT c.* FROM $t_child c WHERE " . Psc_School_Years::inscrit_sql('c.id', $year_id) . ' ORDER BY c.nom, c.prenom');
         if (empty($children)) return $empty;
 
@@ -1079,7 +1287,7 @@ class Psc_Sidscm {
         $column = self::time_column($service);
         if ($column === null) $time = '';
 
-        $year_id = Psc_School_Years::id_for_date($date);
+        $year_id = Psc_School_Year::id_for_date($date);
         $child_ids = array_map('intval', (array) $wpdb->get_col("SELECT c.id FROM $t_child c WHERE " . Psc_School_Years::inscrit_sql('c.id', $year_id)));
         if (!$child_ids) return array();
 

@@ -233,6 +233,28 @@ class Psc_Requests {
         return $out;
     }
 
+    /**
+     * L'adresse du second parent d'une demande est-elle déjà celle d'un
+     * autre foyer (titulaire ou second parent, actif ou non) ? Le dépôt ne
+     * la refuse pas (SAU-02) : l'écran de validation le signale, et la
+     * validation échouerait (second_parent_email_taken). Le foyer du
+     * demandeur lui-même, s'il existe, n'est pas un conflit : il peut
+     * redéclarer son propre second parent.
+     */
+    public static function second_parent_conflict($req) {
+        global $wpdb;
+        $second = strtolower(trim((string) ($req->second_parent_email ?? '')));
+        if ($second === '') return false;
+        $t = psc_table('parents');
+        $own = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $t WHERE email = %s LIMIT 1", strtolower((string) $req->email)
+        ));
+        return (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $t WHERE (email = %s OR second_parent_email = %s) AND id <> %d LIMIT 1",
+            $second, $second, $own
+        ));
+    }
+
     /* ---------------- Soumission publique ---------------- */
 
     /**
@@ -276,12 +298,8 @@ class Psc_Requests {
             self::submit_redirect($contact->get_error_code(), $back);
         }
 
-        // Adresse du second parent déjà inscrite : refus différé après la
-        // reconnaissance d'une famille connue, qui peut redéclarer son
-        // propre second parent.
         $second_parent = self::submit_second_parent($email);
-        $second_parent_taken = is_wp_error($second_parent) && $second_parent->get_error_code() === 'second_parent_email_taken';
-        if (is_wp_error($second_parent) && !$second_parent_taken) {
+        if (is_wp_error($second_parent)) {
             self::submit_redirect($second_parent->get_error_code(), $back);
         }
 
@@ -302,9 +320,6 @@ class Psc_Requests {
 
         if (self::submit_silently_accepted($email)) {
             self::submit_redirect('request_sent', $back);
-        }
-        if ($second_parent_taken) {
-            self::submit_redirect('second_parent_email_taken', $back);
         }
 
         $token = bin2hex(random_bytes(32));
@@ -369,9 +384,13 @@ class Psc_Requests {
 
         // Si la famille est déjà enregistrée, on ne crée pas de demande :
         // on lui envoie directement son lien de connexion. Le message
-        // affiché reste le même, pour ne rien révéler à un tiers.
+        // affiché reste le même, pour ne rien révéler à un tiers, et
+        // l'envoi attend la fin de la réponse (SAU-02) comme celui de
+        // l'e-mail de confirmation d'une nouvelle demande.
         if (Psc_Parents::get_by_email($email)) {
-            Psc_Parents::send_login_link($email);
+            psc_after_response(static function () use ($email) {
+                Psc_Parents::send_login_link($email);
+            });
             return true;
         }
 
@@ -429,9 +448,16 @@ class Psc_Requests {
      * (e-mail/téléphone), s'il est renseigné, fait échouer la soumission
      * plutôt que d'enregistrer une donnée invalide.
      *
+     * Une adresse déjà utilisée par un autre foyer n'est PAS refusée ici
+     * (SAU-02) : le message « déjà utilisée par un autre foyer » disait à
+     * n'importe quel visiteur qu'elle appartient à une famille inscrite.
+     * La demande part comme une autre ; l'écran de validation signale le
+     * conflit à la mairie (second_parent_conflict()), et la validation le
+     * refuse avec une explication (Psc_Parents::create()).
+     *
      * @param string $requester_email Adresse du demandeur, déjà validée.
-     * @return array|WP_Error 'second_parent_bad_email', 'second_parent_email_same',
-     *                        'second_parent_email_taken' ou 'second_parent_bad_phone'.
+     * @return array|WP_Error 'second_parent_bad_email', 'second_parent_email_same'
+     *                        ou 'second_parent_bad_phone'.
      */
     private static function submit_second_parent($requester_email) {
         $prenom = psc_post('second_parent_prenom');
@@ -448,12 +474,6 @@ class Psc_Requests {
             // acceptée ici, la demande ne pourrait jamais être validée.
             if ($email === $requester_email) {
                 return new WP_Error('second_parent_email_same');
-            }
-            // Le second parent se connectera avec cette adresse (cf.
-            // Psc_Parents::get_by_email()) : elle doit être libre, sinon
-            // pointerait vers deux foyers différents selon qui se connecte.
-            if (Psc_Parents::get_by_email($email)) {
-                return new WP_Error('second_parent_email_taken');
             }
         }
 
@@ -607,7 +627,11 @@ class Psc_Requests {
 
     /**
      * Insère la demande, puis envoie l'e-mail de confirmation — avec le
-     * mandat SEPA en pièce jointe pour un prélèvement.
+     * mandat SEPA en pièce jointe pour un prélèvement. Mandat et e-mail
+     * attendent la fin de la réponse (psc_after_response(), SAU-02) : une
+     * famille déjà inscrite reçoit son lien de connexion de la même façon,
+     * et une demande déjà en attente rien du tout ; envoyer ici rendait
+     * ces trois cas distincts au chronomètre.
      *
      * @return bool Faux si la demande n'a pas pu être enregistrée : rien
      *              n'est alors envoyé.
@@ -626,35 +650,39 @@ class Psc_Requests {
             return false;
         }
 
-        // Prélèvement : le mandat SEPA est généré tout de suite (la RUM ne
+        // Prélèvement : le mandat SEPA est généré avec l'e-mail (la RUM ne
         // dépend que de l'id de la demande, déjà connu) et joint à l'e-mail
         // de confirmation — jamais persisté sur le serveur, il contient un
         // IBAN en clair. Un échec de génération ne doit jamais bloquer
         // l'inscription : l'e-mail part alors simplement sans pièce jointe.
-        $mandate_attachments = array();
-        if ($payment['mode'] === 'prelevement') {
-            $tmp = Psc_Sepa_Mandate::build_temp_pdf(psc_sepa_mandate_ref($request_id), array(
-                'titulaire'   => $payment['titulaire'],
-                'adresse'     => $payment['adresse'],
-                'code_postal' => $payment['code_postal'],
-                'ville'       => $payment['ville'],
-                'iban'        => $payment['iban'],
-                'bic'         => $payment['bic'],
-            ));
-            if ($tmp) {
-                $mandate_attachments[] = $tmp;
-            } else {
-                Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'demande', 'objet_id' => $request_id));
-            }
-        }
-
         $url = add_query_arg(
             array('psc_req' => $request_id, 'psc_vtoken' => $token),
             Psc_Mailer::form_page_url()
         );
-        Psc_Mailer::send_request_verification($data['email'], $url, $mandate_attachments);
-
-        foreach ($mandate_attachments as $f) { @unlink($f); }
+        $to = $data['email'];
+        psc_after_response(static function () use ($payment, $request_id, $url, $to) {
+            $mandate_attachments = array();
+            if ($payment['mode'] === 'prelevement') {
+                $tmp = Psc_Sepa_Mandate::build_temp_pdf(psc_sepa_mandate_ref($request_id), array(
+                    'titulaire'   => $payment['titulaire'],
+                    'adresse'     => $payment['adresse'],
+                    'code_postal' => $payment['code_postal'],
+                    'ville'       => $payment['ville'],
+                    'iban'        => $payment['iban'],
+                    'bic'         => $payment['bic'],
+                ));
+                if ($tmp) {
+                    $mandate_attachments[] = $tmp;
+                } else {
+                    Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'demande', 'objet_id' => $request_id));
+                }
+            }
+            try {
+                Psc_Mailer::send_request_verification($to, $url, $mandate_attachments);
+            } finally {
+                foreach ($mandate_attachments as $f) { @unlink($f); }
+            }
+        });
         return true;
     }
 
@@ -1050,7 +1078,7 @@ class Psc_Requests {
     private static function approve_children($req, array $children, $parent_id) {
         global $wpdb;
 
-        $active_year_id = Psc_School_Years::active_id();
+        $active_year_id = Psc_School_Year::administrative_id();
 
         // Justificatifs d'assurance à déplacer hors de la zone d'attente :
         // le rename() ne suit pas un rollback, le déplacement attend donc

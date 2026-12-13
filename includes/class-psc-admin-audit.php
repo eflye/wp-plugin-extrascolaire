@@ -160,11 +160,13 @@ class Psc_Admin_Audit {
     public static function handle_reset_failures() {
         self::guard_audit('psc_audit_reset_failures');
         $previous_failures = (int) get_option('psc_audit_failures', 0);
+        $previous_lock_timeouts = (int) get_option('psc_audit_lock_timeouts', 0);
         update_option('psc_audit_failures', 0);
+        update_option('psc_audit_lock_timeouts', 0, false);
         delete_option('psc_audit_unknown_actions');
 
         Psc_Audit::log('audit.sante_reinitialisee', array(
-            'meta'   => array('compteur_precedent' => $previous_failures),
+            'meta'   => array('compteur_precedent' => $previous_failures, 'verrous_manques_precedent' => $previous_lock_timeouts),
             'resume' => __('Compteur de défaillances du journal remis à zéro.', 'periscolaire-registration'),
         ));
 

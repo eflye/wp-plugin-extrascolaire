@@ -104,16 +104,21 @@ WP_CLI::add_command('verify-insurance-retention', function () {
 
         // Année active dont la date de fin serait passée (mairie pas encore
         // passée à l'année suivante) : jamais purgée. L'année active est
-        // simulée par la mémoïsation de Psc_School_Years, jamais en base.
-        $active_before = (int) Psc_School_Years::active_id();
-        $memo = new ReflectionProperty('Psc_School_Years', 'active');
+        // simulée dans le cache des lectures de Psc_School_Year (ANN-17),
+        // jamais en base.
+        $active_before = (int) Psc_School_Year::administrative_id();
+        $memo = new ReflectionProperty('Psc_School_Year', 'all_cache');
         $memo->setAccessible(true);
-        $memo->setValue(null, $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_years WHERE id = %d", $past)));
-        $check((int) Psc_School_Years::active_id() === $past, 'simulation de l’année active impossible');
+        $memo->setValue(null, array_map(function ($y) use ($past) {
+            $y = clone $y;
+            $y->statut = (int) $y->id === $past ? 'active' : ($y->statut === 'active' ? 'archivee' : $y->statut);
+            return $y;
+        }, Psc_School_Year::all()));
+        $check((int) Psc_School_Year::administrative_id() === $past, 'simulation de l’année active impossible');
         Psc_Retention::purge_past_year_insurance($oct1);
         $check(file_exists(psc_private_path($past_rel)) && $row($past_cy)->assurance_file_path !== null, 'année active : attestation supprimée');
-        Psc_School_Years::flush_cache();
-        $check((int) Psc_School_Years::active_id() === $active_before, 'année active réelle modifiée par le test');
+        Psc_School_Year::flush_cache();
+        $check((int) Psc_School_Year::administrative_id() === $active_before, 'année active réelle modifiée par le test');
 
         // Jusqu'au 30 septembre qui suit la fin de l'année : conservée.
         $kept = Psc_Retention::purge_past_year_insurance($sept30);

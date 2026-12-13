@@ -8,6 +8,8 @@ psc_admin_notice_map(array(
     'tarif_deleted' => array('success', __('Tarif à venir supprimé.', 'periscolaire-registration')),
     'tarif_invalid' => array('error', __('Tarif non enregistré : vérifiez la prestation, le montant et la date.', 'periscolaire-registration')),
     'tarif_refused' => array('error', __('Un tarif déjà entré en vigueur ne peut pas être supprimé : il a servi à facturer.', 'periscolaire-registration')),
+    'sidscm_unblocked' => array('success', __('Blocage de l’intervenant levé : il peut de nouveau saisir son code, depuis toute connexion.', 'periscolaire-registration')),
+    'sidscm_unblock_invalid' => array('error', __('Blocage non levé : intervenant introuvable.', 'periscolaire-registration')),
 ), $psc_msg);
 
 // Champs refusés au dernier enregistrement (valeur précédente conservée).
@@ -31,14 +33,6 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
         implode(', ', array_map('strval', $psc_sidscm_rejected)),
         defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
     ), 'error', true, 'sidscm-code-refused');
-}
-if (get_transient('psc_sidscm_shared_rejected_' . get_current_user_id())) {
-    delete_transient('psc_sidscm_shared_rejected_' . get_current_user_id());
-    psc_admin_notice(sprintf(
-        /* translators: %d: longueur minimale du code. */
-        __('Code d’accès partagé refusé : %d caractères minimum. Le code précédent est conservé.', 'periscolaire-registration'),
-        defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
-    ), 'error', true, 'sidscm-shared-code-refused');
 }
 ?>
 
@@ -556,7 +550,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </tr>
 </table>
 
-<h2><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
+<h2 id="psc-sidscm"><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
 <?php $psc_intervenants = class_exists('Psc_Sidscm') ? Psc_Sidscm::intervenants() : array(); ?>
 <p>
   <?php echo wp_kses(sprintf(
@@ -587,28 +581,13 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   </p>
 </td>
 </tr>
-<?php if (!$psc_intervenants): ?>
-<tr>
-<th scope="row"><label for="psc-sidscm-code"><?php esc_html_e("Code d'accès intervenantes SIDSCM", 'periscolaire-registration'); ?></label></th>
-<td>
-  <input id="psc-sidscm-code" type="text" name="sidscm_access_code" class="regular-text" maxlength="40"
-         value="<?php echo esc_attr(get_option('psc_sidscm_access_code', '')); ?>"
-         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off"
-         aria-describedby="psc-sidscm-code-help">
-  <p class="description" id="psc-sidscm-code-help">
-    <?php esc_html_e("Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; il est effacé dès la première. Vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse.", 'periscolaire-registration'); ?>
-    <?php
-    /* translators: %d: longueur minimale d'un code d'accès. */
-    echo esc_html(sprintf(__('Un code modifié compte au moins %d caractères.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
-    ?>
-  </p>
-</td>
-</tr>
-<?php endif; ?>
 <tr>
 <th scope="row"><?php esc_html_e('Identités intervenantes', 'periscolaire-registration'); ?></th>
 <td>
-  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt. Dès qu’une identité est enregistrée, l’ancien code partagé est effacé et n’est plus accepté.', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel : seuls les intervenants actifs ouvrent l’écran. Saisissez le prénom puis le nom : avant connexion, l’écran n’affiche que le prénom et l’initiale du nom (« Marie D. »). Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt.', 'periscolaire-registration'); ?></p>
+  <?php if (class_exists('Psc_Sidscm') && !Psc_Sidscm::public_intervenants()): ?>
+  <div class="notice notice-warning inline" data-testid="sidscm-aucun-intervenant"><p><?php esc_html_e('Aucun intervenant actif : personne ne peut ouvrir l’écran des intervenants. Créez au moins un intervenant ci-dessous.', 'periscolaire-registration'); ?></p></div>
+  <?php endif; ?>
   <p class="description" id="psc-sidscm-code-min"><?php
     /* translators: %d: longueur minimale d'un code intervenant. */
     echo esc_html(sprintf(__('Code individuel : %d caractères minimum.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
@@ -616,14 +595,31 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   <?php foreach ($psc_intervenants as $i => $intervenant): ?>
     <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input type="hidden" name="sidscm_intervenants[<?php echo (int) $i; ?>][id]" value="<?php echo esc_attr($intervenant['id']); ?>">
-      <input type="text" name="sidscm_intervenants[<?php echo (int) $i; ?>][nom]" value="<?php echo esc_attr($intervenant['nom']); ?>" placeholder="<?php esc_attr_e('Nom', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nom de l’intervenant', 'periscolaire-registration'); ?>" maxlength="120">
+      <input type="text" name="sidscm_intervenants[<?php echo (int) $i; ?>][nom]" value="<?php echo esc_attr($intervenant['nom']); ?>" placeholder="<?php esc_attr_e('Prénom et nom', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Prénom et nom de l’intervenant', 'periscolaire-registration'); ?>" maxlength="120">
       <input type="password" name="sidscm_intervenants[<?php echo (int) $i; ?>][code]" value="" placeholder="<?php esc_attr_e('Nouveau code (facultatif)', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nouveau code (facultatif)', 'periscolaire-registration'); ?>" aria-describedby="psc-sidscm-code-min" minlength="<?php echo (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8); ?>" autocomplete="new-password">
       <input type="date" name="sidscm_intervenants[<?php echo (int) $i; ?>][expires_at]" value="<?php echo esc_attr($intervenant['expires_at'] ?? ''); ?>" aria-label="<?php esc_attr_e('Expiration', 'periscolaire-registration'); ?>">
       <label><input type="checkbox" name="sidscm_intervenants[<?php echo (int) $i; ?>][active]" value="1" <?php checked(!empty($intervenant['active'])); ?>> <?php esc_html_e('Actif', 'periscolaire-registration'); ?></label>
+      <?php $psc_block = Psc_Sidscm::block_status($intervenant['id']); if ($psc_block): ?>
+      <?php // Blocage après trop de codes erronés (SAC-02) : levé par le formulaire psc-sidscm-unblock-form, hors du formulaire des réglages. ?>
+      <strong data-testid="sidscm-blocage-<?php echo esc_attr($intervenant['id']); ?>"><?php
+        echo esc_html(sprintf(
+            $psc_block['portee'] === 'toutes_adresses'
+                /* translators: %s: heure de fin du blocage (HH:MM) */
+                ? __('Bloqué jusqu’à %s : trop de codes erronés, toutes connexions confondues.', 'periscolaire-registration')
+                /* translators: %s: heure de fin du blocage (HH:MM) */
+                : __('Bloqué jusqu’à %s depuis une connexion : trop de codes erronés.', 'periscolaire-registration'),
+            wp_date('H:i', $psc_block['until'])
+        ));
+      ?></strong>
+      <button type="submit" class="button" form="psc-sidscm-unblock-form" name="intervenant_id" value="<?php echo esc_attr($intervenant['id']); ?>" data-testid="sidscm-debloquer-<?php echo esc_attr($intervenant['id']); ?>"><?php esc_html_e('Lever le blocage', 'periscolaire-registration'); ?><span class="screen-reader-text"> <?php
+        /* translators: %s: nom de l'intervenant */
+        echo esc_html(sprintf(__('de %s', 'periscolaire-registration'), $intervenant['nom']));
+      ?></span></button>
+      <?php endif; ?>
     </p>
   <?php endforeach; $new_index = count($psc_intervenants); ?>
   <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <input type="text" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][nom]" value="" placeholder="<?php esc_attr_e('Nouvel intervenant', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nom du nouvel intervenant', 'periscolaire-registration'); ?>" maxlength="120">
+    <input type="text" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][nom]" value="" placeholder="<?php esc_attr_e('Nouvel intervenant', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Prénom et nom du nouvel intervenant', 'periscolaire-registration'); ?>" maxlength="120">
     <input type="password" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][code]" value="" placeholder="<?php esc_attr_e('Code individuel', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Code individuel du nouvel intervenant', 'periscolaire-registration'); ?>" aria-describedby="psc-sidscm-code-min" minlength="<?php echo (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8); ?>" autocomplete="new-password">
     <input type="date" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][expires_at]" value="" aria-label="<?php esc_attr_e('Expiration', 'periscolaire-registration'); ?>">
     <label><input type="checkbox" name="sidscm_intervenants[<?php echo (int) $new_index; ?>][active]" value="1" checked> <?php esc_html_e('Actif', 'periscolaire-registration'); ?></label>
@@ -633,6 +629,11 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </table>
 
 <?php submit_button(__('Enregistrer', 'periscolaire-registration')); ?>
+</form>
+<?php // Levée d'un blocage d'intervenant (SAC-02) : formulaire distinct, visé par l'attribut form des boutons « Lever le blocage ». ?>
+<form id="psc-sidscm-unblock-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+<?php wp_nonce_field('psc_sidscm_unblock'); ?>
+<input type="hidden" name="action" value="psc_sidscm_unblock">
 </form>
 </div>
 

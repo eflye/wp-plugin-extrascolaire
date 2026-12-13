@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-13T17:01:16+00:00\n"
+"POT-Creation-Date: 2026-12-13T18:14:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -39,10 +39,10 @@ msgstr ""
 #: includes/class-psc-admin-calendar-v2.php:81
 #: includes/class-psc-admin-cantine.php:132
 #: includes/class-psc-admin-cantine.php:302
-#: includes/class-psc-admin-config.php:424
-#: includes/class-psc-admin-config.php:444
-#: includes/class-psc-admin-config.php:460
-#: includes/class-psc-admin-config.php:473
+#: includes/class-psc-admin-config.php:439
+#: includes/class-psc-admin-config.php:459
+#: includes/class-psc-admin-config.php:475
+#: includes/class-psc-admin-config.php:488
 #: includes/class-psc-admin-familles.php:334
 #: includes/class-psc-admin-familles.php:356
 #: includes/class-psc-admin-familles.php:367
@@ -56,24 +56,24 @@ msgstr ""
 #: includes/class-psc-admin-invoices.php:369
 #: includes/class-psc-admin-invoices.php:377
 #: includes/class-psc-admin-invoices.php:384
-#: includes/class-psc-admin-maintenance.php:122
+#: includes/class-psc-admin-maintenance.php:125
 #: includes/class-psc-admin-requests.php:17
 #: includes/class-psc-admin-requests.php:42
 #: includes/class-psc-admin-school-years.php:261
 #: includes/class-psc-admin-school-years.php:307
-#: includes/class-psc-admin.php:930
+#: includes/class-psc-admin.php:940
 #: includes/class-psc-conversations-admin.php:21
 #: includes/class-psc-conversations-admin.php:31
 #: includes/class-psc-conversations-admin.php:47
 #: includes/class-psc-conversations-admin.php:75
 #: includes/class-psc-impersonation.php:366
-#: includes/class-psc-messages-admin.php:24
-#: includes/class-psc-messages-admin.php:281
-#: includes/class-psc-messages-admin.php:303
-#: includes/class-psc-messages-admin.php:315
-#: includes/class-psc-requests.php:799
-#: includes/class-psc-requests.php:1193
-#: includes/class-psc-requests.php:1237
+#: includes/class-psc-messages-admin.php:29
+#: includes/class-psc-messages-admin.php:305
+#: includes/class-psc-messages-admin.php:327
+#: includes/class-psc-messages-admin.php:339
+#: includes/class-psc-requests.php:827
+#: includes/class-psc-requests.php:1221
+#: includes/class-psc-requests.php:1265
 msgid "Accès refusé."
 msgstr ""
 
@@ -105,46 +105,46 @@ msgstr ""
 msgid "Chaîne d’intégrité vérifiée sur les %d dernières lignes : aucune rupture."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:168
+#: includes/class-psc-admin-audit.php:170
 #: templates/admin-audit.php:57
 msgid "Compteur de défaillances du journal remis à zéro."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:207
+#: includes/class-psc-admin-audit.php:209
 msgid "Durées de rétention du journal d’audit modifiées."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:219
+#: includes/class-psc-admin-audit.php:221
 msgid "Horodatage (UTC)"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:220
+#: includes/class-psc-admin-audit.php:222
 msgid "Horodatage (local)"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:221
+#: includes/class-psc-admin-audit.php:223
 msgid "Requête"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:222
+#: includes/class-psc-admin-audit.php:224
 #: templates/admin-audit.php:135
 msgid "Type d’acteur"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:223
+#: includes/class-psc-admin-audit.php:225
 #: templates/admin-audit.php:203
 msgid "Acteur"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:224
+#: includes/class-psc-admin-audit.php:226
 msgid "Pour le compte de (famille)"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:225
+#: includes/class-psc-admin-audit.php:227
 msgid "Code action"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:226
+#: includes/class-psc-admin-audit.php:228
 #: templates/admin-annees.php:274
 #: templates/admin-audit.php:204
 #: templates/admin-children.php:81
@@ -152,9 +152,9 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:227
+#: includes/class-psc-admin-audit.php:229
 #: templates/admin-audit.php:155
-#: templates/admin-maintenance.php:230
+#: templates/admin-maintenance.php:232
 #: templates/admin-menu-choix-detail.php:113
 #: templates/admin-menu-choix-recap.php:31
 #: templates/admin-messages-edit.php:16
@@ -162,23 +162,23 @@ msgstr ""
 msgid "Catégorie"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:228
+#: includes/class-psc-admin-audit.php:230
 #: templates/admin-audit.php:175
 #: templates/admin-audit.php:207
 msgid "Résultat"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:229
+#: includes/class-psc-admin-audit.php:231
 msgid "Type d’objet"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:230
+#: includes/class-psc-admin-audit.php:232
 #: templates/admin-audit.php:205
 msgid "Objet"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:231
-#: includes/class-psc-messages-admin.php:331
+#: includes/class-psc-admin-audit.php:233
+#: includes/class-psc-messages-admin.php:355
 #: templates/admin-annees.php:188
 #: templates/admin-audit.php:144
 #: templates/admin-children.php:29
@@ -188,9 +188,9 @@ msgstr ""
 #: templates/admin-conversations-list.php:64
 #: templates/admin-conversations-list.php:88
 #: templates/admin-factures.php:226
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 #: templates/admin-pickup-persons.php:53
-#: templates/admin-requests.php:183
+#: templates/admin-requests.php:210
 #: templates/admin-supplier-orders.php:172
 #: templates/portal-documents.php:2
 #: templates/portal-enfants.php:2
@@ -200,10 +200,10 @@ msgstr ""
 msgid "Famille"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:232
+#: includes/class-psc-admin-audit.php:234
 #: includes/class-psc-mailer.php:501
 #: includes/class-psc-mailer.php:731
-#: includes/class-psc-sidscm.php:205
+#: includes/class-psc-sidscm.php:224
 #: templates/admin-assurances.php:33
 #: templates/admin-passage-annee.php:36
 #: templates/admin-supplier-orders.php:172
@@ -212,51 +212,51 @@ msgstr ""
 msgid "Enfant"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:233
+#: includes/class-psc-admin-audit.php:235
 #: templates/admin-audit.php:206
 msgid "Résumé"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:234
+#: includes/class-psc-admin-audit.php:236
 msgid "Détails (JSON)"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:235
+#: includes/class-psc-admin-audit.php:237
 msgid "IP"
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:236
-#: includes/class-psc-messages-admin.php:331
+#: includes/class-psc-admin-audit.php:238
+#: includes/class-psc-messages-admin.php:355
 msgid "Canal"
 msgstr ""
 
 #. translators: 1: format (csv/ods), 2: number of rows
-#: includes/class-psc-admin-audit.php:304
+#: includes/class-psc-admin-audit.php:306
 #, php-format
 msgid "Export %1$s du journal d’audit (%2$d lignes)."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:314
+#: includes/class-psc-admin-audit.php:316
 msgid "Trop d’exports du journal d’audit ont été demandés récemment. Réessayez dans quelques minutes."
 msgstr ""
 
 #. translators: %d: maximum number of rows for the ODS export
-#: includes/class-psc-admin-audit.php:360
+#: includes/class-psc-admin-audit.php:362
 #, php-format
 msgid "Trop de lignes (%1$d) pour un export ODS, limité à %2$d pour préserver la mémoire du serveur. Réduisez la période filtrée ou utilisez l’export CSV, qui n’a pas cette limite."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:370
+#: includes/class-psc-admin-audit.php:372
 msgid "L’extension PHP ZipArchive est requise pour générer l’export ODS."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:383
-#: includes/class-psc-admin-audit.php:389
+#: includes/class-psc-admin-audit.php:385
+#: includes/class-psc-admin-audit.php:391
 #: includes/class-psc-invoices.php:977
 msgid "Création du fichier d’export impossible."
 msgstr ""
 
-#: includes/class-psc-admin-audit.php:397
+#: includes/class-psc-admin-audit.php:399
 msgid "Journal d’audit"
 msgstr ""
 
@@ -409,79 +409,85 @@ msgstr ""
 msgid "Réglages"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:40
+#: includes/class-psc-admin-config.php:41
 #, php-format
 msgid "Tarif %1$s : %2$s € à partir du %3$s."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:57
+#. translators: %s: nom de l'intervenant
+#: includes/class-psc-admin-config.php:67
+#, php-format
+msgid "Blocage de l’intervenant %s levé."
+msgstr ""
+
+#: includes/class-psc-admin-config.php:84
 #: templates/admin-settings.php:8
 msgid "Tarif à venir supprimé."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:114
-#: templates/admin-settings.php:198
+#: includes/class-psc-admin-config.php:141
+#: templates/admin-settings.php:192
 msgid "Adresse de la mairie"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:115
-#: templates/admin-settings.php:207
+#: includes/class-psc-admin-config.php:142
+#: templates/admin-settings.php:201
 msgid "Notifications des échanges familles"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:116
+#: includes/class-psc-admin-config.php:143
 msgid "URL du calendrier officiel (adresse web publique, http ou https)"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:117
-#: templates/admin-settings.php:344
+#: includes/class-psc-admin-config.php:144
+#: templates/admin-settings.php:338
 msgid "E-mail de contact"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:118
-#: templates/admin-settings.php:358
+#: includes/class-psc-admin-config.php:145
+#: templates/admin-settings.php:352
 msgid "Identifiant créancier SEPA (ICS)"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:119
-#: templates/admin-settings.php:367
+#: includes/class-psc-admin-config.php:146
+#: templates/admin-settings.php:361
 msgid "IBAN du compte créancier"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:120
-#: templates/admin-settings.php:374
+#: includes/class-psc-admin-config.php:147
+#: templates/admin-settings.php:368
 msgid "BIC de la banque du créancier"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:121
-#: templates/admin-settings.php:435
+#: includes/class-psc-admin-config.php:148
+#: templates/admin-settings.php:429
 msgid "E-mail du DPO"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:122
-#: templates/admin-settings.php:443
+#: includes/class-psc-admin-config.php:149
+#: templates/admin-settings.php:437
 msgid "E-mail pour exercer ses droits"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:123
-#: templates/admin-settings.php:451
+#: includes/class-psc-admin-config.php:150
+#: templates/admin-settings.php:445
 msgid "Adresse de la notice complète"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:124
+#: includes/class-psc-admin-config.php:151
 msgid "Fenêtre de réinscription (ouverture et fermeture toutes deux renseignées, l’ouverture au plus tard le jour de la fermeture)"
 msgstr ""
 
-#: includes/class-psc-admin-config.php:437
+#: includes/class-psc-admin-config.php:452
 msgid "Modèles d’e-mails modifiés."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:452
+#: includes/class-psc-admin-config.php:467
 #, php-format
 msgid "Modèle d’e-mail « %s » réinitialisé."
 msgstr ""
 
-#: includes/class-psc-admin-config.php:466
+#: includes/class-psc-admin-config.php:481
 msgid "Tous les modèles d’e-mails réinitialisés."
 msgstr ""
 
@@ -603,8 +609,7 @@ msgstr ""
 #: templates/admin-children.php:81
 #: templates/admin-parents.php:217
 #: templates/admin-pickup-persons.php:18
-#: templates/admin-requests.php:100
-#: templates/admin-settings.php:619
+#: templates/admin-requests.php:121
 #: templates/guest-request.php:59
 #: templates/guest-request.php:103
 #: templates/partials/guest-child-row.php:29
@@ -631,7 +636,7 @@ msgstr ""
 #: includes/class-psc-privacy.php:905
 #: templates/admin-children.php:81
 #: templates/admin-pickup-persons.php:18
-#: templates/admin-requests.php:100
+#: templates/admin-requests.php:121
 #: templates/guest-request.php:55
 #: templates/guest-request.php:99
 #: templates/partials/guest-child-row.php:23
@@ -656,7 +661,7 @@ msgstr ""
 #: templates/admin-children.php:43
 #: templates/admin-children.php:81
 #: templates/admin-passage-annee.php:36
-#: templates/admin-requests.php:100
+#: templates/admin-requests.php:121
 #: templates/admin-supplier-orders.php:212
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:26
@@ -674,7 +679,7 @@ msgstr ""
 #: templates/admin-annees.php:137
 #: templates/admin-messages-list.php:19
 #: templates/admin-pickup-persons.php:49
-#: templates/admin-requests.php:183
+#: templates/admin-requests.php:210
 #: templates/portal-profil.php:134
 msgid "Date"
 msgstr ""
@@ -689,7 +694,7 @@ msgstr ""
 #: templates/portal-planning-1.php:117
 #: templates/portal-planning-2.php:181
 #: templates/portal-planning-2.php:248
-#: templates/sidscm.php:53
+#: templates/sidscm.php:52
 msgid "Jour"
 msgstr ""
 
@@ -802,14 +807,14 @@ msgid "Le journal d’audit montre la mise à jour du schéma et, s’il a eu li
 msgstr ""
 
 #. translators: 1: version du plugin, 2: nombre d'étapes restantes
-#: includes/class-psc-admin-maintenance.php:212
+#: includes/class-psc-admin-maintenance.php:215
 #, php-format
 msgid "Version %1$s : %2$d étape de maintenance reste à faire."
 msgid_plural "Version %1$s : %2$d étapes de maintenance restent à faire."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-admin-maintenance.php:217
+#: includes/class-psc-admin-maintenance.php:220
 msgid "Ouvrir Périscolaire › Maintenance"
 msgstr ""
 
@@ -1011,27 +1016,27 @@ msgstr ""
 msgid "Ce fichier n’existe plus."
 msgstr ""
 
-#: includes/class-psc-admin-menu-propositions.php:227
+#: includes/class-psc-admin-menu-propositions.php:240
 msgid "ligne des jours (LUNDI…) introuvable"
 msgstr ""
 
-#: includes/class-psc-admin-menu-propositions.php:228
+#: includes/class-psc-admin-menu-propositions.php:241
 msgid "colonne « Enf » introuvable"
 msgstr ""
 
-#: includes/class-psc-admin-menu-propositions.php:229
+#: includes/class-psc-admin-menu-propositions.php:242
 msgid "aucun plat reconnu"
 msgstr ""
 
-#: includes/class-psc-admin-menu-propositions.php:230
+#: includes/class-psc-admin-menu-propositions.php:243
 msgid "dates de la semaine non reconnues"
 msgstr ""
 
-#: includes/class-psc-admin-menu-propositions.php:231
+#: includes/class-psc-admin-menu-propositions.php:244
 msgid "semaine déjà présente dans une autre feuille"
 msgstr ""
 
-#: includes/class-psc-admin-menu-propositions.php:232
+#: includes/class-psc-admin-menu-propositions.php:245
 msgid "feuille illisible"
 msgstr ""
 
@@ -1104,7 +1109,7 @@ msgstr ""
 
 #: includes/class-psc-admin.php:237
 #: includes/class-psc-conversations-frontend.php:244
-#: templates/admin-settings.php:306
+#: templates/admin-settings.php:300
 msgid "Facturation"
 msgstr ""
 
@@ -1125,7 +1130,7 @@ msgstr ""
 
 #: includes/class-psc-admin.php:243
 #: templates/admin-requests.php:3
-#: templates/admin-settings.php:243
+#: templates/admin-settings.php:237
 msgid "Demandes d'inscription"
 msgstr ""
 
@@ -1134,8 +1139,8 @@ msgid "Fiches familles"
 msgstr ""
 
 #: includes/class-psc-admin.php:247
-#: includes/class-psc-messages-admin.php:331
-#: templates/admin-messages-stats.php:12
+#: includes/class-psc-messages-admin.php:355
+#: templates/admin-messages-stats.php:14
 #: templates/guest-request.php:5
 #: templates/portal-planning-2.php:145
 msgid "Enfants"
@@ -1143,7 +1148,7 @@ msgstr ""
 
 #: includes/class-psc-admin.php:248
 #: templates/admin-assurances.php:3
-#: templates/admin-settings.php:279
+#: templates/admin-settings.php:273
 msgid "Assurances scolaires"
 msgstr ""
 
@@ -1342,134 +1347,142 @@ msgstr ""
 msgid "Une nouvelle tentative est faite à chaque ouverture du backoffice : cet avertissement disparaîtra seul dès que la contrainte sera posée. S'il persiste, la cause est côté hébergement (dépassement de quota, moteur de table non transactionnel) ou une donnée à corriger dans la liste ci-dessus."
 msgstr ""
 
-#: includes/class-psc-admin.php:743
+#: includes/class-psc-admin.php:746
 msgid "Périscolaire — le journal d’audit signale un problème."
 msgstr ""
 
-#: includes/class-psc-admin.php:745
+#: includes/class-psc-admin.php:748
 #, php-format
 msgid "%d écriture du journal a échoué (repli sur le fichier journal-acces.log)."
 msgid_plural "%d écritures du journal ont échoué (repli sur le fichier journal-acces.log)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-admin.php:748
+#. translators: %d: nombre de verrous de chaînage manqués
+#: includes/class-psc-admin.php:753
+#, php-format
+msgid "%d écriture du journal a eu lieu sans le verrou de chaînage (délai dépassé) : la vérification d’intégrité peut signaler une rupture qui n’est pas une altération."
+msgid_plural "%d écritures du journal ont eu lieu sans le verrou de chaînage (délai dépassé) : la vérification d’intégrité peut signaler une rupture qui n’est pas une altération."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-psc-admin.php:758
 msgid "Actions non classées dans le registre d’audit (journalisées sous « inconnu.action ») :"
 msgstr ""
 
-#: includes/class-psc-admin.php:752
+#: includes/class-psc-admin.php:762
 msgid "Voir les actions non classées dans le journal"
 msgstr ""
 
-#: includes/class-psc-admin.php:754
+#: includes/class-psc-admin.php:764
 msgid "Voir le journal"
 msgstr ""
 
-#: includes/class-psc-admin.php:759
+#: includes/class-psc-admin.php:769
 msgid "Remettre le compteur à zéro"
 msgstr ""
 
-#: includes/class-psc-admin.php:775
+#: includes/class-psc-admin.php:785
 msgid "mise à null à la suppression"
 msgstr ""
 
-#: includes/class-psc-admin.php:776
+#: includes/class-psc-admin.php:786
 msgid "suppression refusée tant que la ligne est citée"
 msgstr ""
 
-#: includes/class-psc-admin.php:777
+#: includes/class-psc-admin.php:787
 msgid "suppression en cascade"
 msgstr ""
 
-#: includes/class-psc-admin.php:783
+#: includes/class-psc-admin.php:793
 #, php-format
 msgid "Clé étrangère %1$s.%2$s → %3$s (%4$s)"
 msgstr ""
 
-#: includes/class-psc-admin.php:793
+#: includes/class-psc-admin.php:803
 msgid "Unicité de l’e-mail du second parent : plusieurs foyers partagent la même adresse de second parent, à corriger dans Familles avant la pose."
 msgstr ""
 
-#: includes/class-psc-admin.php:794
+#: includes/class-psc-admin.php:804
 msgid "Unicité de l’e-mail du second parent entre foyers."
 msgstr ""
 
 #. translators: %s: table (school_years ou child_school_years)
-#: includes/class-psc-admin.php:800
+#: includes/class-psc-admin.php:810
 #, php-format
 msgid "Contrainte CHECK sur %s.statut (statuts autorisés)."
 msgstr ""
 
-#: includes/class-psc-admin.php:806
+#: includes/class-psc-admin.php:816
 msgid "Contrainte CHECK sur envois.statut (états d’envoi autorisés)."
 msgstr ""
 
 #. translators: 1: constraint type, 2: table, 3: column
-#: includes/class-psc-admin.php:811
+#: includes/class-psc-admin.php:821
 #, php-format
 msgid "Contrainte %1$s sur %2$s.%3$s."
 msgstr ""
 
-#: includes/class-psc-admin.php:846
+#: includes/class-psc-admin.php:856
 #, php-format
 msgid "%d demande(s) d'inscription en attente de traitement"
 msgstr ""
 
-#: includes/class-psc-admin.php:847
+#: includes/class-psc-admin.php:857
 msgid "Aucune demande d'inscription en attente"
 msgstr ""
 
-#: includes/class-psc-admin.php:858
+#: includes/class-psc-admin.php:868
 #, php-format
 msgid "%d échange non lu"
 msgid_plural "%d échanges non lus"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-admin.php:875
+#: includes/class-psc-admin.php:885
 #, php-format
 msgid "Menu de cantine — semaine du %s : %s"
 msgstr ""
 
-#: includes/class-psc-admin.php:877
+#: includes/class-psc-admin.php:887
 msgid "envoyé"
 msgstr ""
 
-#: includes/class-psc-admin.php:877
+#: includes/class-psc-admin.php:887
 msgid "saisi, pas encore envoyé"
 msgstr ""
 
-#: includes/class-psc-admin.php:877
+#: includes/class-psc-admin.php:887
 msgid "pas encore saisi"
 msgstr ""
 
-#: includes/class-psc-admin.php:890
+#: includes/class-psc-admin.php:900
 msgid "envoyée"
 msgstr ""
 
-#: includes/class-psc-admin.php:892
+#: includes/class-psc-admin.php:902
 msgid "enregistrée mais pas envoyée, à vérifier"
 msgstr ""
 
-#: includes/class-psc-admin.php:894
+#: includes/class-psc-admin.php:904
 msgid "pas encore envoyée"
 msgstr ""
 
-#: includes/class-psc-admin.php:898
+#: includes/class-psc-admin.php:908
 #, php-format
 msgid "Commande fournisseur — semaine du %s : %s"
 msgstr ""
 
-#: includes/class-psc-admin.php:909
+#: includes/class-psc-admin.php:919
 msgid "Aucune année scolaire configurée — définissez dates, vacances et fériés pour ouvrir le planning"
 msgstr ""
 
-#: includes/class-psc-admin.php:918
+#: includes/class-psc-admin.php:928
 #, php-format
 msgid "L'année scolaire se termine dans %d jour(s) — préparez la suivante (dates, vacances, fériés)"
 msgstr ""
 
-#: includes/class-psc-admin.php:919
+#: includes/class-psc-admin.php:929
 msgid "L'année scolaire est terminée — configurez la suivante"
 msgstr ""
 
@@ -1529,14 +1542,14 @@ msgstr ""
 
 #. translators: %d: identifiant de la famille
 #: includes/class-psc-audit.php:298
-#: includes/class-psc-parents.php:618
+#: includes/class-psc-parents.php:628
 #, php-format
 msgid "Famille #%d (titulaire)"
 msgstr ""
 
 #. translators: %d: identifiant de la famille
 #: includes/class-psc-audit.php:301
-#: includes/class-psc-parents.php:621
+#: includes/class-psc-parents.php:631
 #, php-format
 msgid "Famille #%d (second parent)"
 msgstr ""
@@ -1544,7 +1557,7 @@ msgstr ""
 #. translators: %d: identifiant de la famille
 #: includes/class-psc-audit.php:304
 #: includes/class-psc-audit.php:741
-#: includes/class-psc-parents.php:627
+#: includes/class-psc-parents.php:637
 #, php-format
 msgid "Famille #%d"
 msgstr ""
@@ -1585,7 +1598,7 @@ msgid "Pièce jointe de l’échange #%d téléchargée par la mairie."
 msgstr ""
 
 #: includes/class-psc-conversations-admin.php:156
-#: includes/class-psc-messages-admin.php:255
+#: includes/class-psc-messages-admin.php:277
 #: templates/frontend-conversations.php:35
 msgid "Message envoyé."
 msgstr ""
@@ -1758,7 +1771,7 @@ msgid "Impossible d’enregistrer la conversation."
 msgstr ""
 
 #: includes/class-psc-conversations.php:141
-#: includes/class-psc-messages-admin.php:267
+#: includes/class-psc-messages-admin.php:291
 #: includes/class-psc-messages.php:106
 msgid "Impossible d’enregistrer le message."
 msgstr ""
@@ -1800,7 +1813,7 @@ msgid "version n° %1$d du %2$s"
 msgstr ""
 
 #: includes/class-psc-email-templates.php:23
-#: templates/admin-settings.php:258
+#: templates/admin-settings.php:252
 msgid "Lien de connexion"
 msgstr ""
 
@@ -2237,11 +2250,11 @@ msgstr ""
 msgid "Le montant total est affiché dans un encadré. La facture PDF est jointe au message."
 msgstr ""
 
-#: includes/class-psc-envois.php:73
+#: includes/class-psc-envois.php:74
 msgid "Toutes les 15 minutes"
 msgstr ""
 
-#: includes/class-psc-envois.php:196
+#: includes/class-psc-envois.php:197
 #: includes/class-psc-invoices.php:1212
 #: includes/class-psc-invoices.php:1288
 msgid "L'envoi du mail a échoué."
@@ -2326,7 +2339,7 @@ msgid "Aller à « Mon profil » dans l’espace famille"
 msgstr ""
 
 #: includes/class-psc-frontend-menus.php:35
-#: includes/class-psc-parents.php:536
+#: includes/class-psc-parents.php:546
 msgid "Trop de tentatives. Réessayez plus tard."
 msgstr ""
 
@@ -2466,7 +2479,7 @@ msgstr[1] ""
 #: templates/admin-audit.php:102
 #: templates/admin-audit.php:109
 #: templates/admin-audit.php:116
-#: templates/admin-settings.php:271
+#: templates/admin-settings.php:265
 msgid "jours"
 msgstr ""
 
@@ -2499,10 +2512,10 @@ msgstr ""
 #: includes/class-psc-frontend.php:172
 #: includes/class-psc-privacy.php:542
 #: includes/class-psc-privacy.php:908
-#: includes/class-psc-sidscm.php:925
+#: includes/class-psc-sidscm.php:1133
 #: templates/admin-pickup-persons.php:18
-#: templates/admin-requests.php:49
-#: templates/admin-settings.php:334
+#: templates/admin-requests.php:53
+#: templates/admin-settings.php:328
 #: templates/guest-request.php:63
 #: templates/guest-request.php:111
 #: templates/portal-habilitations.php:23
@@ -2703,7 +2716,7 @@ msgid "Mon profil"
 msgstr ""
 
 #: includes/class-psc-frontend.php:320
-#: templates/admin-settings.php:489
+#: templates/admin-settings.php:483
 #: templates/portal-documents.php:3
 msgid "Documents"
 msgstr ""
@@ -2715,9 +2728,9 @@ msgid "Réinscription"
 msgstr ""
 
 #: includes/class-psc-frontend.php:435
-#: includes/class-psc-sidscm.php:788
+#: includes/class-psc-sidscm.php:996
 #: templates/admin-children.php:94
-#: templates/admin-requests.php:122
+#: templates/admin-requests.php:149
 #: templates/admin-supplier-orders.php:62
 #: templates/email/supplier-order.php:59
 #: templates/partials/guest-child-row.php:49
@@ -2727,9 +2740,9 @@ msgid "Sans porc"
 msgstr ""
 
 #: includes/class-psc-frontend.php:436
-#: includes/class-psc-sidscm.php:789
+#: includes/class-psc-sidscm.php:997
 #: templates/admin-children.php:95
-#: templates/admin-requests.php:123
+#: templates/admin-requests.php:150
 #: templates/partials/guest-child-row.php:50
 #: templates/portal-enfants.php:33
 #: templates/portal-enfants.php:219
@@ -2737,7 +2750,7 @@ msgid "Sans viande"
 msgstr ""
 
 #: includes/class-psc-frontend.php:440
-#: templates/admin-requests.php:100
+#: templates/admin-requests.php:121
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:41
 msgid "Allergies alimentaires"
@@ -2892,13 +2905,13 @@ msgid "Titulaire du compte"
 msgstr ""
 
 #: includes/class-psc-invoices.php:943
-#: includes/class-psc-messages-admin.php:331
+#: includes/class-psc-messages-admin.php:355
 #: includes/class-psc-privacy.php:539
 #: includes/class-psc-privacy.php:839
 #: templates/admin-messages-edit.php:35
 #: templates/admin-parents.php:217
-#: templates/admin-requests.php:47
-#: templates/admin-requests.php:183
+#: templates/admin-requests.php:51
+#: templates/admin-requests.php:210
 #: templates/guest-request.php:107
 #: templates/portal-profil.php:282
 msgid "E-mail"
@@ -3295,8 +3308,8 @@ msgstr ""
 #: includes/class-psc-mailer.php:346
 #: includes/class-psc-mailer.php:502
 #: includes/class-psc-mailer.php:732
-#: templates/admin-settings.php:51
-#: templates/admin-settings.php:95
+#: templates/admin-settings.php:45
+#: templates/admin-settings.php:89
 msgid "Prestation"
 msgstr ""
 
@@ -3454,7 +3467,7 @@ msgstr ""
 #: includes/class-psc-mailer.php:708
 #: includes/class-psc-privacy.php:885
 #: templates/admin-children.php:108
-#: templates/admin-settings.php:69
+#: templates/admin-settings.php:63
 #, php-format
 msgid "du %1$s au %2$s"
 msgstr ""
@@ -3890,33 +3903,33 @@ msgstr ""
 msgid "Famille #%d (lien de désinscription des menus)"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:31
+#: includes/class-psc-messages-admin.php:36
 #: templates/admin-messages-edit.php:7
 #: templates/admin-messages-list.php:4
 msgid "Nouveau message"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:32
+#: includes/class-psc-messages-admin.php:37
 msgid "Suivi du message"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:43
+#: includes/class-psc-messages-admin.php:48
 msgid "Confirmer l’envoi de ce message ? Le ciblage sera figé et le message ne pourra plus être modifié."
 msgstr ""
 
 #. translators: %d: nombre de caractères du titre
-#: includes/class-psc-messages-admin.php:47
+#: includes/class-psc-messages-admin.php:52
 #, php-format
 msgid "%d / 160 caractères"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:48
+#: includes/class-psc-messages-admin.php:53
 msgid "Titre du message"
 msgstr ""
 
 #. translators: %d: nombre
 #. translators: %d: nombre de familles
-#: includes/class-psc-messages-admin.php:50
+#: includes/class-psc-messages-admin.php:55
 #: templates/admin-messages-edit.php:32
 #, php-format
 msgid "%d famille"
@@ -3925,14 +3938,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: nombre
-#: includes/class-psc-messages-admin.php:50
+#: includes/class-psc-messages-admin.php:55
 #, php-format
 msgid "%d familles"
 msgstr ""
 
 #. translators: %d: nombre
 #. translators: %d: nombre d'enfants
-#: includes/class-psc-messages-admin.php:52
+#: includes/class-psc-messages-admin.php:57
 #: templates/admin-messages-edit.php:34
 #, php-format
 msgid "%d enfant concerné"
@@ -3941,14 +3954,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: nombre
-#: includes/class-psc-messages-admin.php:52
+#: includes/class-psc-messages-admin.php:57
 #, php-format
 msgid "%d enfants concernés"
 msgstr ""
 
 #. translators: %d: nombre
 #. translators: %d: nombre de familles destinataires
-#: includes/class-psc-messages-admin.php:54
+#: includes/class-psc-messages-admin.php:59
 #: templates/admin-messages-edit.php:23
 #, php-format
 msgid "Envoyer à %d famille"
@@ -3957,144 +3970,152 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: nombre
-#: includes/class-psc-messages-admin.php:54
+#: includes/class-psc-messages-admin.php:59
 #, php-format
 msgid "Envoyer à %d familles"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:55
+#: includes/class-psc-messages-admin.php:60
 msgid "Choisir une pièce jointe"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:56
+#: includes/class-psc-messages-admin.php:61
 msgid "Le fichier dépasse 5 Mo."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:57
-#: includes/class-psc-messages-admin.php:224
+#: includes/class-psc-messages-admin.php:62
+#: includes/class-psc-messages-admin.php:246
 #: templates/admin-messages-edit.php:35
 msgid "Espace famille"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:58
+#: includes/class-psc-messages-admin.php:63
 msgid "Espace famille + e-mail"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:59
+#: includes/class-psc-messages-admin.php:64
 msgid "avec pièce jointe"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:60
+#: includes/class-psc-messages-admin.php:65
 msgid "sans pièce jointe"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:215
+#: includes/class-psc-messages-admin.php:237
 #: templates/admin-messages-list.php:15
 msgid "Brouillon"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:216
+#: includes/class-psc-messages-admin.php:238
 #: templates/admin-messages-list.php:15
 msgid "Programmé"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:217
+#: includes/class-psc-messages-admin.php:239
 #: includes/class-psc-privacy.php:520
 #: templates/admin-messages-list.php:15
 msgid "Envoyé"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:225
+#: includes/class-psc-messages-admin.php:247
 msgid "Lien de l’e-mail"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:226
+#: includes/class-psc-messages-admin.php:248
 #: templates/admin-messages-edit.php:35
 msgid "Notification navigateur"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:238
+#: includes/class-psc-messages-admin.php:260
 msgid "Toutes les familles"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:239
+#: includes/class-psc-messages-admin.php:261
 msgid "Une école"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:240
+#: includes/class-psc-messages-admin.php:262
 msgid "Un service"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:241
+#: includes/class-psc-messages-admin.php:263
 msgid "Familles précises"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:253
+#: includes/class-psc-messages-admin.php:275
 msgid "Brouillon enregistré."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:254
+#: includes/class-psc-messages-admin.php:276
 msgid "Message programmé."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:256
+#: includes/class-psc-messages-admin.php:278
 msgid "Message supprimé."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:257
+#: includes/class-psc-messages-admin.php:279
 msgid "Options enregistrées."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:258
+#: includes/class-psc-messages-admin.php:280
 msgid "Relance envoyée aux familles qui n’ont pas lu le message."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:259
+#: includes/class-psc-messages-admin.php:281
 msgid "Aucune relance envoyée : ce message n’a pas été diffusé par e-mail, ou toutes les familles l’ont déjà lu."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:260
+#: includes/class-psc-messages-admin.php:282
+msgid "Les e-mails en échec sont renvoyés. Les familles déjà servies ne reçoivent rien de plus."
+msgstr ""
+
+#: includes/class-psc-messages-admin.php:283
+msgid "Aucun e-mail en échec à renvoyer pour ce message."
+msgstr ""
+
+#: includes/class-psc-messages-admin.php:284
 msgid "Message de test envoyé à votre adresse."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:261
+#: includes/class-psc-messages-admin.php:285
 msgid "L’envoi du message de test a échoué."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:262
+#: includes/class-psc-messages-admin.php:286
 msgid "Ce formulaire a déjà été envoyé : aucun nouvel envoi n’a été fait."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:263
+#: includes/class-psc-messages-admin.php:287
 msgid "Ce message a déjà été envoyé et ne peut plus être modifié."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:264
+#: includes/class-psc-messages-admin.php:288
 #: includes/class-psc-messages.php:75
 msgid "Le titre et le message sont obligatoires."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:265
+#: includes/class-psc-messages-admin.php:289
 #: includes/class-psc-messages.php:80
 msgid "Date de programmation invalide."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:266
+#: includes/class-psc-messages-admin.php:290
 #: includes/class-psc-messages.php:86
 msgid "La pièce jointe doit être un PDF, JPG ou PNG de 5 Mo maximum."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:268
-#: includes/class-psc-messages-admin.php:317
+#: includes/class-psc-messages-admin.php:292
+#: includes/class-psc-messages-admin.php:341
 #: includes/class-psc-messages.php:161
 msgid "Message introuvable."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:269
+#: includes/class-psc-messages-admin.php:293
 msgid "Aucune famille ne correspond à ce ciblage : le message n’a pas été envoyé. Modifiez les destinataires."
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:331
+#: includes/class-psc-messages-admin.php:355
 #: includes/class-psc-privacy.php:531
 #: includes/class-psc-privacy.php:537
 #: includes/class-psc-privacy.php:909
@@ -4103,7 +4124,7 @@ msgstr ""
 #: templates/admin-children.php:81
 #: templates/admin-conversations-list.php:68
 #: templates/admin-messages-list.php:19
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 #: templates/admin-parents.php:217
 #: templates/portal-enfants.php:123
 #: templates/portal-enfants.php:129
@@ -4112,21 +4133,21 @@ msgstr ""
 msgid "Statut"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:331
+#: includes/class-psc-messages-admin.php:355
 msgid "Date de lecture"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:332
+#: includes/class-psc-messages-admin.php:356
 #: templates/admin-messages-stats.php:8
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 msgid "A vu"
 msgstr ""
 
-#: includes/class-psc-messages-admin.php:332
+#: includes/class-psc-messages-admin.php:356
 #: templates/admin-conversations-list.php:78
 #: templates/admin-messages-stats.php:3
 #: templates/admin-messages-stats.php:8
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 msgid "Non lu"
 msgstr ""
 
@@ -4172,19 +4193,20 @@ msgstr ""
 msgid "Envoi impossible."
 msgstr ""
 
-#: includes/class-psc-messages.php:205
+#. translators: 1: nombre d'échecs, 2: identifiant du message
+#: includes/class-psc-messages.php:238
 #, php-format
-msgid "%d échec(s) d’envoi sur le lot d’e-mails du message #%d."
+msgid "%1$d échec(s) d’envoi sur le lot d’e-mails du message #%2$d."
 msgstr ""
 
 #. translators: %d: identifiant du message
-#: includes/class-psc-messages.php:225
+#: includes/class-psc-messages.php:333
 #, php-format
 msgid "Envoi programmé du message #%d annulé : aucune famille ne correspond au ciblage, le message est repassé en brouillon."
 msgstr ""
 
 #. translators: %d: nombre de messages supprimés
-#: includes/class-psc-messages.php:288
+#: includes/class-psc-messages.php:396
 #, php-format
 msgid "%d message de la mairie supprimé un an après la fin de son année scolaire."
 msgid_plural "%d messages de la mairie supprimés un an après la fin de leur année scolaire."
@@ -4196,210 +4218,209 @@ msgid "Le fichier est vide ou dépasse 10 Mo."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:199
+#: includes/class-psc-parents.php:201
 #, php-format
 msgid "Lien de connexion envoyé au titulaire de la famille #%d."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:201
+#: includes/class-psc-parents.php:203
 #, php-format
 msgid "Lien de connexion envoyé au second parent de la famille #%d."
 msgstr ""
 
-#: includes/class-psc-parents.php:234
+#: includes/class-psc-parents.php:244
 msgid "Demande de lien de connexion bloquée par la limite de débit."
 msgstr ""
 
-#: includes/class-psc-parents.php:282
+#: includes/class-psc-parents.php:292
 msgid "Tentative de connexion avec un jeton inconnu."
 msgstr ""
 
-#: includes/class-psc-parents.php:291
+#: includes/class-psc-parents.php:301
 msgid "Tentative de connexion avec un jeton expiré."
 msgstr ""
 
-#: includes/class-psc-parents.php:302
+#: includes/class-psc-parents.php:312
 msgid "Tentative de connexion avec un jeton invalide."
 msgstr ""
 
 #. translators: %s: libellé de l'acteur, ex. « Famille #12 (titulaire) »
-#: includes/class-psc-parents.php:332
+#: includes/class-psc-parents.php:342
 #, php-format
 msgid "Connexion : %s."
 msgstr ""
 
-#: includes/class-psc-parents.php:370
+#: includes/class-psc-parents.php:380
 msgid "Lien d’une notification d’échange expiré."
 msgstr ""
 
-#: includes/class-psc-parents.php:371
+#: includes/class-psc-parents.php:381
 msgid "Lien de notification d’échange inconnu."
 msgstr ""
 
 #. translators: %s: libellé de l'acteur, ex. « Famille #12 (titulaire) »
-#: includes/class-psc-parents.php:386
+#: includes/class-psc-parents.php:396
 #, php-format
 msgid "Connexion depuis une notification d’échange : %s."
 msgstr ""
 
-#: includes/class-psc-parents.php:408
-#: includes/class-psc-parents.php:995
+#: includes/class-psc-parents.php:418
+#: includes/class-psc-parents.php:1005
 #: templates/admin-parents.php:12
 msgid "Adresse e-mail invalide."
 msgstr ""
 
-#: includes/class-psc-parents.php:417
+#: includes/class-psc-parents.php:427
 msgid "Trop de demandes de changement d’adresse. Réessayez demain."
 msgstr ""
 
-#: includes/class-psc-parents.php:423
+#: includes/class-psc-parents.php:433
 msgid "Cette adresse est déjà utilisée par une autre famille."
 msgstr ""
 
-#: includes/class-psc-parents.php:472
+#: includes/class-psc-parents.php:482
 msgid "Changement d’adresse e-mail demandé (confirmation envoyée à la nouvelle adresse, avis à l’ancienne)."
 msgstr ""
 
-#: includes/class-psc-parents.php:508
-#: includes/class-psc-parents.php:532
+#: includes/class-psc-parents.php:518
+#: includes/class-psc-parents.php:542
 msgid "Annuler le changement d’adresse e-mail"
 msgstr ""
 
-#: includes/class-psc-parents.php:511
-#: includes/class-psc-parents.php:543
+#: includes/class-psc-parents.php:521
+#: includes/class-psc-parents.php:553
 msgid "Ce lien d’annulation n’est pas valide, a expiré ou a déjà été utilisé. Si vous n’êtes pas à l’origine d’un changement d’adresse, contactez la mairie."
 msgstr ""
 
-#: includes/class-psc-parents.php:514
+#: includes/class-psc-parents.php:524
 msgid "Une demande de changement de l’adresse de connexion de votre espace famille a été faite. Si vous n’en êtes pas à l’origine, annulez-la : votre adresse actuelle restera (ou redeviendra) l’adresse de connexion, et toutes les sessions ouvertes seront fermées."
 msgstr ""
 
-#: includes/class-psc-parents.php:519
+#: includes/class-psc-parents.php:529
 msgid "Annuler le changement d’adresse"
 msgstr ""
 
-#: includes/class-psc-parents.php:533
+#: includes/class-psc-parents.php:543
 msgid "Aller à l’espace famille"
 msgstr ""
 
-#: includes/class-psc-parents.php:550
+#: includes/class-psc-parents.php:560
 msgid "Ce compte n’est plus actif. Contactez la mairie."
 msgstr ""
 
-#: includes/class-psc-parents.php:560
+#: includes/class-psc-parents.php:570
 msgid "Annulation momentanément impossible, merci de réessayer."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:579
+#: includes/class-psc-parents.php:589
 #, php-format
 msgid "Changement d’adresse e-mail de la famille #%d annulé depuis l’ancienne adresse : ancienne adresse rétablie, sessions révoquées."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:581
+#: includes/class-psc-parents.php:591
 #, php-format
 msgid "Changement d’adresse e-mail de la famille #%d contesté depuis l’ancienne adresse : rétablissement impossible (adresse déjà utilisée), sessions révoquées."
 msgstr ""
 
-#: includes/class-psc-parents.php:584
+#: includes/class-psc-parents.php:594
 msgid "Le changement d’adresse avait déjà été confirmé et votre ancienne adresse ne peut pas être rétablie automatiquement. Les sessions ouvertes ont été fermées. Contactez la mairie pour retrouver l’accès à votre espace."
 msgstr ""
 
-#: includes/class-psc-parents.php:586
+#: includes/class-psc-parents.php:596
 msgid "Le changement d’adresse a été annulé : votre ancienne adresse est de nouveau l’adresse de connexion. Toutes les sessions ouvertes ont été fermées ; reconnectez-vous en demandant un lien. Si vous n’êtes pas à l’origine de ce changement, prévenez la mairie."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:601
+#: includes/class-psc-parents.php:611
 #, php-format
 msgid "Changement d’adresse e-mail de la famille #%d annulé depuis l’ancienne adresse."
 msgstr ""
 
-#: includes/class-psc-parents.php:603
+#: includes/class-psc-parents.php:613
 msgid "La demande de changement d’adresse a été annulée : votre adresse actuelle reste l’adresse de connexion. Si vous n’êtes pas à l’origine de cette demande, prévenez la mairie."
 msgstr ""
 
-#: includes/class-psc-parents.php:606
+#: includes/class-psc-parents.php:616
 msgid "Aucun changement d’adresse n’est en cours : il a déjà été annulé ou remplacé par une autre demande."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:624
+#: includes/class-psc-parents.php:634
 #, php-format
 msgid "Famille #%d (ancienne adresse)"
 msgstr ""
 
-#: includes/class-psc-parents.php:685
+#: includes/class-psc-parents.php:695
 msgid "Confirmer la nouvelle adresse e-mail"
 msgstr ""
 
 #. translators: %s: nouvelle adresse e-mail
-#: includes/class-psc-parents.php:688
+#: includes/class-psc-parents.php:698
 #, php-format
 msgid "Confirmez que %s devient l’adresse de connexion de votre espace famille. Les sessions ouvertes seront fermées : vous recevrez vos prochains liens de connexion à cette adresse."
 msgstr ""
 
-#: includes/class-psc-parents.php:696
+#: includes/class-psc-parents.php:706
 msgid "Confirmer la nouvelle adresse"
 msgstr ""
 
-#: includes/class-psc-parents.php:747
+#: includes/class-psc-parents.php:757
 msgid "Nouvelle adresse e-mail confirmée."
 msgstr ""
 
-#: includes/class-psc-parents.php:998
-#: includes/class-psc-parents.php:1111
+#: includes/class-psc-parents.php:1008
+#: includes/class-psc-parents.php:1121
 #: templates/admin-parents.php:14
 msgid "Enregistrement momentanément impossible, merci de réessayer."
 msgstr ""
 
-#: includes/class-psc-parents.php:1012
+#: includes/class-psc-parents.php:1022
 msgid "Cette adresse est déjà enregistrée."
 msgstr ""
 
-#: includes/class-psc-parents.php:1016
-#: includes/class-psc-parents.php:1189
+#: includes/class-psc-parents.php:1026
+#: includes/class-psc-parents.php:1199
 msgid "L’adresse du second parent doit être différente de celle du titulaire."
 msgstr ""
 
-#: includes/class-psc-parents.php:1019
-#: includes/class-psc-parents.php:1196
-#: templates/frontend-guest.php:57
+#: includes/class-psc-parents.php:1029
+#: includes/class-psc-parents.php:1206
 #: templates/frontend-portal.php:181
 msgid "Cette adresse e-mail est déjà utilisée par un autre foyer."
 msgstr ""
 
-#: includes/class-psc-parents.php:1073
-#: includes/class-psc-requests.php:1036
+#: includes/class-psc-parents.php:1083
+#: includes/class-psc-requests.php:1064
 msgid "Création du foyer impossible."
 msgstr ""
 
 #. translators: %d: identifiant de la famille
-#: includes/class-psc-parents.php:1091
+#: includes/class-psc-parents.php:1101
 #, php-format
 msgid "Famille #%d créée."
 msgstr ""
 
-#: includes/class-psc-parents.php:1165
+#: includes/class-psc-parents.php:1175
 msgid "IBAN invalide."
 msgstr ""
 
-#: includes/class-psc-parents.php:1174
+#: includes/class-psc-parents.php:1184
 #: templates/admin-parents.php:25
 msgid "BIC invalide."
 msgstr ""
 
-#: includes/class-psc-parents.php:1183
+#: includes/class-psc-parents.php:1193
 msgid "E-mail du second parent invalide."
 msgstr ""
 
-#: includes/class-psc-parents.php:1205
+#: includes/class-psc-parents.php:1215
 msgid "Téléphone du second parent invalide."
 msgstr ""
 
-#: includes/class-psc-parents.php:1213
+#: includes/class-psc-parents.php:1223
 #: templates/admin-parents.php:23
 msgid "Pays du titulaire invalide : utilisez un code ISO de deux lettres."
 msgstr ""
@@ -4552,7 +4573,7 @@ msgstr ""
 #: templates/admin-conversations-list.php:40
 #: templates/admin-messages-edit.php:18
 #: templates/admin-messages-list.php:19
-#: templates/admin-requests.php:53
+#: templates/admin-requests.php:65
 #: templates/frontend-conversations.php:214
 msgid "Message"
 msgstr ""
@@ -4703,7 +4724,7 @@ msgid "En attente de traitement"
 msgstr ""
 
 #: includes/class-psc-privacy.php:504
-#: templates/admin-requests.php:193
+#: templates/admin-requests.php:220
 msgid "Refusée"
 msgstr ""
 
@@ -4738,7 +4759,7 @@ msgstr ""
 
 #: includes/class-psc-privacy.php:521
 #: templates/admin-menu-choix.php:63
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 #: templates/admin-supplier-orders.php:258
 msgid "Échec de l’envoi"
 msgstr ""
@@ -4750,7 +4771,8 @@ msgstr ""
 
 #: includes/class-psc-privacy.php:532
 #: includes/class-psc-privacy.php:544
-#: includes/class-psc-sidscm.php:921
+#: includes/class-psc-sidscm.php:1129
+#: templates/admin-requests.php:57
 msgid "Second parent"
 msgstr ""
 
@@ -4764,7 +4786,7 @@ msgstr ""
 #: templates/admin-parents.php:77
 #: templates/admin-parents.php:78
 #: templates/admin-parents.php:90
-#: templates/admin-requests.php:67
+#: templates/admin-requests.php:79
 #: templates/portal-profil.php:154
 msgid "Mode de paiement"
 msgstr ""
@@ -5009,55 +5031,55 @@ msgid "%d demande(s) d’inscription purgée(s)."
 msgstr ""
 
 #. translators: 1: nombre de demandes supprimées, 2: identifiant de la demande confirmée
-#: includes/class-psc-requests.php:770
+#: includes/class-psc-requests.php:798
 #, php-format
 msgid "%1$d demande non confirmée remplacée par la demande d’inscription #%2$d."
 msgid_plural "%1$d demandes non confirmées remplacées par la demande d’inscription #%2$d."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-requests.php:932
+#: includes/class-psc-requests.php:960
 msgid "Demande déjà traitée."
 msgstr ""
 
-#: includes/class-psc-requests.php:946
+#: includes/class-psc-requests.php:974
 msgid "Clôture de la demande impossible."
 msgstr ""
 
-#: includes/class-psc-requests.php:950
+#: includes/class-psc-requests.php:978
 msgid "Validation de la demande impossible."
 msgstr ""
 
 #. translators: 1: identifiant de la demande, 2: identifiant de la famille
-#: includes/class-psc-requests.php:957
+#: includes/class-psc-requests.php:985
 #, php-format
 msgid "Demande d’inscription #%1$d validée (famille #%2$d)."
 msgstr ""
 
-#: includes/class-psc-requests.php:1030
+#: includes/class-psc-requests.php:1058
 msgid "Mise à jour du foyer impossible."
 msgstr ""
 
-#: includes/class-psc-requests.php:1075
+#: includes/class-psc-requests.php:1103
 msgid "Création de l'enfant impossible."
 msgstr ""
 
-#: includes/class-psc-requests.php:1081
+#: includes/class-psc-requests.php:1109
 msgid "Inscription de l'enfant impossible."
 msgstr ""
 
-#: includes/class-psc-requests.php:1181
+#: includes/class-psc-requests.php:1209
 msgid "Un justificatif n’a pas pu être rattaché ; la zone d’attente est conservée pour reprise."
 msgstr ""
 
 #. translators: %d: identifiant de la demande
-#: includes/class-psc-requests.php:1229
+#: includes/class-psc-requests.php:1257
 #, php-format
 msgid "Demande d’inscription #%d refusée."
 msgstr ""
 
 #. translators: %d: identifiant de la demande
-#: includes/class-psc-requests.php:1262
+#: includes/class-psc-requests.php:1290
 #, php-format
 msgid "Demande d’inscription #%d supprimée."
 msgstr ""
@@ -5170,7 +5192,7 @@ msgid "Aucun événement trouvé dans le flux."
 msgstr ""
 
 #: includes/class-psc-school-calendar.php:748
-#: includes/class-psc-school-years.php:155
+#: includes/class-psc-school-year.php:490
 msgid "Dates invalides."
 msgstr ""
 
@@ -5213,82 +5235,81 @@ msgstr ""
 msgid "La fermeture n’a pas pu être enregistrée : aucune famille n’a été prévenue."
 msgstr ""
 
-#: includes/class-psc-school-year.php:409
-msgid "Clé d'année ou dates invalides."
-msgstr ""
-
-#: includes/class-psc-school-year.php:412
-#: includes/class-psc-school-years.php:158
+#: includes/class-psc-school-year.php:493
 msgid "La date de fin doit être après la date de début."
 msgstr ""
 
-#: includes/class-psc-school-year.php:417
-msgid "La date de début ne correspond pas à cette année scolaire."
-msgstr ""
-
-#: includes/class-psc-school-year.php:460
-msgid "Le calendrier de l’année n’a pas pu être enregistré."
-msgstr ""
-
 #. translators: %s: clé d'année, ex. 2026-2027
-#: includes/class-psc-school-years.php:165
+#: includes/class-psc-school-year.php:512
 #, php-format
 msgid "L’année %s existe déjà : une seule année par rentrée."
 msgstr ""
 
-#: includes/class-psc-school-years.php:192
+#: includes/class-psc-school-year.php:540
 #: templates/admin-annees.php:22
 msgid "L’année scolaire n’a pas pu être créée."
 msgstr ""
 
-#: includes/class-psc-school-years.php:226
-#: includes/class-psc-school-years.php:258
-#: includes/class-psc-school-years.php:341
+#: includes/class-psc-school-year.php:572
+#: includes/class-psc-school-year.php:602
+#: includes/class-psc-school-year.php:674
 msgid "Année scolaire introuvable."
 msgstr ""
 
-#: includes/class-psc-school-years.php:239
-#: includes/class-psc-school-years.php:349
+#: includes/class-psc-school-year.php:586
+#: includes/class-psc-school-year.php:682
 #: templates/admin-annees.php:21
 msgid "L’année scolaire n’a pas pu être modifiée."
 msgstr ""
 
-#: includes/class-psc-school-years.php:260
+#: includes/class-psc-school-year.php:604
 #: templates/admin-annees.php:19
 msgid "Impossible de supprimer l'année active : activez-en une autre au préalable."
 msgstr ""
 
-#: includes/class-psc-school-years.php:343
+#: includes/class-psc-school-year.php:676
 #: templates/admin-annees.php:20
 msgid "Impossible d’archiver l’année active : activez-en une autre au préalable."
 msgstr ""
 
-#: includes/class-psc-school-years.php:732
+#: includes/class-psc-school-year.php:699
+msgid "Clé d'année ou dates invalides."
+msgstr ""
+
+#: includes/class-psc-school-year.php:707
+msgid "La date de début ne correspond pas à cette année scolaire."
+msgstr ""
+
+#: includes/class-psc-school-year.php:750
+msgid "Le calendrier de l’année n’a pas pu être enregistré."
+msgstr ""
+
+#: includes/class-psc-school-years.php:464
 msgid "Année cible introuvable."
 msgstr ""
 
-#: includes/class-psc-school-years.php:738
+#: includes/class-psc-school-years.php:470
 msgid "Choisissez une classe ou « Ne pas inscrire » pour chaque enfant sans réponse."
 msgstr ""
 
-#: includes/class-psc-school-years.php:761
-#: includes/class-psc-school-years.php:766
+#: includes/class-psc-school-years.php:493
+#: includes/class-psc-school-years.php:498
 msgid "Le passage d’année n’a pas pu être enregistré : rien n’a été modifié."
 msgstr ""
 
-#: includes/class-psc-school-years.php:811
+#: includes/class-psc-school-years.php:543
 msgid "— Classe —"
 msgstr ""
 
-#: includes/class-psc-school-years.php:812
+#: includes/class-psc-school-years.php:544
 msgid "Petite Section (PS)"
 msgstr ""
 
-#: includes/class-psc-school-years.php:813
+#: includes/class-psc-school-years.php:545
 msgid "Moyenne Section (MS)"
 msgstr ""
 
-#: includes/class-psc-school-years.php:814
+#: includes/class-psc-school-years.php:546
 msgid "Grande Section (GS)"
 msgstr ""
 
@@ -5410,12 +5431,12 @@ msgid "Débiteur (titulaire du compte à débiter)"
 msgstr ""
 
 #: includes/class-psc-sepa-mandate.php:125
-#: templates/admin-requests.php:74
+#: templates/admin-requests.php:86
 msgid "IBAN :"
 msgstr ""
 
 #: includes/class-psc-sepa-mandate.php:129
-#: templates/admin-requests.php:75
+#: templates/admin-requests.php:87
 msgid "BIC :"
 msgstr ""
 
@@ -5439,13 +5460,13 @@ msgstr ""
 msgid "Merci d'imprimer ce mandat, de le signer, puis de l'adresser à votre banque afin d'autoriser les prélèvements. Conservez-en une copie."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:156
+#: includes/class-psc-sidscm.php:175
 msgid "Aucun enfant attendu ce jour pour ce service."
 msgstr ""
 
 #. translators: %s: nombre d'enfants pointés présents
-#: includes/class-psc-sidscm.php:161
-#: includes/class-psc-sidscm.php:163
+#: includes/class-psc-sidscm.php:180
+#: includes/class-psc-sidscm.php:182
 #, php-format
 msgid "%s présent"
 msgid_plural "%s présents"
@@ -5453,8 +5474,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: nombre d'enfants pointés absents
-#: includes/class-psc-sidscm.php:165
-#: includes/class-psc-sidscm.php:167
+#: includes/class-psc-sidscm.php:184
+#: includes/class-psc-sidscm.php:186
 #, php-format
 msgid "%s absent"
 msgid_plural "%s absents"
@@ -5462,8 +5483,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: nombre d'enfants restant à pointer
-#: includes/class-psc-sidscm.php:169
-#: includes/class-psc-sidscm.php:171
+#: includes/class-psc-sidscm.php:188
+#: includes/class-psc-sidscm.php:190
 #, php-format
 msgid "%s à pointer"
 msgid_plural "%s à pointer"
@@ -5471,197 +5492,205 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: libellé du bouton Présent, 2: libellé du bouton Absent
-#: includes/class-psc-sidscm.php:173
+#: includes/class-psc-sidscm.php:192
 #, php-format
 msgid "Pour chaque enfant, touchez %1$s ou %2$s."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:174
+#: includes/class-psc-sidscm.php:193
 msgid "Présent"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:175
+#: includes/class-psc-sidscm.php:194
 msgid "Absent"
 msgstr ""
 
 #. translators: %s: prénom et nom de l'enfant
-#: includes/class-psc-sidscm.php:177
+#: includes/class-psc-sidscm.php:196
 #, php-format
 msgid "Présence de %s"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:178
+#: includes/class-psc-sidscm.php:197
 msgid "Tous présents"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:179
+#: includes/class-psc-sidscm.php:198
 msgid "pointage terminé"
 msgstr ""
 
 #. translators: 1: nombre de présents (« 2 présents »), 2: nombre d'absents (« 0 absent »)
-#: includes/class-psc-sidscm.php:181
+#: includes/class-psc-sidscm.php:200
 #, php-format
 msgid "Pointage terminé : %1$s, %2$s."
 msgstr ""
 
 #. translators: %s: prénom et nom de l'enfant
-#: includes/class-psc-sidscm.php:185
+#: includes/class-psc-sidscm.php:204
 #, php-format
 msgid "Enregistrement impossible : le pointage de %s n’a pas été modifié."
 msgstr ""
 
 #. translators: %s: prénom et nom de l'enfant
-#: includes/class-psc-sidscm.php:187
+#: includes/class-psc-sidscm.php:206
 #, php-format
 msgid "Enregistrement impossible : l’heure de %s n’a pas été modifiée."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:188
+#: includes/class-psc-sidscm.php:207
 msgid "Enregistrement impossible : la liste n’a pas été modifiée."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:189
+#: includes/class-psc-sidscm.php:208
 msgid "Vérifiez la connexion et réessayez."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:190
+#: includes/class-psc-sidscm.php:209
 msgid "Trop de demandes depuis cette connexion : réessayez dans une heure ou prévenez la mairie."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:191
+#: includes/class-psc-sidscm.php:210
 msgid "La page a expiré : rechargez-la puis saisissez à nouveau votre code."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:192
+#: includes/class-psc-sidscm.php:211
 msgid "La liste n’est plus à jour (jour fermé ou inscription modifiée) : verrouillez l’écran puis rouvrez-le pour la recharger."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:193
-#: templates/sidscm.php:36
+#: includes/class-psc-sidscm.php:212
+#: templates/sidscm.php:31
 msgid "Code incorrect. Réessayez."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:194
+#: includes/class-psc-sidscm.php:213
 msgid "Trop de tentatives : l’accès est bloqué pendant une heure. Prévenez la mairie si besoin."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:195
+#: includes/class-psc-sidscm.php:214
 msgid "Code accepté, mais la liste n’a pas pu être chargée. Réessayez."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:196
+#: includes/class-psc-sidscm.php:215
 msgid "aujourd’hui"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:197
+#: includes/class-psc-sidscm.php:216
 msgid "Autorisés"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:198
+#: includes/class-psc-sidscm.php:217
 msgid "Arrivée"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:199
+#: includes/class-psc-sidscm.php:218
 msgid "Départ"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:200
+#: includes/class-psc-sidscm.php:219
 msgid "Aucune personne autorisée renseignée."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:201
+#: includes/class-psc-sidscm.php:220
 msgid "Personnes autorisées consultables uniquement pour la semaine en cours."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:202
+#: includes/class-psc-sidscm.php:221
 msgid "Semaine à consulter"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:203
+#: includes/class-psc-sidscm.php:222
 msgid "Chargement impossible. Réessayez."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:204
+#: includes/class-psc-sidscm.php:223
 msgid "semaine"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:206
+#: includes/class-psc-sidscm.php:225
 msgid "Midi sans repas — à ne pas compter dans les couverts"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:207
+#: includes/class-psc-sidscm.php:226
 msgid "Contact d’urgence"
 msgstr ""
 
 #. translators: %s: prénom et nom de l'enfant
-#: includes/class-psc-sidscm.php:209
+#: includes/class-psc-sidscm.php:228
 #, php-format
 msgid "Contact d’urgence des parents de %s"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:210
+#: includes/class-psc-sidscm.php:229
 msgid "Chargement des numéros…"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:211
+#: includes/class-psc-sidscm.php:230
 msgid "Aucun numéro renseigné : contactez la mairie."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:212
+#: includes/class-psc-sidscm.php:231
 msgid "aucun numéro"
 msgstr ""
 
 #. translators: 1: libellé du numéro (Mobile, Fixe…), 2: prénom et nom du parent
-#: includes/class-psc-sidscm.php:214
+#: includes/class-psc-sidscm.php:233
 #, php-format
 msgid "Appeler %2$s (%1$s)"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:341
-msgid "écran intervenants (ancien code partagé)"
+#. translators: %s: nom de l'intervenant
+#: includes/class-psc-sidscm.php:591
+#, php-format
+msgid "Intervenant %s bloqué une heure : trop de codes erronés, toutes connexions confondues."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:579
+#. translators: %s: nom de l'intervenant
+#: includes/class-psc-sidscm.php:593
+#, php-format
+msgid "Intervenant %s bloqué une heure depuis une connexion : trop de codes erronés."
+msgstr ""
+
+#: includes/class-psc-sidscm.php:784
 msgid "Code d’accès intervenants invalide."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:585
+#: includes/class-psc-sidscm.php:793
 msgid "Écran intervenants déverrouillé."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:601
+#: includes/class-psc-sidscm.php:809
 msgid "Écran intervenants verrouillé."
 msgstr ""
 
 #. translators: 1: date du lundi, 2: date du vendredi (jj/mm/aaaa)
-#: includes/class-psc-sidscm.php:631
+#: includes/class-psc-sidscm.php:839
 #, php-format
 msgid "Semaine du %1$s au %2$s"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:790
+#: includes/class-psc-sidscm.php:998
 #: templates/admin-supplier-orders.php:61
 #: templates/email/supplier-order.php:58
 msgid "Standard"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:796
+#: includes/class-psc-sidscm.php:1004
 msgid "Signalement alimentaire : voir la mairie (PAI)"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:878
+#: includes/class-psc-sidscm.php:1086
 msgid "Contacts d’urgence des parents consultés depuis l’écran intervenants."
 msgstr ""
 
-#: includes/class-psc-sidscm.php:911
+#: includes/class-psc-sidscm.php:1119
 msgid "Titulaire"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:915
+#: includes/class-psc-sidscm.php:1123
 msgid "Mobile"
 msgstr ""
 
-#: includes/class-psc-sidscm.php:916
+#: includes/class-psc-sidscm.php:1124
 msgid "Fixe"
 msgstr ""
 
@@ -5879,7 +5908,7 @@ msgid "Préavis de modification"
 msgstr ""
 
 #: templates/admin-annees.php:103
-#: templates/admin-settings.php:153
+#: templates/admin-settings.php:147
 msgid "heures"
 msgstr ""
 
@@ -5949,7 +5978,7 @@ msgstr ""
 #: templates/admin-menu-notes.php:39
 #: templates/admin-menus.php:127
 #: templates/admin-parents.php:217
-#: templates/admin-requests.php:183
+#: templates/admin-requests.php:210
 #: templates/admin-supplier-orders.php:243
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:123
@@ -6110,7 +6139,7 @@ msgid "Archivée"
 msgstr ""
 
 #: templates/admin-annees.php:300
-#: templates/admin-settings.php:635
+#: templates/admin-settings.php:631
 #: templates/admin-supplier-settings.php:75
 #: templates/portal-enfants.php:81
 #: templates/portal-habilitations.php:91
@@ -6147,11 +6176,11 @@ msgstr ""
 #: templates/admin-menus.php:202
 #: templates/admin-parents.php:265
 #: templates/admin-parents.php:285
-#: templates/admin-requests.php:202
-#: templates/admin-settings.php:392
-#: templates/admin-settings.php:407
-#: templates/admin-settings.php:505
-#: templates/admin-settings.php:522
+#: templates/admin-requests.php:229
+#: templates/admin-settings.php:386
+#: templates/admin-settings.php:401
+#: templates/admin-settings.php:499
+#: templates/admin-settings.php:516
 msgid "Supprimer"
 msgstr ""
 
@@ -6174,7 +6203,7 @@ msgstr ""
 #: templates/admin-annees.php:350
 #: templates/admin-annees.php:375
 #: templates/admin-parents.php:162
-#: templates/admin-requests.php:183
+#: templates/admin-requests.php:210
 #: templates/admin-supplier-orders.php:222
 #: templates/portal-profil.php:135
 msgid "Motif"
@@ -6185,7 +6214,7 @@ msgid "Ex : Formation des enseignants, Vacances de la Toussaint"
 msgstr ""
 
 #: templates/admin-annees.php:354
-#: templates/frontend-guest.php:83
+#: templates/frontend-guest.php:82
 #: templates/frontend-portal.php:205
 #: templates/portal-dashboard.php:45
 msgid "Fermer"
@@ -6569,7 +6598,7 @@ msgstr ""
 
 #: templates/admin-calendar-v2.php:37
 #: templates/admin-supplier-orders.php:239
-#: templates/sidscm.php:54
+#: templates/sidscm.php:53
 msgid "Semaine"
 msgstr ""
 
@@ -6751,24 +6780,24 @@ msgid "tous"
 msgstr ""
 
 #: templates/admin-children.php:81
-#: templates/admin-requests.php:100
+#: templates/admin-requests.php:121
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:27
 msgid "Naissance"
 msgstr ""
 
 #: templates/admin-children.php:81
-#: templates/admin-requests.php:100
+#: templates/admin-requests.php:121
 msgid "Régime cantine"
 msgstr ""
 
 #: templates/admin-children.php:81
-#: templates/admin-requests.php:129
+#: templates/admin-requests.php:156
 msgid "Signalement alimentaire"
 msgstr ""
 
 #: templates/admin-children.php:81
-#: templates/admin-requests.php:100
+#: templates/admin-requests.php:121
 msgid "Assurance"
 msgstr ""
 
@@ -6802,7 +6831,7 @@ msgid "Repas cantine"
 msgstr ""
 
 #: templates/admin-children.php:126
-#: templates/admin-settings.php:108
+#: templates/admin-settings.php:102
 msgid "À partir du"
 msgstr ""
 
@@ -7454,7 +7483,7 @@ msgstr ""
 #: templates/admin-factures.php:277
 #: templates/admin-parents.php:79
 #: templates/admin-parents.php:91
-#: templates/admin-requests.php:86
+#: templates/admin-requests.php:98
 #: templates/guest-request.php:144
 #: templates/portal-profil.php:176
 msgid "Chèque ou espèces"
@@ -7892,89 +7921,97 @@ msgid "Limitation de fréquence des formulaires publics active (codes des interv
 msgstr ""
 
 #: templates/admin-maintenance.php:182
+msgid "Au moins un intervenant actif peut ouvrir l’écran des intervenants (Réglages › Listes intervenantes SIDSCM)."
+msgstr ""
+
+#: templates/admin-maintenance.php:183
 msgid "Modèles d’e-mails relus pour cette version (modèles ajoutés ou modifiés compris)."
 msgstr ""
 
-#: templates/admin-maintenance.php:188
+#: templates/admin-maintenance.php:189
 msgid "Fait :"
 msgstr ""
 
-#: templates/admin-maintenance.php:188
+#: templates/admin-maintenance.php:189
 msgid "À faire :"
 msgstr ""
 
-#: templates/admin-maintenance.php:190
+#: templates/admin-maintenance.php:191
 #: templates/frontend-conversations.php:89
 msgid "Ouvrir"
 msgstr ""
 
-#: templates/admin-maintenance.php:191
+#: templates/admin-maintenance.php:192
 msgid "Il se désactive par l’hébergeur, hors du backoffice : option psc_invoice_debug_delete à supprimer."
 msgstr ""
 
-#: templates/admin-maintenance.php:192
+#: templates/admin-maintenance.php:193
+msgid "L’ancien code partagé n’existe plus : sans intervenant nommé actif, personne ne peut pointer les présences."
+msgstr ""
+
+#: templates/admin-maintenance.php:194
 msgid "Elle est coupée quand le type d’environnement WordPress (WP_ENVIRONMENT_TYPE) vaut « local » ou « development » : en production, il doit rester « production ». À corriger par l’hébergeur."
 msgstr ""
 
-#: templates/admin-maintenance.php:200
+#: templates/admin-maintenance.php:202
 msgid "J’ai relu les modèles d’e-mails"
 msgstr ""
 
-#: templates/admin-maintenance.php:203
+#: templates/admin-maintenance.php:205
 #, php-format
 msgid "Modèles relus %s."
 msgstr ""
 
-#: templates/admin-maintenance.php:208
+#: templates/admin-maintenance.php:210
 msgid "5. Recette"
 msgstr ""
 
-#: templates/admin-maintenance.php:213
+#: templates/admin-maintenance.php:215
 msgid "Cochez chaque point après l’avoir constaté vous-même, sur une famille de test."
 msgstr ""
 
-#: templates/admin-maintenance.php:219
+#: templates/admin-maintenance.php:221
 msgid "Enregistrer la recette"
 msgstr ""
 
-#: templates/admin-maintenance.php:224
+#: templates/admin-maintenance.php:226
 msgid "Conservation des données"
 msgstr ""
 
-#: templates/admin-maintenance.php:225
+#: templates/admin-maintenance.php:227
 msgid "Simulation, sans rien supprimer : pour chaque catégorie, les lignes que la purge automatique supprimera à son prochain passage. Les purges s’exécutent d’elles-mêmes ; cette page ne les déclenche pas."
 msgstr ""
 
-#: templates/admin-maintenance.php:227
+#: templates/admin-maintenance.php:229
 msgid "Durées de conservation et prochaines purges"
 msgstr ""
 
-#: templates/admin-maintenance.php:231
+#: templates/admin-maintenance.php:233
 #: templates/admin-parents.php:161
 msgid "Durée"
 msgstr ""
 
-#: templates/admin-maintenance.php:232
+#: templates/admin-maintenance.php:234
 msgid "Lignes concernées"
 msgstr ""
 
-#: templates/admin-maintenance.php:233
+#: templates/admin-maintenance.php:235
 msgid "Prochaine exécution"
 msgstr ""
 
-#: templates/admin-maintenance.php:243
+#: templates/admin-maintenance.php:245
 msgid "Sans purge propre"
 msgstr ""
 
-#: templates/admin-maintenance.php:245
+#: templates/admin-maintenance.php:247
 msgid "Comptage impossible"
 msgstr ""
 
-#: templates/admin-maintenance.php:254
+#: templates/admin-maintenance.php:256
 msgid "Non planifiée"
 msgstr ""
 
-#: templates/admin-maintenance.php:256
+#: templates/admin-maintenance.php:258
 msgid "d/m/Y à H:i"
 msgstr ""
 
@@ -8718,7 +8755,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: templates/admin-menus.php:125
-#: templates/admin-settings.php:475
+#: templates/admin-settings.php:469
 msgid "Aperçu"
 msgstr ""
 
@@ -8967,20 +9004,28 @@ msgid_plural "Relancer les %d non-lecteurs"
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d: nombre de familles qui n'ont pas lu le message
-#: templates/admin-messages-stats.php:11
+#. translators: %d: nombre de familles dont l'e-mail n'a pas été accepté par le serveur d'envoi
+#: templates/admin-messages-stats.php:13
+#, php-format
+msgid "Relancer %d échec d’envoi"
+msgid_plural "Relancer les %d échecs d’envoi"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: nombre de familles dont l'e-mail n'a pas été accepté par le serveur d'envoi
+#: templates/admin-messages-stats.php:13
 msgid "Exporter CSV"
 msgstr ""
 
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 msgid "Lecture du message par famille destinataire"
 msgstr ""
 
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 msgid "Vu le"
 msgstr ""
 
-#: templates/admin-messages-stats.php:12
+#: templates/admin-messages-stats.php:14
 msgid "E-mail accepté"
 msgstr ""
 
@@ -9100,7 +9145,7 @@ msgstr ""
 
 #: templates/admin-parents.php:80
 #: templates/admin-parents.php:91
-#: templates/admin-requests.php:70
+#: templates/admin-requests.php:82
 #: templates/portal-profil.php:158
 msgid "Prélèvement automatique (SEPA)"
 msgstr ""
@@ -9220,8 +9265,8 @@ msgid "Terminée manuellement"
 msgstr ""
 
 #: templates/admin-parents.php:172
-#: templates/admin-settings.php:621
-#: templates/admin-settings.php:628
+#: templates/admin-settings.php:600
+#: templates/admin-settings.php:624
 msgid "Expiration"
 msgstr ""
 
@@ -9286,8 +9331,8 @@ msgid "jamais"
 msgstr ""
 
 #: templates/admin-parents.php:234
-#: templates/admin-settings.php:622
-#: templates/admin-settings.php:629
+#: templates/admin-settings.php:601
+#: templates/admin-settings.php:625
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:44
 #: templates/portal-enfants.php:46
@@ -9425,7 +9470,7 @@ msgid "Ne pas inscrire"
 msgstr ""
 
 #: templates/admin-passage-annee.php:58
-#: templates/admin-settings.php:539
+#: templates/admin-settings.php:533
 msgid "Sortie (fin de cycle périscolaire)"
 msgstr ""
 
@@ -9634,116 +9679,142 @@ msgstr ""
 msgid "Aucune demande en attente."
 msgstr ""
 
-#: templates/admin-requests.php:46
+#: templates/admin-requests.php:50
 msgid "Coordonnées de la demande"
 msgstr ""
 
-#: templates/admin-requests.php:51
+#: templates/admin-requests.php:63
 msgid "Reçue le"
 msgstr ""
 
-#: templates/admin-requests.php:56
-#: templates/admin-settings.php:493
+#: templates/admin-requests.php:68
+#: templates/admin-settings.php:487
 #: templates/portal-documents.php:14
 #: templates/portal-reinscription.php:50
 msgid "Règlement intérieur"
 msgstr ""
 
-#: templates/admin-requests.php:59
-#: templates/admin-requests.php:78
+#: templates/admin-requests.php:71
+#: templates/admin-requests.php:90
 msgid "Accepté le"
 msgstr ""
 
-#: templates/admin-requests.php:62
-#: templates/admin-requests.php:81
+#: templates/admin-requests.php:74
+#: templates/admin-requests.php:93
 msgid "Non accepté"
 msgstr ""
 
-#: templates/admin-requests.php:72
+#: templates/admin-requests.php:84
 msgid "Titulaire :"
 msgstr ""
 
-#: templates/admin-requests.php:73
+#: templates/admin-requests.php:85
 msgid "Adresse :"
 msgstr ""
 
-#: templates/admin-requests.php:76
+#: templates/admin-requests.php:88
 msgid "Règlement prélèvement :"
 msgstr ""
 
-#: templates/admin-requests.php:97
+#: templates/admin-requests.php:107
+msgid "Adresse du second parent déjà utilisée par un autre foyer."
+msgstr ""
+
+#: templates/admin-requests.php:108
+msgid "Une adresse ne peut ouvrir qu’un seul espace famille : la validation sera refusée tant que cette adresse reste celle d’un autre foyer. Le demandeur n’en a pas été informé (aucune réponse du formulaire public ne dit si une adresse est inscrite). Contactez la famille, puis refusez la demande, ou créez le foyer depuis Familles avec une autre adresse pour le second parent."
+msgstr ""
+
+#: templates/admin-requests.php:118
 msgid "Enfant(s) déclaré(s) — corrigez si nécessaire"
 msgstr ""
 
-#: templates/admin-requests.php:99
+#: templates/admin-requests.php:120
 msgid "Enfants déclarés dans la demande"
 msgstr ""
 
 #. translators: %d: numéro de l'enfant dans la demande (1, 2…)
-#: templates/admin-requests.php:113
+#: templates/admin-requests.php:130
+#, php-format
+msgid "Prénom de l’enfant %d"
+msgstr ""
+
+#. translators: %d: numéro de l'enfant dans la demande (1, 2…)
+#: templates/admin-requests.php:134
+#, php-format
+msgid "Nom de l’enfant %d"
+msgstr ""
+
+#. translators: %d: numéro de l'enfant dans la demande (1, 2…)
+#: templates/admin-requests.php:138
 #, php-format
 msgid "Classe de l’enfant %d"
 msgstr ""
 
-#: templates/admin-requests.php:130
+#. translators: %d: numéro de l'enfant dans la demande (1, 2…)
+#: templates/admin-requests.php:145
+#, php-format
+msgid "Date de naissance de l’enfant %d"
+msgstr ""
+
+#: templates/admin-requests.php:157
 msgid "La mairie contacte la famille. Après l'échange, activez « Cantine sans repas » sur la fiche de l'enfant s'il doit apporter son plat : il n'est alors plus compté dans les commandes et passe au tarif midi sans repas."
 msgstr ""
 
-#: templates/admin-requests.php:137
+#: templates/admin-requests.php:164
 msgid "Fournie"
 msgstr ""
 
-#: templates/admin-requests.php:138
+#: templates/admin-requests.php:165
 #: templates/portal-enfants.php:135
 msgid "Voir le fichier"
 msgstr ""
 
-#: templates/admin-requests.php:150
+#: templates/admin-requests.php:177
 msgid "Valider cette demande ? La famille recevra immédiatement son lien d'accès."
 msgstr ""
 
-#: templates/admin-requests.php:151
+#: templates/admin-requests.php:178
 msgid "Valider et donner l'accès"
 msgstr ""
 
-#: templates/admin-requests.php:157
+#: templates/admin-requests.php:184
 msgid "Refuser cette demande"
 msgstr ""
 
-#: templates/admin-requests.php:163
+#: templates/admin-requests.php:190
 msgid "Motif (facultatif)"
 msgstr ""
 
-#: templates/admin-requests.php:169
+#: templates/admin-requests.php:196
 msgid "Informer le demandeur par e-mail"
 msgstr ""
 
-#: templates/admin-requests.php:172
+#: templates/admin-requests.php:199
 msgid "Refuser la demande"
 msgstr ""
 
-#: templates/admin-requests.php:179
-#: templates/admin-requests.php:182
+#: templates/admin-requests.php:206
+#: templates/admin-requests.php:209
 msgid "Demandes traitées"
 msgstr ""
 
-#: templates/admin-requests.php:183
+#: templates/admin-requests.php:210
 msgid "Décision"
 msgstr ""
 
-#: templates/admin-requests.php:186
+#: templates/admin-requests.php:213
 msgid "Aucune demande traitée."
 msgstr ""
 
-#: templates/admin-requests.php:192
+#: templates/admin-requests.php:219
 msgid "Validée"
 msgstr ""
 
-#: templates/admin-requests.php:198
+#: templates/admin-requests.php:225
 msgid "Supprimer définitivement cette demande ?"
 msgstr ""
 
-#: templates/admin-requests.php:210
+#: templates/admin-requests.php:237
 msgid "Les demandes traitées sont supprimées automatiquement au bout de 90 jours, et les demandes non confirmées au bout de 7 jours."
 msgstr ""
 
@@ -9760,555 +9831,569 @@ msgstr ""
 msgid "Tarif non enregistré : vérifiez la prestation, le montant et la date."
 msgstr ""
 
+#: templates/admin-settings.php:11
+msgid "Blocage de l’intervenant levé : il peut de nouveau saisir son code, depuis toute connexion."
+msgstr ""
+
+#: templates/admin-settings.php:12
+msgid "Blocage non levé : intervenant introuvable."
+msgstr ""
+
 #. translators: %s: list of refused settings fields
-#: templates/admin-settings.php:18
+#: templates/admin-settings.php:20
 #, php-format
 msgid "Réglages enregistrés, sauf ces champs dont la saisie n’est pas valide : %s. Leur valeur précédente est conservée."
 msgstr ""
 
-#: templates/admin-settings.php:19
+#: templates/admin-settings.php:21
 msgid "champ inconnu"
 msgstr ""
 
 #. translators: 1: noms des intervenants concernés, 2: longueur minimale du code.
-#: templates/admin-settings.php:30
+#: templates/admin-settings.php:32
 #, php-format
 msgid "Code refusé pour %1$s : %2$d caractères minimum. L’ancien code est conservé ; un nouvel intervenant n’est pas créé."
 msgid_plural "Codes refusés pour %1$s : %2$d caractères minimum. Les anciens codes sont conservés ; un nouvel intervenant n’est pas créé."
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d: longueur minimale du code.
-#: templates/admin-settings.php:39
-#, php-format
-msgid "Code d’accès partagé refusé : %d caractères minimum. Le code précédent est conservé."
-msgstr ""
-
-#: templates/admin-settings.php:46
+#: templates/admin-settings.php:40
 msgid "Tarifs des prestations"
 msgstr ""
 
-#: templates/admin-settings.php:47
+#: templates/admin-settings.php:41
 msgid "Chaque tarif s’applique à partir de sa date : un changement de prix ne modifie jamais les jours précédents. La facture d’un mois applique à chaque jour le tarif de ce jour-là. Ces tarifs ne déclenchent aucun paiement en ligne (le service reste géré par la mairie)."
 msgstr ""
 
-#: templates/admin-settings.php:49
+#: templates/admin-settings.php:43
 msgid "Tarifs en vigueur et à venir, par prestation"
 msgstr ""
 
-#: templates/admin-settings.php:52
+#: templates/admin-settings.php:46
 msgid "Tarif du jour"
 msgstr ""
 
-#: templates/admin-settings.php:53
+#: templates/admin-settings.php:47
 msgid "Historique et tarifs à venir"
 msgstr ""
 
-#: templates/admin-settings.php:68
+#: templates/admin-settings.php:62
 #, php-format
 msgid "à partir du %s"
 msgstr ""
 
-#: templates/admin-settings.php:71
+#: templates/admin-settings.php:65
 msgid "(à venir)"
 msgstr ""
 
-#: templates/admin-settings.php:76
+#: templates/admin-settings.php:70
 #, php-format
 msgid "Supprimer le tarif à venir du %s"
 msgstr ""
 
-#: templates/admin-settings.php:89
+#: templates/admin-settings.php:83
 msgid "Nouveau tarif"
 msgstr ""
 
-#: templates/admin-settings.php:103
+#: templates/admin-settings.php:97
 msgid "Tarif"
 msgstr ""
 
-#: templates/admin-settings.php:105
+#: templates/admin-settings.php:99
 msgid "En euros, par exemple 5,80."
 msgstr ""
 
-#: templates/admin-settings.php:110
+#: templates/admin-settings.php:104
 msgid "Une date passée change les factures pas encore envoyées de la période ; une facture déjà envoyée n’est rectifiée qu’à sa prochaine régénération, avec archivage de la version remise."
 msgstr ""
 
-#: templates/admin-settings.php:113
+#: templates/admin-settings.php:107
 msgid "Enregistrer le tarif"
 msgstr ""
 
-#: templates/admin-settings.php:122
+#: templates/admin-settings.php:116
 msgid "Page de l'espace famille"
 msgstr ""
 
-#: templates/admin-settings.php:125
+#: templates/admin-settings.php:119
 msgid "Page « Espace famille »"
 msgstr ""
 
-#: templates/admin-settings.php:132
+#: templates/admin-settings.php:126
 msgid "Détection automatique (page contenant [periscolaire_form])"
 msgstr ""
 
 #. translators: %s: nom du shortcode, ex. [periscolaire_form]
-#: templates/admin-settings.php:139
+#: templates/admin-settings.php:133
 #, php-format
 msgid "Page WordPress contenant le shortcode %s, vers laquelle pointent les liens envoyés aux familles (connexion, planning, messages). Laissez sur détection automatique si une seule page utilise ce shortcode."
 msgstr ""
 
-#: templates/admin-settings.php:146
+#: templates/admin-settings.php:140
 msgid "Délai de modification"
 msgstr ""
 
-#: templates/admin-settings.php:147
+#: templates/admin-settings.php:141
 msgid "Au-delà de ce délai avant le jour concerné, les familles ne peuvent plus modifier leur planning en ligne, y compris via le bouton \"Annulation / signalement d'absence\" du tableau de bord. La mairie, elle, reste toujours en mesure de corriger depuis ce backoffice."
 msgstr ""
 
-#: templates/admin-settings.php:150
+#: templates/admin-settings.php:144
 msgid "Préavis minimum"
 msgstr ""
 
-#: templates/admin-settings.php:154
+#: templates/admin-settings.php:148
 msgid "48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai est enregistré dans l’année scolaire active, dont il est aussi modifiable depuis l’écran Années scolaires."
 msgstr ""
 
-#: templates/admin-settings.php:159
+#: templates/admin-settings.php:153
 msgid "Consultation des espaces famille"
 msgstr ""
 
-#: templates/admin-settings.php:162
+#: templates/admin-settings.php:156
 msgid "Transparence envers les familles"
 msgstr ""
 
-#: templates/admin-settings.php:167
+#: templates/admin-settings.php:161
 msgid "Indiquer aux familles les consultations de leur espace par la mairie"
 msgstr ""
 
-#: templates/admin-settings.php:169
+#: templates/admin-settings.php:163
 msgid "Activé par défaut. Les familles verront uniquement la date et le motif générique, jamais le nom de l’agent."
 msgstr ""
 
-#: templates/admin-settings.php:174
+#: templates/admin-settings.php:168
 msgid "Notifications"
 msgstr ""
 
-#: templates/admin-settings.php:177
-#: templates/admin-settings.php:180
+#: templates/admin-settings.php:171
+#: templates/admin-settings.php:174
 #: templates/admin-supplier-settings.php:30
 #: templates/admin-supplier-settings.php:59
 msgid "Copie à la mairie"
 msgstr ""
 
-#: templates/admin-settings.php:183
+#: templates/admin-settings.php:177
 msgid "Recevoir une copie de chaque planning validé par une famille"
 msgstr ""
 
-#: templates/admin-settings.php:187
+#: templates/admin-settings.php:181
 msgid "Recevoir un exemplaire du menu de la semaine envoyé aux familles"
 msgstr ""
 
-#: templates/admin-settings.php:191
+#: templates/admin-settings.php:185
 msgid "Recevoir un exemplaire des messages envoyés aux familles par e-mail (Communication)"
 msgstr ""
 
-#: templates/admin-settings.php:193
+#: templates/admin-settings.php:187
 msgid "Un seul exemplaire par envoi, à l’adresse de la mairie ci-dessous, quel que soit le nombre de familles. Il ne contient aucun lien personnel de famille."
 msgstr ""
 
-#: templates/admin-settings.php:203
+#: templates/admin-settings.php:197
 msgid "Laisser vide pour utiliser l'adresse d'administration du site."
 msgstr ""
 
-#: templates/admin-settings.php:212
+#: templates/admin-settings.php:206
 msgid "Adresse prévenue quand une famille écrit dans un échange. Laisser vide pour utiliser l'adresse d'administration du site."
 msgstr ""
 
-#: templates/admin-settings.php:216
+#: templates/admin-settings.php:210
 msgid "Texte des messages dans les e-mails"
 msgstr ""
 
-#: templates/admin-settings.php:220
+#: templates/admin-settings.php:214
 msgid "Inclure le texte des messages dans les e-mails de notification des échanges (familles et mairie)"
 msgstr ""
 
-#: templates/admin-settings.php:222
+#: templates/admin-settings.php:216
 msgid "Désactivé par défaut : l’e-mail annonce seulement un nouveau message. Coché, le texte est recopié dans les messageries, où il échappe aux purges et à l’effacement RGPD. Les pièces jointes ne sont jamais envoyées par e-mail : seul leur nom est indiqué."
 msgstr ""
 
-#: templates/admin-settings.php:226
+#: templates/admin-settings.php:220
 msgid "Délai de réponse annoncé"
 msgstr ""
 
-#: templates/admin-settings.php:229
+#: templates/admin-settings.php:223
 msgid "heures ouvrées"
 msgstr ""
 
-#: templates/admin-settings.php:230
+#: templates/admin-settings.php:224
 msgid "Affiché aux familles sur « Mes échanges » et sur le formulaire « Écrire à la mairie »."
 msgstr ""
 
-#: templates/admin-settings.php:234
+#: templates/admin-settings.php:228
 msgid "Téléphone d’urgence du jour"
 msgstr ""
 
-#: templates/admin-settings.php:238
+#: templates/admin-settings.php:232
 msgid "Affiché à côté du délai de réponse. Laisser vide pour ne pas afficher de numéro."
 msgstr ""
 
-#: templates/admin-settings.php:246
+#: templates/admin-settings.php:240
 msgid "Validation automatique"
 msgstr ""
 
-#: templates/admin-settings.php:250
+#: templates/admin-settings.php:244
 msgid "Donner accès à l'espace famille dès la confirmation d'adresse e-mail, sans relecture par la mairie"
 msgstr ""
 
-#: templates/admin-settings.php:253
+#: templates/admin-settings.php:247
 msgid "Désactivé par défaut : chaque demande reste soumise à la modération de la mairie (Familles › Demandes d'inscription) avant de créer la famille et ses enfants. Si activé, la famille est créée et le parent est connecté immédiatement à son espace dès qu'il confirme son adresse (redirection directe, sans attendre un second e-mail) — les informations saisies ne sont alors jamais relues avant l'ouverture de l'accès."
 msgstr ""
 
-#: templates/admin-settings.php:261
+#: templates/admin-settings.php:255
 msgid "minutes"
 msgstr ""
 
-#: templates/admin-settings.php:263
+#: templates/admin-settings.php:257
 msgid "Durée de validité du lien de connexion envoyé par e-mail (30 minutes par défaut). S'applique aussi au lien reçu par une famille dont la demande vient d'être validée par la mairie."
 msgstr ""
 
-#: templates/admin-settings.php:268
+#: templates/admin-settings.php:262
 msgid "Lien de confirmation par e-mail"
 msgstr ""
 
-#: templates/admin-settings.php:273
+#: templates/admin-settings.php:267
 msgid "Durée de validité des liens qui confirment une adresse e-mail — nouvelle demande d'inscription ou changement d'adresse depuis \"Mon profil\" (3 jours par défaut). Ces liens ne connectent pas directement à l'espace famille, ils valident seulement une adresse."
 msgstr ""
 
-#: templates/admin-settings.php:280
+#: templates/admin-settings.php:274
 msgid "Validation des justificatifs"
 msgstr ""
 
-#: templates/admin-settings.php:282
+#: templates/admin-settings.php:276
 msgid "Acceptation automatique après dépôt"
 msgstr ""
 
-#: templates/admin-settings.php:283
+#: templates/admin-settings.php:277
 msgid "Revue par la mairie avant accès au planning"
 msgstr ""
 
-#: templates/admin-settings.php:285
+#: templates/admin-settings.php:279
 msgid "Le planning reste bloqué tant que les assurances des enfants actifs ne sont pas acceptées. Les documents déjà acceptés restent valables pour leur année scolaire. Un document refusé doit être remplacé."
 msgstr ""
 
-#: templates/admin-settings.php:288
+#: templates/admin-settings.php:282
 msgid "Calendrier scolaire"
 msgstr ""
 
-#: templates/admin-settings.php:291
+#: templates/admin-settings.php:285
 msgid "URL du calendrier officiel"
 msgstr ""
 
-#: templates/admin-settings.php:297
+#: templates/admin-settings.php:291
 msgid "Laisser vide pour utiliser l'URL par défaut du ministère. Utilisée par le bouton « Charger le calendrier officiel » (Administration › Année scolaire)."
 msgstr ""
 
-#: templates/admin-settings.php:307
+#: templates/admin-settings.php:301
 msgid "Ces informations apparaissent sur les factures PDF envoyées aux familles."
 msgstr ""
 
-#: templates/admin-settings.php:310
+#: templates/admin-settings.php:304
 msgid "Ligne d'introduction"
 msgstr ""
 
-#: templates/admin-settings.php:314
+#: templates/admin-settings.php:308
 msgid "Ex : Syndicat Intercommunal d'Intérêt Scolaire de"
 msgstr ""
 
-#: templates/admin-settings.php:315
+#: templates/admin-settings.php:309
 msgid "Texte en petit au-dessus du nom (optionnel)."
 msgstr ""
 
-#: templates/admin-settings.php:319
+#: templates/admin-settings.php:313
 msgid "Nom de l'organisme"
 msgstr ""
 
-#: templates/admin-settings.php:324
+#: templates/admin-settings.php:318
 msgid "Affiché en gras et grand dans l'en-tête des factures ; nom du créancier sur le mandat et le fichier de prélèvement. Laissé vide, le nom du site est utilisé."
 msgstr ""
 
-#: templates/admin-settings.php:328
+#: templates/admin-settings.php:322
 msgid "Siège social / Adresse"
 msgstr ""
 
-#: templates/admin-settings.php:331
+#: templates/admin-settings.php:325
 msgid "Ex : Siège social : rue de la Vallée 95650 Montgeroult"
 msgstr ""
 
-#: templates/admin-settings.php:339
+#: templates/admin-settings.php:333
 msgid "Télécopie"
 msgstr ""
 
-#: templates/admin-settings.php:349
+#: templates/admin-settings.php:343
 msgid "Commune"
 msgstr ""
 
-#: templates/admin-settings.php:353
+#: templates/admin-settings.php:347
 msgid "Ex : Montgeroult"
 msgstr ""
 
-#: templates/admin-settings.php:354
+#: templates/admin-settings.php:348
 msgid "Utilisée dans \"Montgeroult, le 7 août 2026\" en haut de la facture."
 msgstr ""
 
-#: templates/admin-settings.php:362
+#: templates/admin-settings.php:356
 msgid "Ex : FR15ZZZ612780"
 msgstr ""
 
-#: templates/admin-settings.php:363
+#: templates/admin-settings.php:357
 msgid "Affiché sur le mandat de prélèvement SEPA proposé aux familles lors de l'inscription."
 msgstr ""
 
-#: templates/admin-settings.php:369
+#: templates/admin-settings.php:363
 msgid "IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur et les clés de contrôle."
 msgstr ""
 
-#: templates/admin-settings.php:371
+#: templates/admin-settings.php:365
 msgid "Compte de la collectivité à créditer lors des prélèvements. Nécessaire pour l’export pain.008 ; enregistré chiffré."
 msgstr ""
 
-#: templates/admin-settings.php:376
+#: templates/admin-settings.php:370
 msgid "BIC invalide : 8 ou 11 caractères attendus."
 msgstr ""
 
-#: templates/admin-settings.php:378
+#: templates/admin-settings.php:372
 msgid "Facultatif pour un compte dans l’EEE, sauf exigence de votre banque. À renseigner de préférence."
 msgstr ""
 
-#: templates/admin-settings.php:382
+#: templates/admin-settings.php:376
 msgid "Logo gauche"
 msgstr ""
 
-#: templates/admin-settings.php:389
-#: templates/admin-settings.php:404
-#: templates/admin-settings.php:502
-#: templates/admin-settings.php:519
+#: templates/admin-settings.php:383
+#: templates/admin-settings.php:398
+#: templates/admin-settings.php:496
+#: templates/admin-settings.php:513
 msgid "Changer"
 msgstr ""
 
-#: templates/admin-settings.php:389
-#: templates/admin-settings.php:404
+#: templates/admin-settings.php:383
+#: templates/admin-settings.php:398
 msgid "Choisir une image"
 msgstr ""
 
-#: templates/admin-settings.php:397
+#: templates/admin-settings.php:391
 msgid "Logo droit"
 msgstr ""
 
-#: templates/admin-settings.php:412
+#: templates/admin-settings.php:406
 msgid "Texte pied de page"
 msgstr ""
 
-#: templates/admin-settings.php:416
+#: templates/admin-settings.php:410
 msgid "Ex : Cette somme sera prélevée le 15 du mois suivant."
 msgstr ""
 
-#: templates/admin-settings.php:417
+#: templates/admin-settings.php:411
 msgid "Affiché en bas de chaque facture PDF."
 msgstr ""
 
-#: templates/admin-settings.php:422
+#: templates/admin-settings.php:416
 msgid "Confidentialité"
 msgstr ""
 
-#: templates/admin-settings.php:423
+#: templates/admin-settings.php:417
 msgid "Notice affichée aux familles au formulaire d’inscription et dans « Mes enfants ». À faire valider par le délégué à la protection des données (DPO) de la collectivité."
 msgstr ""
 
-#: templates/admin-settings.php:426
+#: templates/admin-settings.php:420
 msgid "Responsable du traitement"
 msgstr ""
 
-#: templates/admin-settings.php:430
+#: templates/admin-settings.php:424
 msgid "Ex. : Commune de Montgeroult"
 msgstr ""
 
-#: templates/admin-settings.php:431
+#: templates/admin-settings.php:425
 msgid "Nom de la collectivité qui traite les données. Laissé vide, la notice affiche « Collectivité (à adapter) »."
 msgstr ""
 
-#: templates/admin-settings.php:439
+#: templates/admin-settings.php:433
 msgid "Laissé vide : l’adresse d’administration du site est utilisée."
 msgstr ""
 
-#: templates/admin-settings.php:447
+#: templates/admin-settings.php:441
 msgid "Adresse affichée aux familles après « Pour exercer vos droits : ». Laissé vide : l’e-mail du DPO."
 msgstr ""
 
-#: templates/admin-settings.php:456
+#: templates/admin-settings.php:450
 msgid "Page de la politique de confidentialité du site (http ou https). Renseignée, elle ajoute le lien « Lire la notice de confidentialité »."
 msgstr ""
 
-#: templates/admin-settings.php:460
+#: templates/admin-settings.php:454
 msgid "Conservation des factures"
 msgstr ""
 
-#: templates/admin-settings.php:464
+#: templates/admin-settings.php:458
 msgid "Supprimer les factures arrivées au terme de leur conservation"
 msgstr ""
 
-#: templates/admin-settings.php:467
+#: templates/admin-settings.php:461
 msgid "Durée de conservation (années révolues)"
 msgstr ""
 
-#: templates/admin-settings.php:471
+#: templates/admin-settings.php:465
 msgid "10 ans au minimum (pièces comptables). Une facture est supprimée en entier, versions et PDF compris, une fois ce nombre d’années révolu après la fin de son année de facturation ; elle n’est jamais modifiée avant. Désactivé : aucune facture n’est jamais supprimée."
 msgstr ""
 
-#: templates/admin-settings.php:477
+#: templates/admin-settings.php:471
 msgid "Aperçu de la notice telle que les familles la voient"
 msgstr ""
 
-#: templates/admin-settings.php:480
+#: templates/admin-settings.php:474
 msgid "Telle que les familles la voient, avec les valeurs enregistrées : enregistrez pour mettre l’aperçu à jour."
 msgstr ""
 
-#: templates/admin-settings.php:490
+#: templates/admin-settings.php:484
 msgid "Mis à disposition des familles au format PDF dans leur espace connecté (onglet « Documents »), en complément du texte affiché lors de l'inscription."
 msgstr ""
 
-#: templates/admin-settings.php:502
-#: templates/admin-settings.php:519
+#: templates/admin-settings.php:496
+#: templates/admin-settings.php:513
 msgid "Choisir un fichier PDF"
 msgstr ""
 
-#: templates/admin-settings.php:510
+#: templates/admin-settings.php:504
 msgid "Règlement prélèvement automatique"
 msgstr ""
 
-#: templates/admin-settings.php:528
+#: templates/admin-settings.php:522
 msgid "Passage d'année : progression des classes"
 msgstr ""
 
-#: templates/admin-settings.php:529
+#: templates/admin-settings.php:523
 msgid "Classe suivante proposée pour chaque classe lors d'un passage d'année (Administration › Année scolaire). Modifiable ligne par ligne au moment du passage d'année lui-même — cette table ne sert que de proposition par défaut. Utile si l'école a des classes à plusieurs niveaux."
 msgstr ""
 
-#: templates/admin-settings.php:546
+#: templates/admin-settings.php:540
 msgid "Fenêtre de réinscription"
 msgstr ""
 
-#: templates/admin-settings.php:547
+#: templates/admin-settings.php:541
 msgid "Pendant cette période, un onglet « Réinscription » apparaît dans l'espace connecté des familles pour confirmer chaque enfant pour l'année scolaire en préparation. Laisser vide pour ne jamais afficher cet onglet."
 msgstr ""
 
-#: templates/admin-settings.php:550
+#: templates/admin-settings.php:544
 msgid "Ouverture"
 msgstr ""
 
-#: templates/admin-settings.php:554
+#: templates/admin-settings.php:548
 msgid "Fermeture"
 msgstr ""
 
-#: templates/admin-settings.php:559
+#: templates/admin-settings.php:553
 msgid "Listes intervenantes SIDSCM"
 msgstr ""
 
 #. translators: %s: shortcode, e.g. [periscolaire_sidscm]
-#: templates/admin-settings.php:564
+#: templates/admin-settings.php:558
 #, php-format
 msgid "Page publique dédiée aux intervenants sur le terrain (garderie, cantine), sans compte WordPress : chaque intervenant la déverrouille avec son identité et son code individuel. Insérez le shortcode %s sur une page WordPress dédiée pour l’activer."
 msgstr ""
 
-#: templates/admin-settings.php:570
+#: templates/admin-settings.php:564
 msgid "Page \"Accès intervenants\""
 msgstr ""
 
-#: templates/admin-settings.php:577
+#: templates/admin-settings.php:571
 msgid "Détection automatique (page contenant [periscolaire_sidscm])"
 msgstr ""
 
 #. translators: %s: shortcode, e.g. [periscolaire_sidscm]
-#: templates/admin-settings.php:584
+#: templates/admin-settings.php:578
 #, php-format
 msgid "Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode."
 msgstr ""
 
-#: templates/admin-settings.php:592
-msgid "Code d'accès intervenantes SIDSCM"
-msgstr ""
-
-#: templates/admin-settings.php:596
-msgid "ex : SIDSCM2026"
-msgstr ""
-
-#: templates/admin-settings.php:599
-msgid "Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; il est effacé dès la première. Vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse."
-msgstr ""
-
-#. translators: %d: longueur minimale d'un code d'accès.
-#: templates/admin-settings.php:602
-#, php-format
-msgid "Un code modifié compte au moins %d caractères."
-msgstr ""
-
-#: templates/admin-settings.php:609
+#: templates/admin-settings.php:585
 msgid "Identités intervenantes"
 msgstr ""
 
-#: templates/admin-settings.php:611
-msgid "Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt. Dès qu’une identité est enregistrée, l’ancien code partagé est effacé et n’est plus accepté."
+#: templates/admin-settings.php:587
+msgid "Chaque intervenant dispose d’un identifiant et d’un code individuel : seuls les intervenants actifs ouvrent l’écran. Saisissez le prénom puis le nom : avant connexion, l’écran n’affiche que le prénom et l’initiale du nom (« Marie D. »). Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt."
+msgstr ""
+
+#: templates/admin-settings.php:589
+msgid "Aucun intervenant actif : personne ne peut ouvrir l’écran des intervenants. Créez au moins un intervenant ci-dessous."
 msgstr ""
 
 #. translators: %d: longueur minimale d'un code intervenant.
-#: templates/admin-settings.php:614
+#: templates/admin-settings.php:593
 #, php-format
 msgid "Code individuel : %d caractères minimum."
 msgstr ""
 
-#: templates/admin-settings.php:619
-msgid "Nom de l’intervenant"
+#: templates/admin-settings.php:598
+msgid "Prénom et nom"
 msgstr ""
 
-#: templates/admin-settings.php:620
+#: templates/admin-settings.php:598
+msgid "Prénom et nom de l’intervenant"
+msgstr ""
+
+#: templates/admin-settings.php:599
 msgid "Nouveau code (facultatif)"
 msgstr ""
 
-#: templates/admin-settings.php:626
+#. translators: %s: heure de fin du blocage (HH:MM)
+#: templates/admin-settings.php:608
+#, php-format
+msgid "Bloqué jusqu’à %s : trop de codes erronés, toutes connexions confondues."
+msgstr ""
+
+#. translators: %s: heure de fin du blocage (HH:MM)
+#: templates/admin-settings.php:610
+#, php-format
+msgid "Bloqué jusqu’à %s depuis une connexion : trop de codes erronés."
+msgstr ""
+
+#: templates/admin-settings.php:614
+msgid "Lever le blocage"
+msgstr ""
+
+#. translators: %s: nom de l'intervenant
+#: templates/admin-settings.php:616
+#, php-format
+msgid "de %s"
+msgstr ""
+
+#: templates/admin-settings.php:622
 msgid "Nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:626
-msgid "Nom du nouvel intervenant"
+#: templates/admin-settings.php:622
+msgid "Prénom et nom du nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:627
+#: templates/admin-settings.php:623
 msgid "Code individuel"
 msgstr ""
 
-#: templates/admin-settings.php:627
+#: templates/admin-settings.php:623
 msgid "Code individuel du nouvel intervenant"
 msgstr ""
 
-#: templates/admin-settings.php:645
+#: templates/admin-settings.php:646
 msgid "Choisir un logo"
 msgstr ""
 
-#: templates/admin-settings.php:662
+#: templates/admin-settings.php:663
 msgid "Choisir un document PDF"
 msgstr ""
 
-#: templates/admin-settings.php:686
+#: templates/admin-settings.php:687
 msgid "Envoi des e-mails"
 msgstr ""
 
-#: templates/admin-settings.php:688
+#: templates/admin-settings.php:689
 msgid "Ce plugin utilise la fonction d'envoi standard de WordPress. Sur beaucoup d'hébergements, les messages partent en indésirables ou ne partent pas du tout sans configuration SMTP. Comme les familles reçoivent leur lien de connexion par e-mail, cette configuration est"
 msgstr ""
 
-#: templates/admin-settings.php:689
+#: templates/admin-settings.php:690
 msgid "indispensable au bon fonctionnement"
 msgstr ""
 
-#: templates/admin-settings.php:690
+#: templates/admin-settings.php:691
 msgid " : faites installer une extension SMTP par l'administrateur du site et testez un envoi réel."
 msgstr ""
 
@@ -10943,19 +11028,19 @@ msgstr ""
 msgid "Le numéro de téléphone du second parent n'est pas valide."
 msgstr ""
 
-#: templates/frontend-guest.php:58
+#: templates/frontend-guest.php:57
 msgid "L’adresse e-mail du second parent doit être différente de la vôtre."
 msgstr ""
 
-#: templates/frontend-guest.php:91
+#: templates/frontend-guest.php:90
 msgid "Première visite ou une question ?"
 msgstr ""
 
-#: templates/frontend-guest.php:92
+#: templates/frontend-guest.php:91
 msgid "Consultez le guide des familles"
 msgstr ""
 
-#: templates/frontend-guest.php:99
+#: templates/frontend-guest.php:98
 msgid "Nouvelle famille"
 msgstr ""
 
@@ -12188,7 +12273,7 @@ msgid "Consultations de votre espace par la mairie au cours des 12 derniers mois
 msgstr ""
 
 #: templates/portal-profil.php:133
-#: templates/sidscm.php:28
+#: templates/sidscm.php:24
 msgid "Intervenant"
 msgstr ""
 
@@ -12277,7 +12362,7 @@ msgid "Service périscolaire"
 msgstr ""
 
 #: templates/sidscm.php:18
-#: templates/sidscm.php:48
+#: templates/sidscm.php:47
 msgid "SIDSCM · Montgeroult"
 msgstr ""
 
@@ -12285,31 +12370,31 @@ msgstr ""
 msgid "Accès intervenants"
 msgstr ""
 
-#: templates/sidscm.php:23
+#: templates/sidscm.php:22
 msgid "Sélectionnez votre identité puis saisissez le code communiqué par la mairie pour consulter les listes des enfants attendus."
 msgstr ""
 
-#: templates/sidscm.php:24
-msgid "Saisissez le code communiqué par la mairie pour consulter les listes des enfants attendus."
-msgstr ""
-
-#: templates/sidscm.php:30
+#: templates/sidscm.php:26
 msgid "Choisir votre identité"
 msgstr ""
 
-#: templates/sidscm.php:34
-#: templates/sidscm.php:35
+#: templates/sidscm.php:29
+#: templates/sidscm.php:30
 msgid "Code d'accès"
 msgstr ""
 
-#: templates/sidscm.php:37
+#: templates/sidscm.php:32
 msgid "Accéder à la liste"
 msgstr ""
 
-#: templates/sidscm.php:49
+#: templates/sidscm.php:36
+msgid "L’accès n’est pas encore ouvert : aucun intervenant n’est enregistré. Prévenez la mairie."
+msgstr ""
+
+#: templates/sidscm.php:48
 msgid "Listes des enfants attendus"
 msgstr ""
 
-#: templates/sidscm.php:55
+#: templates/sidscm.php:54
 msgid "Verrouiller"
 msgstr ""

@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, unlinkSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -57,6 +57,8 @@ async function loginAsAdmin(page: Page): Promise<void> {
 async function loginAsFamily(page: Page): Promise<void> {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(EMAIL);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(EMAIL, "Votre lien d'accès");
   await page.getByTestId('login-submit-button').click();
   const mail = await findLatestMessage(EMAIL, 'Votre lien d\'accès aux inscriptions périscolaires');
   const link = mail.Text.match(/https?:\/\/\S*psc_pid=\d+&psc_token=[0-9a-f]+/);
@@ -89,7 +91,7 @@ function seedFamily(): number {
      if (!$cid) {
        $wpdb->insert($wpdb->prefix.'psc_children', array('parent_id' => $pid, 'nom' => 'FacturesE2E', 'prenom' => 'Jules', 'created_at' => current_time('mysql')), array('%d','%s','%s','%s','%s'));
        $cid = (int) $wpdb->insert_id;
-       Psc_School_Years::enroll($cid, Psc_School_Years::active_id(), 'CE2', 'inscrit', current_time('mysql'));
+       Psc_School_Years::enroll($cid, Psc_School_Year::administrative_id(), 'CE2', 'inscrit', current_time('mysql'));
        // Rythme posé en base, sans passer par toggle_pattern() : celui-ci
        // gèle les jours déjà verrouillés, or l'horloge est figée par le seed
        // sur un jour d'école qui dépend de la date réelle d'exécution. Ancrée

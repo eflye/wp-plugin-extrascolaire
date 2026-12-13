@@ -131,7 +131,7 @@ WP_CLI::add_command('seed-planning-2', function () {
     ), array('%s', '%s', '%d', '%s', '%s'));
     $parent_id = (int) $wpdb->insert_id;
 
-    $year_id = Psc_School_Years::active_id();
+    $year_id = Psc_School_Year::administrative_id();
 
     $make_child = function ($prenom, $classe) use ($wpdb, $t_child, $parent_id, $year_id, $config) {
         $wpdb->insert($t_child, array(
@@ -178,7 +178,7 @@ WP_CLI::add_command('seed-planning-2', function () {
                 'assurance_original_filename' => 'attestation-assurance.pdf',
                 'assurance_uploaded_at'       => current_time('mysql'),
             ),
-            array('child_id' => (int) $child_id, 'school_year_id' => Psc_School_Years::active_id()),
+            array('child_id' => (int) $child_id, 'school_year_id' => Psc_School_Year::administrative_id()),
             array('%s', '%s', '%s'),
             array('%d', '%d')
         );

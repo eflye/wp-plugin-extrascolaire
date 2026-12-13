@@ -19,7 +19,7 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
 
@@ -86,6 +86,8 @@ function unlockedExceptionRowsInMonth(childId: number, month: string): string {
 async function loginAsSeedParent(page: Page, parentEmail: string) {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(parentEmail);
+  // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+  await clearMessages(parentEmail, "Votre lien d'accès");
   const anyNotice = page.locator('[data-testid^="notice-"]');
   await Promise.all([
     anyNotice.waitFor({ state: 'visible', timeout: 5_000 }),

@@ -81,7 +81,7 @@ class Psc_Supplier_Orders {
                 "SELECT c.id, c.sans_porc, c.vegan
                  FROM $t_child c
                  JOIN $t_par p ON p.id = c.parent_id
-                 WHERE " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date(reset($jours_dates)))
+                 WHERE " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Year::id_for_date(reset($jours_dates)))
             );
             if ($children) {
                 $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
@@ -251,7 +251,7 @@ class Psc_Supplier_Orders {
     public static function cantine_registrations_for_class_day($date, $classe) {
         $date = psc_valid_date($date);
         if (!$date) return array();
-        $year = Psc_School_Years::for_date($date);
+        $year = Psc_School_Year::for_date($date) ?: Psc_School_Year::administrative();
         $year_id = $year ? (int) $year->id : 0;
         if (!$year_id) return array();
 

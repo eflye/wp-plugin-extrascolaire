@@ -8,10 +8,10 @@
  * Met en place l'écran « Espace intervenants » (SIDSCM) pour le scénario
  * de pointage :
  *
- *   - code d'accès configuré (psc_sidscm_access_code) : la valeur de test
- *     ÉCRASE celle du site — l'écran n'a aucun code sur une installation
- *     neuve, et le scénario doit franchir l'écran de verrouillage. Sur un
- *     site de démonstration, reconfigurer le code après le run si besoin ;
+ *   - un intervenant nommé de test (identifiant e2esidscm), ajouté au
+ *     registre ou remplacé s'il y est déjà : seuls les intervenants nommés
+ *     ouvrent l'écran (l'ancien code partagé a disparu, SAU-10). Les autres
+ *     intervenants du site sont conservés ;
  *   - page dédiée au shortcode [periscolaire_sidscm], créée une fois puis
  *     retrouvée par son slug aux runs suivants ;
  *   - une famille de test (parent + deux enfants actifs, noms et e-mail
@@ -46,6 +46,8 @@ WP_CLI::add_command('seed-sidscm', function () {
         'enfant_b_prenom' => 'Marco',
         'nom'             => 'SidscmTest',
         'access_code'     => 'E2E-SIDSCM-42',
+        'intervenant_id'  => 'e2esidscm',
+        'intervenant_nom' => 'Camille Sidscmtest',
         'page_slug'       => 'acces-intervenants-e2e',
         'page_title'      => 'Accès intervenants (e2e)',
     );
@@ -70,10 +72,21 @@ WP_CLI::add_command('seed-sidscm', function () {
     }
 
     /* ---------------------------------------------------------------- */
-    /* Code d'accès + page du shortcode                                   */
+    /* Intervenant nommé + page du shortcode                              */
     /* ---------------------------------------------------------------- */
 
-    update_option('psc_sidscm_access_code', $config['access_code']);
+    $intervenants = array_values(array_filter((array) get_option('psc_sidscm_intervenants', array()), function ($row) use ($config) {
+        return is_array($row) && (string) ($row['id'] ?? '') !== $config['intervenant_id'];
+    }));
+    $intervenants[] = array(
+        'id'         => $config['intervenant_id'],
+        'nom'        => $config['intervenant_nom'],
+        'code_hash'  => wp_hash_password($config['access_code']),
+        'active'     => 1,
+        'expires_at' => '',
+        'created_at' => current_time('mysql'),
+    );
+    update_option('psc_sidscm_intervenants', $intervenants);
 
     $page_id = (int) $wpdb->get_var($wpdb->prepare(
         "SELECT ID FROM {$wpdb->posts} WHERE post_name = %s AND post_type = 'page' AND post_status = 'publish'",
@@ -130,7 +143,7 @@ WP_CLI::add_command('seed-sidscm', function () {
     }
     // L'écran des intervenants liste les enfants inscrits à l'année de la
     // semaine affichée (le statut est porté par l'année depuis 4.15.0).
-    $week_year_id = Psc_School_Years::id_for_date(current_time('Y-m-d')) ?: (int) $year->id;
+    $week_year_id = Psc_School_Year::id_for_date(current_time('Y-m-d')) ?: (int) $year->id;
     Psc_School_Years::enroll($enfant_a_id, $week_year_id, 'CE1');
     Psc_School_Years::enroll($enfant_b_id, $week_year_id, 'CM1');    // Le même calcul que Psc_Sidscm::ajax_data() : la seed et l'écran
     // voient toujours les mêmes jours, vacances/fériés compris.
@@ -165,6 +178,7 @@ WP_CLI::add_command('seed-sidscm', function () {
 
     WP_CLI::log('');
     WP_CLI::log("Page SIDSCM ............. $page_url");
+    WP_CLI::log("Intervenant ............. {$config['intervenant_nom']} ({$config['intervenant_id']})");
     WP_CLI::log("Code d'accès ............ {$config['access_code']}");
     WP_CLI::log("Année scolaire .......... {$year->year_key}");
     WP_CLI::log("Enfants ................. {$config['enfant_a_prenom']} (id $enfant_a_id), {$config['enfant_b_prenom']} (id $enfant_b_id)");
@@ -174,6 +188,7 @@ WP_CLI::add_command('seed-sidscm', function () {
     WP_CLI::log(wp_json_encode(array(
         'page_url'        => $page_url,
         'access_code'     => $config['access_code'],
+        'intervenant_id'  => $config['intervenant_id'],
         'enfant_a_id'     => $enfant_a_id,
         'enfant_a_prenom' => $config['enfant_a_prenom'],
         'enfant_b_id'     => $enfant_b_id,

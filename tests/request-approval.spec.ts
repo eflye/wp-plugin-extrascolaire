@@ -19,7 +19,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { findLatestMessage } from '../helpers/mailpit';
+import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 
@@ -139,7 +139,7 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     // approuvées restent 90 jours en base et alourdiraient les écrans).
     wpCliEval(
       `global $wpdb;
-       foreach (array('demande-manuelle.e2e+', 'demande-auto.e2e+', 'demande-rap-proch.e2e+', 'demande-revoc.e2e+', 'profil-sepa.e2e+', 'demande-meme.e2e+', 'demande-pris.e2e+', 'pris-ailleurs.e2e+') as $prefix) {
+       foreach (array('demande-manuelle.e2e+', 'demande-auto.e2e+', 'demande-rap-proch.e2e+', 'demande-revoc.e2e+', 'profil-sepa.e2e+', 'demande-meme.e2e+', 'demande-pris.e2e+', 'pris-ailleurs.e2e+', 'demande-conflit.e2e+', 'conflit-ailleurs.e2e+') as $prefix) {
          $like = $prefix . '%@example.test';
          $wpdb->query($wpdb->prepare("DELETE r FROM {$wpdb->prefix}psc_requests r WHERE r.email LIKE %s", $like));
          $ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email LIKE %s", $like));
@@ -344,6 +344,8 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     const page2 = await browser.newContext().then((c) => c.newPage());
     await page2.goto(readFormPageUrl());
     await page2.getByTestId('login-email-input').fill(second);
+    // Le lien part après la réponse (SAU-02) : écarter celui d'un test précédent.
+    await clearMessages(second, "Votre lien d'accès");
     await page2.getByTestId('login-submit-button').click();
     const linkMail = await findLatestMessage(second, 'Votre lien d\'accès');
     const linkMatch = linkMail.Text.match(/https?:\/\/\S*psc_token=[0-9a-f]+/);
@@ -436,6 +438,40 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_requests`);
     const box = page.locator(`.psc-request:has-text("${email}")`);
     await box.locator('button:has-text("Valider et donner l\'accès")').click();
+    await expect(page.locator('.notice-error:has-text("second parent est déjà utilisée par un autre foyer")')).toBeVisible();
+    await expect(page.locator(`.psc-request:has-text("${email}")`)).toBeVisible();
+  });
+
+  test('SAU-02 — second parent déjà inscrit : réponse neutre, conflit signalé à la mairie', async ({ page }) => {
+    const stamp = Date.now();
+    const email = `demande-conflit.e2e+${stamp}@example.test`;
+    const second = `conflit-ailleurs.e2e+${stamp}@example.test`;
+    page.on('dialog', (d) => d.accept());
+    // L'adresse du second parent appartient déjà à un autre foyer AVANT le dépôt.
+    wpCliEval(`Psc_Parents::create('${second}', 'Ailleurs');`);
+
+    // Même réponse qu'une demande ordinaire : aucun « déjà utilisée ».
+    await submitRequest(page, email, 'Mia', null, second);
+    await expect(page.getByText('déjà utilisée par un autre foyer')).toHaveCount(0);
+    await verifyLink(email, page);
+    await expect(page.getByTestId('notice-verified')).toBeVisible();
+
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_requests`);
+    const box = page.locator(`.psc-request:has-text("${email}")`);
+    const warning = box.locator('[data-testid^="request-second-parent-conflict-"]');
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText('déjà utilisée par un autre foyer');
+    await expect(box.locator('[data-testid^="request-second-parent-"]').first()).toContainText(second);
+    const validate = box.locator('button:has-text("Valider et donner l\'accès")');
+    await expect(validate).toHaveAttribute('aria-describedby', (await warning.getAttribute('id'))!);
+    // include() attend un sélecteur CSS : :has-text() est propre à Playwright.
+    const warningTestId = (await warning.getAttribute('data-testid'))!;
+    const axe = await new AxeBuilder({ page }).include(`.psc-request:has([data-testid="${warningTestId}"])`).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+    // La validation refuse, avec la cause, et la demande reste en attente.
+    await validate.click();
     await expect(page.locator('.notice-error:has-text("second parent est déjà utilisée par un autre foyer")')).toBeVisible();
     await expect(page.locator(`.psc-request:has-text("${email}")`)).toBeVisible();
   });

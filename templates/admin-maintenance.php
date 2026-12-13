@@ -179,6 +179,7 @@ $psc_rows = array(
     'annee_active'    => array(__('Une année scolaire est active (Année scolaire).', 'periscolaire-registration'), 'admin.php?page=psc_school_calendar_v2&tab=historique'),
     'debug_inactif'   => array(__('Mode debug de suppression des factures désactivé.', 'periscolaire-registration'), ''),
     'limitation'      => array(__('Limitation de fréquence des formulaires publics active (codes des intervenants, liens de connexion, demandes d’inscription).', 'periscolaire-registration'), ''),
+    'intervenants'    => array(__('Au moins un intervenant actif peut ouvrir l’écran des intervenants (Réglages › Listes intervenantes SIDSCM).', 'periscolaire-registration'), 'admin.php?page=psc_settings#psc-sidscm'),
     'modeles'         => array(__('Modèles d’e-mails relus pour cette version (modèles ajoutés ou modifiés compris).', 'periscolaire-registration'), 'admin.php?page=psc_email_templates'),
 );
 ?>
@@ -189,6 +190,7 @@ $psc_rows = array(
 <?php echo esc_html($psc_row[0]); ?>
 <?php if (!$psc_k[$psc_key] && $psc_row[1] !== ''): ?> <a href="<?php echo esc_url(admin_url($psc_row[1])); ?>"><?php esc_html_e('Ouvrir', 'periscolaire-registration'); ?></a><?php endif; ?>
 <?php if ($psc_key === 'debug_inactif' && !$psc_k[$psc_key]): ?> <?php esc_html_e('Il se désactive par l’hébergeur, hors du backoffice : option psc_invoice_debug_delete à supprimer.', 'periscolaire-registration'); ?><?php endif; ?>
+<?php if ($psc_key === 'intervenants' && !$psc_k[$psc_key]): ?> <?php esc_html_e('L’ancien code partagé n’existe plus : sans intervenant nommé actif, personne ne peut pointer les présences.', 'periscolaire-registration'); ?><?php endif; ?>
 <?php if ($psc_key === 'limitation' && !$psc_k[$psc_key]): ?> <?php esc_html_e('Elle est coupée quand le type d’environnement WordPress (WP_ENVIRONMENT_TYPE) vaut « local » ou « development » : en production, il doit rester « production ». À corriger par l’hébergeur.', 'periscolaire-registration'); ?><?php endif; ?>
 </li>
 <?php endforeach; ?>

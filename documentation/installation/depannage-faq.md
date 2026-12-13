@@ -41,9 +41,11 @@ Depuis la version 5.20.0, l'accès se donne par habilitations sur le profil de c
 
 L'agent n'a pas l'habilitation **Données de santé**. C'est voulu : accordez-la uniquement aux personnes qui en ont besoin pour la sécurité des enfants.
 
-## Un menu, une facture ou une commande fournisseur est indiqué « en échec »
+## Un menu, une facture, une commande fournisseur ou un message est indiqué « en échec »
 
-L'e-mail n'a pas été accepté par le serveur d'envoi. Vérifiez d'abord la messagerie ([Envoi des e-mails (SMTP)](emails-smtp.md)), puis relancez depuis l'écran concerné : **Relancer les échecs** pour un menu, **Envoyer toutes les factures non envoyées** pour les factures, **Relancer l'envoi** pour une commande fournisseur. Seuls les envois en échec repartent, sans doublon.
+L'e-mail n'a pas été accepté par le serveur d'envoi. Vérifiez d'abord la messagerie ([Envoi des e-mails (SMTP)](emails-smtp.md)), puis relancez depuis l'écran concerné : **Relancer les échecs** pour un menu, **Envoyer toutes les factures non envoyées** pour les factures, **Relancer l'envoi** pour une commande fournisseur, **Relancer les échecs d'envoi** sur l'écran de suivi d'un message aux familles. Seuls les envois en échec repartent, sans doublon.
+
+Sur le suivi d'un message, **Relancer les non-lecteurs** est un rappel : il renvoie l'e-mail à toutes les familles qui n'ont pas encore lu le message, y compris celles qui l'ont déjà reçu.
 
 ## Une famille ne parvient pas à déposer son attestation d'assurance
 
@@ -75,7 +77,9 @@ L'option WP-CLI `psc_invoice_debug_delete` est active (`wp option get psc_invoic
 
 ## Pourquoi le journal d'audit signale-t-il un problème ?
 
-Une écriture du journal a échoué ou une action n'est pas classée dans le registre. Cliquez sur **Voir le journal filtré**, vérifiez le fichier de repli `journal-acces.log` (dans le répertoire privé du plugin) et corrigez la cause d'accès à la base ou l'action inconnue avant de remettre le compteur à zéro avec **Remettre le compteur à zéro**.
+Une écriture du journal a échoué, une écriture a eu lieu sans le verrou de chaînage ou une action n'est pas classée dans le registre. Cliquez sur **Voir le journal** (ou **Voir les actions non classées dans le journal**), vérifiez le fichier de repli `journal-acces.log` (dans le répertoire privé du plugin) et corrigez la cause d'accès à la base ou l'action inconnue avant de remettre le compteur à zéro avec **Remettre le compteur à zéro**.
+
+Une écriture sans verrou de chaînage survient quand plusieurs actions sont journalisées au même instant et que l'attente du verrou dépasse deux secondes : la ligne est écrite quand même, mais la vérification de la section **Intégrité** (**Vérifier la chaîne sur les 1 000 dernières entrées**) peut alors signaler une rupture de chaîne qui n'est pas une altération. Tant que l'alerte en signale, une rupture n'est donc pas à elle seule la preuve d'une modification directe en base. **Remettre le compteur à zéro** remet à zéro les écritures en échec, les verrous manqués et la liste des actions non classées ; les valeurs précédentes sont notées dans le journal.
 
 Le fichier de repli ne contient que l'heure (UTC), le code de l'action et un message technique dont les valeurs sont masquées : jamais les détails de l'action. Au-delà de 256 Ko, il est archivé en `journal-acces.log.1`, et la purge quotidienne supprime chaque fichier resté sans écriture pendant la durée de conservation « normal » du journal.
 

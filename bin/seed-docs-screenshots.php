@@ -54,8 +54,8 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
         'next_year_debut' => (psc_rentree_year() + 1) . '-09-01',
         'next_year_fin'   => (psc_rentree_year() + 2) . '-07-03',
     );
-    $config['year_label']      = Psc_School_Years::key_for_start($config['year_debut']);
-    $config['next_year_label'] = Psc_School_Years::key_for_start($config['next_year_debut']);
+    $config['year_label']      = Psc_School_Year::key_for_start($config['year_debut']);
+    $config['next_year_label'] = Psc_School_Year::key_for_start($config['next_year_debut']);
 
     global $wpdb;
     $t_parent = psc_table('parents');
@@ -92,8 +92,8 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
 
     // L'année suivante est recréée à chaque exécution (sans inscription
     // résiduelle d'un passage d'année de démonstration précédent).
-    $old_next = Psc_School_Years::get_by_key($config['next_year_label']);
-    if ($old_next && $old_next->statut !== 'active') Psc_School_Years::delete((int) $old_next->id);
+    $old_next = Psc_School_Year::get($config['next_year_label']);
+    if ($old_next && $old_next->statut !== 'active') Psc_School_Year::delete((int) $old_next->id);
     Psc_School_Years::clear_staged_promotion();
 
     /* ---------------------------------------------------------------- */
@@ -102,11 +102,11 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
 
     $wpdb->query("UPDATE $t_years SET statut = 'archivee' WHERE statut = 'preparation'");
 
-    $year_id = Psc_School_Years::ensure($config['year_debut'], $config['year_fin']);
+    $year_id = Psc_School_Year::ensure($config['year_debut'], $config['year_fin']);
     if (is_wp_error($year_id)) {
         WP_CLI::error('Création de l\'année : ' . $year_id->get_error_message());
     }
-    Psc_School_Years::activate($year_id);
+    Psc_School_Year::activate($year_id);
 
     // Configuration du planning (wp_psc_school_year, distincte du dossier
     // ci-dessus, cf. class-psc-school-year.php) : garantit une année
@@ -181,7 +181,7 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     /* posé en transient).                                                */
     /* ---------------------------------------------------------------- */
 
-    $next_year_id = Psc_School_Years::create($config['next_year_debut'], $config['next_year_fin']);
+    $next_year_id = Psc_School_Year::create($config['next_year_debut'], $config['next_year_fin']);
     if (is_wp_error($next_year_id)) {
         WP_CLI::error('Création de l\'année suivante : ' . $next_year_id->get_error_message());
     }

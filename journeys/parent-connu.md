@@ -71,7 +71,7 @@ enfants:
     # index 0 dans la boucle $children → suffixe "-0" dans tous les testid
 
 annee_scolaire:
-  # clé dérivée de la rentrée (Psc_School_Years::key_for_start), seule année active
+  # clé dérivée de la rentrée (Psc_School_Year::key_for_start), seule année active
   date_debut: today-3d
   date_fin: today+45d
 

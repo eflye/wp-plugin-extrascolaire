@@ -77,7 +77,7 @@ class Psc_Retention {
                 return (int) $wpdb->get_var($wpdb->prepare(
                     "SELECT COUNT(*) FROM $t_cy cy INNER JOIN $t_years y ON y.id = cy.school_year_id
                      WHERE " . self::insurance_expired_sql() . " AND y.id <> %d AND cy.assurance_file_path IS NOT NULL",
-                    wp_date('Y-m-d', $now), (int) Psc_School_Years::active_id()
+                    wp_date('Y-m-d', $now), (int) Psc_School_Year::administrative_id()
                 ));
             case 'invoices':
                 return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('invoices') . ' WHERE mois < %s', self::invoice_retention_cutoff_month($now)));
@@ -157,7 +157,7 @@ class Psc_Retention {
         $today = wp_date('Y-m-d', $now);
         $t_cy = psc_table('child_school_years');
         $t_years = psc_table('school_years');
-        $active = (int) Psc_School_Years::active_id();
+        $active = (int) Psc_School_Year::administrative_id();
 
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT cy.id, cy.assurance_file_path FROM $t_cy cy
