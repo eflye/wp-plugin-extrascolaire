@@ -175,6 +175,9 @@ WP_CLI::add_command('verify-menu-notes', function () {
         $check(Psc_Menu_Notes::trouver($menu, 'carotte râpée') === 0, 'rapprochement : singulier et pluriel non rapprochés');
         $check(Psc_Menu_Notes::trouver($menu, 'frites') === -1 && Psc_Menu_Notes::trouver($menu, 'tomme blanche') === -1, 'rapprochement : produit absent rapproché d’une ligne');
         $check(Psc_Menu_Notes::trouver(array('Yaourt aromatisé', 'Yaourt sucré', 'Yaourt sucré*'), 'yaourts sucrés bio') === 2, 'rapprochement : la mention bio ne départage pas deux lignes voisines');
+        $check(Psc_Menu_Notes::trouver(array('Yaourt sucré**', 'Yaourt sucré*'), 'yaourts sucrés bio') === 1, 'rapprochement : la mention durable (**) prise pour du bio (MEN-13)');
+        $check(Psc_Menu_Notes::trouver(array('Yaourt sucré', 'Yaourt sucré #bio'), 'yaourts sucrés bio') === 1, 'rapprochement : le mot-clé #bio ignoré (MEN-13)');
+        $check(Psc_Menu_Notes::trouver(array('Yaourt sucré**', 'Yaourt sucré'), 'yaourts sucrés') === 0, 'rapprochement : la mention durable écarte un produit non bio (MEN-13)');
         $check(Psc_Menu_Notes::trouver($menu, '') === -1 && Psc_Menu_Notes::trouver(array(), 'riz') === -1, 'rapprochement : cas vide mal traité');
         $lines = array(
             'yaourt sucrés classiques' => 'Yaourt sucrés',

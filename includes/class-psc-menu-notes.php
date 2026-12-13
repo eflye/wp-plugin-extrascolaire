@@ -256,7 +256,9 @@ class Psc_Menu_Notes {
             $have    = self::mots($ligne);
             $matched = count(array_intersect($wanted, $have));
             if ($matched * 3 < count($wanted) * 2 || $matched === 0) continue;
-            $agree = ($bio === (strpos((string) $ligne, '*') !== false)) ? 1 : 0;
+            // Mention lue comme sur le menu des familles : « * » ou #bio, pas « ** » (durable).
+            $plats = Psc_Menus::parse_menu_lines((string) $ligne);
+            $agree = ($bio === ($plats && in_array('bio', $plats[0]['labels'], true))) ? 1 : 0;
             // Plus de mots retrouvés, puis moins de mots en trop, puis même mention bio.
             $score = array($matched * 1000 / count($wanted), -(count($have) - $matched), $agree);
             if ($best_score === null || $score > $best_score) {
