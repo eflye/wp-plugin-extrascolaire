@@ -642,6 +642,38 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $r = $family_action('psc_cancel_email_change', 'POST', true);
         $check($msg_of($r) === 'email_change_cancelled' && empty($parent_row($pid)->pending_email), 'SAC-05 : annulation légitime refusée → ' . $msg_of($r));
 
+        /* ---------- SAU-06 : échecs anonymes journalisés dans une limite ---------- */
+        $t_audit_log = psc_table('audit_log');
+        $count_audit = function ($action, $result) use ($wpdb, $t_audit_log) {
+            return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_audit_log WHERE action = %s AND resultat = %s", $action, $result));
+        };
+        $saved_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.72';
+        $rl_keys = array('login_fail_log_203.0.113.72', 'link_refus_log_203.0.113.72', 'ip_203.0.113.72', 'mail_' . $emails['autre']);
+        foreach ($rl_keys as $k) delete_transient('psc_rl_' . md5($k));
+        add_filter('psc_rate_limit_enabled', '__return_true', 100);
+        $before = $count_audit('famille.connexion_echouee', 'refus');
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $codes = array();
+        for ($i = 0; $i < 25; $i++) {
+            $_GET = $i % 2 ? array('psc_lt' => 'x') : array('psc_pid' => '999999', 'psc_token' => 'x');
+            $codes[$msg_of($run(function () { Psc_Parents::maybe_consume_token(); }))] = true;
+        }
+        $_GET = array();
+        $check($count_audit('famille.connexion_echouee', 'refus') - $before === 20, 'SAU-06 : ' . ($count_audit('famille.connexion_echouee', 'refus') - $before) . ' échecs journalisés pour 25 tentatives (20 attendus)');
+        $check(array_keys($codes) === array('bad_token'), 'SAU-06 : réponse modifiée au-delà de la limite : ' . implode(', ', array_keys($codes)));
+        $before = $count_audit('famille.lien_envoye', 'refus');
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        for ($i = 0; $i < 15; $i++) {
+            $_POST = $_REQUEST = array('action' => 'psc_request_link', '_wpnonce' => wp_create_nonce('psc_request_link'), 'psc_email' => $emails['autre']);
+            $run(function () { do_action('admin_post_nopriv_psc_request_link'); });
+        }
+        $_POST = $_REQUEST = array();
+        $check($count_audit('famille.lien_envoye', 'refus') - $before === 1, 'SAU-06 : refus de lien journalisés ' . ($count_audit('famille.lien_envoye', 'refus') - $before) . ' fois (1 attendu)');
+        remove_filter('psc_rate_limit_enabled', '__return_true', 100);
+        foreach ($rl_keys as $k) delete_transient('psc_rl_' . md5($k));
+        if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+
         /* ---------- Changement d'adresse refusé ---------- */
         $use_session($pid, $emails['second']);
         $r = $profile_post($pid, $emails['nouvelle']);

@@ -215,15 +215,18 @@ class Psc_Parents {
             exit;
         }
 
-        // Deux limites : par adresse (évite le harcèlement d'une famille)
-        // et par IP (évite l'usage du site comme relais d'envoi).
-        $ok_mail = psc_rate_limit('mail_' . strtolower($email), 3, 15 * MINUTE_IN_SECONDS);
-        $ok_ip   = psc_rate_limit_by_ip('ip_', 10, HOUR_IN_SECONDS);
+        // Deux limites : par IP (évite l'usage du site comme relais
+        // d'envoi), puis par adresse (évite le harcèlement d'une famille).
+        // Une IP déjà plafonnée n'alimente pas le seau de l'adresse.
+        $ok = psc_rate_limit_by_ip('ip_', 10, HOUR_IN_SECONDS)
+            && psc_rate_limit('mail_' . strtolower($email), 3, 15 * MINUTE_IN_SECONDS);
 
-        if ($ok_mail && $ok_ip) {
+        if ($ok) {
             $cible = isset($_POST['psc_cible']) ? sanitize_text_field(wp_unslash($_POST['psc_cible'])) : null;
             self::send_login_link($email, 'login', Psc_Login_Tokens::conversation_of($cible) ? $cible : null);
-        } else {
+        } elseif (psc_rate_limit_by_ip('link_refus_log_', 1, HOUR_IN_SECONDS)) {
+            // Un refus journalisé par adresse IP et par heure : une boucle
+            // de requêtes ne remplit pas le journal.
             $parent = self::get_by_email($email);
             Psc_Audit::log('famille.lien_envoye', array(
                 'objet_type' => 'famille', 'objet_id' => $parent ? $parent->id : null,
@@ -274,7 +277,7 @@ class Psc_Parents {
         $redirect = remove_query_arg(array('psc_token', 'psc_pid'));
 
         if (!$parent || empty($parent->token_hash) || empty($parent->token_expires)) {
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $parent ? $parent->id : null,
                 'famille_id' => $parent ? $parent->id : null, 'resultat' => 'refus',
                 'resume' => __('Tentative de connexion avec un jeton inconnu.', 'periscolaire-registration'),
@@ -284,7 +287,7 @@ class Psc_Parents {
         }
 
         if (strtotime($parent->token_expires . ' UTC') < time()) {
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $parent->id, 'famille_id' => $parent->id, 'resultat' => 'refus',
                 'resume' => __('Tentative de connexion avec un jeton expiré.', 'periscolaire-registration'),
             ));
@@ -295,7 +298,7 @@ class Psc_Parents {
         // hash_equals : comparaison à temps constant, protège contre les
         // attaques par mesure du temps de réponse.
         if (!hash_equals($parent->token_hash, psc_hash_token($token))) {
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $parent->id, 'famille_id' => $parent->id, 'resultat' => 'refus',
                 'resume' => __('Tentative de connexion avec un jeton invalide.', 'periscolaire-registration'),
             ));
@@ -337,6 +340,17 @@ class Psc_Parents {
     }
 
     /**
+     * Journalise un échec de connexion par lien, dans la limite de 20 par
+     * adresse IP et par heure : au-delà, une boucle de requêtes anonymes
+     * remplirait le journal (et prendrait son verrou) sans rien apprendre
+     * de plus. Le refus lui-même ne dépend pas de cette limite.
+     */
+    private static function log_failed_login(array $args) {
+        if (!psc_rate_limit_by_ip('login_fail_log_', 20, HOUR_IN_SECONDS)) return;
+        Psc_Audit::log('famille.connexion_echouee', $args);
+    }
+
+    /**
      * Bouton d'un e-mail de notification (Psc_Login_Tokens) : ouvre la
      * session et amène la famille sur la conversation, si elle lui
      * appartient. Jeton expiré ou inconnu : retour au formulaire de
@@ -352,7 +366,7 @@ class Psc_Parents {
             $expired = $row->get_error_code() === 'expired_token';
             $data = $row->get_error_data();
             $pid = is_object($data) ? (int) $data->parent_id : null;
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $pid, 'famille_id' => $pid, 'resultat' => 'refus',
                 'resume' => $expired
                     ? __('Lien d’une notification d’échange expiré.', 'periscolaire-registration')
