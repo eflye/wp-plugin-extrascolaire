@@ -47,8 +47,8 @@ psc_admin_notice_map($psc_notices, $psc_msg);
 if ($psc_msg === 'closed'):
     // Fermeture enregistrée ; les récapitulatifs aux familles partent hors
     // requête (Psc_Envois) — annoncé aux technologies d'assistance.
-    $psc_closed_f = isset($_GET['psc_f']) ? absint($_GET['psc_f']) : 0;
-    $psc_closed_n = isset($_GET['psc_n']) ? absint($_GET['psc_n']) : 0;
+    $psc_closed_f = psc_get_int('psc_f');
+    $psc_closed_n = psc_get_int('psc_n');
 ?>
 <div class="notice notice-success is-dismissible" role="status" aria-live="polite" data-testid="notice-closed"><p>
 <?php

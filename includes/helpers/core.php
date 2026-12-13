@@ -68,7 +68,7 @@ function psc_domain_capabilities() {
 /**
  * Table explicite action d'administration → capacité métier requise (PRA-02).
  *
- * Chaque action passée à Psc_Admin_Base::guard() figure ici, rattachée au
+ * Chaque action passée à Psc_Admin_Base::guard() ou guard_ajax() figure ici, rattachée au
  * domaine de l'écran qui l'émet. Une action absente est refusée à tous
  * (do_not_allow) : ajouter une action impose de choisir son domaine, au
  * lieu d'hériter d'une capacité déduite de son nom.
@@ -88,6 +88,20 @@ function psc_capability_map() {
         'psc_toggle_parent'                 => 'psc_manage_families',
         'psc_send_link'                     => 'psc_manage_families',
         'psc_edit_parent'                   => 'psc_manage_families',
+        'psc_family_reglement_pdf'          => 'psc_manage_families',
+        // Justificatifs d'assurance : nonce propre à l'enfant, à l'année ou
+        // à la pièce d'une demande (suffixe _<id>…).
+        'psc_download_assurance'            => 'psc_manage_families',
+        'psc_review_assurance'              => 'psc_manage_families',
+        'psc_download_pending_assurance'    => 'psc_manage_families',
+        // Demandes d'inscription (modération).
+        'psc_approve_request'               => 'psc_manage_families',
+        'psc_reject_request'                => 'psc_manage_families',
+        'psc_delete_request'                => 'psc_manage_families',
+
+        // Consultation de l'espace d'une famille par la mairie.
+        'psc_impersonate_start'             => 'psc_impersonate_family',
+        'psc_impersonate_stop'              => 'psc_impersonate_family',
 
         // Planning, menus, commande fournisseur et présences.
         'psc_save_menu'                     => 'psc_manage_presence',
@@ -117,6 +131,7 @@ function psc_capability_map() {
         'psc_cancel_class_meals'            => 'psc_manage_presence',
         'psc_dismiss_cancel_class_meals'    => 'psc_manage_presence',
         'psc_admin_update_registrations'    => 'psc_manage_presence',
+        'psc_export_csv'                    => 'psc_manage_presence',
         // Adresse du fournisseur : destinataire des commandes, réglage du
         // service (capacité inchangée par rapport au mappage historique).
         'psc_save_supplier_settings'        => 'psc_manage_config',
@@ -130,6 +145,9 @@ function psc_capability_map() {
         'psc_generate_invoices'             => 'psc_manage_billing',
         'psc_send_invoice'                  => 'psc_manage_billing',
         'psc_send_all_invoices'             => 'psc_manage_billing',
+        // Nonce propre à la facture ou à la version archivée (suffixe _<id>).
+        'psc_download_invoice'              => 'psc_manage_billing',
+        'psc_download_invoice_version'      => 'psc_manage_billing',
 
         // Configuration : tarifs, réglages, modèles, maintenance.
         'psc_save_tarif'                    => 'psc_manage_config',
@@ -137,6 +155,9 @@ function psc_capability_map() {
         'psc_save_settings'                 => 'psc_manage_config',
         'psc_sidscm_unblock'                => 'psc_manage_config',
         'psc_save_email_templates'          => 'psc_manage_config',
+        'psc_reset_email_templates'         => 'psc_manage_config',
+        // Nonce propre au modèle (suffixe _<clé>).
+        'psc_reset_email_template'          => 'psc_manage_config',
         'psc_config_maintenance_sauvegarde' => 'psc_manage_config',
         'psc_config_maintenance_relancer'   => 'psc_manage_config',
         'psc_config_maintenance_rechiffrer' => 'psc_manage_config',
@@ -160,6 +181,31 @@ function psc_capability_map() {
         'psc_close_school_day'              => 'psc_manage_config',
         'psc_cancel_school_day_close'       => 'psc_manage_config',
         'psc_open_school_day'               => 'psc_manage_config',
+        // Calendrier interactif : nonce AJAX commun aux six actions psc_cal_v2_*.
+        'psc_calendar_v2'                   => 'psc_manage_config',
+
+        // Messages aux familles et échanges privés.
+        'psc_save_message'                  => 'psc_manage_messages',
+        'psc_send_message'                  => 'psc_manage_messages',
+        'psc_test_message'                  => 'psc_manage_messages',
+        'psc_delete_message'                => 'psc_manage_messages',
+        'psc_resend_message'                => 'psc_manage_messages',
+        'psc_retry_message_failures'        => 'psc_manage_messages',
+        'psc_export_message'                => 'psc_manage_messages',
+        'psc_message_count_targets'         => 'psc_manage_messages', // AJAX
+        'psc_conversation_reply'            => 'psc_manage_messages',
+        'psc_conversation_close'            => 'psc_manage_messages',
+        'psc_conversation_reopen'           => 'psc_manage_messages',
+        'psc_conversation_create'           => 'psc_manage_messages',
+        // Nonce propre à la pièce jointe (suffixe _<id>).
+        'psc_download_conversation_attachment' => 'psc_manage_messages',
+
+        // Journal d'audit (administrateurs seulement).
+        'psc_audit_verify'                  => 'psc_view_audit',
+        'psc_audit_reset_failures'          => 'psc_view_audit',
+        'psc_audit_save_retention'          => 'psc_view_audit',
+        'psc_audit_export_csv'              => 'psc_view_audit',
+        'psc_audit_export_ods'              => 'psc_view_audit',
     );
 }
 

@@ -52,12 +52,18 @@ $users = array(
     'familles'    => $make_user('psc-probe-familles', 'subscriber', array('psc_manage_families')),
     'presence'    => $make_user('psc-probe-presence', 'subscriber', array('psc_manage_presence')),
     'config'      => $make_user('psc-probe-config', 'subscriber', array('psc_manage_config')),
+    'messages'    => $make_user('psc-probe-messages', 'subscriber', array('psc_manage_messages')),
+    'audit'       => $make_user('psc-probe-audit', 'subscriber', array('psc_view_audit')),
+    'consultation' => $make_user('psc-probe-consultation', 'subscriber', array('psc_impersonate_family')),
 );
 $user_for_cap = array(
-    'psc_manage_billing'  => 'facturation',
-    'psc_manage_families' => 'familles',
-    'psc_manage_presence' => 'presence',
-    'psc_manage_config'   => 'config',
+    'psc_manage_billing'     => 'facturation',
+    'psc_manage_families'    => 'familles',
+    'psc_manage_presence'    => 'presence',
+    'psc_manage_config'      => 'config',
+    'psc_manage_messages'    => 'messages',
+    'psc_view_audit'         => 'audit',
+    'psc_impersonate_family' => 'consultation',
 );
 
 // Endpoints admin du plugin : ceux qui ont une variante anonyme (nopriv)
@@ -145,11 +151,18 @@ foreach ($outside as $who => $hooks) {
 // figure dans psc_capability_map(), et la table ne garde aucune entrée
 // morte. Une action inconnue est refusée à tous (do_not_allow).
 $guarded = array();
-$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PSC_PATH . 'includes', FilesystemIterator::SKIP_DOTS));
+$ajax_guarded = array();
+$it =new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PSC_PATH . 'includes', FilesystemIterator::SKIP_DOTS));
 foreach ($it as $file) {
     if (substr($file->getFilename(), -4) !== '.php') continue;
-    if (preg_match_all("/self::guard\\('([a-z0-9_]+)'\\)/", (string) file_get_contents($file->getPathname()), $m)) {
-        foreach ($m[1] as $a) $guarded[$a] = true;
+    // guard('action') ou guard('action', '_' . $id) (nonce propre à un
+    // objet), appelée par self:: ou Psc_Admin_Base:: ; guard_ajax('action')
+    // pour les endpoints AJAX.
+    if (preg_match_all("/(?:self|Psc_Admin_Base)::guard(_ajax)?\\('([a-z0-9_]+)'[,)]/", (string) file_get_contents($file->getPathname()), $m)) {
+        foreach ($m[2] as $i => $a) {
+            $guarded[$a] = true;
+            if ($m[1][$i] !== '') $ajax_guarded[$a] = true;
+        }
     }
 }
 $map = psc_capability_map();
@@ -200,6 +213,9 @@ $probe_guard = function ($user_id, $action) use (&$last_status) {
 };
 foreach ($map as $a => $cap) {
     if (!isset($user_for_cap[$cap])) continue;
+    // Les actions AJAX (nonce partagé par plusieurs wp_ajax_…) n'ont pas
+    // d'admin_post_ : le balayage des endpoints ci-dessus les couvre.
+    if (isset($ajax_guarded[$a])) continue;
     $checks++;
     if (!has_action('admin_post_' . $a)) { $failures[] = "endpoint attendu absent : admin_post_$a"; continue; }
     $own = $probe_guard($users[$user_for_cap[$cap]], $a);

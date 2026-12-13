@@ -37,6 +37,19 @@ function psc_post_int($key, $default = 0) {
 }
 
 /**
+ * Code de notice de retour (paramètre psc_msg, cf. Psc_Admin_Base::redirect()),
+ * réduit à une clé : jamais un texte de l'URL affiché tel quel.
+ *
+ * Exception : sur la page d'accueil, le lien de lecture d'un message envoyé
+ * par e-mail porte l'identifiant du message dans ce même paramètre
+ * (Psc_Messages_Frontend) ; il est conservé pour les e-mails déjà partis et
+ * se lit à part.
+ */
+function psc_notice_code() {
+    return isset($_GET['psc_msg']) && is_string($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+}
+
+/**
  * Analyse strictement une date Y-m-d (aller-retour DateTime), sans
  * plancher d'année : une date de naissance peut précéder celui de
  * psc_valid_date(). Renvoie le DateTime ou false.

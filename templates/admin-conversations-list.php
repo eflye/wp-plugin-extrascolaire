@@ -3,7 +3,7 @@
   <h1 class="wp-heading-inline"><?php esc_html_e('Échanges familles', 'periscolaire-registration'); ?></h1>
   <hr class="wp-header-end">
 
-  <?php psc_admin_notice_map(Psc_Conversations_Admin::notices(), isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '', 'conversation-notice'); ?>
+  <?php psc_admin_notice_map(Psc_Conversations_Admin::notices(), psc_notice_code(), 'conversation-notice'); ?>
   <?php if ($source_message): ?>
     <div class="notice notice-info">
       <p>
