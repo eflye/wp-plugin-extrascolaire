@@ -27,7 +27,7 @@
  * active masque le pattern MSR. MSR n'a JAMAIS de repli forfait : déclarer
  * le forfait ne rend pas l'enfant « midi sans repas ».
  *
- * Tout le reste du plugin passe par psc_is_declared() : facturation, listes
+ * Tout le reste du plugin passe par Psc_Planning::is_declared() : facturation, listes
  * intervenants, effectifs cantine, exports mairie. Aucun code ne lit
  * psc_pattern ou psc_exception directement (hormis l'écran de bascule vers
  * l'autre variante et la migration, qui alimentent ces mêmes tables).
@@ -268,27 +268,13 @@ function psc_cantine_sans_repas_convert(array $pats, array $exc) {
     return array($pats, $exc);
 }
 
-/**
- * SOURCE DE VÉRITÉ UNIQUE — l'état déclaré d'un triplet (enfant, date,
- * prestation). Facturation, listes intervenants, effectifs cantine, exports
- * mairie : tout passe par ici. Aucun code ne lit psc_pattern ou
- * psc_exception directement.
- *
- *  1. exception sur ce triplet ? elle gagne, quelle que soit sa valeur ;
- *  2. sinon : le pattern du jour de la semaine (à défaut, le forfait) ;
- *  3. hors jour d'école / vacances / férié : toujours false.
- */
-function psc_is_declared($child_id, $date, $service_code) {
-    return Psc_Planning::is_declared($child_id, $date, $service_code);
-}
-
 /*
  * CONTRATS D'UNE JOURNÉE (P3-01). Une journée d'un enfant se lit à travers
  * sa carte de déclarations effectives {code => bool} (declared_map), où le
  * forfait déclaré a déjà rendu vrais les créneaux qu'il couvre. Quatre
  * lectures en sont tirées, chacune par UNE fonction :
  *
- *  - prestation déclarée : la carte elle-même (psc_is_declared) ;
+ *  - prestation déclarée : la carte elle-même (Psc_Planning::is_declared) ;
  *  - présence            : psc_day_slots() — listes des intervenants,
  *                          pointage, avis de fermeture, effectifs du
  *                          calendrier (psc_slot_counts()) ;
@@ -385,7 +371,7 @@ function psc_billing_rule_version() {
 
 /**
  * Prestations à FACTURER pour un (enfant, date), d'après sa carte de
- * déclarations effectives (psc_is_declared / declared_map). Règle unique,
+ * déclarations effectives (Psc_Planning::is_declared / declared_map). Règle unique,
  * partagée par factures, estimations du portail, récapitulatifs, export
  * CSV et comptages (P1-15, règle 2) :
  *

@@ -112,8 +112,8 @@ WP_CLI::add_command('verify-dated-tariffs', function () {
         $expected = round((count($before) * $old + count($after) * ($old + 100)) / 100, 2);
         $check(abs((float) $inv->total - $expected) < 0.005, "facture : total {$inv->total} au lieu de $expected");
         $child = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_ch WHERE id = %d", $cid));
-        $summary = Psc_Planning::sibling_summary(array($child), array($mois));
-        $check(abs((float) $summary['month_total'] - (float) $inv->total) < 0.005, 'portail : estimation différente de la facture');
+        $summary = Psc_Planning::year_summary(array($child), '2091-2092');
+        $check(abs((float) ($summary['months'][$mois]['amount'] ?? -1) - (float) $inv->total) < 0.005, 'portail : estimation différente de la facture');
 
         // 2. Cantine sans repas au 15 octobre.
         $check(!is_wp_error(Psc_Sans_Repas::set($cid, true, '2091-10-15')), 'sans repas daté : enregistrement');

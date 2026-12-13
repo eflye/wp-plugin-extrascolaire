@@ -168,7 +168,7 @@ class Psc_Admin_Calendar_V2 {
      * effectif déclaré). Les jours d'école sont CALCULÉS (lundi, mardi,
      * jeudi, vendredi, moins vacances et fériés) — plus aucune ligne de
      * calendrier stockée ; les effectifs viennent de la source de vérité
-     * unique (psc_is_declared), en un lot pour toute la grille.
+     * unique (Psc_Planning::is_declared), en un lot pour toute la grille.
      */
     private static function build_days(array $dates) {
         global $wpdb;

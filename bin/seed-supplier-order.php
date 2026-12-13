@@ -212,7 +212,7 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     list($aline_id, $baptiste_id, $chloe_id, $theo_id) = $child_ids;
 
     // Déclarations (exceptions ponctuelles posées par la mairie, hors
-    // verrou — la résolution psc_is_declared est la même que celle de la
+    // verrou — la résolution Psc_Planning::is_declared est la même que celle de la
     // commande) :
     //   Aline    (standard)     : CANT lun + mar, GM lun (hors total), GS lun (goûter)
     //   Baptiste (sans porc)    : CANT jeu, GS jeu (flag mairie : ni repas ni goûter)

@@ -131,7 +131,7 @@ class Psc_School_Calendar {
      * jours d'école, même quand la mairie configure ses propres plages de
      * vacances (une fermeture exceptionnelle n'est pas une vacation).
      * Utilisée par Psc_School_Year::day_status() — cf. la règle 1 de
-     * psc_is_declared() : hors jour d'école, toujours false.
+     * Psc_Planning::is_declared() : hors jour d'école, toujours false.
      */
     public static function is_manually_closed($date_str) {
         return self::manual_state($date_str) === true;
@@ -689,7 +689,7 @@ class Psc_School_Calendar {
      * Ferme manuellement un jour : même chemin que close_range() sur une
      * plage d'un jour (récapitulatif par famille envoyé hors requête).
      * Le planning étant calculé (rythme + exceptions), il n'y a rien à
-     * supprimer en base : psc_is_declared() retourne false pour un jour
+     * supprimer en base : Psc_Planning::is_declared() retourne false pour un jour
      * fermé, la facturation et les listes s'ajustent d'elles-mêmes.
      *
      * @return array|WP_Error Familles concernées (cf. affected_families()).
@@ -1007,7 +1007,7 @@ class Psc_School_Calendar {
      * (service_closures) et notifie les familles concernées.
      *
      * Le planning étant calculé, il n'y a plus rien à supprimer ni à
-     * convertir en base : psc_is_declared() retourne false pour la
+     * convertir en base : Psc_Planning::is_declared() retourne false pour la
      * prestation fermée, et un forfait qui perd une de ses composantes
      * n'est jamais facturé « moins un service » — il retombe de lui-même
      * sur les prestations restantes (la règle de facturation compte les

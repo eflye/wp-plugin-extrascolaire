@@ -80,7 +80,7 @@ class Psc_Invoices {
         }
 
         // Toutes les déclarations du mois, en un lot : les déclarations
-        // viennent de la source de vérité unique (psc_is_declared /
+        // viennent de la source de vérité unique (Psc_Planning::is_declared /
         // Psc_Planning::declared_map) — jamais de l'ancienne table.
         $dates = Psc_School_Year::school_days_in_month($mois);
         $declared = ($dates && $child_ids) ? Psc_Planning::declared_map($child_ids, $dates) : array();
@@ -272,7 +272,7 @@ class Psc_Invoices {
     }
 
     /**
-     * Déclarations du mois, source de vérité unique : psc_is_declared
+     * Déclarations du mois, source de vérité unique : Psc_Planning::is_declared
      * (rythme habituel + exceptions, jours d'école calculés), puis règle
      * de facturation unique (psc_billing_services). La résolution déjà
      * faite par generate_month() est réutilisée quand elle est fournie.

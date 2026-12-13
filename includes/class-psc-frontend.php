@@ -500,7 +500,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
     /**
      * Prestations à venir, non verrouillées, déclarées pour chaque enfant —
      * sert à peupler la popin "Annulation prestations" du tableau de bord.
-     * Les déclarations viennent de la carte de résolution (psc_is_declared)
+     * Les déclarations viennent de la carte de résolution (Psc_Planning::is_declared)
      * : un forfait journée (FORF) couvre GM+CANT+GS pour un prix unique et
      * indivisible — il est listé comme 3 prestations séparées pour la
      * lisibilité, mais les 3 pointent vers la même exception — en cocher
@@ -775,7 +775,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $month_dates = Psc_School_Year::school_days_in_month($psc_month_key);
             Psc_School_Calendar::preload_closed($month_dates);
             $psc_planning_data['month_dates'] = $month_dates;
-            $psc_planning_data['declared']    = Psc_Planning::declared_map($child_ids, $month_dates);
             // Cases « explicites » de la variante 1 : une case cochée =
             // une ligne stockée (pattern ou exception), le forfait ne
             // couvrant que sa propre colonne.

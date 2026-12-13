@@ -293,7 +293,7 @@ $assert('fiche enfant : date mal formée', psc_validate_child_identity('Léa', '
 $assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa', 'Martin', date('Y-m-d', strtotime('+1 year'))), 'child_bad_birthdate');
 
 /* ---------------------------------------------------------------- */
-/* planning.php — résolution « rythme + exceptions » (psc_is_declared) */
+/* planning.php — résolution « rythme + exceptions » (Psc_Planning::is_declared) */
 /* ---------------------------------------------------------------- */
 /* Les règles PURES du modèle de déclaration (v4) — la partie WordPress
    (lectures en base, verrous, migration) est couverte par
@@ -413,8 +413,6 @@ $assert('conflits : CANT -> FORF + MSR', psc_conflicting_services('CANT'), array
 $assert('conflits : MSR -> CANT + FORF', psc_conflicting_services('MSR'), array('CANT', 'FORF'));
 $assert('conflits : GM -> FORF seul', psc_conflicting_services('GM'), array('FORF'));
 $assert('conflits : GS -> FORF seul', psc_conflicting_services('GS'), array('FORF'));
-$assert('couverture forfait : MSR non couvert', psc_forfait_covers('MSR'), false);
-$assert('couverture forfait : CANT couvert', psc_forfait_covers('CANT'), true);
 
 // 10quater. Enfant flagué « cantine sans repas » (children.cantine_sans_repas,
 //          posée par la mairie) : ses déclarations de cantine valent MSR à la

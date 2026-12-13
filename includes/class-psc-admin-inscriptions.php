@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) exit;
  * correction de la mairie écrit des exceptions (ajout / retrait), sans être
  * soumise au verrou de 48 h : elle corrige au dernier moment, comme elle
  * pouvait supprimer une ligne de l'ancienne table. La source de vérité est
- * unique (psc_is_declared) : ce que la mairie voit est exactement ce que la
+ * unique (Psc_Planning::is_declared) : ce que la mairie voit est exactement ce que la
  * facturation comptera.
  */
 class Psc_Admin_Inscriptions extends Psc_Admin_Base {

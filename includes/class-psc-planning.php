@@ -3,11 +3,11 @@ if (!defined('ABSPATH')) exit;
 
 /**
  * Moteur du planning : rythme habituel (psc_pattern) + exceptions
- * (psc_exception), résolution unique psc_is_declared() et verrou de 48 h
+ * (psc_exception), résolution unique Psc_Planning::is_declared() et verrou de 48 h
  * sur les deux écritures.
  *
  * ARCHITECTURE — source de vérité unique. Facturation, listes intervenants,
- * effectifs cantine, exports mairie : tout passe par psc_is_declared() (à
+ * effectifs cantine, exports mairie : tout passe par Psc_Planning::is_declared() (à
  * l'unité) ou Psc_Planning::declared_map() (en lot, mêmes règles, deux
  * requêtes). Aucun autre code ne lit psc_pattern ou psc_exception.
  *
@@ -258,7 +258,7 @@ class Psc_Planning {
 
     /**
      * Carte des déclarations effectives d'une liste d'enfants sur une liste
-     * de dates — la version en lot de psc_is_declared(), mêmes règles, deux
+     * de dates — la version en lot de Psc_Planning::is_declared(), mêmes règles, deux
      * requêtes de données quel que soit le volume. Utilisée par la
      * facturation, les listes intervenants, les effectifs cantine, les
      * exports mairie et les écrans Planning.
@@ -441,7 +441,6 @@ class Psc_Planning {
                         'exception_value' => null,
                         'locked' => $locked,
                         'closed' => true,
-                        'price' => (float) psc_services()[$svc]['price'],
                     );
                     continue;
                 }
@@ -457,26 +456,16 @@ class Psc_Planning {
                     $open['forf_open'],
                     self::midi_slot($svc, $pats_wd, $exc_d, $csr)
                 );
-                if ($svc === $forf) {
-                    // Origine lisible : l'EXCEPTION prime sur le pattern —
-                    // un retrait exceptionnel sur un jour du rythme doit
-                    // rester visible comme tel (glyphe –, bordure pointillée),
-                    // sinon la distinction rythme / exception est illisible.
-                    if ($exc !== null) {
-                        $origin = 'exception';
-                    } elseif (!empty($pats_wd[$forf])) {
-                        $origin = 'pattern';
-                    } else {
-                        $origin = 'none';
-                    }
+                // Origine lisible : l'EXCEPTION prime sur le pattern — un
+                // retrait exceptionnel sur un jour du rythme doit rester
+                // visible comme tel (glyphe –, bordure pointillée), sinon la
+                // distinction rythme / exception est illisible.
+                if ($exc !== null) {
+                    $origin = 'exception';
+                } elseif (!empty($pats_wd[$svc])) {
+                    $origin = 'pattern';
                 } else {
-                    if ($exc !== null) {
-                        $origin = 'exception';
-                    } elseif (!empty($pats_wd[$svc])) {
-                        $origin = 'pattern';
-                    } else {
-                        $origin = 'none';
-                    }
+                    $origin = 'none';
                 }
 
                 $per_service[$svc] = array(
@@ -485,7 +474,6 @@ class Psc_Planning {
                     'exception_value' => $exc,
                     'locked'   => $locked,
                     'closed'   => ($svc === 'CANT' && $csr) || ($svc === $forf ? !$open['forf_open'] : !$open['services'][$svc]),
-                    'price'    => (float) psc_services()[$svc]['price'],
                 );
             }
 
@@ -532,71 +520,6 @@ class Psc_Planning {
             }
         }
         return $rows;
-    }
-
-    /**
-     * Récapitulatif fratrie d'un mois ET de l'année : jours + montant par
-     * enfant (mois et année) et total famille du mois. Un forfait déclaré
-     * (et réalisable) est facturé à lui seul — jamais cumulé avec ses
-     * composantes.
-     */
-    public static function sibling_summary($children, $months) {
-        $months = array_values(array_filter((array) $months, function ($m) {
-            return is_string($m) && preg_match('/^\d{4}-\d{2}$/', $m);
-        }));
-        $per_child = array();
-        $month_days = 0;
-        $month_total = 0; // centimes
-
-        if ($months) {
-            $dates = array();
-            foreach ($months as $ym) {
-                foreach (Psc_School_Year::school_days_in_month($ym) as $d) $dates[$d] = $ym;
-            }
-            $child_ids = array();
-            foreach ($children as $c) $child_ids[] = (int) $c->id;
-
-            $map = self::declared_map($child_ids, array_keys($dates));
-            $child_names = array();
-            foreach ($children as $c) $child_names[(int) $c->id] = trim($c->prenom . ' ' . $c->nom);
-
-            foreach ($child_ids as $cid) {
-                $per_child[$cid] = array(
-                    'name' => isset($child_names[$cid]) ? $child_names[$cid] : '',
-                    'month_days' => 0, 'month_total' => 0,
-                    'year_days' => 0, 'year_total' => 0,
-                );
-            }
-
-            foreach ($child_ids as $cid) {
-                foreach ($dates as $date => $ym) {
-                    // Même règle que psc_billing_services() : un forfait
-                    // déclaré se facture seul, « midi sans repas » se facture
-                    // à part des unités comme du forfait.
-                    $declared_day = isset($map[$cid][$date]) ? $map[$cid][$date] : array();
-                    list($day_declared, $day_amount) = self::billed_day($cid, $date, $declared_day);
-                    if (!$day_declared) continue;
-
-                    $per_child[$cid]['year_days']++;
-                    $per_child[$cid]['year_total'] += $day_amount;
-                    if (in_array($ym, $months, true)) {
-                        $per_child[$cid]['month_days']++;
-                        $per_child[$cid]['month_total'] += $day_amount;
-                    }
-                }
-            }
-
-            foreach ($per_child as $row) {
-                $month_days += $row['month_days'];
-                $month_total += $row['month_total'];
-            }
-        }
-
-        return array(
-            'per_child'   => self::to_euros($per_child, array('month_total', 'year_total')),
-            'month_days'  => $month_days,
-            'month_total' => $month_total / 100.0,
-        );
     }
 
     /**
