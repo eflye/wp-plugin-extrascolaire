@@ -67,7 +67,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 <tbody>
 <?php foreach ($preview['rows'] as $jour => $row): ?>
 <tr data-testid="supplier-row-<?php echo esc_attr($jour); ?>">
-    <td><strong><?php echo esc_html(ucfirst($jour)); ?></strong> <?php echo esc_html(date_i18n('d/m', strtotime($preview['jours'][$jour]))); ?></td>
+    <td><strong><?php echo esc_html(psc_day_label($preview['jours'][$jour])); ?></strong> <?php echo esc_html(date_i18n('d/m', strtotime($preview['jours'][$jour]))); ?></td>
     <td style="text-align:center" data-testid="supplier-cell-<?php echo esc_attr($jour); ?>-standard"><?php echo (int) $row['standard']; ?></td>
     <td style="text-align:center" data-testid="supplier-cell-<?php echo esc_attr($jour); ?>-sansporc"><?php echo (int) $row['sans_porc']; ?></td>
     <td style="text-align:center" data-testid="supplier-cell-<?php echo esc_attr($jour); ?>-vegetarien"><?php echo (int) $row['vegetarien']; ?></td>
@@ -107,8 +107,15 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
             <strong><?php esc_html_e('Sujet :', 'periscolaire-registration'); ?></strong>
             <span data-testid="supplier-modal-subject"><?php echo esc_html($email_preview ? $email_preview['subject'] : ''); ?></span>
         </p>
+        <?php
+        // Aperçus d'e-mails : sandbox sans allow-same-origin, le document a
+        // une origine opaque et n'atteint jamais la session wp-admin.
+        // allow-scripts reste nécessaire à l'analyse axe des écrans (un
+        // cadre sans script la fait échouer) ; aucun e-mail n'en contient.
+        ?>
         <iframe title="<?php esc_attr_e('Aperçu de l’e-mail qui sera envoyé', 'periscolaire-registration'); ?>"
                 data-testid="supplier-modal-iframe"
+                sandbox="allow-scripts"
                 srcdoc="<?php echo esc_attr($email_preview ? $email_preview['html'] : ''); ?>"
                 style="width:100%;height:420px;border:1px solid #dcdcde;margin-top:8px;background:#fff;"></iframe>
         <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
@@ -157,7 +164,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 <h2>⚠ <?php esc_html_e('Confirmation nécessaire', 'periscolaire-registration'); ?></h2>
 <p>
     <?php esc_html_e('Annuler la cantine de la classe', 'periscolaire-registration'); ?> <strong><?php echo esc_html($pending_cantine['classe'] !== '' ? (Psc_School_Years::classe_options()[$pending_cantine['classe']] ?? $pending_cantine['classe']) : __('Non renseignée', 'periscolaire-registration')); ?></strong>
-    <?php esc_html_e('le', 'periscolaire-registration'); ?> <strong><?php echo esc_html(psc_day_label($pending_cantine['date']) . ' ' . date_i18n('d/m/Y', strtotime($pending_cantine['date']))); ?></strong>
+    <?php esc_html_e('le', 'periscolaire-registration'); ?> <strong><?php echo esc_html(psc_day_date_label($pending_cantine['date'])); ?></strong>
     <?php esc_html_e('retirera la cantine de', 'periscolaire-registration'); ?> <strong><?php echo count($pending_cantine_affected); ?> <?php esc_html_e('enfant(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('ce jour-là. La cantine ne sera pas facturée ; un enfant au forfait journée garde ses garderies, facturées au tarif unitaire. Chaque famille concernée recevra un e-mail avec le motif indiqué :', 'periscolaire-registration'); ?> «&nbsp;<?php echo esc_html($pending_cantine['reason']); ?>&nbsp;».
 </p>
 <table class="widefat striped" style="margin-bottom:16px;" data-testid="cantine-pending-table">
@@ -266,6 +273,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
             <p><strong><?php esc_html_e('Sujet :', 'periscolaire-registration'); ?></strong> <span data-testid="supplier-history-subject-<?php echo esc_attr($h->id); ?>"><?php echo esc_html($h->email_subject); ?></span></p>
             <iframe title="<?php esc_attr_e("Contenu de l'e-mail de la commande du", 'periscolaire-registration'); ?> <?php echo esc_attr(date_i18n('d/m/Y', strtotime($h->semaine_debut))); ?>"
                     data-testid="supplier-history-iframe-<?php echo esc_attr($h->id); ?>"
+                    sandbox="allow-scripts"
                     srcdoc="<?php echo esc_attr($h->email_body); ?>"
                     style="width:100%;max-width:700px;height:420px;border:1px solid #dcdcde;margin-top:8px;"></iframe>
         </details>

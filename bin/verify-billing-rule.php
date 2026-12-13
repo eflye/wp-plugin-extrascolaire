@@ -130,8 +130,9 @@ WP_CLI::add_command('verify-billing-rule', function () {
         $check(abs((float) $inv->total - $expected_r2) < 0.005, "facture non envoyée : {$inv->total} au lieu de $expected_r2");
         $check((int) (json_decode($inv->lines_json, true)['calcul'] ?? 0) === 2, 'facture non envoyée : règle non inscrite');
         $child = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_ch WHERE id = %d", $cid));
-        $summary = Psc_Planning::sibling_summary(array($child), array($mois));
-        $check(abs((float) $summary['month_total'] - (float) $inv->total) < 0.005, "estimation du portail {$summary['month_total']} ≠ facture {$inv->total}");
+        $summary = Psc_Planning::year_summary(array($child), '2085-2086');
+        $estimate = (float) ($summary['months'][$mois]['amount'] ?? -1);
+        $check(abs($estimate - (float) $inv->total) < 0.005, "estimation du portail $estimate ≠ facture {$inv->total}");
 
         // Envoyée sous la règle 1 : on l'y remet (instantané calcul 1).
         $snap = json_decode($inv->lines_json, true);

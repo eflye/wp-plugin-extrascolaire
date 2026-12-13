@@ -18,9 +18,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const LIMITED_USER = 'audit-limited-e2e';
 
 const EMAIL_MOD = 'audit-mod.e2e@example.test';
@@ -32,11 +32,7 @@ const EMAIL_DELETE = 'audit-delete.e2e@example.test';
 const EMAIL_IMPERSONATE = 'audit-imp.e2e@example.test';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function cleanupFamilies(): void {
@@ -330,7 +326,7 @@ test.describe('Journal d’audit', () => {
   });
 
   test('planning : une bascule en bloc de plusieurs jours ne produit qu’une seule ligne d’audit', async ({ page }) => {
-    const { familyId, childId } = seedFamilyWithChild(EMAIL_PLANNING);
+    const { childId } = seedFamilyWithChild(EMAIL_PLANNING);
     const dates: string[] = JSON.parse(wpEval(`$y=Psc_School_Year::active();
       $days=array_values(array_filter(Psc_School_Year::school_days($y->date_start,$y->date_end),function($d){return !psc_is_locked($d);}));
       echo wp_json_encode(array_slice($days,0,3));`));
@@ -400,6 +396,10 @@ test.describe('Journal d’audit', () => {
     await expect(page.locator('.tablenav-pages')).toBeVisible();
     const auditRows = page.getByRole('table', { name: /Journal d’audit du plugin/ }).locator('tbody').first().locator(':scope > tr');
     await expect(auditRows).toHaveCount(50);
+    // SDO-08 : la consultation garde la trace d'une recherche, jamais son texte.
+    const consultation = latestAuditRow('audit.consultation');
+    expect(String(consultation?.details ?? '')).not.toContain(marker);
+    expect(String(consultation?.details ?? '')).toContain('"recherche":true');
 
     await page.locator('.tablenav-pages a.button').last().click();
     await expect(auditRows).toHaveCount(12);

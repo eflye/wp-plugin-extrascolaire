@@ -27,14 +27,10 @@
  * l'écran.
  */
 
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { ENGINE, CONTAINER } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
-const CONTAINER_WP_PATH = '/var/www/html';
-const CONTAINER_PLUGIN_PATH = `${CONTAINER_WP_PATH}/wp-content/plugins/periscolaire-registration`;
 
 interface SeedResult {
   page_url: string;
@@ -48,46 +44,28 @@ interface SeedResult {
 }
 
 /**
+ * Jeton de session obtenu comme le fait l'écran : seul le déverrouillage
+ * accepte le code, les autres appels exigent la session (SAC-01).
+ */
+async function openSession(request: APIRequestContext, ajaxUrl: string, nonce: string, code: string): Promise<string> {
+  const resp = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_unlock', nonce, code, intervenant_id: '' } });
+  const body = (await resp.json()) as { success: boolean; data: { session_token?: string } };
+  expect(body.success, 'déverrouillage par le code').toBe(true);
+  return body.data.session_token as string;
+}
+
+/**
  * Exécute bin/seed-sidscm.php dans le conteneur via WP-CLI et parse sa
  * dernière ligne JSON — même contrat que les autres specs à seed
  * dédiée (purge-et-recrée à chaque appel, d'où test.describe.serial).
  */
 function seed(): SeedResult {
-  const output = execFileSync(
-    ENGINE,
-    [
-      'exec',
-      CONTAINER,
-      'php',
-      CONTAINER_WP_CLI,
-      `--require=${CONTAINER_PLUGIN_PATH}/bin/seed-sidscm.php`,
-      'seed-sidscm',
-      `--path=${CONTAINER_WP_PATH}`,
-      '--allow-root',
-    ],
-    { encoding: 'utf8' }
-  );
-
-  const jsonLine = output
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .reverse()
-    .find((l) => l.startsWith('{') && l.endsWith('}'));
-
-  if (!jsonLine) {
-    throw new Error(`seed-sidscm : aucune ligne JSON dans la sortie WP-CLI.\n--- sortie ---\n${output}`);
-  }
-  return JSON.parse(jsonLine) as SeedResult;
+  return runSeed<SeedResult>('seed-sidscm');
 }
 
 /** Requête WP-CLI eval en lecture seule, pour vérifier un invariant côté base. */
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, `--path=${CONTAINER_WP_PATH}`, '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 /** Ligne de pointage (enfant × jour × service) ou null si absente ; present NULL = à pointer. */
@@ -146,13 +124,18 @@ test.describe.serial('Espace intervenants (SIDSCM)', () => {
 test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de pointage', async ({ page }) => {
   const data = seed();
 
-  await page.goto(data.page_url);
+  const response = await page.goto(data.page_url);
+  // SDO-09 : page servie à tout visiteur, jamais indexée.
+  expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
   await expect(page.getByTestId('sidscm-root')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeVisible();
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
   // Code partagé seul (aucune identité) : pas de liste, l'intro n'en parle pas (INT-06).
   await expect(page.getByTestId('sidscm-intervenant-id')).toHaveCount(0);
   await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Saisissez le code/);
+  // Seule la police est partagée avec le portail famille (CSS-10).
+  await expect(page.locator('link[href*="periscolaire-registration/assets/css/fonts.css"]')).toHaveCount(1);
+  await expect(page.locator('link[href*="periscolaire-registration/assets/css/portal.css"]')).toHaveCount(0);
 
   // Un seul essai erroné : il alimente le seau partagé des mauvais codes
   // (20/h par IP, tous endpoints confondus, cf. Psc_Sidscm::require_code())
@@ -166,6 +149,32 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await page.getByTestId('sidscm-code-submit').click();
   await expect(page.getByTestId('sidscm-app')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeHidden();
+});
+
+// SAU-10 : « Verrouiller » supprime la session côté serveur ; le jeton
+// n'ouvre plus aucun appel de données.
+test('verrouillage — la session est supprimée côté serveur', async ({ page }) => {
+  const data = seed();
+  await page.goto(data.page_url);
+  await page.getByTestId('sidscm-code-input').fill(data.access_code);
+  const unlocked = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('action=psc_sidscm_unlock'));
+  await page.getByTestId('sidscm-code-submit').click();
+  const token = ((await (await unlocked).json()) as { data: { session_token: string } }).data.session_token;
+  await expect(page.getByTestId('sidscm-app')).toBeVisible();
+
+  const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM?: { nonce?: string } }).PSC_SIDSCM?.nonce);
+  const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const before = await page.request.post(ajaxUrl, { form: { action: 'psc_sidscm_data', nonce: nonce as string, session_token: token } });
+  expect(before.status()).toBe(200);
+
+  const locked = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('action=psc_sidscm_lock'));
+  await page.getByTestId('sidscm-lock-button').click();
+  await expect(page.getByTestId('sidscm-lock')).toBeVisible();
+  expect((await locked).status()).toBe(200);
+
+  const after = await page.request.post(ajaxUrl, { form: { action: 'psc_sidscm_data', nonce: nonce as string, session_token: token } });
+  expect(after.status()).toBe(403);
+  expect(((await after.json()) as { data: { code: string } }).data.code).toBe('auth');
 });
 
 test('déverrouillage — chaque refus du serveur a son message (INT-02)', async ({ page }) => {
@@ -507,11 +516,12 @@ test('cohérence jour/service — pointage et heures forgés refusés, aucune li
   expect(nonce).toBeTruthy();
 
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const token = await openSession(request, ajaxUrl, nonce as string, data.access_code);
   const forgedToggle = (childId: number, date: string, service: string) =>
     request.post(ajaxUrl, {
       form: {
         action: 'psc_sidscm_toggle',
-        code: data.access_code,
+        session_token: token,
         nonce: nonce as string,
         child_id: String(childId),
         jour_date: date,
@@ -543,7 +553,7 @@ test('cohérence jour/service — pointage et heures forgés refusés, aucune li
   // (not_present), aucune ligne n'est créée pour une heure seule.
   const forgedTime = (action: string, param: string, childId: number, time: string) =>
     request.post(ajaxUrl, {
-      form: { action, code: data.access_code, nonce: nonce as string, child_id: String(childId), jour_date: data.first_date, [param]: time },
+      form: { action, session_token: token, nonce: nonce as string, child_id: String(childId), jour_date: data.first_date, [param]: time },
     });
   const respDeparture = await forgedTime('psc_sidscm_departure', 'departure_time', data.enfant_b_id, '17:05');
   expect(respDeparture.status()).toBe(400);
@@ -569,12 +579,13 @@ test('pointages simultanés (double appui) — tous enregistrés, une seule lign
   // doit répondre succès et la base n'en garder qu'une (écriture atomique
   // de Psc_Sidscm::save_attendance()).
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const token = await openSession(request, ajaxUrl, nonce as string, data.access_code);
   const responses = await Promise.all(
     Array.from({ length: 4 }, () =>
       request.post(ajaxUrl, {
         form: {
           action: 'psc_sidscm_toggle',
-          code: data.access_code,
+          session_token: token,
           nonce: nonce as string,
           child_id: String(data.enfant_a_id),
           jour_date: data.first_date,
@@ -615,7 +626,13 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   // reprennent qu'un numéro par parent, le mobile).
   const dataResponse = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('psc_sidscm_data'));
   await unlock(page, data);
-  expect(await (await dataResponse).text()).not.toContain('01 30 00 00 00');
+  const dataText = await (await dataResponse).text();
+  expect(dataText).not.toContain('01 30 00 00 00');
+  // Libellés des prestations élémentaires seulement, sans tarifs (INT-14).
+  const services = (JSON.parse(dataText) as { data: { services: Record<string, Record<string, unknown>> } }).data.services;
+  expect(Object.keys(services)).toEqual(['GM', 'CANT', 'GS']);
+  expect(Object.values(services).every((s) => Object.keys(s).join() === 'label')).toBe(true);
+  expect(await page.evaluate(() => 'intervenants' in (window as unknown as { PSC_SIDSCM: object }).PSC_SIDSCM)).toBe(false);
 
   await page.getByTestId(`sidscm-day-${data.first_jour}`).click();
   for (const svc of ['GM', 'CANT', 'GS']) {
@@ -645,14 +662,19 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   // Consultation journalisée : quel intervenant, quel enfant, quelle famille.
   await expect.poll(consultations, { intervals: [500], timeout: 10_000 }).toBe(before + 1);
 
-  // Droits : sans code valide, ou pour un enfant non attendu cette semaine, rien n'est renvoyé.
+  // Droits : sans session, même avec le bon code, ou pour un enfant non attendu cette semaine, rien n'est renvoyé.
   const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM: { nonce: string } }).PSC_SIDSCM.nonce);
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
   const ask = (form: Record<string, string>) => request.post(ajaxUrl, { form: { action: 'psc_sidscm_contacts', nonce, ...form } });
   const noCode = await ask({ code: '', child_id: String(data.enfant_a_id) });
   expect(noCode.status()).toBe(403);
   expect(await noCode.text()).not.toContain('06 12');
-  const notExpected = await ask({ code: data.access_code, child_id: '999999999' });
+  // Le bon code sans session ne suffit pas : seul le déverrouillage l'accepte (SAC-01).
+  const codeOnly = await ask({ code: data.access_code, child_id: String(data.enfant_a_id) });
+  expect(codeOnly.status()).toBe(403);
+  expect(await codeOnly.text()).not.toContain('06 12');
+  const token = await openSession(request, ajaxUrl, nonce, data.access_code);
+  const notExpected = await ask({ session_token: token, child_id: '999999999' });
   expect(await notExpected.json()).toEqual({ success: false, data: { code: 'not_expected' } });
 });
 
@@ -668,6 +690,39 @@ test('contact d’urgence — foyer sans aucun numéro : renvoi vers la mairie (
   const panel = page.getByTestId(`sidscm-contacts-panel-${data.enfant_a_id}`);
   await expect(panel).toContainText('Aucun numéro renseigné : contactez la mairie.');
   await expect(panel.locator('a[href^="tel:"]')).toHaveCount(0);
+});
+
+test('verrouiller — la liste quitte la page et la session serveur est fermée (INT-07)', async ({ page, request }) => {
+  const data = seed();
+  const unlockResponse = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('psc_sidscm_unlock'));
+  await openDay(page, data, 'GS');
+  const token = ((await (await unlockResponse).json()) as { data: { session_token: string } }).data.session_token;
+  expect(token).toBeTruthy();
+  await expect(page.getByTestId('sidscm-content')).toContainText(data.enfant_a_prenom);
+
+  const lockResponse = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('psc_sidscm_lock'));
+  await page.getByTestId('sidscm-lock-button').click();
+  expect((await lockResponse).ok()).toBe(true);
+  await expect(page.getByTestId('sidscm-lock')).toBeVisible();
+
+  // Rien de la liste ne reste dans le DOM masqué.
+  await expect(page.getByTestId('sidscm-content')).toBeEmpty();
+  await expect(page.getByTestId('sidscm-days')).toBeEmpty();
+  await expect(page.getByTestId('sidscm-services')).toBeEmpty();
+  expect(await page.getByTestId('sidscm-app').innerHTML()).not.toContain(data.enfant_a_prenom);
+
+  // Le jeton de la session verrouillée n'ouvre plus aucun appel de données.
+  const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM: { nonce: string } }).PSC_SIDSCM.nonce);
+  const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+  const afterLock = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_data', nonce, session_token: token } });
+  expect(afterLock.status()).toBe(403);
+  expect(await afterLock.json()).toEqual({ success: false, data: { code: 'auth' } });
+
+  // Un nouveau déverrouillage recharge la liste normalement.
+  await page.getByTestId('sidscm-code-input').fill(data.access_code);
+  await page.getByTestId('sidscm-code-submit').click();
+  await expect(page.getByTestId('sidscm-app')).toBeVisible();
+  await expect(page.getByTestId('sidscm-content')).toContainText(data.enfant_a_prenom);
 });
 
 test('journal — un pointage reste attribué à l’intervenant malgré une session WordPress ouverte (INT-04)', async ({ page }) => {

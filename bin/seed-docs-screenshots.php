@@ -1,13 +1,12 @@
 <?php
 /**
  * Seed idempotent pour les captures d'écran de la documentation
- * administrateur (cf. docs-plan/PLAN.md, étape 04 et scripts/screenshots/).
+ * administrateur (cf. scripts/screenshots/).
  *
  * Usage :
  *   wp --require=bin/seed-docs-screenshots.php seed-docs-screenshots
  *
- * Jeu de données entièrement fictif (commune de Montgeroult, cf. section C
- * du plan) : purge puis recrée les données identifiées par l'adresse
+ * Jeu de données entièrement fictif (commune de Montgeroult) : purge puis recrée les données identifiées par l'adresse
  * e-mail du foyer Rivière — réexécutable N fois sans jamais dupliquer de
  * parent, d'enfant ou de demande. Ne touche à aucune autre donnée du site
  * (jamais de TRUNCATE), même principe que bin/seed-school-year-promotion.php.

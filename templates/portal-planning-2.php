@@ -34,16 +34,11 @@ $psc_nav_base = remove_query_arg(array('psc_msg', 'psc_child'));
 // Charge utile initiale du JS (re-rendus après chaque écriture AJAX).
 $psc_v2_boot = array(
     'year_key'    => $psc_year_key,
-    'year_end_label' => $psc_year ? date_i18n('F Y', strtotime($psc_year->date_end)) : '',
     'month'       => $psc_month_key,
     'months'      => $psc_months,
     'active_child' => $psc_active_child_id,
     'children'    => array(),
     'patterns'    => $psc_all_patterns,
-    'per_child'   => array(),
-    'month_days'  => (int) ($psc_year_summary['months'][$psc_month_key]['days'] ?? 0),
-    'month_amount' => (float) ($psc_year_summary['months'][$psc_month_key]['amount'] ?? 0),
-    'year_days'   => (int) $psc_year_summary['year']['days'],
     'year_amount' => (float) $psc_year_summary['year']['amount'],
 );
 foreach ($children as $c) {
@@ -57,16 +52,6 @@ foreach ($children as $c) {
         'classe' => Psc_School_Years::classe_for($cid),
         'assurance_status' => Psc_Assurances::status($psc_doc),
     );
-}
-if (isset($psc_year_summary['months'][$psc_month_key]['per_child'])) {
-    foreach ($psc_year_summary['months'][$psc_month_key]['per_child'] as $cid => $row) {
-        $psc_v2_boot['per_child'][$cid] = array(
-            'month_days'   => (int) $row['days'],
-            'month_amount' => round((float) $row['amount'], 2),
-            'year_days'    => isset($psc_year_summary['year']['per_child'][$cid]) ? (int) $psc_year_summary['year']['per_child'][$cid]['days'] : 0,
-            'year_amount'  => isset($psc_year_summary['year']['per_child'][$cid]) ? round((float) $psc_year_summary['year']['per_child'][$cid]['amount'], 2) : 0.0,
-        );
-    }
 }
 $psc_active_name = '';
 $psc_active_sans_repas = false;
@@ -103,9 +88,7 @@ $psc_exc_hidden = function ($code) use ($psc_exc_has_cant, $psc_exc_has_msr) {
     return ($code === 'CANT' && !$psc_exc_has_cant) || ($code === 'MSR' && !$psc_exc_has_msr);
 };
 $psc_exc_columns = $psc_exc_has_msr && !$psc_exc_has_cant ? $psc_without_meal_columns : $psc_columns;
-$psc_active_classe = Psc_School_Years::classe_for($psc_active_child_id);
 $psc_active_month = $psc_year_summary['months'][$psc_month_key]['per_child'][$psc_active_child_id] ?? array('days' => 0, 'amount' => 0.0);
-$psc_active_year = $psc_year_summary['year']['per_child'][$psc_active_child_id] ?? array('days' => 0, 'amount' => 0.0);
 $psc_active_doc = isset($psc_assurance_map[$psc_active_child_id]) ? $psc_assurance_map[$psc_active_child_id] : null;
 $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
 ?>
@@ -203,7 +186,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
         </thead>
         <tbody>
           <?php
-          $jours = array(1 => __('Lundi', 'periscolaire-registration'), 2 => __('Mardi', 'periscolaire-registration'), 4 => __('Jeudi', 'periscolaire-registration'), 5 => __('Vendredi', 'periscolaire-registration'));
+          $jours = psc_service_weekday_labels();
           foreach ($jours as $wd => $jour_label): ?>
           <tr>
             <th scope="row"><?php echo esc_html($jour_label); ?></th>

@@ -26,11 +26,30 @@ abstract class Psc_Admin_Base {
         check_admin_referer($nonce_action);
     }
 
-    public static function redirect_public($page, $msg) {
-        self::redirect($page, $msg);
+    /**
+     * Fichier déposé dans le champ $field (une seule pièce) : l'entrée de
+     * $_FILES si le dépôt a abouti, sinon 'manquant', 'taille' (limite du
+     * serveur ou du formulaire) ou 'erreur'.
+     *
+     * @return array|string
+     */
+    protected static function uploaded_file($field) {
+        $file = isset($_FILES[$field]) && is_array($_FILES[$field]) ? $_FILES[$field] : null;
+        if (!$file || !isset($file['tmp_name'], $file['name'], $file['error']) || is_array($file['tmp_name'])
+            || (int) $file['error'] === UPLOAD_ERR_NO_FILE) {
+            return 'manquant';
+        }
+        if (in_array((int) $file['error'], array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), true)) {
+            return 'taille';
+        }
+        if ((int) $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+            return 'erreur';
+        }
+        return $file;
     }
 
-    protected static function redirect($page, $msg, $extra = array()) {
+    /** Retour à un écran du plugin avec un code de notice (psc_msg). Ne revient pas. */
+    public static function redirect($page, $msg, $extra = array()) {
         wp_safe_redirect(add_query_arg(
             array_merge(array('page' => $page, 'psc_msg' => $msg), $extra),
             admin_url('admin.php')

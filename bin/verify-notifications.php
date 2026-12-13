@@ -117,6 +117,9 @@ WP_CLI::add_command('verify-notifications', function () {
             $check($bilan[Psc_Envois::A_ENVOYER] === $n - Psc_Envois::INLINE_MAX && $bilan['total'] === $n, 'PERF-02 : bilan « en cours » inexact ' . wp_json_encode($bilan));
             $check((bool) wp_next_scheduled('psc_envois_lot', array($type, $lot)), 'PERF-02 : tâche psc_envois_lot non programmée');
             $check(has_action('psc_envois_lot', array('Psc_Envois', 'cron_lot')) !== false, 'PERF-02 : psc_envois_lot sans gestionnaire');
+            $check(Psc_Envois::bilan_lot($type, $lot) === Psc_Envois::bilan($type, 1, $lot), 'COM-16 : bilan du lot et bilan de l’objet divergent');
+            $check(is_wp_error(Psc_Envois::resultat(1, $bilan)) && Psc_Envois::resultat(7, array('total' => 1, Psc_Envois::ACCEPTE => 1)) === 7, 'MEN-08 : issue d’un envoi mal déduite du bilan');
+            $check(has_action('psc_purge_conversations', array('Psc_Conversations', 'purge_old')) !== false, 'COM-16 : purge des échanges sans gestionnaire');
 
             // Double soumission du même lot : rien de neuf en ligne, pas de seconde tâche.
             Psc_Envois::lancer($type, 1, $lot, $ids);
@@ -178,7 +181,7 @@ WP_CLI::add_command('verify-notifications', function () {
             )));
             $parent = (object) array('id' => 1, 'email' => 'pra10@example.invalid', 'nom' => 'X');
             $calls = array(
-                'email_change'       => function () use ($parent) { Psc_Mailer::send_email_change_confirmation($parent, 'new@example.invalid', 'https://example.invalid/'); },
+                'email_change'       => function () { Psc_Mailer::send_email_change_confirmation('new@example.invalid', 'https://example.invalid/'); },
                 'sepa_enabled'       => function () use ($parent) { Psc_Mailer::send_sepa_enabled($parent); },
                 'admin_correction'   => function () use ($parent) { Psc_Mailer::send_admin_correction($parent, '2029-2030', array(), psc_services()); },
                 'service_closed'     => function () use ($fam) { Psc_Mailer::send_service_closed($fam, '2030-01-07', 'Garderie', 'Grève'); },
@@ -193,7 +196,13 @@ WP_CLI::add_command('verify-notifications', function () {
                 $check(count($mails) === 1, "PRA-10 : $k — " . count($mails) . ' e-mail(s)');
                 $check($mails && $mails[0]['subject'] === "PERSO-$k", "PRA-10 : $k — sujet personnalisé ignoré");
                 $check($mails && strpos((string) $mails[0]['message'], "CORPS-$k") !== false, "PRA-10 : $k — corps personnalisé ignoré");
+                if (in_array($k, array('service_closed', 'cantine_cancelled'), true)) {
+                    // Fin commune (COM-15) : enfant, prestation non facturée, accès au planning.
+                    $msg = $mails ? (string) $mails[0]['message'] : '';
+                    $check(strpos($msg, 'A B') !== false && strpos($msg, 'Cette prestation ne sera pas facturée.') !== false && strpos($msg, 'Consulter mon planning') !== false, "COM-15 : $k — enfants concernés ou mention de non-facturation absents");
+                }
             }
+            $check(psc_day_date_label('2030-01-07') === psc_day_label('2030-01-07') . ' 07/01/2030', 'COM-15 : libellé jour et date inattendu');
             $src = (string) file_get_contents(PSC_PATH . 'includes/class-psc-invoices.php');
             $check(strpos($src, 'Psc_Mailer::send_html(') !== false && strpos($src, "'From: '") === false && strpos($src, 'wp_mail(') === false,
                 'PRA-10 : la facture contourne encore le Mailer');

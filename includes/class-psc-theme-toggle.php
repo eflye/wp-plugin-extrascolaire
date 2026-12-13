@@ -26,6 +26,8 @@ class Psc_Theme_Toggle {
 
     const COOKIE = 'psc_theme';
     const STORAGE_KEY = 'psc-theme';
+    /** Durée de vie du cookie, en secondes (un an). */
+    const MAX_AGE = 31536000;
 
     public static function init() {
         add_filter('language_attributes', array(__CLASS__, 'html_attribute'));
@@ -82,7 +84,7 @@ class Psc_Theme_Toggle {
         $js = "(function(){try{if(/(?:^|;\\s*)" . self::COOKIE . "=/.test(document.cookie))return;"
             . "if(window.localStorage.getItem('" . self::STORAGE_KEY . "')!=='light')return;"
             . "document.documentElement.setAttribute('data-psc-theme','light');"
-            . "document.cookie='" . self::COOKIE . "=light; path=/; max-age=31536000; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');"
+            . "document.cookie='" . self::COOKIE . "=light; path=/; max-age=" . self::MAX_AGE . "; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');"
             . "}catch(e){}})();";
         if (function_exists('wp_print_inline_script_tag')) {
             wp_print_inline_script_tag($js);
@@ -97,6 +99,10 @@ class Psc_Theme_Toggle {
         if (wp_style_is('psc-messages', 'registered')) $deps[] = 'psc-messages';
         wp_enqueue_style('psc-portal-light', PSC_URL . 'assets/css/portal-light.css', $deps, PSC_VERSION);
         wp_enqueue_script('psc-theme-toggle', PSC_URL . 'assets/js/theme-toggle.js', array(), PSC_VERSION, true);
+        // Mêmes noms et durée que le script anti-flash de <head>.
+        wp_localize_script('psc-theme-toggle', 'PSC_THEME', array(
+            'cookie' => self::COOKIE, 'storage_key' => self::STORAGE_KEY, 'max_age' => self::MAX_AGE,
+        ));
     }
 
     /** Rendu dans le bandeau du thème (action montgeroult_header_actions). */

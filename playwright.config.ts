@@ -57,11 +57,10 @@ export default defineConfig({
     },
     {
       name: 'demo',
-      // tests/supplier-order.spec.ts est un parcours backoffice pur (aucune
-      // famille impliquée, pas d'habillage vidéo) : sans cette exclusion,
-      // le profil demo l'exécute aussi et produit des .webm parasites en
-      // plus de parent-connu.spec.ts.
-      testIgnore: /supplier-order\.spec\.ts$/,
+      // Seul parent-connu.spec.ts porte l'habillage vidéo et lit le seed du
+      // profil demo ; les autres scénarios liraient le seed du profil test
+      // et produiraient des .webm parasites.
+      testMatch: /parent-connu\.spec\.ts$/,
       // slowMo ralentit aussi les attentes internes à chaque action
       // (waitForResponse, waitForSelector...), pas seulement le rendu :
       // des timeouts calibrés pour le profil "test" échoueraient ici.

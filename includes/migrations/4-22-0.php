@@ -25,11 +25,7 @@ class Psc_Migration_4_22_0 {
     public static function run() {
         global $wpdb;
         $t_att = psc_table('attendance');
-        $nullable = $wpdb->get_var($wpdb->prepare(
-            'SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s',
-            $t_att, 'present'
-        ));
-        if ($nullable === null || $nullable === 'YES') return true;
+        if (!Psc_Installer::column_exists($t_att, 'present') || Psc_Installer::column_nullable($t_att, 'present')) return true;
         return false !== $wpdb->query("ALTER TABLE $t_att MODIFY present TINYINT(1) NULL DEFAULT NULL");
     }
 }

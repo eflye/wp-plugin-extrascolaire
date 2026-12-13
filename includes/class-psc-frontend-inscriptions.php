@@ -64,15 +64,11 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
     protected static function ajax_parent() {
         check_ajax_referer('psc_front', 'nonce');
 
-        if (Psc_Parents::is_impersonated()) {
-            $policies = psc_impersonation_action_policy();
-            $requested = Psc_Impersonation::requested_action();
-            if (!isset($policies[$requested]) || $policies[$requested] !== 'lecture') {
-                wp_send_json_error(array(
-                    'code'    => 'impersonation_readonly',
-                    'message' => __('Mode consultation : aucune modification n’est possible.', 'periscolaire-registration'),
-                ), 403);
-            }
+        if (Psc_Impersonation::blocks_portal_action()) {
+            wp_send_json_error(array(
+                'code'    => 'impersonation_readonly',
+                'message' => __('Mode consultation : aucune modification n’est possible.', 'periscolaire-registration'),
+            ), 403);
         }
 
         $parent = Psc_Parents::current();
@@ -142,8 +138,8 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         $year = Psc_School_Year::active();
         $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
 
-        if (!preg_match('/^\d{4}-\d{2}$/', (string) $ym)) {
-            $ym = self::default_month($year);
+        if (!psc_valid_month((string) $ym)) {
+            $ym = Psc_School_Year::default_month($year->year_key);
         }
 
         // Précharge le calendrier scolaire en 2 requêtes (fermetures
@@ -237,10 +233,10 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
     protected static function ajax_month($year) {
         $requested = psc_post('month');
         $months = wp_list_pluck(Psc_School_Year::months($year->year_key), 'key');
-        if (preg_match('/^\d{4}-\d{2}$/', $requested) && in_array($requested, $months, true)) {
+        if (psc_valid_month($requested) && in_array($requested, $months, true)) {
             return $requested;
         }
-        return self::default_month($year);
+        return Psc_School_Year::default_month($year->year_key);
     }
 
     /** Libellé lisible d'un mois de l'année ('Septembre 2026'). */
@@ -249,13 +245,6 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             if ($m['key'] === $ym) return $m['label'];
         }
         return $ym;
-    }
-
-    /** Mois par défaut (courant s'il est dans l'année, sinon le premier). */
-    protected static function default_month($year) {
-        $months = wp_list_pluck(Psc_School_Year::months($year->year_key), 'key');
-        $today = current_time('Y-m');
-        return in_array($today, $months, true) ? $today : (string) reset($months);
     }
 
     /* ================================================================

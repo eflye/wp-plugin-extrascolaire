@@ -17,6 +17,27 @@ function psc_session_cookie_name() {
 }
 
 /**
+ * Pose (ou, valeur vide, retire) un cookie du plugin : HttpOnly, SameSite
+ * Lax, Secure en HTTPS, sur le chemin et le domaine de WordPress. $_COOKIE
+ * est tenu à jour pour la suite de la requête.
+ */
+function psc_set_cookie($name, $value, $expires) {
+    setcookie($name, $value, array(
+        'expires'  => $expires,
+        'path'     => COOKIEPATH,
+        'domain'   => COOKIE_DOMAIN ?: '',
+        'secure'   => is_ssl(),
+        'httponly' => true,   // inaccessible au JavaScript
+        'samesite' => 'Lax',  // limite les requêtes inter-sites
+    ));
+    if ($value === '') {
+        unset($_COOKIE[$name]);
+    } else {
+        $_COOKIE[$name] = $value;
+    }
+}
+
+/**
  * Clé de stockage d'une session révoquée.
  *
  * Un cookie signé se vérifie sans rien consulter, ce qui fait sa légèreté
@@ -63,10 +84,6 @@ function psc_session_is_revoked($sid) {
  * instantanément et de façon durable chaque cookie antérieur, même sans
  * cache, même copié ailleurs. Les sessions ouvertes APRÈS l'incrément
  * restent valides (elles portent la nouvelle époque).
- *
- * Les cookies antérieurs à ce mécanisme (sans époque, payload à 4 champs)
- * valent époque 0 : ils restent acceptés jusqu'au premier incrément du
- * foyer — fenêtre de migration limitée au TTL d'une session (12 h).
  */
 function psc_session_epoch($parent_id) {
     $map = get_option('psc_session_epoch', array());
@@ -76,12 +93,23 @@ function psc_session_epoch($parent_id) {
 
 /** Invalide durablement toutes les sessions ouvertes du foyer. */
 function psc_bump_session_epoch($parent_id) {
+    global $wpdb;
     $parent_id = (int) $parent_id;
     if (!$parent_id) return;
-    $map = get_option('psc_session_epoch', array());
-    if (!is_array($map)) $map = array();
-    $map[$parent_id] = psc_session_epoch($parent_id) + 1;
-    update_option('psc_session_epoch', $map, false);
+    // Une option pour tous les foyers : deux révocations simultanées
+    // perdraient un incrément. Lecture en base (pas dans le cache de la
+    // requête, qui date de son début) et écriture sous verrou ; verrou
+    // indisponible (5 s) : écriture sans, comme avant.
+    $locked = (int) $wpdb->get_var("SELECT GET_LOCK('psc_session_epoch', 5)") === 1;
+    try {
+        if (!wp_using_ext_object_cache()) wp_cache_delete('psc_session_epoch', 'options');
+        $map = get_option('psc_session_epoch', array());
+        if (!is_array($map)) $map = array();
+        $map[$parent_id] = (isset($map[$parent_id]) ? (int) $map[$parent_id] : 0) + 1;
+        update_option('psc_session_epoch', $map, false);
+    } finally {
+        if ($locked) $wpdb->query("SELECT RELEASE_LOCK('psc_session_epoch')");
+    }
     // Les liens de connexion des e-mails de notification tombent avec les
     // sessions : ils en ouvriraient une nouvelle.
     if (class_exists('Psc_Login_Tokens')) Psc_Login_Tokens::forget_parent($parent_id);
@@ -159,6 +187,12 @@ function psc_verify_parent_nonce($action, $parent_id, $nonce) {
         }
     }
     return false;
+}
+
+/** Jeton du portail reçu en POST (psc_nonce), vérifié pour ce foyer. */
+function psc_verify_posted_parent_nonce($action, $parent_id) {
+    $nonce = isset($_POST['psc_nonce']) ? sanitize_text_field(wp_unslash($_POST['psc_nonce'])) : '';
+    return psc_verify_parent_nonce($action, $parent_id, $nonce);
 }
 
 /**

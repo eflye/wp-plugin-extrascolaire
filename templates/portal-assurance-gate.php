@@ -27,7 +27,7 @@
 <input type="hidden" name="child_id" value="<?php echo (int) $child->id; ?>">
 <?php wp_nonce_field('psc_parent_upload_assurance'); psc_parent_nonce_field('psc_parent_upload_assurance'); ?>
 <label class="psc-portal-field-label" for="psc-assurance-<?php echo esc_attr($psc_assurance_variant); ?>-<?php echo (int) $child->id; ?>"><?php esc_html_e('Justificatif d’assurance scolaire (PDF, JPG ou PNG — 1 Mo maximum)', 'periscolaire-registration'); ?></label>
-<input id="psc-assurance-<?php echo esc_attr($psc_assurance_variant); ?>-<?php echo (int) $child->id; ?>" type="file" name="assurance_file" accept=".pdf,.jpg,.jpeg,.png" required>
+<input id="psc-assurance-<?php echo esc_attr($psc_assurance_variant); ?>-<?php echo (int) $child->id; ?>" type="file" name="assurance_file" accept="<?php echo esc_attr(Psc_Assurances::accept_attr()); ?>" required>
 <button class="psc-portal-btn-gold" type="submit"><?php echo $status === 'missing' ? esc_html__('Déposer le justificatif', 'periscolaire-registration') : esc_html__('Remplacer le justificatif', 'periscolaire-registration'); ?></button>
 </form>
 </article>

@@ -297,10 +297,7 @@ html[data-psc-theme="light"] .psc-portal-cards {
     gap: 26px;
     margin-bottom: 48px;
 }
-html[data-psc-theme="light"] .psc-portal-card {
-    border-color: var(--psc-rule-light);
-    padding: 26px;
-}
+html[data-psc-theme="light"] .psc-portal-card { padding: 26px; }
 html[data-psc-theme="light"] .psc-portal-card-label {
     letter-spacing: 0.12em;
     font-weight: 500;
@@ -366,10 +363,7 @@ html[data-psc-theme="light"] .psc-portal-dash-menu-day {
     letter-spacing: 0.12em;
     font-weight: 600;
 }
-html[data-psc-theme="light"] .psc-portal-dash-child-card {
-    border-color: var(--psc-rule-light);
-    padding: 20px 22px;
-}
+html[data-psc-theme="light"] .psc-portal-dash-child-card { padding: 20px 22px; }
 html[data-psc-theme="light"] .psc-portal-dash-child-name {
     font-weight: 600;
     color: var(--psc-forest);
@@ -377,18 +371,12 @@ html[data-psc-theme="light"] .psc-portal-dash-child-name {
 html[data-psc-theme="light"] .psc-portal-dash-child-meta { letter-spacing: 0.08em; }
 
 /* ---- Menu de la semaine (écran dédié et bloc du tableau de bord) ---- */
-html[data-psc-theme="light"] .psc-portal-menu-nav,
-html[data-psc-theme="light"] .psc-portal-menu-table,
-html[data-psc-theme="light"] .psc-portal-menu-empty { border-color: var(--psc-rule-light); }
 html[data-psc-theme="light"] .psc-portal-menu-week-label { font-weight: 600; }
 html[data-psc-theme="light"] .psc-portal-menu-table th {
     letter-spacing: 0.12em;
     font-weight: 600;
 }
 html[data-psc-theme="light"] .psc-portal-menu-nav-btn:hover { background: var(--psc-cream); }
-/* Lien « Revenir à cette semaine » : l'abricot clair ne tient pas
-   4,5:1 sur blanc, l'abricot assombri si. */
-html[data-psc-theme="light"] .psc-portal-menu-today-link { color: var(--psc-gold-ink); }
 /* Le filet de la légende AB / Label Rouge est posé en style en ligne
    (Psc_Menus::render_legend) dans une teinte chaude : seul !important
    peut l'aligner sur les filets bleutés du thème. */
@@ -451,10 +439,6 @@ html[data-psc-theme="light"] .psc-child-tab.is-active:hover {
 html[data-psc-theme="light"] .psc-child-tab.is-active .psc-child-tab-meta { color: var(--psc-moss); }
 
 /* ---- Planning : cartes Étape 1 / Étape 2 ---- */
-html[data-psc-theme="light"] .psc-planning-panel {
-    background: #fff;
-    border-color: var(--psc-rule-light);
-}
 html[data-psc-theme="light"] .psc-panel-step {
     letter-spacing: 0.12em;
     font-weight: 600;
@@ -474,12 +458,11 @@ html[data-psc-theme="light"] .psc-exc-tout:hover:not(:disabled) {
     border-color: var(--psc-rule);
     background: var(--psc-cream);
 }
-/* Jours verrouillés : ligne crème, libellé pierre, cadenas conservé
-   (l'état ne repose pas sur la seule couleur). Les cases elles-mêmes
+/* Jours verrouillés : ligne crème (libellé pierre et cadenas hérités de
+   l'Encre ; l'état ne repose pas sur la seule couleur). Les cases elles-mêmes
    gardent leur rendu (aplat abricot + ✓, pointillés). */
 html[data-psc-theme="light"] .psc-exception-grid tr.psc-row-locked > th,
 html[data-psc-theme="light"] .psc-exception-grid tr.psc-row-locked > td { background: var(--psc-cream); }
-html[data-psc-theme="light"] .psc-exception-grid tbody .psc-exc-day.is-locked { color: var(--psc-stone); }
 /* Badge « Cantine sans repas » : posé sur le fond de page, il passe en
    blanc bordé pour ne pas s'y fondre. */
 html[data-psc-theme="light"] .psc-portal .psc-planning-sans-repas {
@@ -488,7 +471,6 @@ html[data-psc-theme="light"] .psc-portal .psc-planning-sans-repas {
 }
 
 /* ---- Planning : récapitulatif fratrie et confirmation ---- */
-html[data-psc-theme="light"] .psc-sibling-recap { border-color: var(--psc-rule-light); }
 html[data-psc-theme="light"] .psc-sibling-card { border-left-color: var(--psc-forest); }
 html[data-psc-theme="light"] .psc-sibling-card-name {
     font-weight: 600;
@@ -522,9 +504,6 @@ html[data-psc-theme="light"] .psc-portal-field-label {
     letter-spacing: 0.1em;
     font-weight: 600;
 }
-html[data-psc-theme="light"] .psc-portal-table,
-html[data-psc-theme="light"] .psc-sibling-recap,
-html[data-psc-theme="light"] .psc-planning-panel { border-color: var(--psc-rule-light); }
 html[data-psc-theme="light"] .psc-portal-table th { letter-spacing: 0.12em; }
 html[data-psc-theme="light"] .psc-portal .psc-notice-ok { background: #fff; }
 
@@ -621,7 +600,6 @@ html[data-psc-theme="light"] .psc-family-messages .psc-cat[style*="--cat-bg:#9E4
 }
 
 /* ---- Messages : annonce ouverte ---- */
-html[data-psc-theme="light"] .psc-message-open { border-color: rgba(36, 64, 92, 0.15); }
 html[data-psc-theme="light"] .psc-message-open h3 { font-weight: 600; }
 
 /* ---- Mes échanges : liste ---- */

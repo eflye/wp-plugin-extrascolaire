@@ -7,7 +7,7 @@
 psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 
 $psc_jours    = Psc_Menus::jour_labels();
-$psc_cats     = Psc_Menu_Propositions::categories();
+$psc_cats     = Psc_Menus::type_labels();
 $psc_statuts  = Psc_Menu_Propositions::statuts();
 $psc_list_url = add_query_arg(array('page' => 'psc_menus', 'tab' => 'choix'), admin_url('admin.php'));
 $psc_self_url = add_query_arg(array('proposition' => (int) $proposition->id), $psc_list_url);
@@ -236,6 +236,7 @@ echo esc_html(sprintf(__('Choix des plats pour la semaine du %s', 'periscolaire-
 <p><strong><?php esc_html_e('Sujet :', 'periscolaire-registration'); ?></strong> <span data-testid="choix-sujet"><?php echo esc_html($email_preview ? $email_preview['subject'] : ''); ?></span></p>
 <iframe title="<?php esc_attr_e('Aperçu de l’e-mail qui sera envoyé au fournisseur', 'periscolaire-registration'); ?>"
         data-testid="choix-apercu"
+        sandbox="allow-scripts"
         srcdoc="<?php echo esc_attr($email_preview ? $email_preview['html'] : ''); ?>"
         style="width:100%;max-width:700px;height:360px;border:1px solid #dcdcde;background:#fff;"></iframe>
 

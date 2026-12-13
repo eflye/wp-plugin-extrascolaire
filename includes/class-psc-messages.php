@@ -6,7 +6,7 @@ class Psc_Messages {
     const CATEGORIES = array('information', 'urgent', 'cantine', 'periscolaire', 'evenement');
     const STATUSES = array('brouillon', 'programme', 'envoye');
     const TARGETS = array('all', 'ecole', 'service', 'familles');
-    const SEEN_CHANNELS = array('portail', 'email', 'push');
+    const SEEN_CHANNELS = array('portail', 'email');
 
     public static function get_categories() {
         return array(
@@ -176,7 +176,7 @@ class Psc_Messages {
             Psc_Mailer::send_family_message_copy($message, count($targets));
         }
         self::log_action('envoi', (int) $message->id, array('destinataires' => count($targets)));
-        return array('destinataires' => count($targets), 'emails' => 0, 'echecs' => 0);
+        return array('destinataires' => count($targets));
     }
 
     public static function process_email_batch($message_id) {

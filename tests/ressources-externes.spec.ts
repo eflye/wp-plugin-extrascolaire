@@ -8,14 +8,11 @@
  * déclenché qu'à la saisie d'une adresse : il n'apparaît pas au chargement.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 
 /** Charge la page et renvoie les requêtes sorties du domaine du site. */
 async function thirdParty(page: Page, url: string): Promise<string[]> {
@@ -44,8 +41,7 @@ test('aucune ressource tierce sur les pages publiques et le portail', async ({ p
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('16px "Public Sans"'))).toBe(true);
 
-  const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
-  const data = JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!);
+  const data = runSeed<{ parent_id: number }>('seed-planning-2');
   const login = wp('eval', `global $wpdb; $t=bin2hex(random_bytes(32)); $wpdb->update(psc_table('parents'),array('token_hash'=>psc_hash_token($t),'token_expires'=>gmdate('Y-m-d H:i:s',time()+600)),array('id'=>${data.parent_id})); echo add_query_arg(array('psc_pid'=>${data.parent_id},'psc_token'=>$t),Psc_Mailer::form_page_url());`).trim().split('\n').pop()!;
   const family = await browser.newContext();
   const portal = await family.newPage();

@@ -5,10 +5,9 @@ if (!defined('ABSPATH')) exit;
  * "Listes intervenantes SIDSCM" — page publique dédiée (aucun compte
  * WordPress) pour les intervenants sur le terrain (garderie/cantine) :
  * qui est attendu aujourd'hui/cette semaine, par service, avec pointage
- * de présence réelle. Protégée par un code d'accès unique configuré en
- * Registre serveur d'identités individuelles (psc_sidscm_intervenants) —
- * pas d'authentification WordPress, mais un code propre à chaque personne,
- * révocable et expirant. Un jeton opaque éphémère est conservé uniquement
+ * de présence réelle. Protégée par le registre serveur des intervenants
+ * (psc_sidscm_intervenants) — pas d'authentification WordPress, mais un
+ * code propre à chaque personne, révocable et expirant. Un jeton opaque éphémère est conservé uniquement
  * en mémoire JavaScript puis revérifié côté serveur à chaque appel AJAX.
  *
  * Les enfants attendus viennent des inscriptions réelles déjà
@@ -29,6 +28,8 @@ class Psc_Sidscm {
     const MIN_CODE_LENGTH = 8;
     /** Codes erronés tolérés par heure pour un même intervenant (SEC-03). */
     const BAD_CODES_PER_ID = 10;
+    /** Codes erronés tolérés par heure depuis une même adresse IP. */
+    const BAD_CODES_PER_IP = 20;
     private static $request_actor = null;
     /** @var string[] Noms des intervenants dont le nouveau code a été refusé au dernier enregistrement. */
     private static $rejected_codes = array();
@@ -51,6 +52,8 @@ class Psc_Sidscm {
 
         add_action('wp_ajax_nopriv_psc_sidscm_unlock', array(__CLASS__, 'ajax_unlock'));
         add_action('wp_ajax_psc_sidscm_unlock', array(__CLASS__, 'ajax_unlock'));
+        add_action('wp_ajax_nopriv_psc_sidscm_lock', array(__CLASS__, 'ajax_lock'));
+        add_action('wp_ajax_psc_sidscm_lock', array(__CLASS__, 'ajax_lock'));
         add_action('wp_ajax_nopriv_psc_sidscm_data', array(__CLASS__, 'ajax_data'));
         add_action('wp_ajax_psc_sidscm_data', array(__CLASS__, 'ajax_data'));
         add_action('wp_ajax_nopriv_psc_sidscm_toggle', array(__CLASS__, 'ajax_toggle'));
@@ -91,10 +94,17 @@ class Psc_Sidscm {
         return $post && has_shortcode($post->post_content, 'periscolaire_sidscm');
     }
 
-    /** template_redirect : en-têtes privés sur la page de l'écran intervenants. */
+    /**
+     * template_redirect : en-têtes privés sur la page de l'écran
+     * intervenants, qui n'a pas non plus à être indexée (elle sert à tout
+     * visiteur la liste des intervenants actifs).
+     */
     public static function private_headers() {
         if (self::page_has_shortcode()) {
             Psc_Frontend::send_private_headers();
+            if (!headers_sent()) {
+                header('X-Robots-Tag: noindex, nofollow', true);
+            }
         }
     }
 
@@ -125,15 +135,11 @@ class Psc_Sidscm {
     }
 
     public static function assets() {
-        if (!is_singular()) return;
-        $post = get_post();
-        if (!$post || !has_shortcode($post->post_content, 'periscolaire_sidscm')) return;
+        if (!self::page_has_shortcode()) return;
 
-        // Dépend de psc-portal uniquement pour réutiliser sa @font-face
-        // auto-hébergée (Public Sans) sans la dupliquer — jamais de requête
-        // vers Google Fonts.
-        wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array(), PSC_VERSION);
-        wp_enqueue_style('psc-sidscm', PSC_URL . 'assets/css/sidscm.css', array('psc-portal'), PSC_VERSION);
+        // Police auto-hébergée (Public Sans), commune avec le portail.
+        wp_enqueue_style('psc-fonts', PSC_URL . 'assets/css/fonts.css', array(), PSC_VERSION);
+        wp_enqueue_style('psc-sidscm', PSC_URL . 'assets/css/sidscm.css', array('psc-fonts'), PSC_VERSION);
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.
         wp_enqueue_script('psc-ajax', PSC_URL . 'assets/js/psc-ajax.js', array(), PSC_VERSION, true);
@@ -144,7 +150,6 @@ class Psc_Sidscm {
             // Transmise plutôt que redéclarée côté navigateur : la liste des
             // prestations élémentaires n'a qu'une seule source (psc_unit_services()).
             'services' => psc_unit_services(),
-            'intervenants' => self::public_intervenants(),
             // Libellés affichés par sidscm.js (vues Jour et Semaine) :
             // traduits côté serveur, codes et attributs techniques restent bruts.
             'i18n'     => array(
@@ -223,9 +228,13 @@ class Psc_Sidscm {
     public static function public_intervenants() {
         return array_values(array_map(function ($row) {
             return array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
-        }, array_filter(self::intervenants(), function ($row) {
-            return !empty($row['active']) && (empty($row['expires_at']) || $row['expires_at'] >= current_time('Y-m-d'));
-        })));
+        }, array_filter(self::intervenants(), array(__CLASS__, 'is_active'))));
+    }
+
+    /** Intervenant du registre actif à ce jour : ni désactivé, ni expiré. */
+    private static function is_active(array $row) {
+        $expires = (string) ($row['expires_at'] ?? '');
+        return !empty($row['active']) && ($expires === '' || $expires >= current_time('Y-m-d'));
     }
 
     /**
@@ -239,8 +248,7 @@ class Psc_Sidscm {
         if ($id === '') return null;
         foreach (self::intervenants() as $row) {
             if ((string) $row['id'] !== $id) continue;
-            if (empty($row['active']) || (($row['expires_at'] ?? '') !== '' && $row['expires_at'] < current_time('Y-m-d'))) return null;
-            return $row;
+            return self::is_active($row) ? $row : null;
         }
         return null;
     }
@@ -299,7 +307,9 @@ class Psc_Sidscm {
             // elle vaut tant qu'aucune identité individuelle n'est
             // configurée, comme le code lui-même (cf. ci-dessous). Exiger
             // un id refusait toute requête après le déverrouillage.
-            $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants();
+            // Elle meurt aussi quand le code partagé change ou est effacé.
+            $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants()
+                && self::shared_code_fingerprint() !== '' && hash_equals(self::shared_code_fingerprint(), (string) ($actor['code_fp'] ?? ''));
             // Le registre est revérifié à chaque appel (SEC-03) : un
             // intervenant désactivé ou expiré perd sa session
             // tout de suite, pas au bout de 8 h.
@@ -314,7 +324,7 @@ class Psc_Sidscm {
         }
         $rows = self::intervenants();
         foreach ($rows as $row) {
-            if (empty($row['active']) || ($row['expires_at'] !== '' && $row['expires_at'] < current_time('Y-m-d'))) continue;
+            if (!self::is_active($row)) continue;
             // L'intervenant est désigné (SEC-03) : un code n'est jamais
             // essayé contre tout le registre. L'écran de déverrouillage
             // transmet toujours l'identifiant choisi.
@@ -328,11 +338,17 @@ class Psc_Sidscm {
         // Migration fallback: the legacy shared code is accepted only until
         // the first individual identity is configured.
         if (!$rows && self::code_valid($code)) {
-            $actor = array('id' => null, 'nom' => __('écran intervenants (ancien code partagé)', 'periscolaire-registration'));
+            $actor = array('id' => null, 'nom' => __('écran intervenants (ancien code partagé)', 'periscolaire-registration'), 'code_fp' => self::shared_code_fingerprint());
             self::$request_actor = $actor;
             return $actor;
         }
         return false;
+    }
+
+    /** Empreinte du code partagé en vigueur, gardée dans la session ; '' sans code. */
+    private static function shared_code_fingerprint() {
+        $configured = strtoupper(trim((string) get_option('psc_sidscm_access_code', '')));
+        return $configured === '' ? '' : hash_hmac('sha256', $configured, wp_salt('auth'));
     }
 
     /**
@@ -346,38 +362,39 @@ class Psc_Sidscm {
     }
 
     /**
-     * Le code de la requête AJAX courante est-il valide ? Utilisé par
-     * Psc_Audit pour attribuer une action à « écran intervenants » sans
-     * dupliquer la comparaison hash_equals() de code_valid() ailleurs
-     * dans le plugin — une seule vérité sur ce qui authentifie cet écran.
+     * La requête AJAX courante porte-t-elle une session d'intervenant
+     * valide ? Utilisé par Psc_Audit pour attribuer une action à l'écran
+     * intervenants. Le code n'est pas pris en compte : seul ajax_unlock()
+     * l'accepte, sous ses limites d'essais.
      */
     public static function is_authenticated_request() {
-        return (bool) self::authenticate((string) psc_post('session_token'), sanitize_key((string) psc_post('intervenant_id')), (string) psc_post('code'));
+        return (bool) self::session_actor();
     }
 
     /**
-     * Le code est la seule barrière des endpoints anonymes de cet écran
-     * (pas d'authentification WordPress) : chaque tentative à code
-     * erroné, sur n'importe quel endpoint, alimente le même seau —
-     * 20 mauvais codes par heure et par IP, comme ajax_unlock(). Sans
-     * cela, ajax_data / ajax_toggle / ajax_set_departure offraient une
-     * porte d'énumération à débit illimité : les noms, classes et
-     * régimes des mineurs, et la falsification des pointages, à
-     * raison d'autant d'essais de code que l'attaquant veut.
+     * Intervenant de la session portée par la requête, ou false. Le
+     * couple identifiant + code n'ouvre jamais un appel de données : il
+     * ne sert qu'au déverrouillage (ajax_unlock()), seul endroit où les
+     * limites d'essais sont vérifiées AVANT le test du code (SAC-01).
      *
-     * Les appels légitimes portent toujours le bon code (sidscm.js le
-     * renvoie depuis son état à chaque requête), donc seul un attaquant
-     * ou un code périmé dans un localStorage consomme ce seau : une
-     * rafale de pointage ne peut pas s'y faire bloquer.
+     * @return array{id: string|null, nom: string}|false
      */
-    protected static function require_code() {
-        $id = sanitize_key((string) psc_post('intervenant_id'));
-        $actor = self::authenticate((string) psc_post('session_token'), $id, (string) psc_post('code'));
-        if ($actor) return $actor;
+    private static function session_actor() {
+        $token = (string) psc_post('session_token');
+        return $token === '' ? false : self::authenticate($token, '', '');
+    }
 
-        if (!self::count_bad_code($id)) {
-            wp_send_json_error(array('code' => 'rate'), 429);
-        }
+    /**
+     * Les appels de données et de pointage exigent la session ouverte par
+     * ajax_unlock(). Accepter aussi le code ici en ferait un oracle hors
+     * des limites d'essais du déverrouillage (SAC-01) ; le jeton, tiré au
+     * hasard sur 48 caractères, ne se devine pas.
+     *
+     * @return array{id: string|null, nom: string}
+     */
+    protected static function require_session() {
+        $actor = self::session_actor();
+        if ($actor) return $actor;
         wp_send_json_error(array('code' => 'auth'), 403);
     }
 
@@ -399,7 +416,7 @@ class Psc_Sidscm {
      * code indéfiniment. Faux si une limite est atteinte.
      */
     private static function count_bad_code($id) {
-        $ok_ip = psc_rate_limit_by_ip('sidscm_bad_', 20, HOUR_IN_SECONDS);
+        $ok_ip = psc_rate_limit_by_ip('sidscm_bad_', self::BAD_CODES_PER_IP, HOUR_IN_SECONDS);
         $ok_id = $id === '' || psc_rate_limit('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID, HOUR_IN_SECONDS);
         return $ok_ip && $ok_id;
     }
@@ -410,7 +427,8 @@ class Psc_Sidscm {
      * On ne pointe que ce que l'écran affiche (cohérence jour/service) :
      * un jour réellement en service cette semaine (l'écran ne propose que
      * psc_open_days() de la semaine courante), et un enfant réellement
-     * attendu à ce service ce jour-là (cf. is_expected()). Sans ce
+     * attendu à ce service ce jour-là (Psc_Planning::is_declared(), la
+     * source de vérité de la facturation et des exports mairie). Sans ce
      * contrôle, une requête forgée — ou une simple erreur de manipulation
      * — crée une ligne de pointage valide en base pour un enfant non
      * inscrit, un mercredi ou en pleines vacances : la donnée fausse
@@ -418,7 +436,7 @@ class Psc_Sidscm {
      */
     protected static function require_day_service($child_id, $date, $service) {
         self::require_open_day($date);
-        $expected = self::is_expected($child_id, $date, $service);
+        $expected = Psc_Planning::is_declared($child_id, $date, $service);
         if (!$expected && $service === 'CANT') {
             // Présence au créneau du midi SANS repas (MSR — enfant flagué
             // « cantine sans repas » ou déclaration explicite) : la liste
@@ -439,16 +457,6 @@ class Psc_Sidscm {
         if (!in_array($date, array_values(psc_open_days($monday)), true)) {
             wp_send_json_error(array('code' => 'not_open'), 400);
         }
-    }
-
-    /**
-     * L'enfant est-il attendu à ce service ce jour-là ? Source de vérité
-     * unique (psc_is_declared) : la même fonction que la facturation et
-     * les exports mairie — le forfait qui couvre GM/CANT/GS, les
-     * exceptions de retrait et les fermetures y sont déjà arbitrés.
-     */
-    protected static function is_expected($child_id, $date, $service) {
-        return Psc_Planning::is_declared($child_id, $date, $service);
     }
 
     /**
@@ -555,16 +563,16 @@ class Psc_Sidscm {
         }
 
         $id = sanitize_key((string) psc_post('intervenant_id'));
-        // Intervenant verrouillé par trop d'échecs : refusé avant même de
-        // tester le code (sinon le bon code finirait par passer).
-        if ($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID)) {
+        // Trop d'échecs pour cet intervenant ou depuis cette adresse :
+        // refusé avant même de tester le code (sinon le bon code finirait
+        // par passer).
+        $ip = psc_rate_limit_ip_key(psc_client_ip());
+        if (($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID))
+            || ($ip !== '' && psc_rate_limit_reached('sidscm_bad_' . $ip, self::BAD_CODES_PER_IP))) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
         $actor = self::authenticate('', $id, (string) psc_post('code'));
         if (!$actor) {
-            // Les échecs de déverrouillage comptent aussi dans le seau
-            // partagé des mauvais codes (cf. require_code()) : 20 essais
-            // ratés par heure et par IP, 10 par intervenant visé.
             if (!self::count_bad_code($id)) {
                 wp_send_json_error(array('code' => 'rate'), 429);
             }
@@ -575,7 +583,24 @@ class Psc_Sidscm {
         $token = wp_generate_password(48, false, false);
         set_transient(self::session_key($token), $actor, self::SESSION_TTL);
         Psc_Audit::log('intervenant.deverrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
-        wp_send_json_success(array('session_token' => $token, 'intervenant' => $actor));
+        wp_send_json_success(array('session_token' => $token, 'intervenant' => array('id' => $actor['id'], 'nom' => $actor['nom'])));
+    }
+
+    /**
+     * Bouton « Verrouiller » : la session est supprimée côté serveur, pas
+     * seulement oubliée par le navigateur. Sans passer par require_session() :
+     * un jeton échu ou inconnu n'est pas une tentative de code, il n'y a
+     * rien à fermer ni à journaliser.
+     */
+    public static function ajax_lock() {
+        check_ajax_referer('psc_sidscm_front', 'nonce');
+        $actor = self::session_actor();
+        $token = (string) psc_post('session_token');
+        if ($token !== '') delete_transient(self::session_key($token));
+        if ($actor) {
+            Psc_Audit::log('intervenant.verrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants verrouillé.', 'periscolaire-registration')));
+        }
+        wp_send_json_success();
     }
 
     /* ---------------- Données : semaine en cours ---------------- */
@@ -596,9 +621,8 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_data_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        self::require_code();
+        self::require_session();
 
-        global $wpdb;
         $current_week = psc_week_start(current_time('Y-m-d'));
         $weeks = array();
         for ($offset = 0; $offset <= 8; $offset++) {
@@ -619,7 +643,8 @@ class Psc_Sidscm {
             'current_week' => $current_week,
             'weeks' => $weeks,
             'days'       => $open_days,
-            'services'   => psc_services(),
+            // Libellés seuls : l'écran n'a pas l'usage des tarifs.
+            'services'   => self::unit_service_labels(),
             'children'   => array(),
             'attendance' => new stdClass(), // objet vide côté JSON si aucune ligne
             'arrivals'    => new stdClass(),
@@ -641,15 +666,24 @@ class Psc_Sidscm {
         wp_send_json_success($out);
     }
 
+    /** @return array<string, array{label: string}> Libellé de chaque prestation élémentaire. */
+    private static function unit_service_labels() {
+        $services = psc_services();
+        $out = array();
+        foreach (psc_unit_services() as $code) {
+            $out[$code] = array('label' => (string) $services[$code]['label']);
+        }
+        return $out;
+    }
+
     /**
      * Enfants attendus sur les jours ouverts d'une semaine, avec leurs
      * pointages : le cœur de ajax_data(), extrait pour être mesuré
      * (bin/verify-query-budget.php). Nombre de requêtes indépendant du
      * nombre d'enfants.
      *
-     * Minimisation (RGPD-06) : le texte des allergies et la mention « apporte
-     * son repas » ne partent que pour un enfant attendu au créneau du midi
-     * cette semaine ; les personnes autorisées que pour un enfant attendu
+     * Minimisation (RGPD-06) : le signalement d'allergie et le régime ne
+     * partent que pour un enfant attendu au créneau du midi cette semaine ; les personnes autorisées que pour un enfant attendu
      * en garderie du soir, et seulement si $with_authorized (semaine en
      * cours).
      *
@@ -674,7 +708,7 @@ class Psc_Sidscm {
         $ph_date  = implode(',', array_fill(0, count($dates), '%s'));
 
         // Déclarations de la semaine en un lot : source de vérité unique
-        // (psc_is_declared), jamais l'ancienne table.
+        // (Psc_Planning::is_declared), jamais l'ancienne table.
         $declared = Psc_Planning::declared_map($child_ids, $dates);
 
         $t_att = psc_table('attendance');
@@ -704,7 +738,7 @@ class Psc_Sidscm {
             }
         }
 
-        // Source de vérité unique : la résolution (psc_is_declared) arbitre
+        // Source de vérité unique : la résolution (Psc_Planning::is_declared) arbitre
         // déjà forfait (couvre GM+CANT+GS), exceptions de retrait et
         // fermetures de prestation.
         $expected = function ($child_id, $date, $service) use ($declared) {
@@ -716,14 +750,11 @@ class Psc_Sidscm {
         // étaient lues enfant par enfant.
         $classes = Psc_School_Years::classes_for($child_ids);
         $needs_authorized = array();
+        $msr = psc_midi_sans_repas_code();
 
         $out_children = array();
         foreach ($children as $c) {
             $classe = $classes[(int) $c->id] ?? '';
-
-            $diet_bits = array();
-            if ((int) $c->sans_porc === 1) $diet_bits[] = __('Sans porc', 'periscolaire-registration');
-            if ((int) $c->vegan === 1) $diet_bits[] = __('Sans viande', 'periscolaire-registration');
 
             $per_service = array();
             $has_any = false;
@@ -745,10 +776,19 @@ class Psc_Sidscm {
             // onglet) ; lues en lot après la boucle.
             if ($with_authorized && !empty($per_service['GS'])) $needs_authorized[] = (int) $c->id;
 
-            // Donnée de santé : transmise seulement si l'enfant déjeune
-            // (cantine ou midi sans repas) cette semaine — un intervenant
-            // de garderie n'en a pas l'usage (RGPD-06).
-            $at_lunch = !empty($per_service['CANT']) || !empty($per_service['MSR']);
+            // Donnée de santé et régime (« Sans porc » peut révéler une
+            // conviction) : transmis seulement si l'enfant déjeune (cantine
+            // ou midi sans repas) cette semaine — un intervenant de garderie
+            // n'en a pas l'usage (RGPD-06), l'écran ne les montre que sur
+            // l'onglet Cantine.
+            $at_lunch = !empty($per_service['CANT']) || !empty($per_service[$msr]);
+            $diet = null;
+            if ($at_lunch) {
+                $diet_bits = array();
+                if ((int) $c->sans_porc === 1) $diet_bits[] = __('Sans porc', 'periscolaire-registration');
+                if ((int) $c->vegan === 1) $diet_bits[] = __('Sans viande', 'periscolaire-registration');
+                $diet = $diet_bits ? implode(', ', $diet_bits) : __('Standard', 'periscolaire-registration');
+            }
             // Plus de texte d'allergies (RGPD-10) : le signalement suffit,
             // le détail relève du PAI. Un enfant qui apporte son repas est en
             // « cantine sans repas » : il figure au midi comme MSR.
@@ -761,7 +801,7 @@ class Psc_Sidscm {
                 'prenom'     => $c->prenom,
                 'nom'        => $c->nom,
                 'classe'     => $classe,
-                'diet'       => $diet_bits ? implode(', ', $diet_bits) : __('Standard', 'periscolaire-registration'),
+                'diet'       => $diet,
                 // Allergie alimentaire : usage critique de la liste cantine,
                 // en priorité et lisible sans déplier (#9E4A4A, cf. sidscm.js).
                 'allergies'  => $allergies !== '' ? $allergies : null,
@@ -769,8 +809,8 @@ class Psc_Sidscm {
                 // Liste cantine : un enfant « midi sans repas » est présent
                 // sur le créneau du midi — il y figure ; la liste MSR (jours
                 // où il n'a PAS de repas) sert au badge de la ligne.
-                'CANT'       => array_values(array_unique(array_merge($per_service['CANT'], $per_service['MSR']))),
-                'MSR'        => $per_service['MSR'],
+                'CANT'       => array_values(array_unique(array_merge($per_service['CANT'], $per_service[$msr]))),
+                'MSR'        => $per_service[$msr],
                 'GS'         => $per_service['GS'],
                 'authorized' => array(),
             );
@@ -818,7 +858,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_contacts_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         if (!$child_id) wp_send_json_error(array('code' => 'invalid'), 400);
@@ -909,7 +949,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_toggle_', 300, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
@@ -987,7 +1027,7 @@ class Psc_Sidscm {
         if (!psc_rate_limit_by_ip('sidscm_all_present_', 60, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $date    = psc_valid_date(psc_post('jour_date'));
         $service = psc_post('service');
@@ -1099,78 +1139,59 @@ class Psc_Sidscm {
         return array_values(array_intersect($candidates, $present));
     }
 
-    /* ---------------- Heure d'arrivée (Garderie matin) ---------------- */
+    /* ---------------- Heures d'arrivée et de départ ---------------- */
 
     /**
-     * Enregistre l'heure d'arrivée d'un enfant pointé présent, sans toucher
-     * au pointage ; refusée (not_present) sinon. Une heure vide l'efface.
+     * Heure d'arrivée (Garderie matin), saisie par l'intervenant sur cet
+     * onglet uniquement, cf. set_time().
      */
     public static function ajax_set_arrival() {
+        self::set_time('GM');
+    }
+
+    /** Heure de départ (Garderie soir), cf. set_time(). */
+    public static function ajax_set_departure() {
+        self::set_time('GS');
+    }
+
+    /**
+     * Enregistre l'heure d'arrivée (GM) ou de départ (GS) d'un enfant pointé
+     * présent : même ligne wp_psc_attendance que le pointage (enfant × jour
+     * × service), colonne dédiée, sans jamais toucher `present`. Refusée
+     * (not_present) tant que l'enfant n'est pas pointé présent ; une heure
+     * vide l'efface. Les heures se saisissent en série (une requête par
+     * enfant), d'où un plafond proche de celui du pointage.
+     */
+    private static function set_time($service) {
+        $spec = array(
+            'GM' => array('bucket' => 'sidscm_arrival_', 'type' => 'arrivee'),
+            'GS' => array('bucket' => 'sidscm_depart_',  'type' => 'depart'),
+        );
+        $spec = $spec[$service];
+        $column = self::time_column($service);
+
         check_ajax_referer('psc_sidscm_front', 'nonce');
-        if (!psc_rate_limit_by_ip('sidscm_arrival_', 240, HOUR_IN_SECONDS)) {
+        if (!psc_rate_limit_by_ip($spec['bucket'], 240, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
-        $actor = self::require_code();
+        $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
-        $time     = psc_post('arrival_time');
+        $time     = psc_post($column);
         if (!$child_id || !$date || ($time !== '' && !self::valid_time($time))) {
             wp_send_json_error(array('code' => 'invalid'), 400);
         }
-        self::require_day_service($child_id, $date, 'GM');
+        // Heure hors jour ou pour un enfant non attendu à ce service
+        // refusée (cohérence jour/service, cf. require_day_service()).
+        self::require_day_service($child_id, $date, $service);
 
-        self::save_time_if_present($child_id, $date, 'GM', 'arrival_time', $time);
-
-        Psc_Audit::log('presence.pointage', array(
-            'acteur' => self::audit_actor($actor),
-            'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
-            'meta' => array('date' => $date, 'service' => 'GM', 'type' => 'arrivee'),
-        ));
-
-        wp_send_json_success();
-    }
-
-    /* ---------------- Heure de départ (Garderie soir) ---------------- */
-
-    /**
-     * Heure de départ réelle, saisie par l'intervenant sur l'onglet
-     * Garderie soir uniquement — même mécanisme de persistance que le
-     * pointage de présence (même ligne wp_psc_attendance, enfant × jour
-     * × service='GS'), mais une colonne dédiée : ne touche jamais
-     * `present`. Refusée (not_present) tant que l'enfant n'est pas pointé
-     * présent ; une heure vide l'efface.
-     */
-    public static function ajax_set_departure() {
-        check_ajax_referer('psc_sidscm_front', 'nonce');
-        // Même logique que le pointage : les heures de départ se saisissent
-        // en série le soir (une requête par enfant de garderie).
-        if (!psc_rate_limit_by_ip('sidscm_depart_', 240, HOUR_IN_SECONDS)) {
-            wp_send_json_error(array('code' => 'rate'), 429);
-        }
-        $actor = self::require_code();
-
-        $child_id = psc_post_int('child_id');
-        $date     = psc_valid_date(psc_post('jour_date'));
-        $time     = psc_post('departure_time');
-
-        if (!$child_id || !$date) {
-            wp_send_json_error(array('code' => 'invalid'), 400);
-        }
-        if ($time !== '' && !self::valid_time($time)) {
-            wp_send_json_error(array('code' => 'invalid'), 400);
-        }
-
-        // Départ hors jour ou pour un enfant non attendu en garderie soir
-        // refusé (cohérence jour/service, cf. require_day_service()).
-        self::require_day_service($child_id, $date, 'GS');
-
-        self::save_time_if_present($child_id, $date, 'GS', 'departure_time', $time);
+        self::save_time_if_present($child_id, $date, $service, $column, $time);
 
         Psc_Audit::log('presence.pointage', array(
             'acteur' => self::audit_actor($actor),
             'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
-            'meta' => array('date' => $date, 'service' => 'GS', 'type' => 'depart'),
+            'meta' => array('date' => $date, 'service' => $service, 'type' => $spec['type']),
         ));
 
         wp_send_json_success();

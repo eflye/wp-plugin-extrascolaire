@@ -87,12 +87,17 @@ class Psc_Frontend extends Psc_Frontend_Base {
         return $parts;
     }
 
+    /** La page affichée porte-t-elle le shortcode du portail ? */
+    public static function is_portal_page() {
+        if (!is_singular()) return false;
+        $post = get_post();
+        return $post && has_shortcode($post->post_content, 'periscolaire_form');
+    }
+
     /** Vrai si la page courante affiche le portail famille connecté (donc
      *  doit céder toute la page — titre et texte d'intro compris). */
     protected static function portal_takes_over_page() {
-        if (!is_singular() || !Psc_Parents::current()) return false;
-        $post = get_post();
-        return $post && has_shortcode($post->post_content, 'periscolaire_form');
+        return Psc_Parents::current() && self::is_portal_page();
     }
 
     /**
@@ -119,9 +124,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
     }
 
     public static function assets() {
-        if (!is_singular()) return;
-        $post = get_post();
-        if (!$post || !has_shortcode($post->post_content, 'periscolaire_form')) return;
+        if (!self::is_portal_page()) return;
 
         self::disable_wp_emoji();
         wp_enqueue_style('psc-frontend', PSC_URL . 'assets/css/frontend.css', array(), PSC_VERSION);
@@ -138,10 +141,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'ajax_url'     => admin_url('admin-ajax.php'),
             'nonce'        => wp_create_nonce('psc_front'),
             'parent_nonce' => $psc_parent ? psc_parent_nonce('psc_front', $psc_parent->id) : '',
-            'readonly'     => Psc_Parents::is_impersonated(),
-            'read_actions' => array_keys(array_filter(psc_impersonation_action_policy(), function ($policy) {
-                return $policy === 'lecture';
-            })),
+            'read_actions' => Psc_Impersonation::read_actions(),
             // Chaînes traduites côté serveur, consommées par frontend.js,
             // guest.js et portal.js : les codes d'erreur restent ceux
             // renvoyés par l'AJAX, seuls les libellés passent par ici.
@@ -163,7 +163,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'generic'           => __("Une erreur est survenue. Merci de réessayer.", 'periscolaire-registration'),
                 'impersonation_readonly' => __('Mode consultation : aucune modification n’est possible.', 'periscolaire-registration'),
                 'readonly_attempt'  => __('Mode consultation : modification impossible', 'periscolaire-registration'),
-                'summary_none'      => __('Aucun jour déclaré', 'periscolaire-registration'),
                 'day'               => __('jour', 'periscolaire-registration'),
                 'days'              => __('jours', 'periscolaire-registration'),
                 'tout'              => __('Tout', 'periscolaire-registration'),
@@ -172,14 +171,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'summary_sent'      => __('Récapitulatif envoyé.', 'periscolaire-registration'),
                 'phone'             => __('Téléphone', 'periscolaire-registration'),
                 'insurance_unreadable' => __('Ce fichier est vide ou inaccessible. Enregistrez le PDF dans les fichiers de votre appareil, puis sélectionnez-le à nouveau.', 'periscolaire-registration'),
-                'pickup_title'      => __('Personnes autorisées à récupérer cet enfant en fin de garderie du soir (facultatif)', 'periscolaire-registration'),
-                'pickup_add'        => __('+ Ajouter une personne autorisée', 'periscolaire-registration'),
-                'pickup_firstname'  => __('Prénom de la personne autorisée', 'periscolaire-registration'),
-                'pickup_lastname'   => __('Nom de la personne autorisée', 'periscolaire-registration'),
-                'pickup_phone'      => __('Téléphone de la personne autorisée', 'periscolaire-registration'),
-                'pickup_link'       => __('Lien avec l’enfant', 'periscolaire-registration'),
-                'link_placeholder'  => __('Lien (ex : Grand-parent)', 'periscolaire-registration'),
-                'pickup_remove'     => __('Retirer cette personne autorisée', 'periscolaire-registration'),
                 'week_load_failed'  => __('Impossible de charger cette semaine. Merci de réessayer.', 'periscolaire-registration'),
                 'pickup_add_all_title' => __('Ajouter une personne autorisée', 'periscolaire-registration'),
                 'pickup_edit_title' => __('Modifier — %s', 'periscolaire-registration'),
@@ -193,18 +184,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'address_service_error'      => __('Recherche d\'adresse momentanément indisponible. Vous pouvez saisir votre adresse manuellement.', 'periscolaire-registration'),
                 'address_toggle_manual'      => __('Saisir l\'adresse manuellement', 'periscolaire-registration'),
                 'address_toggle_search'      => __('Rechercher mon adresse', 'periscolaire-registration'),
-                // Messages natifs de validation (attributs pattern/max/title).
-                'phone_pattern_title'   => __('Format attendu : 06 12 34 56 78 ou +33 6 12 34 56 78.', 'periscolaire-registration'),
-                'postcode_pattern_title' => __('Format attendu : 5 chiffres.', 'periscolaire-registration'),
                 // Écran Planning - 2 (planning-2.js) : libellés d'état et
                 // confirmations côté client.
-                'day_0'          => __('Dimanche', 'periscolaire-registration'),
-                'day_1'          => __('Lundi', 'periscolaire-registration'),
-                'day_2'          => __('Mardi', 'periscolaire-registration'),
-                'day_3'          => __('Mercredi', 'periscolaire-registration'),
-                'day_4'          => __('Jeudi', 'periscolaire-registration'),
-                'day_5'          => __('Vendredi', 'periscolaire-registration'),
-                'day_6'          => __('Samedi', 'periscolaire-registration'),
                 'day_short_0'    => __('Dim.', 'periscolaire-registration'),
                 'day_short_1'    => __('Lun.', 'periscolaire-registration'),
                 'day_short_2'    => __('Mar.', 'periscolaire-registration'),
@@ -229,8 +210,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'apply_siblings_confirm' => __("Appliquer ce rythme à toute la fratrie ? Le rythme habituel des autres enfants sera remplacé (leurs exceptions personnelles sont conservées).", 'periscolaire-registration'),
                 'apply_siblings_done'    => __('Rythme appliqué à toute la fratrie.', 'periscolaire-registration'),
                 'apply_siblings_empty'   => __('Cochez d\'abord au moins une case du rythme habituel.', 'periscolaire-registration'),
-                /* translators: 1: nombre de jours du mois, 2: montant en euros. */
-                'recap_month'       => __('Mois : %1$s jour(s) · %2$s €', 'periscolaire-registration'),
                 /* translators: 1: nombre de jours de l'année, 2: montant en euros. */
                 'recap_year'        => __('Année : %1$s jour(s) · %2$s €', 'periscolaire-registration'),
             ),
@@ -240,7 +219,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // psc-frontend reste le socle partagé par les deux (bascule de
         // connexion, cases à cocher du calendrier, popins, sauvegarde de
         // défilement).
-        wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array('psc-frontend'), PSC_VERSION);
+        wp_enqueue_style('psc-fonts', PSC_URL . 'assets/css/fonts.css', array(), PSC_VERSION);
+        wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array('psc-frontend', 'psc-fonts'), PSC_VERSION);
 
         // Contrôle des IBAN (≈ 70 Ko de règles) : seulement là où un champ
         // bancaire existe — inscription, ou « Mon profil » d'un foyer qui
@@ -500,7 +480,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
     /**
      * Prestations à venir, non verrouillées, déclarées pour chaque enfant —
      * sert à peupler la popin "Annulation prestations" du tableau de bord.
-     * Les déclarations viennent de la carte de résolution (psc_is_declared)
+     * Les déclarations viennent de la carte de résolution (Psc_Planning::is_declared)
      * : un forfait journée (FORF) couvre GM+CANT+GS pour un prix unique et
      * indivisible — il est listé comme 3 prestations séparées pour la
      * lisibilité, mais les 3 pointent vers la même exception — en cocher
@@ -521,7 +501,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 if (psc_is_locked($date)) continue;
                 if (!Psc_School_Year::is_school_day($date)) continue;
 
-                $day_label = psc_day_label($date) . ' ' . date_i18n('d/m/Y', strtotime($date));
+                $day_label = psc_day_date_label($date);
                 $forf = psc_forfait_code();
                 if (!empty($services_map[$forf])) {
                     // Un forfait se lit comme les trois prestations qu'il couvre :
@@ -636,11 +616,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
      * aussi des acceptations (SEPA, règlement).
      */
     public static function portal_private_headers() {
-        if (!is_singular()) {
-            return;
-        }
-        $post = get_post();
-        if ($post && has_shortcode($post->post_content, 'periscolaire_form')) {
+        if (self::is_portal_page()) {
             self::send_private_headers();
         }
     }
@@ -698,6 +674,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
 
         $all_children = self::children_of($parent->id);               // pour la section "Mes enfants"
+        // Enfants inscrits cette année : « Mes enfants » et « Habilitations ».
+        $psc_active_children = array_filter($all_children, function ($c) { return $c->statut === 'actif'; });
         $children     = self::children_of($parent->id, true);         // uniquement actifs → planning
         $services = psc_services();
         $invoices = Psc_Invoices::get_for_parent($parent->id);
@@ -707,17 +685,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_year = Psc_School_Year::active();
         $psc_months = Psc_School_Year::months();
         $psc_month_keys = wp_list_pluck($psc_months, 'key');
-        $psc_month_key = '';
-        foreach ($psc_months as $m) {
-            $t = current_time('Y-m');
-            if ($m['key'] === $t) { $psc_month_key = $m['key']; break; }
-        }
-        if (!$psc_month_key && $psc_month_keys) {
-            // Hors période scolaire (été) : premier mois de l'année.
-            $psc_month_key = $psc_month_keys[0];
-        }
+        $psc_month_key = Psc_School_Year::default_month();
         $requested_month = isset($_GET['psc_mois']) ? sanitize_text_field(wp_unslash($_GET['psc_mois'])) : '';
-        if (preg_match('/^\d{4}-\d{2}$/', $requested_month) && in_array($requested_month, $psc_month_keys, true)) {
+        if (psc_valid_month($requested_month) && in_array($requested_month, $psc_month_keys, true)) {
             $psc_month_key = $requested_month;
         }
         $psc_month_index = array_search($psc_month_key, $psc_month_keys, true);
@@ -747,7 +717,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_conversations_data = Psc_Conversations_Frontend::data_for_family((int) $parent->id, $psc_messages_vue === 'echanges');
         $psc_portal_tabs['messages']['badge'] = $psc_messages_data['unread'] + $psc_conversations_data['unread'];
         $psc_portal_dashboard = self::dashboard_data($parent, $children, $psc_year_summary, $invoices);
-        $psc_portal_dashboard['urgent_message'] = Psc_Messages_Frontend::urgent_for_family((int) $parent->id);
+        $psc_portal_dashboard['urgent_message'] = Psc_Messages_Frontend::urgent_message($psc_messages_data['messages']);
         $psc_portal_dashboard['message_digest'] = $psc_messages_data['messages'];
         $psc_portal_dashboard['message_unread'] = $psc_messages_data['unread'];
         $psc_assurance_map = Psc_Assurances::map_for($all_children);
@@ -775,7 +745,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $month_dates = Psc_School_Year::school_days_in_month($psc_month_key);
             Psc_School_Calendar::preload_closed($month_dates);
             $psc_planning_data['month_dates'] = $month_dates;
-            $psc_planning_data['declared']    = Psc_Planning::declared_map($child_ids, $month_dates);
             // Cases « explicites » de la variante 1 : une case cochée =
             // une ligne stockée (pattern ou exception), le forfait ne
             // couvrant que sa propre colonne.

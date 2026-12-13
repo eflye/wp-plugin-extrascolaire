@@ -16,16 +16,15 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { APP_BASE, ENGINE, CONTAINER, MAILPIT_API } from '../helpers/env';
+import { APP_BASE, MAILPIT_API } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 const FIXTURE = path.join(__dirname, 'fixtures', 'menus-fournisseur.xlsx');
 const FICHIER = 'menus-fournisseur.xlsx';
 const SUPPLIER_EMAIL = 'e2e-choix-menus@example.test';
@@ -39,11 +38,7 @@ const S3 = '2090-01-23';
 const CHOIX_URL = `${ADMIN_BASE}/admin.php?page=psc_menus&tab=choix`;
 
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 /** Retire tout ce que ce scénario crée : propositions, menus des trois semaines, fermetures, compte. */

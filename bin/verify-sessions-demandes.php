@@ -11,8 +11,8 @@
  *
  * Vérifie :
  *  - SEC-02 : identité de connexion de la session (titulaire, second
- *    parent, cookie antérieur sans identité, empreinte étrangère,
- *    falsification) ; changement d'adresse refusé au second parent et à
+ *    parent, empreinte étrangère, falsification ; formats de cookie
+ *    antérieurs refusés, SAU-12) ; changement d'adresse refusé au second parent et à
  *    une session sans identité, sans rien enregistrer ; accepté pour le
  *    titulaire, avec avis à l'ancienne adresse ; lien d'annulation : page
  *    de confirmation en GET (rien n'est annulé), annulation en POST,
@@ -30,8 +30,8 @@
  *    est désactivé, code de moins de 8 caractères refusé à la création ou
  *    à la modification (code existant conservé), identifiant obligatoire,
  *    limite d'échecs par intervenant.
- *  - RGPD-06 : liste intervenants — allergies transmises seulement pour un
- *    enfant attendu au midi, personnes autorisées seulement sur demande
+ *  - RGPD-06 : liste intervenants — allergies et régime (INT-05) transmis
+ *    seulement pour un enfant attendu au midi, personnes autorisées seulement sur demande
  *    (semaine en cours).
  *  - SEC-07 : avec une clé hors base, sessions et jetons du portail sont
  *    signés avec elle ; un cookie signé avec le sel en base est refusé.
@@ -45,6 +45,18 @@
  *    calculé en heure du site, comme created_at.
  *  - RGPD-04/L1 : les lignes du journal écrites pour le foyer de test ne
  *    contiennent ni e-mail ni nom (résumé et libellé d'acteur).
+ *  - CPT-09 : désactiver puis réactiver une famille révoque sa session, son
+ *    lien de connexion et ses jetons de notification.
+ *  - SAC-05 : déconnexion et annulation du changement d'adresse refusées
+ *    en GET ou sans jeton du portail.
+ *  - SAU-06 : au plus 20 échecs de connexion anonymes journalisés par
+ *    adresse IP et par heure, un seul refus de lien.
+ *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
+ *    consultation n'est close que par sa propre échéance.
+ *  - SAU-10 : une session ouverte avec l'ancien code partagé meurt quand
+ *    ce code change.
+ *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
+ *    autre écrit entre-temps.
  *
  * Usage :
  *   wp --require=bin/verify-sessions-demandes.php verify-sessions-demandes
@@ -134,11 +146,13 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     }
     $saved_auto = get_option('psc_auto_approve_requests', null);
     $saved_intervenants = get_option('psc_sidscm_intervenants', null);
+    $saved_shared = get_option('psc_sidscm_access_code', null);
     $options_restored = false;
-    $restore_options = function () use (&$options_restored, $saved_intervenants, $saved_auto) {
+    $restore_options = function () use (&$options_restored, $saved_intervenants, $saved_auto, $saved_shared) {
         if ($options_restored) return;
         $options_restored = true;
         if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
+        if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
         if ($saved_auto === null) delete_option('psc_auto_approve_requests'); else update_option('psc_auto_approve_requests', $saved_auto);
     };
     register_shutdown_function($restore_options);
@@ -451,6 +465,42 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $token = wp_generate_password(48, false, false);
         set_transient($skey->invoke(null, $token), $actor, HOUR_IN_SECONDS);
         $check(is_array($auth->invoke(null, $token, $iid, '')), 'SEC-03 : session valide refusée');
+        // SAC-01 : hors déverrouillage, seule la session authentifie ; le
+        // bon code sans session n'ouvre rien, et le déverrouillage refuse
+        // même le bon code une fois la limite d'échecs atteinte.
+        $sess = new ReflectionMethod('Psc_Sidscm', 'session_actor');
+        $sess->setAccessible(true);
+        $_POST = array('intervenant_id' => $iid, 'code' => 'Code-Long-123', 'session_token' => '');
+        $check($sess->invoke(null) === false && !Psc_Sidscm::is_authenticated_request(), 'SAC-01 : bon code accepté sans session');
+        $_POST = array('session_token' => $token);
+        $check(is_array($sess->invoke(null)) && Psc_Sidscm::is_authenticated_request(), 'SAC-01 : session valide refusée');
+        $unlock = function () use ($iid) {
+            $_POST = $_REQUEST = array('nonce' => wp_create_nonce('psc_sidscm_front'), 'intervenant_id' => $iid, 'code' => 'Code-Long-123');
+            $ajax_die = function () { return function () { throw new Psc_Verify_Sessions_Demandes_Stop('die', '', 0); }; };
+            add_filter('wp_doing_ajax', '__return_true');
+            add_filter('wp_die_ajax_handler', $ajax_die, 99);
+            ob_start();
+            try { Psc_Sidscm::ajax_unlock(); } catch (Psc_Verify_Sessions_Demandes_Stop $e) { /* fin de wp_send_json */ }
+            $out = (string) ob_get_clean();
+            remove_filter('wp_die_ajax_handler', $ajax_die, 99);
+            remove_filter('wp_doing_ajax', '__return_true');
+            $json = json_decode($out, true);
+            return is_array($json) ? $json : array();
+        };
+        $saved_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.71';
+        $ip_key = 'psc_rl_' . md5('sidscm_bad_203.0.113.71');
+        delete_transient($ip_key);
+        add_filter('psc_rate_limit_enabled', '__return_true', 100);
+        $res = $unlock();
+        $check(!empty($res['success']) && !empty($res['data']['session_token']), 'SAC-01 : déverrouillage par le bon code refusé');
+        for ($i = 0; $i < Psc_Sidscm::BAD_CODES_PER_IP; $i++) $bad->invoke(null, '');
+        $res = $unlock();
+        $check(empty($res['success']) && ($res['data']['code'] ?? '') === 'rate', 'SAC-01 : bon code accepté au déverrouillage malgré la limite par adresse IP');
+        remove_filter('psc_rate_limit_enabled', '__return_true', 100);
+        delete_transient($ip_key);
+        if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+        $_POST = $_REQUEST = array();
         $rows[0]['active'] = 0;
         update_option('psc_sidscm_intervenants', $rows);
         $check($auth->invoke(null, $token, $iid, '') === false, 'SEC-03 : session d’un intervenant désactivé acceptée');
@@ -466,6 +516,21 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         delete_transient($rl_key);
         delete_transient('psc_rl_' . md5('sidscm_bad_' . psc_client_ip()));
 
+        // SAU-10 : une session ouverte avec l'ancien code partagé (registre
+        // vide) meurt quand ce code change.
+        delete_option('psc_sidscm_intervenants');
+        update_option('psc_sidscm_access_code', 'Partage-Verif-1');
+        $legacy_actor = $auth->invoke(null, '', '', 'partage-verif-1');
+        $check(is_array($legacy_actor) && $legacy_actor['id'] === null, 'SAU-10 données : code partagé refusé, registre vide');
+        $legacy_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $legacy_token), $legacy_actor, HOUR_IN_SECONDS);
+        $check(is_array($auth->invoke(null, $legacy_token, '', '')), 'SAU-10 : session du code partagé refusée');
+        update_option('psc_sidscm_access_code', 'Partage-Verif-2');
+        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session du code partagé valide après changement du code');
+        delete_transient($skey->invoke(null, $legacy_token));
+        if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
+        if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
+
         /* ---------- RGPD-06 : minimisation de la liste intervenants ---------- */
         $open_days = psc_open_days(psc_week_start(current_time('Y-m-d')));
         $year_id = $open_days ? Psc_School_Years::id_for_date(reset($open_days)) : 0;
@@ -473,7 +538,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             $sid_family = Psc_Parents::create($emails['sidscm'], 'Verifsessions', array('second_parent_prenom' => 'Second', 'second_parent_nom' => 'Verifsessions', 'second_parent_telephone' => '0612345678'));
             $t_child = psc_table('children');
             $mk = function ($prenom) use ($wpdb, $t_child, $sid_family) {
-                $wpdb->insert($t_child, array('parent_id' => $sid_family, 'nom' => 'Verifsessions', 'prenom' => $prenom, 'food_allergy_signal' => 1, 'created_at' => current_time('mysql')));
+                $wpdb->insert($t_child, array('parent_id' => $sid_family, 'nom' => 'Verifsessions', 'prenom' => $prenom, 'food_allergy_signal' => 1, 'sans_porc' => 1, 'created_at' => current_time('mysql')));
                 return (int) $wpdb->insert_id;
             };
             $garderie = $mk('Garderie');
@@ -496,6 +561,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             if (isset($with[$garderie], $with[$cantine])) {
                 $check($with[$garderie]['allergies'] === null, 'RGPD-06 : allergies transmises pour un enfant de garderie seule');
                 $check(is_string($with[$cantine]['allergies']) && $with[$cantine]['allergies'] !== '', 'RGPD-06 : signalement d’allergie absent pour un enfant de cantine');
+                $check($with[$garderie]['diet'] === null, 'INT-05 : régime transmis pour un enfant de garderie seule');
+                $check(is_string($with[$cantine]['diet']) && $with[$cantine]['diet'] !== '', 'INT-05 : régime absent pour un enfant de cantine');
                 $check(!empty($with[$garderie]['authorized']), 'RGPD-06 : personnes autorisées absentes pour la semaine en cours');
                 $check(empty($with[$cantine]['authorized']), 'RGPD-06 : personnes autorisées transmises hors garderie du soir');
                 $check(empty($without[$garderie]['authorized']), 'RGPD-06 : personnes autorisées transmises hors semaine en cours');
@@ -520,11 +587,17 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $use_session($pid, '');
         $check(Psc_Parents::current() && Psc_Parents::session_login_role() === '', 'SEC-02 : session sans adresse dotée d’une identité');
 
-        // Cookie antérieur (5 champs, sans identité) : valide, sans identité.
-        $legacy = $pid . '|' . (time() + 3600) . '|' . bin2hex(random_bytes(9)) . '|' . psc_session_epoch($pid);
-        $set_cookie($legacy . '|' . psc_sign($legacy));
-        $check(Psc_Parents::current() && (int) Psc_Parents::current()->id === $pid, 'SEC-02 : cookie antérieur refusé');
-        $check(Psc_Parents::session_login_role() === '', 'SEC-02 : cookie antérieur doté d’une identité');
+        // SAU-12 : formats antérieurs (5, 4 et 3 champs) refusés, même
+        // correctement signés.
+        $sid_legacy = bin2hex(random_bytes(9));
+        foreach (array(
+            $pid . '|' . (time() + 3600) . '|' . $sid_legacy . '|' . psc_session_epoch($pid),
+            $pid . '|' . (time() + 3600) . '|' . $sid_legacy,
+            $pid . '|' . (time() + 3600),
+        ) as $legacy) {
+            $set_cookie($legacy . '|' . psc_sign($legacy));
+            $check(Psc_Parents::current() === null, 'SAU-12 : cookie antérieur à ' . (substr_count($legacy, '|') + 2) . ' champs accepté');
+        }
 
         // Falsification : remplacer l'empreinte invalide la signature.
         $use_session($pid, $emails['second']);
@@ -550,6 +623,136 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $r = $run(function () { Psc_Parents::maybe_consume_token(); });
         $check($msg_of($r) === 'bad_token', 'SEC-02 : jeton au préfixe modifié accepté');
         $_GET = array();
+
+        /* ---------- CPT-09 : désactiver puis réactiver ne rend rien de valide ---------- */
+        $use_session($pid, $emails['titulaire']);
+        $old_cookie = $_COOKIE[psc_session_cookie_name()];
+        $notif = Psc_Login_Tokens::issue($pid, $emails['titulaire'], Psc_Login_Tokens::MOTIF_ECHANGE);
+        Psc_Parents::send_login_link($emails['titulaire']);
+        $check(!empty($parent_row($pid)->token_hash) && is_string($notif), 'CPT-09 données : lien ou jeton de notification non émis');
+        $admins = get_users(array('role' => 'administrator', 'number' => 1, 'fields' => 'ID'));
+        wp_set_current_user($admins ? (int) $admins[0] : 0);
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $toggles = array();
+        for ($i = 0; $i < 2; $i++) {
+            $_POST = $_REQUEST = array('action' => 'psc_toggle_parent', '_wpnonce' => wp_create_nonce('psc_toggle_parent'), 'id' => (string) $pid);
+            $toggles[] = $msg_of($run(function () { do_action('admin_post_psc_toggle_parent'); }));
+        }
+        wp_set_current_user(0);
+        $_POST = $_REQUEST = array();
+        $check($toggles === array('deactivated', 'reactivated'), 'CPT-09 : désactivation puis réactivation → ' . implode(', ', $toggles));
+        $set_cookie($old_cookie);
+        $check(Psc_Parents::current() === null, 'CPT-09 : session antérieure à la désactivation valide après réactivation');
+        $check(empty($parent_row($pid)->token_hash), 'CPT-09 : lien de connexion antérieur à la désactivation conservé');
+        $check(is_wp_error(Psc_Login_Tokens::consume((string) $notif)), 'CPT-09 : jeton de notification antérieur à la désactivation valide après réactivation');
+
+        /* ---------- SAC-05 : nonce anonyme seul refusé (déconnexion, annulation) ---------- */
+        $family_action = function ($action, $method, $with_portal_nonce) use ($run, $pid) {
+            wp_set_current_user(0);
+            $_SERVER['REQUEST_METHOD'] = $method;
+            $_POST = $_REQUEST = array('action' => $action, '_wpnonce' => wp_create_nonce($action));
+            if ($with_portal_nonce) $_POST['psc_nonce'] = $_REQUEST['psc_nonce'] = psc_parent_nonce($action, $pid);
+            $r = $run(function () use ($action) { @do_action('admin_post_nopriv_' . $action); });
+            $_POST = $_REQUEST = array();
+            Psc_Parents::reset_current_cache();
+            return $r;
+        };
+        $use_session($pid, $emails['titulaire']);
+        $family_action('psc_logout', 'GET', true);
+        $check(Psc_Parents::current() !== null, 'SAC-05 : déconnexion par un simple GET');
+        $family_action('psc_logout', 'POST', false);
+        $check(Psc_Parents::current() !== null, 'SAC-05 : déconnexion sans jeton du portail');
+        $r = $family_action('psc_logout', 'POST', true);
+        $check($msg_of($r) === 'logged_out' && Psc_Parents::current() === null, 'SAC-05 : déconnexion légitime refusée → ' . $msg_of($r));
+        $use_session($pid, $emails['titulaire']);
+        $wpdb->update($t_par, array('pending_email' => $emails['nouvelle']), array('id' => $pid));
+        $family_action('psc_cancel_email_change', 'POST', false);
+        $check($parent_row($pid)->pending_email === $emails['nouvelle'], 'SAC-05 : changement d’adresse annulé sans jeton du portail');
+        $r = $family_action('psc_cancel_email_change', 'POST', true);
+        $check($msg_of($r) === 'email_change_cancelled' && empty($parent_row($pid)->pending_email), 'SAC-05 : annulation légitime refusée → ' . $msg_of($r));
+
+        /* ---------- SAU-06 : échecs anonymes journalisés dans une limite ---------- */
+        $t_audit_log = psc_table('audit_log');
+        $count_audit = function ($action, $result) use ($wpdb, $t_audit_log) {
+            return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_audit_log WHERE action = %s AND resultat = %s", $action, $result));
+        };
+        $saved_ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.72';
+        $rl_keys = array('login_fail_log_203.0.113.72', 'link_refus_log_203.0.113.72', 'ip_203.0.113.72', 'mail_' . $emails['autre']);
+        foreach ($rl_keys as $k) delete_transient('psc_rl_' . md5($k));
+        add_filter('psc_rate_limit_enabled', '__return_true', 100);
+        $before = $count_audit('famille.connexion_echouee', 'refus');
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $codes = array();
+        for ($i = 0; $i < 25; $i++) {
+            $_GET = $i % 2 ? array('psc_lt' => 'x') : array('psc_pid' => '999999', 'psc_token' => 'x');
+            $codes[$msg_of($run(function () { Psc_Parents::maybe_consume_token(); }))] = true;
+        }
+        $_GET = array();
+        $check($count_audit('famille.connexion_echouee', 'refus') - $before === 20, 'SAU-06 : ' . ($count_audit('famille.connexion_echouee', 'refus') - $before) . ' échecs journalisés pour 25 tentatives (20 attendus)');
+        $check(array_keys($codes) === array('bad_token'), 'SAU-06 : réponse modifiée au-delà de la limite : ' . implode(', ', array_keys($codes)));
+        $before = $count_audit('famille.lien_envoye', 'refus');
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        for ($i = 0; $i < 15; $i++) {
+            $_POST = $_REQUEST = array('action' => 'psc_request_link', '_wpnonce' => wp_create_nonce('psc_request_link'), 'psc_email' => $emails['autre']);
+            $run(function () { do_action('admin_post_nopriv_psc_request_link'); });
+        }
+        $_POST = $_REQUEST = array();
+        $check($count_audit('famille.lien_envoye', 'refus') - $before === 1, 'SAU-06 : refus de lien journalisés ' . ($count_audit('famille.lien_envoye', 'refus') - $before) . ' fois (1 attendu)');
+        remove_filter('psc_rate_limit_enabled', '__return_true', 100);
+        foreach ($rl_keys as $k) delete_transient('psc_rl_' . md5($k));
+        if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+
+        /* ---------- SAU-09 : cookie famille refusé comme cookie de consultation ---------- */
+        $t_imp = psc_table('impersonations');
+        $imp_set_prop = new ReflectionProperty('Psc_Impersonation', 'active_cache_set');
+        $imp_set_prop->setAccessible(true);
+        $imp_row = function ($expires_in) use ($wpdb, $t_imp, $pid) {
+            $wpdb->insert($t_imp, array('wp_user_id' => 1, 'family_id' => $pid, 'motif_type' => 'verification',
+                'started_at' => current_time('mysql'), 'expires_at' => gmdate('Y-m-d H:i:s', time() + $expires_in)));
+            return (int) $wpdb->insert_id;
+        };
+        $imp_active = function ($cookie) use ($imp_set_prop) {
+            $_COOKIE[Psc_Impersonation::COOKIE_NAME] = $cookie;
+            $imp_set_prop->setValue(null, false);
+            $active = @Psc_Impersonation::active(); // setcookie() sans en-têtes en CLI
+            unset($_COOKIE[Psc_Impersonation::COOKIE_NAME]);
+            $imp_set_prop->setValue(null, false);
+            return $active;
+        };
+        $imp_ended = function ($id) use ($wpdb, $t_imp) {
+            return $wpdb->get_var($wpdb->prepare("SELECT ended_at FROM $t_imp WHERE id = %d", $id)) !== null;
+        };
+        $open_id = $imp_row(1800);
+        // Cookie famille dont l'identifiant de session n'a que des chiffres :
+        // même forme que le cookie de consultation, échéance à 0.
+        $family_payload = $open_id . '|' . (time() + 3600) . '|123456789012345678|0|' . psc_session_login_fingerprint($emails['titulaire']);
+        $imp_active($family_payload . '|' . psc_sign($family_payload));
+        $check(!$imp_ended($open_id), 'SAU-09 : un cookie famille a clos une consultation en cours');
+        // Cookie de consultation échu sur une ligne encore valable : la
+        // ligne n'est pas close par l'échéance du cookie.
+        $imp_payload = $open_id . '|1|' . $pid . '|' . (time() - 10) . '|x';
+        $imp_active($imp_payload . '|' . psc_sign($imp_payload, Psc_Impersonation::SIGN_CONTEXT));
+        $check(!$imp_ended($open_id), 'SAU-09 : ligne de consultation valable close par l’échéance du cookie');
+        $past_id = $imp_row(-60);
+        $imp_payload = $past_id . '|1|' . $pid . '|' . (time() - 10) . '|x';
+        $imp_active($imp_payload . '|' . psc_sign($imp_payload, Psc_Impersonation::SIGN_CONTEXT));
+        $check($imp_ended($past_id), 'SAU-09 : consultation échue non close');
+        $wpdb->query($wpdb->prepare("DELETE FROM $t_imp WHERE id IN (%d, %d)", $open_id, $past_id));
+
+        /* ---------- SAU-11 : incrément d'époque d'un autre foyer conservé ---------- */
+        // Une autre requête incrémente l'époque de $occupant pendant que
+        // celle-ci garde l'option en cache : l'incrément de $pid ne doit
+        // pas l'effacer.
+        $concurrent =get_option('psc_session_epoch', array());
+        if (!is_array($concurrent)) $concurrent = array();
+        $occupant_epoch = psc_session_epoch($occupant);
+        $pid_epoch = psc_session_epoch($pid);
+        $concurrent[$occupant] = $occupant_epoch + 1;
+        $wpdb->update($wpdb->options, array('option_value' => maybe_serialize($concurrent)), array('option_name' => 'psc_session_epoch'));
+        psc_bump_session_epoch($pid);
+        $check(psc_session_epoch($occupant) === $occupant_epoch + 1, 'SAU-11 : incrément d’époque concurrent effacé');
+        $check(psc_session_epoch($pid) === $pid_epoch + 1, 'SAU-11 : époque du foyer non incrémentée');
 
         /* ---------- Changement d'adresse refusé ---------- */
         $use_session($pid, $emails['second']);
@@ -650,11 +853,25 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         for ($i = 0; $i < 4; $i++) $codes[] = $msg_of($profile_post($pid, $emails['nouvelle']));
         $mails = array();
         $codes[] = $msg_of($profile_post($pid, $emails['nouvelle']));
+        // SAU-02 : quota épuisé, une adresse déjà inscrite reçoit la même
+        // réponse qu'une adresse libre.
+        $taken_code = $msg_of($profile_post($pid, $emails['occupant']));
         remove_filter('psc_rate_limit_enabled', '__return_true', 100);
+        $check($taken_code === 'email_change_rate', 'SAU-02 : adresse inscrite distinguée après le quota → ' . $taken_code);
         delete_transient($rl);
         $check(array_slice($codes, 0, 3) === array_fill(0, 3, 'profil_updated_email_pending'), 'SEC-10 : demandes légitimes refusées : ' . implode(', ', $codes));
         $check($codes[3] === 'email_change_rate' && $codes[4] === 'email_change_rate', 'SEC-10 : 4e demande du jour acceptée : ' . implode(', ', $codes));
         $check(count($mails) === 0, 'SEC-10 : e-mail envoyé au-delà de la limite');
+
+        /* ---------- SAU-02 : formulaire public validé avant de reconnaître une adresse ---------- */
+        $mails = array();
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = $_REQUEST = array('action' => 'psc_submit_request', '_wpnonce' => wp_create_nonce('psc_submit_request'), 'req_email' => $emails['titulaire']);
+        $r = $run(function () { do_action('admin_post_nopriv_psc_submit_request'); });
+        $check($msg_of($r) === 'coordonnees_incomplete' && count($mails) === 0, 'SAU-02 : formulaire vide d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $r = $submit_request('Verifsessions', 'titulaire');
+        $check($msg_of($r) === 'request_sent' && count($mails) === 1, 'SAU-02 : formulaire complet d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $_POST = $_REQUEST = array();
 
         /* ---------- PERF-07 : rapprochement supprimé avec le texte libre (RGPD-10) ---------- */
         $check(!method_exists('Psc_Requests', 'allergies_to_reconcile') && !has_action('admin_post_psc_reconcile_request_allergies'), 'PERF-07 : le rapprochement des allergies existe encore');

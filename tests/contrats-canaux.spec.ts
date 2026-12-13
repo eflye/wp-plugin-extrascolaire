@@ -10,21 +10,16 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-const PLUGIN = '/var/www/html/wp-content/plugins/periscolaire-registration';
 
 type Famille = { parent_id: number; child_id: number };
 type Seed = { date: string; forfait: Famille; cantine: Famille; sansrepas: Famille };
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 
 function seed(purge = false): Seed {
-  const out = wp(`--require=${PLUGIN}/bin/seed-channel-contracts.php`, 'seed-channel-contracts', ...(purge ? ['--purge'] : []));
-  return JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!);
+  return runSeed<Seed>('seed-channel-contracts', ...(purge ? ['--purge'] : []));
 }
 
 /** Carte résolue d'un enfant ce jour-là, pour les codes demandés. */

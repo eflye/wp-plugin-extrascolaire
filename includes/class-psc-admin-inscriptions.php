@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) exit;
  * correction de la mairie écrit des exceptions (ajout / retrait), sans être
  * soumise au verrou de 48 h : elle corrige au dernier moment, comme elle
  * pouvait supprimer une ligne de l'ancienne table. La source de vérité est
- * unique (psc_is_declared) : ce que la mairie voit est exactement ce que la
+ * unique (Psc_Planning::is_declared) : ce que la mairie voit est exactement ce que la
  * facturation comptera.
  */
 class Psc_Admin_Inscriptions extends Psc_Admin_Base {
@@ -34,16 +34,14 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         }
         $mois = isset($_GET['mois']) ? sanitize_text_field(wp_unslash($_GET['mois'])) : '';
         $annee = null;
-        if (preg_match('/^\d{4}-\d{2}$/', $mois)) {
+        if (psc_valid_month($mois)) {
             foreach (Psc_School_Year::all() as $row) {
                 if (in_array($mois, wp_list_pluck($months_by_year[$row->year_key], 'key'), true)) { $annee = $row; break; }
             }
         }
         if (!$annee) {
             $annee = Psc_School_Year::active();
-            $month_keys = $annee ? wp_list_pluck($months_by_year[$annee->year_key], 'key') : array();
-            $today = current_time('Y-m');
-            $mois = in_array($today, $month_keys, true) ? $today : ($month_keys ? $month_keys[0] : '');
+            $mois  = $annee ? Psc_School_Year::default_month($annee->year_key) : '';
         }
 
         $parents   = Psc_Parents::all();
@@ -92,7 +90,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
 
         $parent_id = psc_post_int('parent_id');
         $mois      = psc_post('mois');
-        if (!$parent_id || !preg_match('/^\d{4}-\d{2}$/', $mois)) {
+        if (!$parent_id || !psc_valid_month($mois)) {
             self::redirect('psc_inscriptions', 'invalid');
         }
 
@@ -216,7 +214,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         check_admin_referer('psc_export_csv');
 
         $mois = sanitize_text_field(wp_unslash($_GET['mois'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
+        if (!psc_valid_month($mois)) {
             wp_die(esc_html__('Mois invalide.', 'periscolaire-registration'));
         }
 
@@ -248,14 +246,8 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
 
         $filename = 'inscriptions-periscolaire-' . $mois . '-' . gmdate('Ymd') . '.csv';
 
-        nocache_headers();
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('X-Content-Type-Options: nosniff');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 pour Excel
-        fputcsv($out, array(
+        $out = psc_csv_start($filename);
+        psc_csv_put($out, array(
             __('Nom', 'periscolaire-registration'),
             __('Prénom', 'periscolaire-registration'),
             __('Classe', 'periscolaire-registration'),
@@ -263,13 +255,13 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
             __('Date', 'periscolaire-registration'),
             __('Jour', 'periscolaire-registration'),
             __('Service', 'periscolaire-registration'),
-        ), ';');
+        ));
         foreach ($children as $row) {
             foreach ($dates as $date) {
                 foreach (psc_billing_services(isset($declared[$row->id][$date]) ? $declared[$row->id][$date] : array(), psc_period_contains($sans_repas[(int) $row->id] ?? array(), $date), null, $date) as $svc) {
                     // psc_csv_escape() neutralise les formules Excel : les noms
                     // proviennent d'une saisie parent, donc de données non fiables.
-                    fputcsv($out, array(
+                    psc_csv_put($out, array(
                         psc_csv_escape($row->nom),
                         psc_csv_escape($row->prenom),
                         psc_csv_escape($row->classe),
@@ -277,7 +269,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
                         $date,
                         psc_day_label($date),
                         $svc,
-                    ), ';');
+                    ));
                 }
             }
         }

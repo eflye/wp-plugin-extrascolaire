@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { APP_BASE as base, ENGINE as engine, CONTAINER as container } from '../helpers/env';
+import { APP_BASE as base } from '../helpers/env';
+import { wp as wpRaw } from '../helpers/wp-cli';
 
-const wp = (args: string[]) => execFileSync(engine, ['exec', container, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', ...args], { encoding: 'utf8' });
+const wp = (args: string[]) => wpRaw(...args);
 const fixture = (mode: string) => wp(['eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/pain008-fixture.php', mode]);
 
 test.describe('Export bancaire pain.008', () => {

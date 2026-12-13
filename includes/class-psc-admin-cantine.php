@@ -166,9 +166,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $requested   = isset($_GET['semaine_debut']) ? psc_valid_date(wp_unslash($_GET['semaine_debut'])) : false;
         $target_week = $requested
             ? psc_week_start($requested)
-            : Psc_Menus::next_open_week(psc_today_plus(7));
+            : psc_next_open_week(psc_today_plus(7));
 
-        $open_days = Psc_Menus::open_days($target_week);
+        $open_days = psc_open_days($target_week);
         $editing   = Psc_Menus::get_by_week($target_week);
 
         $recent  = Psc_Menus::recent(12);
@@ -181,7 +181,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $menu_bilans = Psc_Envois::bilans('menu', wp_list_pluck((array) $recent, 'id'));
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $psc_n   = psc_get_int('psc_n');
-        $psc_menu_recipients = count(Psc_Menus::recipients());
+        $psc_menu_recipients = count(Psc_Menus::recipient_ids());
         $psc_menu_opted_out  = Psc_Menus::opted_out_count();
         // Semaines dont l'affiche a quelque chose à montrer (menu rempli sur
         // au moins un jour de cantine ouvert) : seules celles-là reçoivent

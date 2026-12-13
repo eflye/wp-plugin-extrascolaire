@@ -14,6 +14,8 @@
  *  - la fenêtre expirée repart de zéro ;
  *  - chaque adresse IP a son propre compteur ; une IP indéterminable passe
  *    (sinon un seul seau pour tous, et la protection deviendrait une panne) ;
+ *  - SAU-07 : une adresse IPv6 compte pour son préfixe /64 ; le compteur
+ *    est relu en base sous verrou, pas depuis le cache de la requête ;
  *  - un en-tête X-Forwarded-For fabriqué par le client est ignoré, sauf
  *    déclaration explicite de l'en-tête de confiance, dont on lit alors le
  *    maillon ajouté par le proxy.
@@ -40,15 +42,24 @@ WP_CLI::add_command('verify-rate-limit', function () {
         $checks++;
         if (!$condition) $failures[] = $label;
     };
-    $keys = array('verify_rl_quota', 'verify_rl_fenetre', 'verify_rl_ip_203.0.113.5', 'verify_rl_ip_203.0.113.6');
+    $keys = array('verify_rl_quota', 'verify_rl_fenetre', 'verify_rl_ip_203.0.113.5', 'verify_rl_ip_203.0.113.6', 'verify_rl_ip_2001:db8:1:2::/64', 'verify_rl_ip_2001:db8:1:3::/64', 'verify_rl_concurrent');
     $purge = function () use ($keys) {
         foreach ($keys as $k) delete_transient('psc_rl_' . md5($k));
     };
     $purge();
     $server = $_SERVER;
 
+    // SLI-05 : l'état signalé par Périscolaire › Maintenance suit le filtre.
+    add_filter('psc_rate_limit_enabled', '__return_false', 99);
+    $steps = class_exists('Psc_Admin_Maintenance') ? Psc_Admin_Maintenance::steps() : null;
+    remove_filter('psc_rate_limit_enabled', '__return_false', 99);
+    $check(psc_rate_limit('verify_rl_quota', 0, 60) === true, 'limitation coupée : une requête est refusée');
+    $check($steps && $steps['reglages']['checks']['limitation'] === false && $steps['reglages']['status'] === 'a_faire', 'limitation coupée non signalée par la maintenance');
+
     // Comportement de production : limitation active.
     add_filter('psc_rate_limit_enabled', '__return_true', 99);
+    $steps = class_exists('Psc_Admin_Maintenance') ? Psc_Admin_Maintenance::steps() : null;
+    $check($steps && $steps['reglages']['checks']['limitation'] === true, 'limitation active signalée coupée par la maintenance');
 
     try {
         // 1. Quota tenu puis refusé.
@@ -76,6 +87,31 @@ WP_CLI::add_command('verify-rate-limit', function () {
         $check(psc_rate_limit_by_ip('verify_rl_ip_', 1, 60) === true, 'IP : quota partagé entre deux adresses');
         unset($_SERVER['REMOTE_ADDR']);
         $check(psc_rate_limit_by_ip('verify_rl_ip_', 1, 60) === true, 'IP indéterminable : bloquée (seau commun)');
+
+        // 4 bis. SAU-07 : une adresse IPv6 compte pour son préfixe /64 ;
+        // une adresse IPv4 transposée en IPv6 garde son propre seau.
+        $check(psc_rate_limit_ip_key('2001:db8:1:2::5') === '2001:db8:1:2::/64', 'IPv6 : clé ' . psc_rate_limit_ip_key('2001:db8:1:2::5'));
+        $check(psc_rate_limit_ip_key('::ffff:203.0.113.5') === '203.0.113.5', 'IPv4 transposée : clé ' . psc_rate_limit_ip_key('::ffff:203.0.113.5'));
+        $check(psc_rate_limit_ip_key('203.0.113.5') === '203.0.113.5', 'IPv4 : clé modifiée');
+        $_SERVER['REMOTE_ADDR'] = '2001:db8:1:2::5';
+        psc_rate_limit_by_ip('verify_rl_ip_', 1, 60);
+        $_SERVER['REMOTE_ADDR'] = '2001:db8:1:2:ffff:1:2:3';
+        $check(psc_rate_limit_by_ip('verify_rl_ip_', 1, 60) === false, 'IPv6 : une autre adresse du même /64 échappe au quota');
+        $_SERVER['REMOTE_ADDR'] = '2001:db8:1:3::5';
+        $check(psc_rate_limit_by_ip('verify_rl_ip_', 1, 60) === true, 'IPv6 : quota partagé entre deux préfixes /64');
+
+        // 4 ter. SAU-07 : le compteur est relu en base sous verrou, pas
+        // depuis le cache de la requête (écriture concurrente simulée).
+        if (!wp_using_ext_object_cache()) {
+            psc_rate_limit('verify_rl_concurrent', 2, 60);
+            global $wpdb;
+            $wpdb->update($wpdb->options,
+                array('option_value' => maybe_serialize(array('count' => 2, 'expires' => time() + 60))),
+                array('option_name' => '_transient_psc_rl_' . md5('verify_rl_concurrent')));
+            $check(psc_rate_limit('verify_rl_concurrent', 2, 60) === false, 'compteur lu depuis le cache de la requête : écriture concurrente ignorée');
+        } else {
+            WP_CLI::log('Cache objet persistant : relecture sous verrou non exercée.');
+        }
 
         // 5. En-tête forgé ignoré ; en-tête de confiance lu au bon maillon.
         $_SERVER['REMOTE_ADDR'] = '203.0.113.5';

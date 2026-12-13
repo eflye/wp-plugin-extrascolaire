@@ -29,10 +29,10 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
 /**
  * Page portant le formulaire, lue dans le résultat du peuplement : c'est
@@ -44,9 +44,6 @@ import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
 const appPage = () => readFormPageUrl();
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
-const CONTAINER_WP_PATH = '/var/www/html';
-const CONTAINER_PLUGIN_PATH = `${CONTAINER_WP_PATH}/wp-content/plugins/periscolaire-registration`;
 
 const ADMIN_USER = process.env.PSC_WP_ADMIN_USER ?? 'admin';
 const ADMIN_PASS = process.env.PSC_WP_ADMIN_PASS ?? 'admin';
@@ -67,41 +64,12 @@ interface SeedResult {
  * côté Node).
  */
 function seed(): SeedResult {
-  const output = execFileSync(
-    ENGINE,
-    [
-      'exec',
-      CONTAINER,
-      'php',
-      CONTAINER_WP_CLI,
-      `--require=${CONTAINER_PLUGIN_PATH}/bin/seed-pickup-persons.php`,
-      'seed-pickup-persons',
-      `--path=${CONTAINER_WP_PATH}`,
-      '--allow-root',
-    ],
-    { encoding: 'utf8' }
-  );
-
-  const jsonLine = output
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .reverse()
-    .find((l) => l.startsWith('{') && l.endsWith('}'));
-
-  if (!jsonLine) {
-    throw new Error(`seed-pickup-persons : aucune ligne JSON dans la sortie WP-CLI.\n--- sortie ---\n${output}`);
-  }
-  return JSON.parse(jsonLine) as SeedResult;
+  return runSeed<SeedResult>('seed-pickup-persons');
 }
 
 /** Requête WP-CLI eval en lecture seule, pour vérifier un invariant côté base. */
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, `--path=${CONTAINER_WP_PATH}`, '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {
@@ -458,6 +426,38 @@ test('ajout d’un enfant — reprise des personnes autorisées de la fratrie (F
   } finally {
     purgeForeign();
   }
+});
+
+test('retrait — un nom contenant une entité reste du texte dans la confirmation (SIN-01)', async ({ page }) => {
+  const data = seed();
+  // Charge du constat : avec esc_js() dans l'attribut onclick, l'entité
+  // « &#92; » décodée par le navigateur refermait la chaîne et exécutait alert(1).
+  const prenom = "\\'+alert(1));//";
+  const nom = "&#92;'+alert(2));//";
+
+  await loginAsFamily(page, data.living_parent_email, data.living_parent_id);
+  await page.getByTestId('portal-nav-habilitations').click();
+  await page.getByTestId('pickup-add-all').click();
+  await page.locator('#psc-pickup-prenom').fill(prenom);
+  await page.locator('#psc-pickup-nom').fill(nom);
+  await page.locator('#psc-pickup-telephone').fill('0600000004');
+  await page.getByTestId('pickup-submit').click();
+  await expect(page.getByTestId('notice-household_pickup_added')).toBeVisible();
+
+  const dialogs: { type: string; message: string }[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push({ type: dialog.type(), message: dialog.message() });
+    void dialog.dismiss();
+  });
+  const row = page.getByTestId(`pickup-table-${data.living_child_id}`).locator('tr', { hasText: 'alert(1)' });
+  await row.getByRole('button', { name: 'Retirer' }).click();
+
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(dialogs[0].type).toBe('confirm');
+  expect(dialogs[0].message).toContain(`${prenom} ${nom}`);
+  // Confirmation refusée : la personne reste habilitée, aucun autre dialogue.
+  await expect(row).toHaveCount(1);
+  expect(dialogs.map((d) => d.type)).toEqual(['confirm']);
 });
 
 });

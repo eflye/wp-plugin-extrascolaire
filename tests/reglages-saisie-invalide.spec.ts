@@ -7,17 +7,13 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 const OPTIONS = ['psc_mairie_email', 'psc_billing_org_iban', 'psc_billing_org_city', 'psc_reinscription_debut', 'psc_reinscription_fin'];
 
 function php(code: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', 'eval', code, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', code).trim().split('\n').pop() ?? '';
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {
@@ -42,10 +38,14 @@ test('réglages : les champs invalides sont refusés et énumérés, le reste es
     await page.locator('#psc-org-city').fill('Ville-E2E');
     await page.locator('#psc-reins-debut').fill('2027-06-30');
     await page.locator('#psc-reins-fin').fill('2027-06-01');
-    // IBAN saisi en dernier : banking.js signale un IBAN invalide dès que
-    // le champ perd le focus (reportValidity), ce qui l'y ramène ; la
-    // saisie suivante y atterrirait.
+    // Un IBAN invalide ne retient pas le focus (piège clavier) : l'erreur
+    // est posée sur le champ et reliée par aria-describedby.
     await page.locator('#psc-org-iban').fill('FR00 0000 0000 0000');
+    await page.locator('#psc-org-iban').press('Tab');
+    await expect(page.locator('#psc-org-bic')).toBeFocused();
+    await expect(page.locator('#psc-org-iban')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#psc-org-iban-bank-error')).toContainText('IBAN invalide');
+    await expect(page.locator('#psc-org-iban')).toHaveAttribute('aria-describedby', /psc-org-iban-bank-error/);
     // form.submit() contourne les contrôles du navigateur (IBAN) pour
     // éprouver ceux du serveur. Appelé par le prototype : le bouton
     // name="submit" de submit_button() masque la méthode sur le formulaire.

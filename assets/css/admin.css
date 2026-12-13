@@ -273,3 +273,7 @@ ul.psc-menu-examples li { margin: 0; }
 .psc-message-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
 .psc-message-filters input[type=search] { flex: 1; min-width: 210px; }
 .psc-message-danger { color: #9E4A4A !important; }
+
+/* Erreur d'IBAN ou de BIC posée par banking.js (familles, réglages). */
+.psc-bank-error { color: #b32d2e; font-weight: 600; margin: 4px 0 0; }
+.psc-bank-error:empty { margin: 0; }

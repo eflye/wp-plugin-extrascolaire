@@ -11,25 +11,11 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Supplier_Orders {
 
-    const JOURS = array('lundi', 'mardi', 'jeudi', 'vendredi');
-
-    /** Décalage en jours depuis le lundi de la semaine. */
-    const JOUR_OFFSETS = array('lundi' => 0, 'mardi' => 1, 'jeudi' => 3, 'vendredi' => 4);
-
-    public static function jour_labels() {
-        return array(
-            'lundi'    => __('Lundi', 'periscolaire-registration'),
-            'mardi'    => __('Mardi', 'periscolaire-registration'),
-            'jeudi'    => __('Jeudi', 'periscolaire-registration'),
-            'vendredi' => __('Vendredi', 'periscolaire-registration'),
-        );
-    }
-
     /**
      * Prestations qui ouvrent droit au goûter, par enfant et par jour.
      * Le goûter est servi à la garderie du soir — un enfant attendu ce
      * jour-là (déclaration directe ou forfait réalisable, cf.
-     * psc_is_declared) en reçoit un. Filtrable : une structure qui sert
+     * Psc_Planning::is_declared) en reçoit un. Filtrable : une structure qui sert
      * aussi (ou seulement) un goûter le matin ajuste la liste ici, sans
      * toucher au reste du comptage.
      */
@@ -40,7 +26,7 @@ class Psc_Supplier_Orders {
     /**
      * Calcule les quantités à commander pour la semaine donnée (n'importe
      * quelle date de la semaine, ramenée au lundi), via la source de vérité
-     * unique (psc_is_declared). Une ligne par jour de service, ventilation
+     * unique (Psc_Planning::is_declared). Une ligne par jour de service, ventilation
      * par régime :
      *
      *   - sans régime particulier → Standard ;
@@ -184,19 +170,14 @@ class Psc_Supplier_Orders {
             'commande_fournisseur', $lot
         ));
         if ($existing) {
-            return self::finish((int) $existing, Psc_Envois::bilan('commande_fournisseur', (int) $existing, $lot));
+            return Psc_Envois::resultat((int) $existing, Psc_Envois::bilan('commande_fournisseur', (int) $existing, $lot));
         }
 
         $data = self::compute_counts($semaine_debut);
         if (is_wp_error($data)) return $data;
 
-        $supplier_email = get_option('psc_supplier_email', '');
-        if (!$supplier_email || !is_email($supplier_email)) {
-            return new WP_Error(
-                'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
-            );
-        }
+        $supplier_email = self::supplier_email();
+        if (is_wp_error($supplier_email)) return $supplier_email;
 
         $built = Psc_Mailer::build_supplier_order($data);
         $inserted = $wpdb->insert(psc_table('supplier_orders'), array(
@@ -213,17 +194,28 @@ class Psc_Supplier_Orders {
         }
         $order_id = (int) $wpdb->insert_id;
 
-        return self::finish($order_id, Psc_Envois::lancer('commande_fournisseur', $order_id, $lot, null));
+        return Psc_Envois::resultat($order_id, Psc_Envois::lancer('commande_fournisseur', $order_id, $lot, null));
     }
 
     /** Relance l'envoi d'une commande en échec (même contenu, même lot). */
     public static function relancer($order_id) {
-        return self::finish((int) $order_id, Psc_Envois::relancer_echecs('commande_fournisseur', (int) $order_id));
+        return Psc_Envois::resultat((int) $order_id, Psc_Envois::relancer_echecs('commande_fournisseur', (int) $order_id));
     }
 
-    private static function finish($order_id, $bilan) {
-        if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) return $order_id;
-        return new WP_Error('psc_mail_failed', __("L'envoi du mail a échoué.", 'periscolaire-registration'));
+    /**
+     * Adresse du fournisseur (commande et réponse au choix des menus).
+     *
+     * @return string|WP_Error
+     */
+    public static function supplier_email() {
+        $supplier_email = get_option('psc_supplier_email', '');
+        if (!$supplier_email || !is_email($supplier_email)) {
+            return new WP_Error(
+                'psc_no_supplier_email',
+                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
+            );
+        }
+        return (string) $supplier_email;
     }
 
     /**
@@ -249,7 +241,7 @@ class Psc_Supplier_Orders {
 
     /**
      * Enfants de la classe attendus au midi pour un jour donné, à la cantine
-     * ou en midi sans repas (source de vérité unique : psc_is_declared) —
+     * ou en midi sans repas (source de vérité unique : Psc_Planning::is_declared) —
      * utilisé pour avertir l'admin avant annulation. ->service : créneau du
      * midi à retirer (CANT, ou MSR pour un enfant « cantine sans repas »,
      * absent lui aussi le jour d'une sortie). ->forfait : l'enfant est au

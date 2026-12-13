@@ -52,16 +52,6 @@ function psc_allowed_services() {
 }
 
 /**
- * Le forfait journée couvre-t-il cette prestation ? Seules les
- * élémentaires le sont — « Midi sans repas » n'y entre pas : un enfant au
- * forfait déjeune à la cantine, il ne peut pas être simultanément « midi
- * sans repas ».
- */
-function psc_forfait_covers($service) {
-    return in_array($service, psc_unit_services(), true);
-}
-
-/**
  * Vérifie qu'un code de prestation est reconnu.
  *
  * Point de contrôle unique : la liste était déjà centralisée, mais le

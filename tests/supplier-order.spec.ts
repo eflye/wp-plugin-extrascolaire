@@ -22,26 +22,21 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 // Le nom du conteneur vient de l'environnement CI (PSC_WP_CONTAINER, posé
 // par le workflow après `docker compose ps`) : sur CI le projet compose ne
 // s'appelle pas forcément comme le dépôt — le nom en dur faisait échouer
 // TOUTE la commande de seed (« no such container »), d'où les runs rouges.
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
-const CONTAINER_PLUGIN_PATH = '/var/www/html/wp-content/plugins/periscolaire-registration';
 const ADMIN_USER = 'admin';
 const ADMIN_PASS = 'admin';
 
 // Adresse dédiée à ce spec : ne pas polluer/dépendre d'une adresse
 // fournisseur réelle déjà configurée.
 const SUPPLIER_EMAIL = 'e2e-fournisseur@example.test';
-
-// bin/seed-supplier-order.php : adresse fixe de la famille de test.
-const PARENT_EMAIL = 'fournisseur.e2e@example.test';
 
 type Jour = 'lundi' | 'mardi' | 'jeudi' | 'vendredi';
 
@@ -63,35 +58,11 @@ interface SeedResult {
 }
 
 function seed(): SeedResult {
-  const output = execFileSync(
-    ENGINE,
-    [
-      'exec', CONTAINER, 'php', CONTAINER_WP_CLI,
-      `--require=${CONTAINER_PLUGIN_PATH}/bin/seed-supplier-order.php`,
-      'seed-supplier-order',
-      '--path=/var/www/html',
-      '--allow-root',
-    ],
-    { encoding: 'utf8' }
-  );
-  const jsonLine = output
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .reverse()
-    .find((l) => l.startsWith('{') && l.endsWith('}'));
-  if (!jsonLine) {
-    throw new Error(`seed-supplier-order : aucune ligne JSON dans la sortie WP-CLI.\n--- sortie ---\n${output}`);
-  }
-  return JSON.parse(jsonLine) as SeedResult;
+  return runSeed<SeedResult>('seed-supplier-order');
 }
 
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {
@@ -152,6 +123,8 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     const modal = page.getByTestId('supplier-send-modal');
     await expect(modal).toBeVisible();
     await expect(page.getByTestId('supplier-modal-subject')).toContainText(`${expected.total} repas`);
+    // SIN-04 : aperçu isolé de l'origine wp-admin (pas d'allow-same-origin).
+    await expect(page.getByTestId('supplier-modal-iframe')).toHaveAttribute('sandbox', 'allow-scripts');
     const previewFrame = page.frameLocator('[data-testid="supplier-modal-iframe"]');
     await expect(previewFrame.locator('body')).toContainText(`Total semaine ${expected.totaux.standard} ${expected.totaux.sans_porc} ${expected.totaux.vegetarien} ${expected.totaux.midi} ${expected.totaux.gouter}`);
     await expect(previewFrame.locator('body')).toContainText('Végétarien');
@@ -213,6 +186,7 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
 
     await historyRow.locator('summary').click();
     await expect(historyRow.locator('[data-testid^="supplier-history-subject-"]')).toContainText(`${expected.total} repas`);
+    await expect(page.locator('[data-testid^="supplier-history-iframe-"]').first()).toHaveAttribute('sandbox', 'allow-scripts');
     const frame = page.frameLocator('[data-testid^="supplier-history-iframe-"]').first();
     // Le contenu archivé est le rendu autonome : ligne Total semaine
     // complète (ventilation par régime + goûters).

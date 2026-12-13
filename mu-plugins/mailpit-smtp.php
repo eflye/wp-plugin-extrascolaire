@@ -9,6 +9,8 @@
  * Démarrage sans Mailpit :
  *   podman compose up -d
  */
+if (!defined('ABSPATH')) exit;
+
 if (getenv('MAILPIT_ENABLED') !== 'true') {
     return;
 }

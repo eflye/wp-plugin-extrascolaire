@@ -63,22 +63,22 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $stream = fopen('php://temp', 'w+');
         if (!$stream) self::back_to_month($month, 'general_failed');
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, array(
+        psc_csv_put($stream, array(
             __('Année', 'periscolaire-registration'),
             __('Mois', 'periscolaire-registration'),
             __('N° facture', 'periscolaire-registration'),
             __('Nom', 'periscolaire-registration'),
             __('Moyen de paiement', 'periscolaire-registration'),
             __('Montant', 'periscolaire-registration'),
-        ), ';', '"', '');
+        ));
         foreach ($rows as $row) {
-            fputcsv($stream, array_map('psc_csv_escape', array(
+            psc_csv_put($stream, array_map('psc_csv_escape', array(
                 substr($month, 0, 4), substr($month, 5, 2),
                 Psc_Invoices::number((int) $row->id, $month, (int) ($row->version ?? 1)),
                 $row->parent_nom,
                 $row->mode_paiement === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : __('chèque ou espèces', 'periscolaire-registration'),
                 str_replace('.', ',', $row->total),
-            )), ';', '"', '');
+            )));
         }
         rewind($stream);
         psc_log_download('factures', 'periscolaire/factures/' . $month . '/facturation-' . $month . '.csv');
@@ -142,11 +142,11 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             self::back_to_month($mois, 'sepa_none');
         }
 
-        $tmp = tempnam(get_temp_dir(), 'psc-sepa-');
+        $format = isset($_POST['format']) && $_POST['format'] === 'csv' ? 'csv' : 'ods';
+        $tmp = psc_private_temp_file('psc-sepa-', '.' . $format);
         if (!$tmp) {
             self::back_to_month($mois, 'sepa_failed');
         }
-        $format = isset($_POST['format']) && $_POST['format'] === 'csv' ? 'csv' : 'ods';
         $built = $format === 'csv' ? Psc_Invoices::build_sepa_csv($tmp, $rows) : Psc_Invoices::build_sepa_ods($tmp, $rows);
         if (is_wp_error($built)) {
             @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors

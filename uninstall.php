@@ -122,12 +122,14 @@ function psc_uninstall_rmdir($dir) {
     @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 }
 
-// Emplacement actuel des justificatifs d'assurance et des factures, et son
-// emplacement historique sous uploads/ (antérieur à la version 4.28.0) —
-// les deux sont purgés, une installation ancienne pouvant avoir laissé des
-// fichiers derrière elle.
+// Emplacement par défaut des justificatifs d'assurance et des factures
+// (hors racine web, cf. psc_private_dir()), son repli sous uploads/ et les
+// emplacements historiques — tous purgés : l'option qui retient le dernier
+// emplacement peut manquer (processus root, dossier créé après coup,
+// déménagement échoué).
 $upload  = wp_upload_dir();
 $targets = array(
+    dirname(rtrim(ABSPATH, '/\\')) . '/psc-private',
     WP_CONTENT_DIR . '/psc-private',
     trailingslashit($upload['basedir']) . 'psc-private',
     trailingslashit($upload['basedir']) . 'periscolaire',

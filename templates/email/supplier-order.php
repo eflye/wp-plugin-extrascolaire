@@ -63,7 +63,7 @@
 </tr>
 <?php foreach ($rows as $jour => $row): ?>
 <tr>
-<td align="left" style="padding:9px 8px 9px 0;font-size:13.5px;color:#1A1A1A;font-weight:600;border-bottom:1px solid #EDEAE4;white-space:nowrap;"><?php echo esc_html(ucfirst($jour)); ?> <span style="font-weight:400;color:#8B8279;"><?php echo esc_html(date_i18n('d/m', strtotime($jours[$jour]))); ?></span></td>
+<td align="left" style="padding:9px 8px 9px 0;font-size:13.5px;color:#1A1A1A;font-weight:600;border-bottom:1px solid #EDEAE4;white-space:nowrap;"><?php echo esc_html(psc_day_label($jours[$jour])); ?> <span style="font-weight:400;color:#8B8279;"><?php echo esc_html(date_i18n('d/m', strtotime($jours[$jour]))); ?></span></td>
 <td align="right" style="padding:9px 0 9px 8px;font-size:14px;color:#1A1A1A;border-bottom:1px solid #EDEAE4;"><?php echo (int) $row['standard']; ?></td>
 <td align="right" style="padding:9px 0 9px 8px;font-size:14px;color:#1A1A1A;border-bottom:1px solid #EDEAE4;"><?php echo (int) $row['sans_porc']; ?></td>
 <td align="right" style="padding:9px 0 9px 8px;font-size:14px;color:#1A1A1A;border-bottom:1px solid #EDEAE4;"><?php echo (int) $row['vegetarien']; ?></td>

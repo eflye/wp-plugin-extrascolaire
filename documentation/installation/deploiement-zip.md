@@ -13,7 +13,7 @@ Le serveur de production reçoit **uniquement l'archive ZIP** de la Release. Il 
 - Choisissez un créneau calme : hors ouverture de la réinscription, hors veille de facturation, jamais pendant l'envoi des factures.
 
 !!! warning "Ce qui ne doit jamais aller sur le serveur de production"
-    - le dossier `mu-plugins/` du dépôt : `mailpit-smtp.php` détourne tous les e-mails vers une boîte de test, et `psc-frozen-clock.php` fige l'heure du plugin ;
+    - le dossier `mu-plugins/` du dépôt : `mailpit-smtp.php` détourne tous les e-mails vers une boîte de test, `psc-frozen-clock.php` fige l'heure du plugin et `psc-offline-updates.php` coupe les mises à jour de WordPress, sécurité comprise ;
     - les fichiers `docker-compose*.yml`, `.env`, `.env.*` et leurs mots de passe de développement ;
     - les dossiers `bin/`, `tests/`, `docs/` et `documentation/` : scripts de test et de peuplement, dont certains **détruisent** les tables ;
     - un `wp-config.php` de développement (`WP_DEBUG` actif, sels ou clés de test) ;

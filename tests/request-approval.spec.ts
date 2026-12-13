@@ -18,23 +18,18 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 
 const FOOD_SIGNAL = true;
 // Texte libre d'avant le signalement alimentaire : seules les demandes
 // anciennes en portent encore, et le rapprochement doit toujours les reporter.
 
 function wpCli(args: string[]): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, ...args, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp(...args).trim();
 }
 
 function wpCliEval(php: string): string {

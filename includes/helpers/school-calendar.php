@@ -8,10 +8,6 @@
 
 if (!defined('ABSPATH')) exit;
 
-function psc_is_school_vacation($date_str) {
-    return Psc_School_Calendar::is_closed($date_str);
-}
-
 /**
  * Un jour est-il un jour d'école (donc de service périscolaire/cantine
  * potentiel) ? Même règle que le planning et la facturation
@@ -25,8 +21,8 @@ function psc_is_school_day($date_str) {
 /**
  * Décalage en jours depuis le lundi pour chacun des 4 jours de service
  * (lundi/mardi/jeudi/vendredi) — le mercredi n'est jamais un jour de
- * service périscolaire/cantine. Partagé par les menus de cantine et les
- * commandes fournisseur.
+ * service périscolaire/cantine. Seule liste des jours de service : menus
+ * de cantine, commandes fournisseur et notes du fournisseur la lisent.
  */
 function psc_service_jour_offsets() {
     return array('lundi' => 0, 'mardi' => 1, 'jeudi' => 3, 'vendredi' => 4);

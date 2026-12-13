@@ -37,15 +37,27 @@ function psc_post_int($key, $default = 0) {
 }
 
 /**
- * Valide strictement une date au format Y-m-d.
- * Empêche à la fois les injections et les erreurs fatales de DateTime.
+ * Analyse strictement une date Y-m-d (aller-retour DateTime), sans
+ * plancher d'année : une date de naissance peut précéder celui de
+ * psc_valid_date(). Renvoie le DateTime ou false.
  */
-function psc_valid_date($date) {
+function psc_parse_ymd($date) {
     if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
         return false;
     }
     $d = DateTime::createFromFormat('Y-m-d', $date);
     if (!$d || $d->format('Y-m-d') !== $date) {
+        return false;
+    }
+    return $d;
+}
+
+/**
+ * Valide strictement une date au format Y-m-d.
+ * Empêche à la fois les injections et les erreurs fatales de DateTime.
+ */
+function psc_valid_date($date) {
+    if (!psc_parse_ymd($date)) {
         return false;
     }
     $year = (int) substr($date, 0, 4);
@@ -64,27 +76,6 @@ function psc_valid_month($month) {
         return false;
     }
     return psc_valid_date($month . '-01') ? $month : false;
-}
-
-/**
- * Valide strictement un horodatage au format MySQL Y-m-d H:i:s. Utilisé
- * pour relire un consentement (ex : allergie alimentaire) stocké dans une
- * source non fiable (children_json d'une demande) sans jamais faire
- * confiance à une chaîne arbitraire.
- */
-function psc_valid_mysql_datetime($value) {
-    if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value)) {
-        return null;
-    }
-    $d = DateTime::createFromFormat('Y-m-d H:i:s', $value);
-    if (!$d || $d->format('Y-m-d H:i:s') !== $value) {
-        return null;
-    }
-    $year = (int) substr($value, 0, 4);
-    if ($year < 2000 || $year > 2100) {
-        return null;
-    }
-    return $value;
 }
 
 /**
@@ -191,22 +182,6 @@ function psc_child_birthdate_max() {
 }
 
 /**
- * Analyse strictement une date Y-m-d (aller-retour DateTime) sans le
- * plancher d'année de psc_valid_date() : une date de naissance légitime
- * précède souvent 2000 (un parent peut avoir 45 ans).
- */
-function psc_parse_birthdate($date) {
-    if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-        return false;
-    }
-    $d = DateTime::createFromFormat('Y-m-d', $date);
-    if (!$d || $d->format('Y-m-d') !== $date) {
-        return false;
-    }
-    return $d;
-}
-
-/**
  * Naissance d'un ENFANT : jamais dans le futur, et au moins 3 ans au
  * 1er septembre de l'année en cours — c'est la date de référence des
  * inscriptions, y compris pendant l'été : une famille qui s'inscrit en
@@ -214,23 +189,8 @@ function psc_parse_birthdate($date) {
  * ses 3 ans fin août. Renvoie la date Y-m-d ou false.
  */
 function psc_valid_child_birthdate($date) {
-    $d = psc_parse_birthdate($date);
+    $d = psc_parse_ymd($date);
     if (!$d) return false;
-    $cutoff = new DateTime(substr(psc_today(), 0, 4) . '-09-01');
-    $cutoff->modify('-3 years');
-    return $d->format('Y-m-d') <= $cutoff->format('Y-m-d') ? $d->format('Y-m-d') : false;
+    return $d->format('Y-m-d') <= psc_child_birthdate_max() ? $d->format('Y-m-d') : false;
 }
 
-/**
- * Naissance d'un ADULTE (parent, second parent, personne autorisée) :
- * jamais dans le futur, au moins 18 ans aujourd'hui. Non câblée à ce
- * jour (aucun champ naissance adulte dans le plugin) — prête pour le
- * jour où un tel champ apparaît. Renvoie la date Y-m-d ou false.
- */
-function psc_valid_adult_birthdate($date) {
-    $d = psc_parse_birthdate($date);
-    if (!$d) return false;
-    $cutoff = new DateTime(psc_today());
-    $cutoff->modify('-18 years');
-    return $d->format('Y-m-d') <= $cutoff->format('Y-m-d') ? $d->format('Y-m-d') : false;
-}

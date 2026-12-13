@@ -44,7 +44,7 @@
                 <?php wp_nonce_field('psc_parent_remove_pickup_person'); psc_parent_nonce_field('psc_parent_remove_pickup_person'); ?>
                 <input type="hidden" name="action" value="psc_parent_remove_pickup_person">
                 <input type="hidden" name="pickup_id" value="<?php echo esc_attr($p->id); ?>">
-                <button type="submit" class="psc-portal-btn-sm" onclick="return confirm('<?php echo esc_js(__('Retirer', 'periscolaire-registration')); ?> <?php echo esc_js($p->prenom . ' ' . $p->nom); ?> <?php echo esc_js(__('de la liste des personnes autorisées à récupérer', 'periscolaire-registration')); ?> <?php echo esc_js($c->prenom); ?> ?');"><?php esc_html_e('Retirer', 'periscolaire-registration'); ?></button>
+                <button type="submit" class="psc-portal-btn-sm" onclick="<?php echo esc_attr(psc_confirm_onclick(__('Retirer', 'periscolaire-registration') . ' ' . $p->prenom . ' ' . $p->nom . ' ' . __('de la liste des personnes autorisées à récupérer', 'periscolaire-registration') . ' ' . $c->prenom . ' ?')); ?>"><?php esc_html_e('Retirer', 'periscolaire-registration'); ?></button>
               </form>
             </td>
           </tr>

@@ -17,7 +17,7 @@ $psc_notices = array(
     'crypto_unavailable' => array('error', __('Aucune primitive de chiffrement disponible sur le serveur : enregistrement refusé. Contactez l\'hébergeur (extension sodium ou OpenSSL requise).', 'periscolaire-registration')),
     'link_sent'   => array('success', __("Lien d'accès envoyé.", 'periscolaire-registration')),
     'mail_failed' => array('error', __("L'envoi a échoué. Vérifiez la configuration e-mail du site (une extension SMTP est souvent nécessaire).", 'periscolaire-registration')),
-    'deactivated' => array('success', __('Famille désactivée : elle ne peut plus se connecter ni recevoir d’e-mails. Elle reste facturée et les repas de ses enfants restent commandés ; pour qu’un enfant quitte le service, utilisez « Marquer sorti » dans l’écran Enfants.', 'periscolaire-registration')),
+    'deactivated' => array('success', __('Famille désactivée : elle ne peut plus se connecter ni recevoir d’e-mails, et ses sessions et liens de connexion en cours sont révoqués. Elle reste facturée et les repas de ses enfants restent commandés ; pour qu’un enfant quitte le service, utilisez « Marquer sorti » dans l’écran Enfants.', 'periscolaire-registration')),
     'reactivated' => array('success', __('Famille réactivée.', 'periscolaire-registration')),
     'updated'     => array('success', __('Informations de la famille mises à jour.', 'periscolaire-registration')),
     'bad_country' => array('error', __('Pays du titulaire invalide : utilisez un code ISO de deux lettres.', 'periscolaire-registration')),
@@ -166,11 +166,7 @@ if (current_user_can('psc_manage_billing')): ?>
 <?php if (empty($impersonation_history)): ?>
 <tr><td colspan="5"><?php esc_html_e('Aucune consultation enregistrée.', 'periscolaire-registration'); ?></td></tr>
 <?php else:
-    $psc_motif_labels = array(
-        'reclamation' => __('Problème signalé par la famille', 'periscolaire-registration'),
-        'verification' => __('Vérification avant de répondre', 'periscolaire-registration'),
-        'autre' => __('Autre', 'periscolaire-registration'),
-    );
+    $psc_motif_labels = Psc_Impersonation::admin_motif_labels();
     $psc_end_labels = array(
         'manuel' => __('Terminée manuellement', 'periscolaire-registration'),
         'expiration' => __('Expiration', 'periscolaire-registration'),

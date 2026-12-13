@@ -46,7 +46,7 @@ yarn-error.log*
 # dépendance au runtime — cf. composer.json)
 vendor/
 
-# MkDocs (documentation administrateur, cf. docs-plan/PLAN.md) : site/ est
+# MkDocs (documentation administrateur, sources dans documentation/) : site/ est
 # reconstruit par la CI (.github/workflows/docs.yml) à chaque déploiement,
 # jamais versionné. L'environnement virtuel Python local ne l'est pas non
 # plus (requirements.txt suffit à le recréer).

@@ -10,7 +10,6 @@ if (!defined('ABSPATH')) exit;
  * diffusion (message_id).
  */
 class Psc_Conversations {
-    const STATUSES = array('ouverte', 'close');
     const SIDES = array('famille', 'mairie');
     /** Catégorie de routage saisie par la famille à l'ouverture d'un échange (écran « Écrire à la mairie »). */
     const OBJETS = array('cantine', 'planning', 'facturation', 'habilitations', 'autre');
@@ -490,10 +489,6 @@ class Psc_Conversations {
         return $removed;
     }
 
-    public static function handle_purge_cron() {
-        self::purge_old();
-    }
-
     public static function ensure_crons() {
         if (!wp_next_scheduled('psc_purge_conversations')) {
             wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', 'psc_purge_conversations');
@@ -720,21 +715,14 @@ class Psc_Conversations {
      * méthode ne fait que streamer un chemin déjà autorisé, comme
      * Psc_Assurances::stream().
      */
-    public static function stream_attachment($rel_path, $filename) {
+    public static function stream_attachment($rel_path, $filename, array $context = array()) {
         $path = psc_private_path($rel_path);
         if (!$rel_path || !file_exists($path)) {
             wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'));
         }
 
-        psc_log_download('conversation_attachment', $rel_path);
+        psc_log_download('conversation_attachment', $rel_path, $context);
 
-        $filetype = wp_check_filetype($path);
-        nocache_headers();
-        header('Content-Type: ' . ($filetype['type'] ?: 'application/octet-stream'));
-        header('Content-Disposition: inline; filename="' . sanitize_file_name($filename) . '"');
-        header('Content-Length: ' . filesize($path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($path, $filename);
     }
 }

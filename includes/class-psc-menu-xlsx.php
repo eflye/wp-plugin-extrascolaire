@@ -23,9 +23,6 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Menu_Xlsx {
 
-    /** Taille maximale du fichier déposé (cf. Psc_Ooxml). */
-    const MAX_FILE_SIZE = Psc_Ooxml::MAX_FILE_SIZE;
-
     const MAX_SHEETS = 60;
 
     /** Nombre de lignes explorées sous l'en-tête des jours. */
@@ -48,9 +45,6 @@ class Psc_Menu_Xlsx {
 
     const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     const NS_REL  = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-
-    /** Catégories d'un repas, dans l'ordre du service. */
-    const CATEGORIES = array('entree', 'plat', 'accompagnement', 'fromage', 'dessert');
 
     const JOURS = array('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi');
 
@@ -179,15 +173,7 @@ class Psc_Menu_Xlsx {
 
     /** Erreur de Psc_Ooxml, sous le code et le message du classeur. */
     private static function erreur($error) {
-        switch (Psc_Ooxml::reason($error)) {
-            case 'extension':
-                return new WP_Error('psc_xlsx_extension', __('Les extensions PHP Zip et DOM sont requises pour lire ce fichier.', 'periscolaire-registration'));
-            case 'illisible':
-                return new WP_Error('psc_xlsx_illisible', __('Le fichier n’a pas pu être lu.', 'periscolaire-registration'));
-            case 'taille':
-                return new WP_Error('psc_xlsx_taille', __('Le fichier est vide ou dépasse 10 Mo.', 'periscolaire-registration'));
-        }
-        return new WP_Error('psc_xlsx_format', __('Ce fichier n’est pas un classeur Excel (.xlsx).', 'periscolaire-registration'));
+        return Psc_Ooxml::translate($error, 'psc_xlsx', __('Ce fichier n’est pas un classeur Excel (.xlsx).', 'periscolaire-registration'));
     }
 
     /**

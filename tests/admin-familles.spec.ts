@@ -15,10 +15,9 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const PASSWORD = 'AdmFam-E2E-2026';
 const ACTIVE = 'admfam-e2e-active@example.test';
 const INACTIVE = 'admfam-e2e-inactive@example.test';
@@ -28,11 +27,7 @@ const USERS = {
 };
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 const login = (name: string): string => `psc-admfam-e2e-${name}`;

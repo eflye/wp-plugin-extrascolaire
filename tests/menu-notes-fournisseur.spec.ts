@@ -16,15 +16,14 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 const FICHIER = 'Note changement de menus 06-02-90.docx';
 const FIXTURE = path.join(__dirname, 'fixtures', FICHIER);
 const AGENT_LOGIN = 'psc-e2e-notes-facturation';
@@ -34,11 +33,7 @@ const NOTES_URL = `${ADMIN_BASE}/admin.php?page=psc_menus&tab=notes`;
 const LUNDI_AVANT = 'Velouté de légumes (chaud)\\nFilet de poulet\\nPoêlée de légumes*\\nCamembert*\\nCrème dessert vanille*';
 
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 /** Retire tout ce que ce scénario crée : notes, menu de la semaine, compte. */

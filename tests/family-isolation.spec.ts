@@ -15,15 +15,15 @@
  * l'appartenance des données et le jeton famille.
  */
 import { test, expect, type APIRequestContext, type BrowserContext } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 const AJAX = `${APP_BASE}/wp-admin/admin-ajax.php`;
 const POST = `${APP_BASE}/wp-admin/admin-post.php`;
 const EMAILS = { a: 'isolation-a.e2e@example.test', b: 'isolation-b.e2e@example.test' };
 
 function php(code: string): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code], { encoding: 'utf8' })
+  return wp('eval', code)
     .trim().split('\n').pop() ?? '';
 }
 

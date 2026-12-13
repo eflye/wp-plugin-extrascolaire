@@ -7,12 +7,6 @@ class Psc_Sepa_Export {
     // Zone SEPA : psc_sepa_countries() (helpers/banking.php), partagée avec les formulaires.
     const EEA = 'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK';
 
-    public static function valid_date($value) {
-        if (!is_string($value) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $value)) return false;
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        return $date && $date->format('Y-m-d') === $value;
-    }
-
     /** ICS français : la clé exclut le code activité (positions 5 à 7). */
     public static function valid_ics($value) {
         if (!is_string($value)) return false;
@@ -67,8 +61,8 @@ class Psc_Sepa_Export {
     public static function build(array $rows, array $creditor, $month, $collection_date, $today = null) {
         $today = $today ?? current_time('Y-m-d');
         $errors = array();
-        if (!self::valid_date($month . '-01')) $errors[] = __('Mois de facturation invalide.', 'periscolaire-registration');
-        if (!self::valid_date($collection_date) || $collection_date <= $today) $errors[] = __('Choisissez une date de prélèvement future.', 'periscolaire-registration');
+        if (!psc_valid_month($month)) $errors[] = __('Mois de facturation invalide.', 'periscolaire-registration');
+        if (!psc_valid_date($collection_date) || $collection_date <= $today) $errors[] = __('Choisissez une date de prélèvement future.', 'periscolaire-registration');
         $name = self::text($creditor['name'] ?? '', 70);
         $ics = self::valid_ics($creditor['ics'] ?? '');
         $iban = psc_valid_iban($creditor['iban'] ?? '');
@@ -96,7 +90,7 @@ class Psc_Sepa_Export {
             if (!$debtor) $errors[] = $label . __('titulaire requis, 70 caractères latins maximum.', 'periscolaire-registration');
             if (!$debtor_iban || !psc_iban_in_sepa_zone($debtor_iban)) $errors[] = $label . __('IBAN absent, invalide, illisible ou hors zone SEPA.', 'periscolaire-registration');
             if (!self::reference($rum)) $errors[] = $label . __('référence unique de mandat (RUM) absente ou invalide.', 'periscolaire-registration');
-            if (!self::valid_date($signed) || $signed > $today || $signed > $collection_date) $errors[] = $label . __('date d’acceptation du prélèvement absente ou invalide.', 'periscolaire-registration');
+            if (!psc_valid_date($signed) || $signed > $today || $signed > $collection_date) $errors[] = $label . __('date d’acceptation du prélèvement absente ou invalide.', 'periscolaire-registration');
             $outside_eea = ($iban && !self::in_area($iban, self::EEA)) || ($debtor_iban && !self::in_area($debtor_iban, self::EEA));
             if ($debtor_bic === false || ($outside_eea && !$debtor_bic)) $errors[] = $label . __('BIC invalide ou requis pour une opération hors EEE.', 'periscolaire-registration');
             $address = self::text($row['adresse'] ?? '', 70);

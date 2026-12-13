@@ -128,6 +128,7 @@ class Psc_Retention {
         self::purge_childless_families();
         self::purge_expired_invoices();
         self::purge_past_year_insurance();
+        psc_purge_private_tmp();
     }
 
     /**

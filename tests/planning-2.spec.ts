@@ -18,12 +18,11 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 
 interface SeedResult {
   parent_id: number;
@@ -38,36 +37,12 @@ interface SeedResult {
 }
 
 function seed(): SeedResult {
-  const output = execFileSync(
-    ENGINE,
-    [
-      'exec', CONTAINER, 'php', CONTAINER_WP_CLI,
-      `--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php`,
-      'seed-planning-2',
-      '--path=/var/www/html',
-      '--allow-root',
-    ],
-    { encoding: 'utf8' }
-  );
-  const jsonLine = output
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .reverse()
-    .find((l) => l.startsWith('{') && l.endsWith('}'));
-  if (!jsonLine) {
-    throw new Error(`seed-planning-2 : aucune ligne JSON dans la sortie WP-CLI.\n--- sortie ---\n${output}`);
-  }
-  return JSON.parse(jsonLine) as SeedResult;
+  return runSeed<SeedResult>('seed-planning-2');
 }
 
 /** Lecture base en lecture seule : la vérité derrière le rendu. */
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 function patternRows(childId: number): string {

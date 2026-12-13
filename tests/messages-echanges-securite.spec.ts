@@ -16,19 +16,14 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const PASSWORD = 'Messages-E2E-2026';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 async function loginAs(page: Page, user: string): Promise<void> {
@@ -115,6 +110,9 @@ test.describe('Pièce jointe d’une famille visible côté mairie (PRA-04)', ()
     const response = await page.request.get(href ?? '');
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain('%PDF-1.4 messages e2e');
+    // SDO-03 : une seule ligne par téléchargement, rattachée au foyer.
+    expect(wpEval(`global $wpdb; echo implode(',', $wpdb->get_col($wpdb->prepare("SELECT COALESCE(famille_id, 0) FROM " . psc_table('audit_log') . " WHERE action = 'conversation.piece_jointe_telechargement' AND objet_id = %d", ${conversationId})));`))
+      .toBe(wpEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT family_id FROM {$wpdb->prefix}psc_conversations WHERE id = %d", ${conversationId}));`));
     const axe = await new AxeBuilder({ page }).include('.psc-conversation-thread').analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
   });

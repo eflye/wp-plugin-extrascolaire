@@ -167,8 +167,7 @@ class Psc_Parents {
         // caractère de tête dit à quelle adresse il a été envoyé
         // (1 : titulaire, 2 : second parent) : le haché couvrant tout le
         // jeton, le modifier le rend invalide. La session ouverte sait
-        // ainsi qui agit (SEC-02, cf. session_login_role()). 65 caractères
-        // hexadécimaux : un jeton antérieur (64) se reconnaît à sa longueur.
+        // ainsi qui agit (SEC-02, cf. session_login_role()).
         $role_prefix = strcasecmp($to_email, (string) $parent->email) === 0 ? '1' : '2';
         $token = $role_prefix . bin2hex(random_bytes(32));
         $wpdb->update(
@@ -215,15 +214,18 @@ class Psc_Parents {
             exit;
         }
 
-        // Deux limites : par adresse (évite le harcèlement d'une famille)
-        // et par IP (évite l'usage du site comme relais d'envoi).
-        $ok_mail = psc_rate_limit('mail_' . strtolower($email), 3, 15 * MINUTE_IN_SECONDS);
-        $ok_ip   = psc_rate_limit_by_ip('ip_', 10, HOUR_IN_SECONDS);
+        // Deux limites : par IP (évite l'usage du site comme relais
+        // d'envoi), puis par adresse (évite le harcèlement d'une famille).
+        // Une IP déjà plafonnée n'alimente pas le seau de l'adresse.
+        $ok = psc_rate_limit_by_ip('ip_', 10, HOUR_IN_SECONDS)
+            && psc_rate_limit('mail_' . strtolower($email), 3, 15 * MINUTE_IN_SECONDS);
 
-        if ($ok_mail && $ok_ip) {
+        if ($ok) {
             $cible = isset($_POST['psc_cible']) ? sanitize_text_field(wp_unslash($_POST['psc_cible'])) : null;
             self::send_login_link($email, 'login', Psc_Login_Tokens::conversation_of($cible) ? $cible : null);
-        } else {
+        } elseif (psc_rate_limit_by_ip('link_refus_log_', 1, HOUR_IN_SECONDS)) {
+            // Un refus journalisé par adresse IP et par heure : une boucle
+            // de requêtes ne remplit pas le journal.
             $parent = self::get_by_email($email);
             Psc_Audit::log('famille.lien_envoye', array(
                 'objet_type' => 'famille', 'objet_id' => $parent ? $parent->id : null,
@@ -274,7 +276,7 @@ class Psc_Parents {
         $redirect = remove_query_arg(array('psc_token', 'psc_pid'));
 
         if (!$parent || empty($parent->token_hash) || empty($parent->token_expires)) {
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $parent ? $parent->id : null,
                 'famille_id' => $parent ? $parent->id : null, 'resultat' => 'refus',
                 'resume' => __('Tentative de connexion avec un jeton inconnu.', 'periscolaire-registration'),
@@ -284,7 +286,7 @@ class Psc_Parents {
         }
 
         if (strtotime($parent->token_expires . ' UTC') < time()) {
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $parent->id, 'famille_id' => $parent->id, 'resultat' => 'refus',
                 'resume' => __('Tentative de connexion avec un jeton expiré.', 'periscolaire-registration'),
             ));
@@ -295,7 +297,7 @@ class Psc_Parents {
         // hash_equals : comparaison à temps constant, protège contre les
         // attaques par mesure du temps de réponse.
         if (!hash_equals($parent->token_hash, psc_hash_token($token))) {
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $parent->id, 'famille_id' => $parent->id, 'resultat' => 'refus',
                 'resume' => __('Tentative de connexion avec un jeton invalide.', 'periscolaire-registration'),
             ));
@@ -314,9 +316,8 @@ class Psc_Parents {
         );
 
         // Adresse de connexion déduite du caractère de tête du jeton
-        // (vérifié plus haut par son haché) ; jeton antérieur de 64
-        // caractères : session sans identité de connexion.
-        $prefix = strlen($token) === 65 ? substr($token, 0, 1) : '';
+        // (vérifié plus haut par son haché).
+        $prefix = substr($token, 0, 1);
         $login_email = $prefix === '1' ? (string) $parent->email : ($prefix === '2' ? (string) $parent->second_parent_email : '');
         self::open_session($parent->id, $login_email);
 
@@ -337,6 +338,17 @@ class Psc_Parents {
     }
 
     /**
+     * Journalise un échec de connexion par lien, dans la limite de 20 par
+     * adresse IP et par heure : au-delà, une boucle de requêtes anonymes
+     * remplirait le journal (et prendrait son verrou) sans rien apprendre
+     * de plus. Le refus lui-même ne dépend pas de cette limite.
+     */
+    private static function log_failed_login(array $args) {
+        if (!psc_rate_limit_by_ip('login_fail_log_', 20, HOUR_IN_SECONDS)) return;
+        Psc_Audit::log('famille.connexion_echouee', $args);
+    }
+
+    /**
      * Bouton d'un e-mail de notification (Psc_Login_Tokens) : ouvre la
      * session et amène la famille sur la conversation, si elle lui
      * appartient. Jeton expiré ou inconnu : retour au formulaire de
@@ -352,7 +364,7 @@ class Psc_Parents {
             $expired = $row->get_error_code() === 'expired_token';
             $data = $row->get_error_data();
             $pid = is_object($data) ? (int) $data->parent_id : null;
-            Psc_Audit::log('famille.connexion_echouee', array(
+            self::log_failed_login(array(
                 'objet_type' => 'famille', 'objet_id' => $pid, 'famille_id' => $pid, 'resultat' => 'refus',
                 'resume' => $expired
                     ? __('Lien d’une notification d’échange expiré.', 'periscolaire-registration')
@@ -395,18 +407,20 @@ class Psc_Parents {
         if (!is_email($new_email)) {
             return new WP_Error('psc_bad_email', __('Adresse e-mail invalide.', 'periscolaire-registration'));
         }
+        // Chaque demande envoie deux e-mails au nom de la mairie, dont un
+        // vers une adresse saisie librement : 3 demandes par jour et par
+        // foyer (SEC-10). Contrôlé après le format, pour qu'une faute de
+        // frappe ne consomme pas le quota, mais avant l'unicité : sinon le
+        // refus « adresse déjà utilisée » dirait sans limite si une adresse
+        // est inscrite.
+        if (!psc_rate_limit('email_change_' . (int) $parent_id, 3, DAY_IN_SECONDS)) {
+            return new WP_Error('psc_rate', __('Trop de demandes de changement d’adresse. Réessayez demain.', 'periscolaire-registration'));
+        }
         // Mêmes refus que la confirmation (email_in_use(), tous foyers
         // confondus, désactivés compris), plus le second parent de ce
         // foyer (get_by_email()) : un lien voué à l'échec n'est pas envoyé.
         if (self::get_by_email($new_email) || self::email_in_use($new_email, (int) $parent_id)) {
             return new WP_Error('psc_email_taken', __('Cette adresse est déjà utilisée par une autre famille.', 'periscolaire-registration'));
-        }
-        // Chaque demande envoie deux e-mails au nom de la mairie, dont un
-        // vers une adresse saisie librement : 3 demandes par jour et par
-        // foyer (SEC-10), contrôlées après la validation pour qu'une faute
-        // de frappe ne consomme pas le quota.
-        if (!psc_rate_limit('email_change_' . (int) $parent_id, 3, DAY_IN_SECONDS)) {
-            return new WP_Error('psc_rate', __('Trop de demandes de changement d’adresse. Réessayez demain.', 'periscolaire-registration'));
         }
 
         $token = bin2hex(random_bytes(32));
@@ -428,7 +442,7 @@ class Psc_Parents {
             Psc_Mailer::form_page_url()
         );
 
-        Psc_Mailer::send_email_change_confirmation($parent, $new_email, $url);
+        Psc_Mailer::send_email_change_confirmation($new_email, $url);
 
         // L'ancienne adresse est prévenue, avec un lien d'annulation à usage
         // unique (SEC-02) : un changement fait depuis une session volée ne
@@ -437,11 +451,18 @@ class Psc_Parents {
         // que celle de la confirmation.
         if ($parent && is_email($parent->email)) {
             $cancel = bin2hex(random_bytes(32));
+            $cancel_ttl = psc_email_confirmation_ttl() + WEEK_IN_SECONDS;
             set_transient(self::email_cancel_key($cancel), array(
                 'parent_id' => (int) $parent_id,
                 'old'       => strtolower((string) $parent->email),
                 'new_hash'  => psc_hash_token($new_email),
-            ), psc_email_confirmation_ttl() + WEEK_IN_SECONDS);
+            ), $cancel_ttl);
+            // Index par foyer : la suppression d'un foyer retire aussi ces
+            // liens, qui portent l'ancienne adresse en clair.
+            $index = get_transient('psc_email_cancel_idx_' . (int) $parent_id);
+            $index = is_array($index) ? $index : array();
+            $index[] = self::email_cancel_key($cancel);
+            set_transient('psc_email_cancel_idx_' . (int) $parent_id, array_values(array_unique($index)), $cancel_ttl);
             $cancel_url = add_query_arg('psc_email_cancel', $cancel, Psc_Mailer::form_page_url());
             Psc_Mailer::send_email_change_notice_old($parent->email, $new_email, $cancel_url);
         }
@@ -451,6 +472,19 @@ class Psc_Parents {
             'resume' => __('Changement d’adresse e-mail demandé (confirmation envoyée à la nouvelle adresse, avis à l’ancienne).', 'periscolaire-registration'),
         ));
         return true;
+    }
+
+    /**
+     * Retire les liens d'annulation de changement d'adresse d'un foyer
+     * (suppression du foyer, effacement RGPD).
+     */
+    public static function forget_email_cancels($parent_id) {
+        $index_key = 'psc_email_cancel_idx_' . (int) $parent_id;
+        $index = get_transient($index_key);
+        foreach (is_array($index) ? $index : array() as $key) {
+            delete_transient((string) $key);
+        }
+        delete_transient($index_key);
     }
 
     /**
@@ -725,8 +759,10 @@ class Psc_Parents {
             exit;
         }
 
+        // Le nonce WordPress d'un visiteur non connecté est commun à tous :
+        // seul le jeton du portail rattache la demande à ce foyer.
         $parent = self::current();
-        if (!$parent) {
+        if (!$parent || !psc_verify_posted_parent_nonce('psc_cancel_email_change', $parent->id)) {
             wp_safe_redirect(Psc_Mailer::form_page_url());
             exit;
         }
@@ -773,19 +809,7 @@ class Psc_Parents {
         $payload = $parent_id . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
         $value   = $payload . '|' . psc_sign($payload);
 
-        setcookie(
-            psc_session_cookie_name(),
-            $value,
-            array(
-                'expires'  => $expires,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN,
-                'secure'   => is_ssl(),
-                'httponly' => true,   // inaccessible au JavaScript
-                'samesite' => 'Lax',  // limite les requêtes inter-sites
-            )
-        );
-        $_COOKIE[psc_session_cookie_name()] = $value;
+        psc_set_cookie(psc_session_cookie_name(), $value, $expires);
         self::reset_current_cache();
     }
 
@@ -798,19 +822,7 @@ class Psc_Parents {
             psc_revoke_session($session['sid'], $session['expires']);
         }
 
-        setcookie(
-            psc_session_cookie_name(),
-            '',
-            array(
-                'expires'  => time() - 3600,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN,
-                'secure'   => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax',
-            )
-        );
-        unset($_COOKIE[psc_session_cookie_name()]);
+        psc_set_cookie(psc_session_cookie_name(), '', time() - 3600);
         self::reset_current_cache();
     }
 
@@ -859,7 +871,7 @@ class Psc_Parents {
     /**
      * Qui a ouvert la session famille courante (SEC-02) : 'titulaire'
      * (adresse `email` du foyer), 'second' (`second_parent_email`) ou ''
-     * — pas de session, consultation par la mairie, cookie antérieur sans
+     * — pas de session, consultation par la mairie, session ouverte sans
      * identité, ou adresse de connexion qui n'est plus celle du foyer.
      * Recalculé à chaque appel à partir des adresses actuelles.
      *
@@ -919,12 +931,9 @@ class Psc_Parents {
      * Isolé ici parce que la déconnexion a besoin de l'identifiant de
      * session sans avoir à charger le foyer.
      *
-     * Les cookies émis avant l'introduction de cet identifiant n'ont que
-     * trois champs. Ils restent acceptés — leur signature est vérifiée de
-     * la même façon, ils ne sont donc pas forgeables — le temps qu'ils
-     * s'éteignent d'eux-mêmes : les refuser déconnecterait toutes les
-     * familles à la mise à jour, pour une fenêtre qui se referme seule en
-     * moins de douze heures. Ils ne sont simplement pas révocables.
+     * Seul le format courant est lu : les formats antérieurs (3, 4 et 5
+     * champs) sont échus depuis le déploiement de SEC-07, une session ne
+     * vivant que douze heures.
      *
      * @return array{parent_id:string,expires:int,sid:string,epoch:int,login:string}|null
      */
@@ -935,34 +944,11 @@ class Psc_Parents {
         $raw   = sanitize_text_field(wp_unslash($_COOKIE[$name]));
         $parts = explode('|', $raw);
 
-        $login = '';
-        if (count($parts) === 6) {
-            // Format courant : pid|expires|sid|epoch|login|signature, où
-            // login est l'empreinte de l'adresse de connexion (SEC-02).
-            list($pid, $expires, $sid, $epoch, $login, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
-        } elseif (count($parts) === 5) {
-            // Cookies antérieurs à l'identité de connexion : valides, mais
-            // sans identité (session_login_role() vaut '') — il faut se
-            // reconnecter pour changer l'adresse de connexion.
-            list($pid, $expires, $sid, $epoch, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch;
-        } elseif (count($parts) === 4) {
-            // Cookies antérieurs à l'époque de session (sans époque, sans
-            // révocation durable) : époque 0. Ils restent acceptés le
-            // temps qu'ils s'éteignent d'eux-mêmes (12 h) ou jusqu'au
-            // premier incrément du foyer — cf. psc_session_epoch().
-            list($pid, $expires, $sid, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid;
-            $epoch   = '0';
-        } elseif (count($parts) === 3) {
-            list($pid, $expires, $sig) = $parts;
-            $payload = $pid . '|' . $expires;
-            $sid     = '';
-            $epoch   = '0';
-        } else {
-            return null;
-        }
+        // pid|expires|sid|epoch|login|signature, où login est l'empreinte
+        // de l'adresse de connexion (SEC-02).
+        if (count($parts) !== 6) return null;
+        list($pid, $expires, $sid, $epoch, $login, $sig) = $parts;
+        $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
 
         if (!hash_equals(psc_sign($payload), $sig)) return null;
         if ((int) $expires < time()) return null;
@@ -978,6 +964,14 @@ class Psc_Parents {
 
     public static function handle_logout() {
         check_admin_referer('psc_logout');
+        // Un lien (GET) ou un formulaire tiers ne déconnecte pas une
+        // famille : POST et jeton du portail de son foyer exigés.
+        $parent = self::current();
+        $is_post = isset($_SERVER['REQUEST_METHOD']) && strtoupper((string) $_SERVER['REQUEST_METHOD']) === 'POST';
+        if (!$is_post || ($parent && !self::is_impersonated() && !psc_verify_posted_parent_nonce('psc_logout', $parent->id))) {
+            wp_safe_redirect(Psc_Mailer::form_page_url());
+            exit;
+        }
         if (self::is_impersonated()) {
             $family_id = Psc_Impersonation::stop_current('manuel');
             wp_safe_redirect(add_query_arg(

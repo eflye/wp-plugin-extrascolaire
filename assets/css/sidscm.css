@@ -2,8 +2,8 @@
    SIDSCM · Listes intervenantes — page publique dédiée (code d'accès),
    densité "outil de travail" : texte et cases à cocher plus grands que
    côté famille, peu de fioritures, optimisé pour une lecture rapide sur
-   le terrain (y compris tablette). Polices auto-hébergées réutilisées
-   depuis portal.css (dépendance déclarée à l'enqueue), jamais de
+   le terrain (y compris tablette). Police auto-hébergée commune avec le
+   portail (fonts.css, dépendance déclarée à l'enqueue), jamais de
    requête vers Google Fonts.
    =================================================================== */
 
@@ -308,19 +308,6 @@ body.psc-sidscm-active main.site-main .entry-content {
     gap: 8px;
 }
 .psc-sidscm-panel-title { font-family: 'Public Sans', Helvetica, Arial, sans-serif; font-weight: 700; font-size: 16px; color: var(--psc-forest); }
-.psc-sidscm-panel-count { font-size: 13px; font-weight: 600; color: var(--psc-forest); }
-
-.psc-sidscm-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--psc-rule-lighter);
-}
-.psc-sidscm-row-label { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; }
-.psc-sidscm-row-check { width: 26px; height: 26px; min-width: 26px; accent-color: var(--psc-forest); cursor: pointer; flex-shrink: 0; }
-.psc-sidscm-row-name { font-size: 16px; font-weight: 600; }
-.psc-sidscm-row-classe { font-size: 12.5px; color: var(--psc-stone); font-weight: 500; }
 .psc-sidscm-row-diet {
     background: var(--psc-gold);
     color: var(--psc-ink);
@@ -352,25 +339,6 @@ body.psc-sidscm-active main.site-main .entry-content {
     padding: 4px 10px;
     white-space: nowrap;
 }
-.psc-sidscm-row-arrival,
-.psc-sidscm-row-departure {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: var(--psc-moss);
-    font-weight: 600;
-    white-space: nowrap;
-}
-.psc-sidscm-row-arrival-input,
-.psc-sidscm-row-departure-input {
-    border: 1px solid var(--psc-forest);
-    background: #fff;
-    padding: 6px 8px;
-    font-size: 14px;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
-}
-
 .psc-sidscm-auth-toggle {
     display: inline-flex;
     align-items: center;
@@ -723,8 +691,6 @@ body.psc-sidscm-active main.site-main .entry-content {
     .psc-sidscm-services { padding-left: 16px; padding-right: 16px; }
     .psc-sidscm-content { padding-left: 16px; padding-right: 16px; }
     .psc-sidscm-lock-inner { padding-left: 20px; padding-right: 20px; }
-    /* Deux boutons possibles (personnes autorisées, contact d'urgence) : ils passent sous le nom. */
-    .psc-sidscm-row { flex-wrap: wrap; }
     .psc-sidscm-auth-panel { padding-left: 20px; }
 }
 

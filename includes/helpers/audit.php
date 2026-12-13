@@ -156,9 +156,12 @@ function psc_audit_action_registry() {
             'action' => 'message.accuse_lecture', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
         ),
 
-        /* ---------------- Intervenants (écran de pointage, code partagé) ---------------- */
+        /* ---------------- Intervenants (écran de pointage) ---------------- */
         'psc_sidscm_unlock' => array(
             'action' => 'intervenant.deverrouillage', 'categorie' => 'securite', 'niveau' => 'normal',
+        ),
+        'psc_sidscm_lock' => array(
+            'action' => 'intervenant.verrouillage', 'categorie' => 'securite', 'niveau' => 'normal',
         ),
         // Lecture de l'état du jour pour l'écran de pointage, rafraîchie en continu.
         'psc_sidscm_data' => array('niveau' => 'ignore'),
@@ -928,7 +931,7 @@ function psc_audit_acteur_labels() {
 }
 
 /**
- * Empreinte de chaînage d'une ligne — cf. psc_audit_verify_chain_rows()
+ * Empreinte de chaînage d'une ligne — cf. psc_audit_verify_chain_report()
  * pour la vérification. Volontairement une fonction pure, séparée de
  * Psc_Audit::log() : testable sans base de données (tests/unit/run.php).
  *
@@ -1071,15 +1074,4 @@ function psc_audit_verify_chain_report($rows, $seuil = 0) {
         if (!empty($expected['anonymisee'])) $anonymisees++;
     }
     return array('rupture' => null, 'anonymisees' => $anonymisees);
-}
-
-/**
- * Comme psc_audit_verify_chain_report(), sans le décompte.
- *
- * @return int|null L'id de la première ligne dont l'empreinte ne
- *         correspond plus, ou null si la chaîne est intacte.
- */
-function psc_audit_verify_chain_rows($rows, $seuil = 0) {
-    $report = psc_audit_verify_chain_report($rows, $seuil);
-    return $report['rupture'];
 }

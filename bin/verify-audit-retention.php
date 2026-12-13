@@ -58,7 +58,7 @@ WP_CLI::add_command('verify-audit-retention', function () {
     // Chaîne vérifiée depuis la dernière ligne antérieure (ancre) jusqu'à la fin.
     $verify = function () use ($wpdb, $t, $start_id) {
         $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM $t WHERE id >= %d ORDER BY id ASC", max(1, $start_id)));
-        return psc_audit_verify_chain_rows($rows, Psc_Audit::chain_v2_from());
+        return psc_audit_verify_chain_report($rows, Psc_Audit::chain_v2_from())['rupture'];
     };
 
     $family = 987654321;

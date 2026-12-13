@@ -180,7 +180,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
         $id = (int) $id;
         $t_parent = psc_table('parents');
-        $family_row = $id ? $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_parent WHERE id = %d", $id)) : null;
+        $family_row = Psc_Parents::get_by_id($id, true);
         if (!$family_row) return null;
 
         $t_child = psc_table('children');
@@ -201,7 +201,9 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // hébergeurs ne permettent pas sa création (état déjà surveillé).
         Psc_Impersonation::delete_for_family($id);
         Psc_Login_Tokens::forget_parent($id);
+        Psc_Parents::forget_email_cancels($id);
         Psc_Conversations::delete_for_family($id);
+        Psc_Envois::delete_for_family($id);
         // Demandes d'inscription (titulaire et second parent) et accusés de
         // lecture des diffusions : même reliquat que l'effaceur RGPD (RGPD-03).
         Psc_Privacy::forget_requests(array($family_row->email, $family_row->second_parent_email));
@@ -358,13 +360,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $path = psc_private_path($version->pdf_fichier);
         if (!$path || !file_exists($path)) wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         psc_log_download('reglement', $version->pdf_fichier);
-        nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="' . sanitize_file_name($version->type . '-version-' . (int) $version->id . '.pdf') . '"');
-        header('Content-Length: ' . filesize($path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($path, $version->type . '-version-' . (int) $version->id . '.pdf', 'application/pdf');
     }
 
     public static function page_children() {
@@ -443,9 +439,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // dans la liste courante, au même titre que sur "Mes enfants" et
         // l'écran SIDSCM — jamais des lignes wp_psc_pickup_persons, donc
         // absents de l'historique, cohérent avec le reste du plugin.
-        $parent_row = $child->parent_id ? $wpdb->get_row($wpdb->prepare(
-            'SELECT * FROM ' . psc_table('parents') . ' WHERE id = %d', $child->parent_id
-        )) : null;
+        $parent_row = Psc_Parents::get_by_id($child->parent_id, true);
         $pickup_parent_rows = $parent_row ? Psc_Pickup_Persons::parent_entries($parent_row) : array();
         include PSC_PATH . 'templates/admin-pickup-persons.php';
     }
@@ -469,9 +463,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         global $wpdb;
 
         $id = psc_post_int('id');
-        $parent = $id ? $wpdb->get_row($wpdb->prepare(
-            'SELECT * FROM ' . psc_table('parents') . ' WHERE id = %d', $id
-        )) : null;
+        $parent = Psc_Parents::get_by_id($id, true);
         if (!$parent) self::redirect('psc_parents', 'not_found');
         if (Psc_Privacy::is_anonymized_parent($parent)) self::redirect('psc_parents', 'anonymized_locked');
 
@@ -483,6 +475,9 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             array('%d')
         );
         if ($updated === false) self::redirect('psc_parents', 'save_failed');
+        // Sessions, lien de connexion et jetons de notification ne doivent
+        // pas redevenir valides si la famille est réactivée.
+        if ($parent->active) Psc_Parents::revoke_access($id);
         Psc_Audit::log('famille.desactivation', array(
             'objet_type' => 'famille', 'objet_id' => $id, 'famille_id' => $id,
             'avant' => array('active' => (int) $parent->active), 'apres' => array('active' => $parent->active ? 0 : 1),
@@ -687,6 +682,10 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             wp_die(esc_html__('Ce justificatif a été remplacé. Rechargez la page de revue.', 'periscolaire-registration'), '', array('response' => 409));
         }
 
-        Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename);
+        global $wpdb;
+        $family_id = $wpdb->get_var($wpdb->prepare('SELECT parent_id FROM ' . psc_table('children') . ' WHERE id = %d', $child_id));
+        Psc_Assurances::stream($doc->assurance_file_path, $doc->assurance_original_filename, array(
+            'objet_id' => $child_id, 'enfant_id' => $child_id, 'famille_id' => $family_id !== null ? (int) $family_id : null,
+        ));
     }
 }

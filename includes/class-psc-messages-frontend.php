@@ -13,8 +13,7 @@ class Psc_Messages_Frontend {
 
     public static function assets() {
         $email_view = isset($_GET['psc_msg']) && (isset($_GET['t']) || isset($_COOKIE[self::VIEW_COOKIE]));
-        $post = is_singular() ? get_post() : null;
-        $portal = $post && has_shortcode($post->post_content, 'periscolaire_form') && Psc_Parents::current();
+        $portal = Psc_Frontend::is_portal_page() && Psc_Parents::current();
         if (!$email_view && !$portal) return;
         wp_enqueue_style('psc-messages', PSC_URL . 'assets/css/psc-messages.css', $email_view ? array() : array('psc-portal'), PSC_VERSION);
         // Une consultation restitue les messages tels que la famille les a
@@ -79,9 +78,13 @@ class Psc_Messages_Frontend {
         return array('messages' => $messages, 'selected' => $selected, 'unread' => Psc_Messages::unread_count_for_family($family_id), 'standalone' => false);
     }
 
-    public static function urgent_for_family($family_id) {
+    /**
+     * Message urgent non lu le plus récent parmi ceux d'une famille
+     * (data_for_family()['messages'], lecture du message ouvert comprise).
+     */
+    public static function urgent_message($messages) {
         $urgent = null;
-        foreach (Psc_Messages::for_family($family_id) as $message) {
+        foreach ((array) $messages as $message) {
             if ($message->categorie !== 'urgent' || $message->vu_le) continue;
             if (!$urgent || strtotime($message->date_envoi) > strtotime($urgent->date_envoi)) $urgent = $message;
         }
@@ -94,8 +97,10 @@ class Psc_Messages_Frontend {
     /**
      * Jeton retiré de l'URL (RGPD-09) : le lien ?psc_msg=ID&t=JETON de
      * l'e-mail pose le jeton dans un cookie HttpOnly de courte durée, puis
-     * redirige vers ?psc_msg=ID — l'historique du navigateur, les en-têtes
-     * Referer et les journaux d'accès ne gardent plus le jeton.
+     * redirige vers ?psc_msg=ID — l'historique du navigateur et les
+     * en-têtes Referer ne gardent plus le jeton. La première requête, qui
+     * le porte, reste inscrite dans les journaux d'accès du serveur et du
+     * proxy (risque accepté, RGPD-09).
      */
     public static function handle_email_link() {
         if (!isset($_GET['psc_msg']) || !ctype_digit((string) $_GET['psc_msg'])) return;
@@ -103,14 +108,7 @@ class Psc_Messages_Frontend {
         if (isset($_GET['t'])) {
             $token = sanitize_text_field(wp_unslash($_GET['t']));
             if (!Psc_Messages::recipient($id, $token)) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
-            setcookie(self::VIEW_COOKIE, $id . ':' . $token, array(
-                'expires'  => time() + 10 * MINUTE_IN_SECONDS,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN ?: '',
-                'secure'   => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ));
+            psc_set_cookie(self::VIEW_COOKIE, $id . ':' . $token, time() + 10 * MINUTE_IN_SECONDS);
             nocache_headers();
             wp_safe_redirect(add_query_arg('psc_msg', $id, home_url('/')));
             exit;
@@ -152,7 +150,7 @@ class Psc_Messages_Frontend {
             exit;
         }
         $parent = Psc_Parents::current();
-        if (!$parent) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
+        if (!$parent || !psc_verify_posted_parent_nonce('psc_message_ack', $parent->id)) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
         $id = isset($_POST['message_id']) ? absint($_POST['message_id']) : 0;
         $owned = false;
         foreach (Psc_Messages::for_family($parent->id) as $message) if ((int) $message->id === $id) { $owned = true; break; }

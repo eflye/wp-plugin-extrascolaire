@@ -13,8 +13,8 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 const EMAIL = 'tarifs-dates@example.invalid';
 const USER = 'tarifs-familles';
@@ -22,7 +22,7 @@ const PASSWORD = 'tarifs-familles-test-2026';
 const FUTURE = '2099-03-01';
 
 function php(code: string): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code], { encoding: 'utf8' })
+  return wp('eval', code)
     .trim().split('\n').pop() ?? '';
 }
 

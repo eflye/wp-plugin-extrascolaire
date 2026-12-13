@@ -69,6 +69,9 @@ class Psc_Ooxml {
     /**
      * Charge une partie XML. Une déclaration DOCTYPE n'a rien à faire dans
      * un document Office : refusée d'office (entités externes, expansion).
+     * La recherche d'octets écarte le cas courant avant toute analyse ; le
+     * contrôle après analyse couvre les autres encodages (UTF-16…), où ces
+     * octets n'apparaissent pas.
      *
      * @return DOMDocument|WP_Error psc_ooxml_format.
      */
@@ -81,7 +84,7 @@ class Psc_Ooxml {
         $ok = $doc->loadXML($xml, LIBXML_NONET);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
-        if (!$ok || !$doc->documentElement) {
+        if (!$ok || !$doc->documentElement || $doc->doctype !== null) {
             return new WP_Error('psc_ooxml_format', 'Format inattendu');
         }
         return $doc;
@@ -90,5 +93,22 @@ class Psc_Ooxml {
     /** Suffixe du code d'une erreur de cette classe : 'extension', 'illisible', 'taille' ou 'format'. */
     public static function reason($error) {
         return is_wp_error($error) ? (string) str_replace('psc_ooxml_', '', (string) $error->get_error_code()) : '';
+    }
+
+    /**
+     * Erreur de cette classe traduite pour un lecteur : code
+     * « $prefixe_<raison> » (psc_xlsx_taille…), dont dépendent les notices
+     * de l'écran, et $format_message quand le fichier n'est pas du type attendu.
+     */
+    public static function translate($error, $prefixe, $format_message) {
+        switch (self::reason($error)) {
+            case 'extension':
+                return new WP_Error($prefixe . '_extension', __('Les extensions PHP Zip et DOM sont requises pour lire ce fichier.', 'periscolaire-registration'));
+            case 'illisible':
+                return new WP_Error($prefixe . '_illisible', __('Le fichier n’a pas pu être lu.', 'periscolaire-registration'));
+            case 'taille':
+                return new WP_Error($prefixe . '_taille', __('Le fichier est vide ou dépasse 10 Mo.', 'periscolaire-registration'));
+        }
+        return new WP_Error($prefixe . '_format', $format_message);
     }
 }

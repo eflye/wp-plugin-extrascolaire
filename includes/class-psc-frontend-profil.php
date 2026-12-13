@@ -40,7 +40,7 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         // L'adresse de connexion du titulaire ne se change que depuis une
         // session ouverte par cette adresse (SEC-02) : le second parent ne
         // peut pas évincer le titulaire, et une session sans identité de
-        // connexion (cookie antérieur) doit d'abord se reconnecter. Contrôle
+        // connexion doit d'abord se reconnecter. Contrôle
         // fait avant toute écriture : rien n'est enregistré en cas de refus.
         $new_email = strtolower(sanitize_email(psc_post('profil_email')));
         $email_changes = $new_email && $new_email !== strtolower((string) $parent->email);
@@ -123,23 +123,24 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             self::parent_form_redirect('profil_sepa_already');
         }
 
-        if (empty($_POST['sepa_reglement_accepted'])) {
-            self::parent_form_redirect('profil_sepa_reglement_required');
+        $sepa = psc_validate_sepa_input();
+        if (is_wp_error($sepa)) {
+            // Codes littéraux : tests/unit/messages-portail.php vérifie que
+            // chacun a son message.
+            switch ($sepa->get_error_code()) {
+                case 'sepa_reglement_required': self::parent_form_redirect('profil_sepa_reglement_required');
+                case 'sepa_missing':            self::parent_form_redirect('profil_sepa_missing');
+                case 'bad_iban':                self::parent_form_redirect('profil_sepa_bad_iban');
+                case 'bad_bic':                 self::parent_form_redirect('profil_sepa_bad_bic');
+                default:                        self::parent_form_redirect('profil_sepa_bad_postcode');
+            }
         }
-
-        $titulaire   = psc_post('sepa_titulaire');
-        $adresse     = psc_post('sepa_adresse');
-        $code_postal = psc_post('sepa_code_postal');
-        $ville       = psc_post('sepa_ville');
-        if ($titulaire === '') self::parent_form_redirect('profil_sepa_missing');
-
-        $iban = psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? ''));
-        if (!$iban || !psc_iban_in_sepa_zone($iban)) self::parent_form_redirect('profil_sepa_bad_iban');
-        $bic = psc_valid_bic(psc_post('sepa_bic'));
-        if (!$bic) self::parent_form_redirect('profil_sepa_bad_bic');
-        if ($code_postal !== '' && !psc_valid_postcode($code_postal)) {
-            self::parent_form_redirect('profil_sepa_bad_postcode');
-        }
+        $titulaire   = $sepa['titulaire'];
+        $adresse     = $sepa['adresse'];
+        $code_postal = $sepa['code_postal'];
+        $ville       = $sepa['ville'];
+        $iban        = $sepa['iban'];
+        $bic         = $sepa['bic'];
 
         $rum = !empty($parent->sepa_mandate_ref)
             ? (string) $parent->sepa_mandate_ref

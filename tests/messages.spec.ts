@@ -6,20 +6,15 @@
  * figé, envoi idempotent, HTML filtré et première lecture immuable.
  */
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const EMAIL = 'messages.e2e@example.test';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function cleanup(): void {
@@ -298,6 +293,18 @@ test.describe('Messages aux familles', () => {
     await expect(page.locator('input[name="canal_push"]')).not.toBeChecked();
   });
 
+  test('aperçu : une balise collée sans éditeur visuel n’est jamais exécutée (SIN-05)', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_edit`);
+    // Sans TinyMCE (éditeur visuel désactivé dans le profil), l'aperçu lit la zone de texte brute.
+    await page.locator('#psc_message_body-html').click();
+    await page.evaluate(() => { (window as unknown as { tinymce?: unknown }).tinymce = undefined; });
+    await page.locator('#psc_message_body').fill('<img src="x" onerror="window.__pscSin05 = 1">Bonjour <b>les familles</b>');
+    await expect(page.locator('#psc-preview-body')).toHaveText('Bonjour les familles');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as { __pscSin05?: number }).__pscSin05)).toBeUndefined();
+  });
+
   test('publie deux messages consécutifs sans faux doublon', async ({ page }) => {
     await loginAsAdmin(page);
     for (const suffix of ['Premier', 'Deuxième']) {
@@ -411,7 +418,7 @@ test.describe('Messages aux familles', () => {
   });
 
   test('refuse en 403 le message d’une autre famille sans marquer sa lecture', async ({ page }) => {
-    const familyId = seedFamily();
+    seedFamily();
     const otherId = Number(wpEval(`global $wpdb; $wpdb->insert($wpdb->prefix.'psc_parents',array('email'=>'messages-other.e2e@example.test','nom'=>'Autre','prenom'=>'Famille','active'=>1,'created_at'=>current_time('mysql'))); echo $wpdb->insert_id;`));
     const foreign = createAndSend(otherId, 'information', 'MessagesFrontE2E Étranger');
     await loginAsFamily(page);

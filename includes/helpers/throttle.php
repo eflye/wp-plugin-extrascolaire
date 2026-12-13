@@ -8,23 +8,52 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * Limitation de fréquence (anti-spam / anti-énumération).
- * Renvoie false si la limite est atteinte.
+ * La limitation de fréquence est-elle active ?
  *
  * Désactivée par défaut en environnement local/développement
  * (WP_ENVIRONMENT_TYPE) : évite d'avoir à purger des transients entre deux
  * runs de test. Le filtre psc_rate_limit_enabled reçoit ce défaut et peut
  * le renverser dans les deux sens — la désactiver ailleurs, ou la
  * réactiver en local pour vérifier son comportement de production
- * (bin/verify-rate-limit.php).
+ * (bin/verify-rate-limit.php). Périscolaire › Maintenance signale une
+ * limitation coupée.
+ */
+function psc_rate_limit_enabled() {
+    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
+    return (bool) apply_filters('psc_rate_limit_enabled', $enabled);
+}
+
+/**
+ * Limitation de fréquence (anti-spam / anti-énumération).
+ * Renvoie false si la limite est atteinte.
  */
 function psc_rate_limit($key, $max, $window) {
-    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
-    if (!apply_filters('psc_rate_limit_enabled', $enabled)) {
+    if (!psc_rate_limit_enabled()) {
         return true;
     }
 
     $transient = 'psc_rl_' . md5($key);
+
+    // Lecture et écriture sous verrou : sans lui, une rafale de requêtes
+    // simultanées lit le même compteur et ne compte que pour une. Verrou
+    // indisponible (2 s) : on compte sans, comme avant.
+    global $wpdb;
+    $locked = (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $transient, 2)) === 1;
+    try {
+        return psc_rate_limit_count($transient, $max, $window);
+    } finally {
+        if ($locked) $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $transient));
+    }
+}
+
+/** Compte une tentative dans le seau $transient ; false si la limite est atteinte. */
+function psc_rate_limit_count($transient, $max, $window) {
+    // Sans cache objet persistant, le transient est une option que cette
+    // requête a pu mettre en cache avant d'obtenir le verrou.
+    if (!wp_using_ext_object_cache()) {
+        wp_cache_delete('_transient_' . $transient, 'options');
+        wp_cache_delete('_transient_timeout_' . $transient, 'options');
+    }
     $now = time();
     $data = get_transient($transient);
 
@@ -46,10 +75,6 @@ function psc_rate_limit($key, $max, $window) {
         return false;
     }
 
-    // Lecture puis écriture ne sont pas atomiques : deux requêtes
-    // simultanées peuvent lire le même compteur et passer toutes les deux.
-    // L'écart reste de l'ordre du nombre de requêtes concurrentes, sans
-    // commune mesure avec ce que la limite vise à contenir.
     $data['count']++;
     set_transient($transient, $data, $data['expires'] - $now);
     return true;
@@ -61,8 +86,7 @@ function psc_rate_limit($key, $max, $window) {
  * de l'évaluer (ex. un code testé alors que son titulaire est verrouillé).
  */
 function psc_rate_limit_reached($key, $max) {
-    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
-    if (!apply_filters('psc_rate_limit_enabled', $enabled)) {
+    if (!psc_rate_limit_enabled()) {
         return false;
     }
     $data = get_transient('psc_rl_' . md5($key));
@@ -79,11 +103,32 @@ function psc_rate_limit_reached($key, $max) {
  * adresse e-mail, elles, continuent de s'appliquer.
  */
 function psc_rate_limit_by_ip($prefix, $max, $window) {
-    $ip = psc_client_ip();
+    $ip = psc_rate_limit_ip_key(psc_client_ip());
     if ($ip === '') {
         return true;
     }
     return psc_rate_limit($prefix . $ip, $max, $window);
+}
+
+/**
+ * Clé de seau d'une adresse IP : une adresse IPv6 est ramenée à son
+ * préfixe /64, que tout client détient en entier et dans lequel il peut
+ * changer d'adresse à chaque requête. Une adresse IPv4 transposée en IPv6
+ * (::ffff:a.b.c.d) reste l'adresse IPv4.
+ */
+function psc_rate_limit_ip_key($ip) {
+    $ip = (string) $ip;
+    if ($ip === '' || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+        return $ip;
+    }
+    $bin = inet_pton($ip);
+    if ($bin === false || strlen($bin) !== 16) {
+        return $ip;
+    }
+    if (substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+        return (string) inet_ntop(substr($bin, 12));
+    }
+    return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
 }
 
 /**

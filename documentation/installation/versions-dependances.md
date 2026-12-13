@@ -41,7 +41,7 @@ Aucune dépendance Composer ni npm n'est livrée : le plugin fonctionne avec PHP
 - **Composer** : PHPStan (analyse statique).
 - **npm** : Playwright et axe-core (parcours et accessibilité), ESLint.
 - **WP-CLI** : téléchargé à chaque exécution de l'intégration continue ; son empreinte SHA-512 publiée est vérifiée avant usage.
-- **Actions GitHub** : versions majeures épinglées (`actions/checkout@v4`, `shivammathur/setup-php@v2`, `softprops/action-gh-release@v2`…).
+- **Actions GitHub** : versions majeures épinglées (`actions/checkout@v4`, `shivammathur/setup-php@v2`…). La publication de la Release, seule étape qui tient le jeton d’écriture, passe par la commande `gh` du runner, sans action tierce.
 
 ## Surveillance des avis de sécurité
 

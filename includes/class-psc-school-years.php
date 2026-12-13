@@ -123,8 +123,8 @@ class Psc_School_Years {
 
     /**
      * Clé d'une année d'après sa date de début : '2026-2027' pour une
-     * rentrée entre août 2026 et juillet 2027 (même convention que
-     * Psc_School_Year::year_key_for_date()).
+     * rentrée entre août 2026 et juillet 2027. Psc_School_Year::year_key_for_date()
+     * s'y replie pour une date qu'aucune année ne rattache.
      */
     public static function key_for_start($date_debut) {
         $d = psc_valid_date($date_debut);
@@ -468,7 +468,11 @@ class Psc_School_Years {
         );
     }
 
-    /** Identifiant de l'année couvrant une date (planning, facturation), ou 0. */
+    /**
+     * Identifiant de l'année couvrant une date (planning, facturation), sinon
+     * de l'année courante du planning (Psc_School_Year::for_date()) ; 0 sans
+     * aucune année enregistrée.
+     */
     public static function id_for_date($date) {
         $row = Psc_School_Year::for_date($date);
         return $row && isset($row->id) ? (int) $row->id : 0;

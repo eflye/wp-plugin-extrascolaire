@@ -77,6 +77,22 @@ if (!function_exists('update_option')) {
         return true;
     }
 }
+// Incrément d'époque sous verrou (SAU-11) : verrou toujours obtenu, aucun
+// cache objet.
+if (!function_exists('wp_using_ext_object_cache')) {
+    function wp_using_ext_object_cache() { return false; }
+}
+if (!function_exists('wp_cache_delete')) {
+    function wp_cache_delete($key, $group = '') { return true; }
+}
+if (!isset($GLOBALS['wpdb'])) {
+    $GLOBALS['wpdb'] = new class {
+        /** @param string $query */
+        public function get_var($query) { return '1'; }
+        /** @param string $query */
+        public function query($query) { return 1; }
+    };
+}
 require __DIR__ . '/../../includes/helpers/session.php';
 
 // Export ODS (OpenDocument) — fonctions XML pures.
@@ -239,6 +255,13 @@ $assert('mois : un chiffre -> false', psc_valid_month('2026-9'), false);
 $assert('mois : hors bornes -> false', psc_valid_month('1999-12'), false);
 $assert('mois : non chaîne -> false', psc_valid_month(array('2026-10')), false);
 
+// Noms de jours : une seule liste (RED-10), les jours de service en sont un extrait.
+require_once __DIR__ . '/../../includes/helpers/dates.php';
+require_once __DIR__ . '/../../includes/helpers/school-calendar.php';
+$assert('jours de service : lundi, mardi, jeudi, vendredi (numéros ISO)', psc_service_weekday_labels(), array(1 => 'Lundi', 2 => 'Mardi', 4 => 'Jeudi', 5 => 'Vendredi'));
+$assert('libellé du jour : dimanche', psc_day_label('2026-12-13'), 'Dimanche');
+$assert('libellé du jour : lundi', psc_day_label('2026-12-14'), 'Lundi');
+
 // Lecteurs d'entrées (CPT-14) : un tableau renvoie la valeur par défaut,
 // jamais l'enregistrement n° 1. Stubs des trois fonctions WordPress lues.
 if (!function_exists('absint')) {
@@ -292,18 +315,8 @@ $assert('fiche enfant : date absente (jamais effacée en silence)', psc_validate
 $assert('fiche enfant : date mal formée', psc_validate_child_identity('Léa', 'Martin', '15/03/2019'), 'child_incomplete');
 $assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa', 'Martin', date('Y-m-d', strtotime('+1 year'))), 'child_bad_birthdate');
 
-$ref_18ans = new DateTime(date('Y-m-d'));
-$ref_18ans->modify('-18 years');
-$a18 = $ref_18ans->format('Y-m-d');
-$a18_plus1 = (clone $ref_18ans)->modify('+1 day')->format('Y-m-d');
-
-$assert('naissance adulte : 18 ans aujourd\'hui', psc_valid_adult_birthdate($a18), $a18);
-$assert('naissance adulte : 17 ans -> false', psc_valid_adult_birthdate($a18_plus1), false);
-$assert('naissance adulte : né avant 2000 (pas de plancher d\'année)', psc_valid_adult_birthdate('1976-03-15'), '1976-03-15');
-$assert('naissance adulte : dans le futur -> false', psc_valid_adult_birthdate(date('Y-m-d', strtotime('+1 year'))), false);
-
 /* ---------------------------------------------------------------- */
-/* planning.php — résolution « rythme + exceptions » (psc_is_declared) */
+/* planning.php — résolution « rythme + exceptions » (Psc_Planning::is_declared) */
 /* ---------------------------------------------------------------- */
 /* Les règles PURES du modèle de déclaration (v4) — la partie WordPress
    (lectures en base, verrous, migration) est couverte par
@@ -423,8 +436,6 @@ $assert('conflits : CANT -> FORF + MSR', psc_conflicting_services('CANT'), array
 $assert('conflits : MSR -> CANT + FORF', psc_conflicting_services('MSR'), array('CANT', 'FORF'));
 $assert('conflits : GM -> FORF seul', psc_conflicting_services('GM'), array('FORF'));
 $assert('conflits : GS -> FORF seul', psc_conflicting_services('GS'), array('FORF'));
-$assert('couverture forfait : MSR non couvert', psc_forfait_covers('MSR'), false);
-$assert('couverture forfait : CANT couvert', psc_forfait_covers('CANT'), true);
 
 // 10quater. Enfant flagué « cantine sans repas » (children.cantine_sans_repas,
 //          posée par la mairie) : ses déclarations de cantine valent MSR à la
@@ -673,10 +684,18 @@ $assert('ods : nom de feuille échappé', strpos($xml, 'table:name="Prélèvemen
 $assert('ods : racine document-content présente', strpos($xml, '<office:document-content') !== false, true);
 $xml_lb = psc_ods_content_xml('Feuille', array('H'), array(array("ligne1\nligne2")));
 $assert('ods : retour à la ligne -> text:line-break', strpos($xml_lb, '<text:line-break/>') !== false, true);
+// SIN-02 : un caractère de contrôle saisi par une famille ne casse plus le XML.
+$assert('ods : caractères de contrôle retirés', psc_ods_escape_text("Dup\x01ont\x0b\x1fé\tX"), "Duponté\tX");
+$assert('ods : UTF-8 invalide -> vide', psc_ods_escape_text("Andr\xC3"), '');
+$xml_ctrl = psc_ods_content_xml('Feuille', array('H'), array(array("Dup\x01ont\x0bX")));
+$psc_dom = new DOMDocument();
+$assert('ods : content.xml bien formé malgré une saisie de contrôle', @$psc_dom->loadXML($xml_ctrl), true);
 
 /* ---------------------------------------------------------------- */
 /* pdf.php — logos bornés (jamais sous le bloc d'adresse)             */
 /* ---------------------------------------------------------------- */
+// Texte des factures et mandats : ISO-8859-1, translittéré au besoin.
+$assert('pdf : accents en ISO-8859-1', psc_pdf_text('Écoles été'), "\xC9coles \xE9t\xE9");
 // Logo paysage : toute la largeur, hauteur proportionnelle.
 list($lw, $lh) = psc_logo_fit_dimensions(600, 200, 35, 25);
 $assert('logo paysage : largeur = max', $lw, 35.0);
@@ -782,6 +801,15 @@ require __DIR__ . '/family-emails.php';
 /* ---------------------------------------------------------------- */
 
 require_once __DIR__ . '/../../includes/helpers/files.php';
+
+// Ligne CSV des exports (RED-13) : point-virgule, guillemets doublés, une
+// barre oblique inverse n'échappe rien (sans paramètre d'échappement).
+$csv = fopen('php://memory', 'w+');
+psc_csv_put($csv, array('C:\\dossier\\', 'dit "oui"', 'a;b'));
+rewind($csv);
+$assert('csv : format des exports', stream_get_contents($csv), "C:\\dossier\\;\"dit \"\"oui\"\"\";\"a;b\"\n");
+fclose($csv);
+
 $pdf_obj = function ($n, $dict, $data = null) {
     $out = "$n 0 obj\n<<" . $dict;
     if ($data === null) return $out . ">>\nendobj\n";
@@ -801,6 +829,11 @@ $pdf_cases = array(
     'faux flux dans une chaîne : examiné'     => array($pdf_doc(array("3 0 obj\n<< /Length 18 /T (>>\nstream\n) /JS (x) (\nendstream) >>\nendobj\n")), true),
     'faux flux après un commentaire : examiné' => array($pdf_doc(array("3 0 obj\n<< /Length 6 % >>\nstream\n/JS (\nendstream\nendobj\n")), true),
     'sans aucun flux ni marqueur'             => array($pdf_doc(array($catalog)), false),
+    // SFI-03 : noms encodés #xx, décodés par les lecteurs.
+    'JavaScript en nom encodé #xx'            => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /#4AavaScript /#4AS (x) >> '))), true),
+    'Launch en nom encodé #xx'                => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /L#61unch /F (x) >> '))), true),
+    'EmbeddedFile en nom encodé #xx'          => array($pdf_doc(array($pdf_obj(1, ' /Names << /Embedded#46ile 9 0 R >> '))), true),
+    '# dans une chaîne, sans nom actif'       => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /Title (Police #4AS) '))), false),
 );
 foreach ($pdf_cases as $label => list($body, $expected)) {
     $checks++;
@@ -839,6 +872,73 @@ $assert('paiement : prélèvement non exporté, dû', $pay(array('mode_paiement'
 $assert('paiement : prélèvement à 0 €, soldé sans export', $pay(array('mode_paiement' => 'prelevement', 'total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
 $assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' => 'prelevement', 'sepa_exported_at' => '2026-11-01 09:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => null, 'ecart' => 0));
 $assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+
+/* ---------------------------------------------------------------- */
+/* FPDF — définitions de polices livrées (SLI-06)                     */
+/* ---------------------------------------------------------------- */
+
+// AddFont() charge famille + style + '.json' : chaque fichier doit porter
+// ce nom-là et se décoder, sinon SetFont() lève une exception.
+$psc_fonts = glob(__DIR__ . '/../../includes/fpdf/font/*.json');
+$assert('polices FPDF : Helvetica livrée', in_array('helvetica.json', array_map('basename', $psc_fonts), true), true);
+foreach ($psc_fonts as $psc_font) {
+    $psc_def = json_decode((string) file_get_contents($psc_font), true);
+    $assert(basename($psc_font) . ' : nom famille + style attendu', (bool) preg_match('/^(courier|helvetica|times|symbol|zapfdingbats)(b|i|bi)?\.json$/', basename($psc_font)), true);
+    $assert(basename($psc_font) . ' : définition JSON avec un nom', is_array($psc_def) && !empty($psc_def['name']), true);
+}
+
+/* ---------------------------------------------------------------- */
+/* mu-plugins — garde d'accès direct en première instruction (SLI-07) */
+/* ---------------------------------------------------------------- */
+
+foreach (glob(__DIR__ . '/../../mu-plugins/*.php') as $psc_mu) {
+    $psc_code = '';
+    foreach (token_get_all((string) file_get_contents($psc_mu)) as $psc_tok) {
+        if (is_array($psc_tok) && in_array($psc_tok[0], array(T_OPEN_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE), true)) continue;
+        $psc_code .= is_array($psc_tok) ? $psc_tok[1] : $psc_tok;
+        if (strlen($psc_code) >= 32) break;
+    }
+    $assert('mu-plugins/' . basename($psc_mu) . ' : garde ABSPATH en tête', strpos($psc_code, "if(!defined('ABSPATH'))exit;") === 0, true);
+}
+
+/* ---------------------------------------------------------------- */
+/* Paquet — chaque dossier livré porte un index.php (SLI-11)          */
+/* ---------------------------------------------------------------- */
+
+// Mêmes dossiers que le cp de release.yml : sur un serveur qui liste les
+// répertoires, un index.php vide évite d'exposer les noms de fichiers.
+$psc_root = realpath(__DIR__ . '/../..');
+$psc_shipped = array($psc_root);
+foreach (array('includes', 'templates', 'assets', 'languages') as $psc_top) {
+    $psc_shipped[] = $psc_root . '/' . $psc_top;
+    $psc_it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($psc_root . '/' . $psc_top, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+    foreach ($psc_it as $psc_entry) {
+        if ($psc_entry->isDir()) $psc_shipped[] = $psc_entry->getPathname();
+    }
+}
+foreach ($psc_shipped as $psc_dir) {
+    $assert('index.php présent : ' . (substr($psc_dir, strlen($psc_root)) ?: '/'), is_file($psc_dir . '/index.php'), true);
+}
+
+/* ---------------------------------------------------------------- */
+/* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
+/* ---------------------------------------------------------------- */
+
+preg_match('~\$dir = (dirname\(rtrim\(ABSPATH[^;]*\)) \. \'/psc-private\';~', (string) file_get_contents(__DIR__ . '/../../includes/helpers/files.php'), $psc_default_dir);
+$assert('désinstallation : emplacement privé par défaut repéré dans psc_private_dir()', isset($psc_default_dir[1]), true);
+$assert('désinstallation : emplacement privé par défaut parmi les cibles', isset($psc_default_dir[1]) && strpos((string) file_get_contents(__DIR__ . '/../../uninstall.php'), $psc_default_dir[1] . " . '/psc-private',") !== false, true);
+
+/* ---------------------------------------------------------------- */
+/* core.php — confirmation dans un attribut onclick (SIN-01)          */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/core.php';
+
+$psc_onclick = psc_confirm_onclick("Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
+// Seuls les guillemets qui délimitent la chaîne JSON subsistent ; esc_attr() les encode.
+$assert('confirm onclick : aucun caractère réinterprétable dans la chaîne', (bool) preg_match('/[&<>\'"]/', substr($psc_onclick, strlen('return confirm("'), -3)), false);
+$assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_onclick, strlen('return confirm('), -2)), "Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
+$assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
 
 /* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */

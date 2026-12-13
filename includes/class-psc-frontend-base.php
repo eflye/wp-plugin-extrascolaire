@@ -25,19 +25,12 @@ abstract class Psc_Frontend_Base {
     protected static function authed_parent($action) {
         check_admin_referer($action);
 
-        if (Psc_Parents::is_impersonated()) {
-            $policies = psc_impersonation_action_policy();
-            $requested = Psc_Impersonation::requested_action();
-            if (!isset($policies[$requested]) || $policies[$requested] !== 'lecture') {
-                return null;
-            }
-        }
+        if (Psc_Impersonation::blocks_portal_action()) return null;
 
         $parent = Psc_Parents::current();
         if (!$parent) return null;
 
-        $nonce = isset($_POST['psc_nonce']) ? sanitize_text_field(wp_unslash($_POST['psc_nonce'])) : '';
-        if (!psc_verify_parent_nonce($action, $parent->id, $nonce)) return null;
+        if (!psc_verify_posted_parent_nonce($action, $parent->id)) return null;
 
         return $parent;
     }

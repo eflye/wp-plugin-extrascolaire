@@ -28,7 +28,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     /** Taille maximale d'un dépôt : la limite du plugin, bornée par celle du serveur. */
     public static function max_upload() {
         $server = (int) wp_max_upload_size();
-        return $server > 0 ? min(Psc_Menu_Xlsx::MAX_FILE_SIZE, $server) : Psc_Menu_Xlsx::MAX_FILE_SIZE;
+        return $server > 0 ? min(Psc_Ooxml::MAX_FILE_SIZE, $server) : Psc_Ooxml::MAX_FILE_SIZE;
     }
 
     /** Code de notice d'une erreur métier (cf. notices()). */
@@ -41,16 +41,10 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     public static function handle_import() {
         self::guard('psc_import_menu_proposition');
 
-        $file = isset($_FILES['fichier']) && is_array($_FILES['fichier']) ? $_FILES['fichier'] : null;
-        if (!$file || !isset($file['tmp_name'], $file['name'], $file['error']) || is_array($file['tmp_name'])
-            || (int) $file['error'] === UPLOAD_ERR_NO_FILE) {
-            self::back('choix_fichier_manquant');
-        }
-        if (in_array((int) $file['error'], array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), true)) {
-            self::back('psc_xlsx_taille');
-        }
-        if ((int) $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-            self::back('choix_erreur');
+        $file = self::uploaded_file('fichier');
+        if (!is_array($file)) {
+            $msgs = array('manquant' => 'choix_fichier_manquant', 'taille' => 'psc_xlsx_taille');
+            self::back($msgs[$file] ?? 'choix_erreur');
         }
 
         $name   = sanitize_text_field(wp_unslash($file['name']));

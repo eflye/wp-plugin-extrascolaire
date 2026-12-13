@@ -5,12 +5,12 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 
 function php(code: string): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code], { encoding: 'utf8' })
+  return wp('eval', code)
     .trim().split('\n').pop() ?? '';
 }
 
@@ -66,6 +66,9 @@ test.describe.serial('Maintenance du backoffice', () => {
     // 4. Modèles relus.
     await page.getByTestId('maintenance-modeles').click();
     await expect(page.getByTestId('maintenance-reglage-modeles')).toContainText('Fait :');
+    // SLI-05 : la stack de test tourne en type « local », limitation coupée : signalé.
+    await expect(page.getByTestId('maintenance-reglage-limitation')).toContainText('À faire :');
+    await expect(page.getByTestId('maintenance-reglage-limitation')).toContainText('WP_ENVIRONMENT_TYPE');
 
     // 5. Recette : chaque point garde son auteur et sa date.
     for (const item of ['tableau_de_bord', 'connexion', 'documents', 'planning', 'iban', 'journal']) {

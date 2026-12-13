@@ -11,7 +11,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         add_action('admin_post_psc_conversation_create', array(__CLASS__, 'handle_create'));
         add_action('admin_post_psc_download_conversation_attachment', array(__CLASS__, 'handle_download_attachment'));
         add_action('psc_conversation_notify', array('Psc_Conversations', 'notify'), 10, 2);
-        add_action('psc_purge_conversations', array('Psc_Conversations', 'handle_purge_cron'));
+        add_action('psc_purge_conversations', array('Psc_Conversations', 'purge_old'), 10, 0);
         // Une mise à jour par zip ne rejoue pas l'activation : la purge RGPD
         // se reprogramme ici si elle a disparu.
         Psc_Conversations::ensure_crons();
@@ -85,13 +85,12 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         if (!$message || empty($message->piece_jointe_path)) {
             wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         }
-        Psc_Audit::log('conversation.piece_jointe_telechargement', array(
-            'objet_type' => 'conversation', 'objet_id' => (int) $message->conversation_id, 'famille_id' => (int) $message->family_id,
-            'meta'       => array('message_id' => (int) $message->id),
+        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom, array(
+            'objet_id' => (int) $message->conversation_id, 'famille_id' => (int) $message->family_id,
+            'meta'     => array('message_id' => (int) $message->id),
             /* translators: %d: identifiant de l'échange */
-            'resume'     => sprintf(__('Pièce jointe de l’échange #%d téléchargée par la mairie.', 'periscolaire-registration'), (int) $message->conversation_id),
+            'resume'   => sprintf(__('Pièce jointe de l’échange #%d téléchargée par la mairie.', 'periscolaire-registration'), (int) $message->conversation_id),
         ));
-        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom);
     }
 
     public static function handle_reply() {

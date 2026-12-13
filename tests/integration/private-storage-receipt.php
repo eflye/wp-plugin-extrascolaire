@@ -114,7 +114,8 @@ try {
     $url = psc_private_dir_url();
     $upload = wp_upload_dir();
     $under_web = strpos($root, wp_normalize_path(trailingslashit($upload['basedir']))) === 0
-        || strpos($root, wp_normalize_path(trailingslashit(WP_CONTENT_DIR))) === 0;
+        || strpos($root, wp_normalize_path(trailingslashit(WP_CONTENT_DIR))) === 0
+        || strpos($root, wp_normalize_path(trailingslashit(ABSPATH))) === 0;
     if ($under_web) {
         $assert(is_string($url) && $url !== '', 'Un répertoire sous la racine web n’expose pas d’URL à vérifier.');
     } else {
@@ -130,6 +131,38 @@ try {
     remove_filter('psc_private_dir', $force);
     $assert(is_string($forced_url) && strpos($forced_url, $upload['baseurl']) === 0,
         'Un répertoire privé placé sous uploads ne résout pas vers une URL vérifiable.');
+
+    /* SFI-06 : un dossier sous la racine WordPress, hors wp-content, reste
+       exposable et doit donc être sondé. */
+    $forced_abs = wp_normalize_path(trailingslashit(ABSPATH)) . 'psc-private-sonde';
+    $force_abs = function () use ($forced_abs) { return $forced_abs; };
+    add_filter('psc_private_dir', $force_abs);
+    $forced_url = psc_private_dir_url();
+    remove_filter('psc_private_dir', $force_abs);
+    $assert($forced_url === trailingslashit(site_url()) . 'psc-private-sonde',
+        'Un répertoire privé placé sous la racine WordPress, hors wp-content, est déclaré hors racine web.');
+
+    /* SFI-07 : les fichiers de travail bancaires (mandat SEPA, export des
+       prélèvements) naissent dans tmp/ du répertoire privé, en 0600, et la
+       purge quotidienne balaie ceux qu'une requête interrompue aurait laissés. */
+    $work = psc_private_temp_file('psc-sepa-', '.csv');
+    $assert(is_string($work) && $inside($work) && strpos(wp_normalize_path($work), $root . '/tmp/') === 0,
+        'Le fichier de travail n’est pas créé dans tmp/ du répertoire privé.');
+    $created[] = array('file', $work);
+    $assert((fileperms($work) & 0777) === 0600, 'Le fichier de travail est lisible par d’autres comptes.');
+    $stale = $root . '/tmp/psc-sepa-oublie.csv';
+    file_put_contents($stale, 'FR76…');
+    touch($stale, time() - 2 * DAY_IN_SECONDS);
+    $created[] = array('file', $stale);
+    $assert(psc_purge_private_tmp() >= 1 && !file_exists($stale) && file_exists($work),
+        'La purge de tmp/ ne retire pas le seul fichier oublié de plus d’un jour.');
+    $ics_before = get_option('psc_billing_org_ics', '');
+    if ($ics_before === '') update_option('psc_billing_org_ics', 'FR00ZZZ000000');
+    $mandate = Psc_Sepa_Mandate::build_temp_pdf('RUM-TEST-SFI07', array('titulaire' => 'Test', 'adresse' => '1 rue', 'code_postal' => '95000', 'ville' => 'Test', 'iban' => 'FR7630006000011234567890189', 'bic' => ''));
+    if ($ics_before === '') update_option('psc_billing_org_ics', '');
+    if ($mandate) $created[] = array('file', $mandate);
+    $assert(is_string($mandate) && $inside($mandate) && filesize($mandate) > 0,
+        'Le mandat SEPA n’est pas construit dans le répertoire privé.');
 
     WP_CLI::log(sprintf('OK : %d vérifications de confinement du répertoire privé (%s).', $checks, $root));
     WP_CLI::log('Rappel : l’inaccessibilité HTTP réelle ne se constate que depuis l’extérieur du serveur.');

@@ -116,17 +116,13 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
     private static function prepare_conversations($conversations, $children_map, $filtre) {
         if (!$conversations) return array();
 
-        $ids = wp_list_pluck($conversations, 'id');
-        $last_ids = self::last_message_ids($ids);
-
         $filtered = array();
         foreach ($conversations as $c) {
             if ($filtre === 'encours' && $c->statut === 'close') continue;
             if ($filtre === 'clos' && $c->statut !== 'close') continue;
 
-            $last_id = isset($last_ids[(int) $c->id]) ? $last_ids[(int) $c->id] : 0;
-            $status = self::status_for($c, $last_id);
             $last_message = self::last_message_row($c->id);
+            $status = self::status_for($c, $last_message ? (int) $last_message->id : 0);
 
             $c->display_status_key   = $status['key'];
             $c->display_status_label = $status['label'];
@@ -197,20 +193,6 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
                 $m->display_attachment_label = $m->piece_jointe_nom . ($m->piece_jointe_taille ? ' · ' . size_format((int) $m->piece_jointe_taille) : '');
             }
         }
-    }
-
-    private static function last_message_ids($conversation_ids) {
-        global $wpdb;
-        $ids = array_map('absint', $conversation_ids);
-        if (!$ids) return array();
-        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-        $rows = $wpdb->get_results($wpdb->prepare(
-            'SELECT conversation_id, MAX(id) AS last_id FROM ' . psc_table('conversation_messages') . " WHERE conversation_id IN ($placeholders) GROUP BY conversation_id",
-            $ids
-        ));
-        $map = array();
-        foreach ($rows as $r) $map[(int) $r->conversation_id] = (int) $r->last_id;
-        return $map;
     }
 
     private static function last_message_row($conversation_id) {
@@ -459,7 +441,10 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
             wp_die(esc_html__('Ce document ne vous est pas destiné.', 'periscolaire-registration'), '', array('response' => 403));
         }
 
-        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom);
+        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom, array(
+            'objet_id' => (int) $message->conversation_id, 'famille_id' => (int) $parent->id,
+            'meta' => array('message_id' => (int) $message->id),
+        ));
     }
 
     private static function redirect_conversation_error($family_id, $message_id, $sujet, $corps, $error_code, $objet = '', $enfant_id = 0) {

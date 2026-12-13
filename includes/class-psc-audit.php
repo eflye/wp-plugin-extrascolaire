@@ -473,8 +473,10 @@ class Psc_Audit {
 
     /**
      * Revérifie le chaînage sur les $limit dernières lignes (cf.
-     * psc_audit_verify_chain_rows() pour l'algorithme, pur et testé sans
-     * base de données).
+     * psc_audit_verify_chain_report() pour l'algorithme, pur et testé sans
+     * base de données), avec le nombre de lignes anonymisées (oubli d'une
+     * famille ou d'un enfant) acceptées via leur empreinte de contenu
+     * conservée, à afficher à part (PERF-05).
      *
      * Une ligne de contexte supplémentaire (limit + 1) est chargée : sans
      * elle, la plus ancienne ligne du lot sert d'ancre non vérifiée et une
@@ -483,20 +485,9 @@ class Psc_Audit {
      * l'historique complet reste, par construction, invérifiable (aucune
      * ligne n'existe avant elle).
      *
-     * @return int|null Id de la première ligne dont l'empreinte ne
-     *         correspond plus, ou null si la chaîne est intacte.
-     */
-    public static function verify_chain($limit = 1000) {
-        $report = self::verify_chain_report($limit);
-        return $report['rupture'];
-    }
-
-    /**
-     * Même vérification que verify_chain(), avec le nombre de lignes
-     * anonymisées (oubli d'une famille ou d'un enfant) acceptées via leur
-     * empreinte de contenu conservée — à afficher à part (PERF-05).
-     *
-     * @return array{rupture: ?int, anonymisees: int}
+     * @return array{rupture: ?int, anonymisees: int} Rupture : id de la
+     *         première ligne dont l'empreinte ne correspond plus, ou null
+     *         si la chaîne est intacte.
      */
     public static function verify_chain_report($limit = 1000) {
         global $wpdb;
@@ -522,6 +513,11 @@ class Psc_Audit {
     /* Conservation, suppression, oubli (étape 6)                          */
     /* ------------------------------------------------------------------ */
 
+    /** Tâche quotidienne psc_purge_audit_log : une action ne renvoie rien. */
+    public static function run_daily_purge() {
+        self::purge_expired();
+    }
+
     /**
      * Purge quotidienne (P1-11) : chaque ligne plus vieille que la durée de
      * rétention de SON niveau (options psc_audit_retention_{niveau}, cf.
@@ -535,7 +531,7 @@ class Psc_Audit {
      * Les lignes purgées qui forment le début de la table (aucune ligne
      * conservée avant elles) sont ensuite réellement supprimées : la plus
      * ancienne ligne survivante devient l'ancre de la vérification (cf.
-     * verify_chain()).
+     * verify_chain_report()).
      *
      * Lots de 1000 lignes par id croissant, avec une limite de temps par
      * exécution : ce qui n'est pas traité aujourd'hui l'est au passage
@@ -544,11 +540,6 @@ class Psc_Audit {
      *
      * @return int Nombre de lignes purgées (vidées) par ce passage.
      */
-    /** Tâche quotidienne psc_purge_audit_log (cf. purge_expired()). */
-    public static function run_daily_purge() {
-        self::purge_expired();
-    }
-
     public static function purge_expired($time_limit_seconds = 20, $now = null) {
         self::purge_fallback($now);
         if (self::chain_v2_from() <= 0) return 0;

@@ -179,7 +179,7 @@ WP_CLI::add_command('verify-migrations', function () {
         if ($r->empreinte_contenu !== psc_audit_content_hash($r->horodatage, $r->action, $r->acteur_type, $r->acteur_id, $r->objet_type, $r->objet_id, $r->resume)) $ecarts++;
     }
     $assert('4.16.0 : empreintes de contenu calculées en SQL = calcul PHP', $ecarts, 0);
-    $assert('4.16.0 : chaîne du journal valide', Psc_Audit::verify_chain(1000), null);
+    $assert('4.16.0 : chaîne du journal valide', Psc_Audit::verify_chain_report(1000)['rupture'], null);
 
     // 4.17.0 : tarifs et statut datés.
     $prix = function ($code) use ($wpdb) {

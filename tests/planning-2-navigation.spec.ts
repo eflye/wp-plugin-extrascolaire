@@ -11,23 +11,17 @@
  *    affiché, et les clics suivants le visent lui.
  */
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 
 interface SeedResult { parent_email: string; alice_id: number; bob_id: number; chloe_id: number; month: string }
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', WP, '--path=/var/www/html', '--allow-root', ...args], { encoding: 'utf8' });
-}
 
 function seed(): SeedResult {
-  const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
-  const line = out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{') && l.endsWith('}'));
-  return JSON.parse(line!) as SeedResult;
+  return runSeed<SeedResult>('seed-planning-2');
 }
 
 async function login(page: Page, email: string) {

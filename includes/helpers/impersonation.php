@@ -23,6 +23,7 @@ function psc_impersonation_action_policy() {
 
         // Écran intervenants indépendant du portail famille.
         'psc_sidscm_unlock'                      => 'hors_portail',
+        'psc_sidscm_lock'                        => 'hors_portail',
         'psc_sidscm_data'                        => 'hors_portail',
         'psc_sidscm_toggle'                      => 'hors_portail',
         'psc_sidscm_all_present'                 => 'hors_portail',
@@ -34,6 +35,9 @@ function psc_impersonation_action_policy() {
         // (SEC-02) : jeton à usage unique, sans session famille ; ne relève
         // pas du portail consulté par la mairie.
         'psc_cancel_email_change_link'           => 'hors_portail',
+        // Confirmation, depuis la page du lien reçu par la NOUVELLE adresse,
+        // du changement d'e-mail (SAU-05) : jeton, sans session famille.
+        'psc_confirm_email_change'               => 'hors_portail',
 
         // Écritures du planning.
         'psc_toggle_exception'                   => 'ecriture',

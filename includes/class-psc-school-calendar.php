@@ -131,7 +131,7 @@ class Psc_School_Calendar {
      * jours d'école, même quand la mairie configure ses propres plages de
      * vacances (une fermeture exceptionnelle n'est pas une vacation).
      * Utilisée par Psc_School_Year::day_status() — cf. la règle 1 de
-     * psc_is_declared() : hors jour d'école, toujours false.
+     * Psc_Planning::is_declared() : hors jour d'école, toujours false.
      */
     public static function is_manually_closed($date_str) {
         return self::manual_state($date_str) === true;
@@ -170,20 +170,14 @@ class Psc_School_Calendar {
         }
     }
 
-    public static function label($date_str) {
-        global $wpdb;
-        $row = $wpdb->get_row($wpdb->prepare(
-            'SELECT is_closed, label FROM ' . psc_table('school_calendar') . ' WHERE jour_date = %s',
-            $date_str
-        ));
-        return ($row && $row->is_closed) ? $row->label : false;
-    }
-
     /** Taille maximale d'un calendrier importé (le flux officiel pèse ~200 Ko). */
     const ICS_MAX_BYTES = 2097152;
 
     /** Redirections suivies au plus, chacune revalidée. */
     const ICS_MAX_REDIRECTS = 3;
+
+    /** Fermeture continue la plus longue admise à l'import (les grandes vacances en font ~60 jours). */
+    const MAX_CLOSURE_DAYS = 100;
 
     /**
      * Une URL de calendrier est-elle sûre à télécharger depuis le serveur ?
@@ -355,7 +349,7 @@ class Psc_School_Calendar {
                 return new WP_Error('psc_ics_aberrant', __('Calendrier refusé : il contient des dates aberrantes.', 'periscolaire-registration'));
             }
             if ($prev !== null && strtotime($date) - strtotime($prev) === DAY_IN_SECONDS) {
-                if (++$run > 100) {
+                if (++$run > self::MAX_CLOSURE_DAYS) {
                     return new WP_Error('psc_ics_aberrant', __('Calendrier refusé : une fermeture continue dépasse 100 jours.', 'periscolaire-registration'));
                 }
             } else {
@@ -479,9 +473,15 @@ class Psc_School_Calendar {
             $zones = explode('/', preg_replace('/^Zones? /', '', $zone_part));
             if (!in_array('C', $zones, true)) continue;
 
+            // Contrôlé ici, avant tout développement jour par jour : une date
+            // impossible ferait échouer DateTime, et un événement de
+            // plusieurs siècles épuiserait la mémoire avant sanity_check().
+            // Le calendrier est alors refusé en bloc, comme par sanity_check().
             $start = self::ics_date_to_ymd($m_start[1]);
             $end   = self::ics_date_to_ymd($m_end[1]);
-            if (!$start || !$end) continue;
+            if (!$start || !$end || strtotime($end) - strtotime($start) > self::MAX_CLOSURE_DAYS * DAY_IN_SECONDS) {
+                return new WP_Error('psc_ics_aberrant', __('Calendrier refusé : il contient des dates aberrantes.', 'periscolaire-registration'));
+            }
 
             $label = trim(preg_replace('/ - Zones?.*/', '', $summary));
 
@@ -505,7 +505,42 @@ class Psc_School_Calendar {
 
     private static function ics_date_to_ymd($ics_date) {
         if (!preg_match('/^(\d{4})(\d{2})(\d{2})$/', $ics_date, $m)) return false;
-        return "{$m[1]}-{$m[2]}-{$m[3]}";
+        return psc_valid_date("{$m[1]}-{$m[2]}-{$m[3]}");
+    }
+
+    /**
+     * Regroupe les jours fermés consécutifs de même libellé (et, si
+     * $by_source, de même source) en périodes : un affichage lisible plutôt
+     * qu'une liste de ~150 lignes, et les étés d'où se déduisent les
+     * années candidates.
+     *
+     * @param object[] $rows      Lignes de psc_school_calendar triées par date.
+     * @param bool     $by_source Couper une période quand la source change.
+     * @return array<int, array{start: string, end: string, label: string, source: ?string, count: int}>
+     */
+    public static function group_closed_days($rows, $by_source = true) {
+        $groups = array();
+        $current = null;
+
+        foreach ($rows as $row) {
+            if (!$row->is_closed) continue;
+            $source = $by_source ? $row->source : null;
+
+            $is_next_day = $current && (strtotime($row->jour_date) - strtotime($current['end'])) === DAY_IN_SECONDS;
+            if ($current && $is_next_day && $row->label === $current['label'] && $source === $current['source']) {
+                $current['end'] = $row->jour_date;
+                $current['count']++;
+            } else {
+                if ($current) $groups[] = $current;
+                $current = array(
+                    'start' => $row->jour_date, 'end' => $row->jour_date,
+                    'label' => $row->label, 'source' => $source, 'count' => 1,
+                );
+            }
+        }
+        if ($current) $groups[] = $current;
+
+        return $groups;
     }
 
     /**
@@ -520,24 +555,10 @@ class Psc_School_Calendar {
         global $wpdb;
         $t = psc_table('school_calendar');
         $rows = $wpdb->get_results(
-            "SELECT jour_date, label FROM $t WHERE is_closed = 1 ORDER BY jour_date"
+            "SELECT jour_date, label, is_closed FROM $t WHERE is_closed = 1 ORDER BY jour_date"
         );
-
-        // Regroupe les jours consécutifs de même libellé en périodes
-        // (même principe que Psc_Admin::group_closed_days(), réimplémenté
-        // ici pour ne pas créer de dépendance entre les deux classes).
-        $periods = array();
-        $current = null;
-        foreach ($rows as $r) {
-            $is_next_day = $current && (strtotime($r->jour_date) - strtotime($current['end'])) === DAY_IN_SECONDS;
-            if ($current && $is_next_day && $r->label === $current['label']) {
-                $current['end'] = $r->jour_date;
-            } else {
-                if ($current) $periods[] = $current;
-                $current = array('start' => $r->jour_date, 'end' => $r->jour_date, 'label' => $r->label);
-            }
-        }
-        if ($current) $periods[] = $current;
+        // Périodes de même libellé, quelle que soit leur source.
+        $periods = self::group_closed_days($rows, false);
 
         $summers = array_values(array_filter($periods, function ($p) {
             return strpos(remove_accents(mb_strtolower($p['label'])), 'ete') !== false;
@@ -628,6 +649,17 @@ class Psc_School_Calendar {
      * @return array {registrations: int, families: {parent_id: {email, nom, items: object[]}}}
      */
     private static function families_for(array $dates, callable $pick) {
+        return self::families_by_pick($dates, array($pick))[0];
+    }
+
+    /**
+     * families_for() pour plusieurs sélections sur les mêmes jours : enfants
+     * et cartes ne sont résolus qu'une fois.
+     *
+     * @param callable[] $picks Sélections, par clé.
+     * @return array Résultat de families_for() pour chaque clé de $picks.
+     */
+    private static function families_by_pick(array $dates, array $picks) {
         global $wpdb;
         $t_child = psc_table('children');
         $t_par   = psc_table('parents');
@@ -646,50 +678,49 @@ class Psc_School_Calendar {
              WHERE p.active = 1 AND $enrolled
              ORDER BY p.email, c.nom"
         );
-        if (!$children) {
-            return array('registrations' => 0, 'families' => array());
-        }
+        $map = $children ? Psc_Planning::declared_map(wp_list_pluck($children, 'id'), $dates) : array();
 
-        $map = Psc_Planning::declared_map(wp_list_pluck($children, 'id'), $dates);
+        $out = array();
+        foreach ($picks as $key => $pick) {
+            $by_family = array();
+            $count = 0;
+            foreach ((array) $children as $c) {
+                foreach ($dates as $date) {
+                    $items = call_user_func($pick, isset($map[$c->id][$date]) ? $map[$c->id][$date] : array());
+                    if (!$items) continue;
 
-        $by_family = array();
-        $count = 0;
-        foreach ($children as $c) {
-            foreach ($dates as $date) {
-                $items = call_user_func($pick, isset($map[$c->id][$date]) ? $map[$c->id][$date] : array());
-                if (!$items) continue;
-
-                $pid = (int) $c->parent_id;
-                if (!isset($by_family[$pid])) {
-                    $by_family[$pid] = array(
-                        'email' => $c->email,
-                        'nom'   => $c->parent_nom,
-                        'items' => array(),
-                    );
-                }
-                foreach ($items as $item) {
-                    $count++;
-                    $by_family[$pid]['items'][] = (object) array_merge(array(
-                        'child_id'     => (int) $c->id,
-                        'child_nom'    => $c->child_nom,
-                        'child_prenom' => $c->child_prenom,
-                        'jour_date'    => $date,
-                    ), $item);
+                    $pid = (int) $c->parent_id;
+                    if (!isset($by_family[$pid])) {
+                        $by_family[$pid] = array(
+                            'email' => $c->email,
+                            'nom'   => $c->parent_nom,
+                            'items' => array(),
+                        );
+                    }
+                    foreach ($items as $item) {
+                        $count++;
+                        $by_family[$pid]['items'][] = (object) array_merge(array(
+                            'child_id'     => (int) $c->id,
+                            'child_nom'    => $c->child_nom,
+                            'child_prenom' => $c->child_prenom,
+                            'jour_date'    => $date,
+                        ), $item);
+                    }
                 }
             }
+            $out[$key] = array(
+                'registrations' => $count,
+                'families'      => $by_family,
+            );
         }
-
-        return array(
-            'registrations' => $count,
-            'families'      => $by_family,
-        );
+        return $out;
     }
 
     /**
      * Ferme manuellement un jour : même chemin que close_range() sur une
      * plage d'un jour (récapitulatif par famille envoyé hors requête).
      * Le planning étant calculé (rythme + exceptions), il n'y a rien à
-     * supprimer en base : psc_is_declared() retourne false pour un jour
+     * supprimer en base : Psc_Planning::is_declared() retourne false pour un jour
      * fermé, la facturation et les listes s'ajustent d'elles-mêmes.
      *
      * @return array|WP_Error Familles concernées (cf. affected_families()).
@@ -716,7 +747,7 @@ class Psc_School_Calendar {
         if (!$date_debut || !$date_fin || strtotime($date_fin) < strtotime($date_debut)) {
             return new WP_Error('invalid_date', __('Dates invalides.', 'periscolaire-registration'));
         }
-        $label = $label !== '' ? sanitize_text_field($label) : 'Fermeture exceptionnelle';
+        $label = $label !== '' ? sanitize_text_field($label) : __('Fermeture exceptionnelle', 'periscolaire-registration');
 
         $start = new DateTime($date_debut);
         $end   = new DateTime($date_fin);
@@ -987,18 +1018,18 @@ class Psc_School_Calendar {
      */
     public static function affected_families_for_service($date_str, $service) {
         $forf = psc_forfait_code();
-        return array(
-            'direct' => self::families_for(array($date_str), function (array $day) use ($service, $forf) {
+        return self::families_by_pick(array($date_str), array(
+            'direct' => function (array $day) use ($service, $forf) {
                 return (!empty($day[$service]) && empty($day[$forf])) ? array(array('service' => $service)) : array();
-            }),
-            'forf' => self::families_for(array($date_str), function (array $day) use ($service, $forf) {
+            },
+            'forf' => function (array $day) use ($service, $forf) {
                 if (empty($day[$forf])) return array();
                 return array(array(
                     'service'   => $forf,
                     'remaining' => array_values(array_diff(psc_day_slots($day), array($service))),
                 ));
-            }),
-        );
+            },
+        ));
     }
 
     /**
@@ -1007,7 +1038,7 @@ class Psc_School_Calendar {
      * (service_closures) et notifie les familles concernées.
      *
      * Le planning étant calculé, il n'y a plus rien à supprimer ni à
-     * convertir en base : psc_is_declared() retourne false pour la
+     * convertir en base : Psc_Planning::is_declared() retourne false pour la
      * prestation fermée, et un forfait qui perd une de ses composantes
      * n'est jamais facturé « moins un service » — il retombe de lui-même
      * sur les prestations restantes (la règle de facturation compte les
@@ -1021,7 +1052,7 @@ class Psc_School_Calendar {
         if (!in_array($service, psc_unit_services(), true)) {
             return new WP_Error('invalid_service', __('Prestation invalide.', 'periscolaire-registration'));
         }
-        $label = $label !== '' ? sanitize_text_field($label) : 'Fermeture exceptionnelle';
+        $label = $label !== '' ? sanitize_text_field($label) : __('Fermeture exceptionnelle', 'periscolaire-registration');
 
         $affected = self::affected_families_for_service($date_str, $service);
 

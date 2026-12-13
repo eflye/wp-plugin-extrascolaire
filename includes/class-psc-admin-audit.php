@@ -96,11 +96,6 @@ class Psc_Admin_Audit {
 
         $families = $wpdb->get_results('SELECT id, nom, prenom, email FROM ' . psc_table('parents') . ' ORDER BY nom, prenom, email');
 
-        $failures = (int) get_option('psc_audit_failures', 0);
-        $unknown_actions = get_option('psc_audit_unknown_actions', array());
-        $unknown_actions = is_array($unknown_actions) ? array_values(array_diff($unknown_actions, array_keys(psc_audit_action_registry()))) : array();
-        if (!is_array($unknown_actions)) $unknown_actions = array();
-
         $retention_refused = isset($_GET['refus']) ? array_values(array_intersect(explode(',', sanitize_text_field(wp_unslash($_GET['refus']))), array('critique', 'normal', 'volumineux'))) : array();
 
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
@@ -111,7 +106,7 @@ class Psc_Admin_Audit {
         // fois par requête, sans les résultats affichés (les filtres
         // suffisent à documenter ce qui a été consulté).
         Psc_Audit::log('audit.consultation', array(
-            'meta'   => array('filtres' => array_diff_key($filters, array('page' => true))),
+            'meta'   => array('filtres' => self::logged_filters($filters, array('page'))),
             'resume' => __('Consultation du journal d’audit.', 'periscolaire-registration'),
         ));
 
@@ -280,6 +275,20 @@ class Psc_Admin_Audit {
      * avec le reste du journal, qui privilégie la trace de l'intention à la
      * confirmation de son achèvement complet.
      */
+    /**
+     * Filtres recopiés dans la ligne de consultation ou d'export. La
+     * recherche libre n'y figure que par sa présence : un nom tapé par
+     * l'agent survivrait sinon, dans une ligne sans famille, à l'effacement
+     * du foyer.
+     */
+    private static function logged_filters(array $filters, array $omit) {
+        $logged = array_diff_key($filters, array_flip($omit));
+        if (array_key_exists('recherche', $logged)) {
+            $logged['recherche'] = $logged['recherche'] !== '';
+        }
+        return $logged;
+    }
+
     private static function log_export($format, array $filters, $count, $resultat = 'succes') {
         Psc_Audit::log('audit.export', array(
             'resultat' => $resultat,
@@ -288,7 +297,7 @@ class Psc_Admin_Audit {
                 'lignes'  => $count,
                 'du'      => $filters['du'],
                 'au'      => $filters['au'],
-                'filtres' => array_diff_key($filters, array('page' => true, 'du' => true, 'au' => true)),
+                'filtres' => self::logged_filters($filters, array('page', 'du', 'au')),
             ),
             'resume' => sprintf(
                 /* translators: 1: format (csv/ods), 2: number of rows */
@@ -319,18 +328,12 @@ class Psc_Admin_Audit {
 
         $filename = 'journal-audit-' . $filters['du'] . '_' . $filters['au'] . '-' . gmdate('Ymd-His') . '.csv';
 
-        nocache_headers();
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('X-Content-Type-Options: nosniff');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 pour Excel
-        fputcsv($out, self::export_headers(), ';');
+        $out = psc_csv_start($filename);
+        psc_csv_put($out, self::export_headers());
 
         $flush_counter = 0;
         Psc_Audit::stream($filters, function ($row) use ($out, &$flush_counter) {
-            fputcsv($out, array_map('psc_csv_escape', self::export_row($row)), ';');
+            psc_csv_put($out, array_map('psc_csv_escape', self::export_row($row)));
             $flush_counter++;
             if ($flush_counter % 500 === 0) {
                 flush();

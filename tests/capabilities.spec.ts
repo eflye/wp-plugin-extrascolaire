@@ -8,10 +8,9 @@
  * psc_view_health.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const PASSWORD = 'Habilitations-E2E-2026';
 const EMAIL = 'habilitations.e2e@example.test';
 // Texte libre supprimé (RGPD-10) : l'écran affiche le signalement.
@@ -25,11 +24,7 @@ const USERS = {
 };
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function login(name: string): string {
@@ -140,13 +135,51 @@ test.describe('Habilitations du backoffice', () => {
     await expect(childRow(page)).toContainText(ALLERGY);
   });
 
+  // SAC-03 : edit_user est accordé sur soi-même ; la rubrique n'est donc
+  // ni affichée ni enregistrée sur son propre profil.
+  test('un agent « Configuration » ne modifie pas ses propres habilitations', async ({ page }) => {
+    await loginAs(page, login('configuration'), PASSWORD);
+    await page.goto(`${APP_BASE}/wp-admin/profile.php`);
+    await expect(page.locator('#your-profile')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Habilitations périscolaires' })).toHaveCount(0);
+    await expect(page.locator('input[name="psc_caps[]"]')).toHaveCount(0);
+
+    const caps = wpEval(`$u=get_user_by('login','${login('configuration')}'); wp_set_current_user($u->ID);
+      $_POST=array('psc_user_capabilities_nonce'=>wp_create_nonce('psc_user_capabilities'),'psc_caps'=>array_keys(psc_domain_capabilities()));
+      do_action('personal_options_update',$u->ID); Psc_Admin::save_user_capabilities($u->ID);
+      $u=get_user_by('id',$u->ID); echo implode(',',array_keys(array_filter($u->caps)));`);
+    expect(caps.split(',').filter((cap) => cap.startsWith('psc_')).sort()).toEqual(['psc_manage_config']);
+  });
+
+  // ADM-05 : une habilitation du rôle n'est jamais copiée sur le compte,
+  // sans quoi elle survivrait à une rétrogradation.
+  test('les habilitations d’un administrateur restent portées par son rôle', async ({ page }) => {
+    const target = login('promu');
+    try {
+      const id = wpEval(`$id=wp_insert_user(array('user_login'=>'${target}','user_pass'=>'${PASSWORD}','user_email'=>'${target}@example.test','role'=>'administrator')); echo (int)$id;`);
+      await loginAs(page, 'admin', 'admin');
+      await page.goto(`${APP_BASE}/wp-admin/user-edit.php?user_id=${id}`);
+      const audit = page.locator('#psc-cap-psc_view_audit');
+      await expect(audit).toBeChecked();
+      await expect(audit).toBeDisabled();
+      await expect(page.locator('#psc-cap-psc_view_audit-role')).toHaveText('Accordée par le rôle');
+      await page.locator('#submit').click();
+      await expect(page.locator('#message')).toBeVisible();
+
+      const after = wpEval(`$admin=get_user_by('login','admin'); wp_set_current_user($admin->ID);
+        $_POST=array('psc_user_capabilities_nonce'=>wp_create_nonce('psc_user_capabilities'),'psc_caps'=>array_keys(psc_domain_capabilities()));
+        Psc_Admin::save_user_capabilities(${id});
+        $u=new WP_User(${id}); $own=array_filter(array_keys($u->caps),function($c){return strpos($c,'psc_')===0;});
+        $u->set_role('subscriber'); $u=new WP_User(${id});
+        echo json_encode(array('own'=>array_values($own),'audit'=>$u->has_cap('psc_view_audit')));`);
+      expect(JSON.parse(after)).toEqual({ own: [], audit: false });
+    } finally {
+      wpEval(`require_once ABSPATH.'wp-admin/includes/user.php'; $u=get_user_by('login','${target}'); if($u) wp_delete_user((int)$u->ID); echo 'ok';`);
+    }
+  });
+
   test('aucun endpoint admin n’accepte un profil hors de son domaine', () => {
-    const out = execFileSync(
-      ENGINE,
-      ['exec', CONTAINER, 'php', WP, '--allow-root', '--path=/var/www/html', 'eval-file',
-        '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/capabilities-matrix.php'],
-      { encoding: 'utf8' }
-    ).trim().split('\n').pop() ?? '{}';
+    const out = wp('eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/capabilities-matrix.php').trim().split('\n').pop() ?? '{}';
     const result = JSON.parse(out) as { ok: boolean; endpoints: number; failures: string[] };
     expect(result.failures).toEqual([]);
     expect(result.ok).toBe(true);

@@ -200,6 +200,55 @@ function psc_ensure_private_dir_now($dir) {
 }
 
 /**
+ * Fichier de travail portant des données bancaires (mandat SEPA, export des
+ * prélèvements) : créé vide dans tmp/ du répertoire privé plutôt que dans
+ * le répertoire temporaire du système, lisible par le seul propriétaire,
+ * et supprimé en fin de requête même si le script est interrompu (client
+ * déconnecté pendant le téléchargement, erreur fatale). Ce qui échapperait
+ * encore est balayé par psc_purge_private_tmp().
+ *
+ * @param string $prefix Début du nom du fichier.
+ * @param string $suffix Extension, point compris.
+ * @return string|false Chemin absolu, ou false si le fichier n'a pu être créé.
+ */
+function psc_private_temp_file($prefix, $suffix = '') {
+    $dir = psc_private_path('tmp');
+    if ($dir === '' || (!is_dir($dir) && !wp_mkdir_p($dir))) {
+        return false;
+    }
+    $path = $dir . '/' . $prefix . wp_generate_password(16, false, false) . $suffix;
+    $handle = @fopen($path, 'x'); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+    if (!$handle) {
+        return false;
+    }
+    fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    @chmod($path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    register_shutdown_function(function () use ($path) {
+        if (file_exists($path)) @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    });
+    return $path;
+}
+
+/**
+ * Supprime les fichiers de travail de tmp/ vieux de plus d'un jour
+ * (tâche quotidienne de rétention).
+ *
+ * @return int Nombre de fichiers supprimés.
+ */
+function psc_purge_private_tmp($now = null) {
+    $dir = psc_private_path('tmp');
+    if ($dir === '' || !is_dir($dir)) {
+        return 0;
+    }
+    $cutoff = ($now === null ? time() : (int) $now) - DAY_IN_SECONDS;
+    $removed = 0;
+    foreach ((array) glob($dir . '/*') as $file) {
+        if (is_string($file) && is_file($file) && filemtime($file) < $cutoff && @unlink($file)) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    }
+    return $removed;
+}
+
+/**
  * URL publique correspondant au répertoire privé, ou null s'il est hors de
  * la racine web (auquel cas il n'y a rien à vérifier).
  */
@@ -215,6 +264,12 @@ function psc_private_dir_url() {
     $wp_dir = wp_normalize_path(trailingslashit(WP_CONTENT_DIR));
     if (strpos($dir, $wp_dir) === 0) {
         return trailingslashit(content_url()) . ltrim(substr($dir, strlen($wp_dir)), '/');
+    }
+
+    // Ailleurs sous la racine WordPress (PSC_PRIVATE_DIR = ABSPATH . 'psc-private'…).
+    $abs_dir = wp_normalize_path(trailingslashit(ABSPATH));
+    if (strpos($dir, $abs_dir) === 0) {
+        return trailingslashit(site_url()) . ltrim(substr($dir, strlen($abs_dir)), '/');
     }
 
     return null; // hors racine web : inatteignable par construction
@@ -266,6 +321,14 @@ function psc_pdf_declares_active_content($body) {
         }
     }
     $plain .= substr($body, $pos);
+
+    // Un nom PDF peut écrire tout caractère sous la forme #xx, que les
+    // lecteurs décodent : « /#4AS » vaut « /JS ».
+    $plain = (string) preg_replace_callback('~/[^\s/<>\[\]()%{}]+~', function ($name) {
+        return (string) preg_replace_callback('~#([0-9A-Fa-f]{2})~', function ($hex) {
+            return chr((int) hexdec($hex[1]));
+        }, $name[0]);
+    }, $plain);
 
     return (bool) preg_match('~/(JavaScript|JS|Launch|EmbeddedFile)\b~', $plain);
 }
@@ -368,10 +431,15 @@ function psc_validate_document_file($path, $name, $max_size) {
  * elle-même, au même format, si l'insertion en base échoue (cf. sa
  * documentation) — un seul repli à maintenir, pas deux.
  *
+ * Le contexte rattache la ligne à son foyer, à son enfant et à son objet :
+ * sans lui, le téléchargement n'apparaît pas dans le journal filtré d'une
+ * famille ou d'un enfant, ni dans le périmètre de leur effacement.
+ *
  * @param string $kind     Nature du document (« assurance », « facture », « factures », « prelevements », « conversation_attachment »).
  * @param string $rel_path Chemin relatif stocké en base.
+ * @param array  $context  famille_id, enfant_id, objet_id, resume, meta (fusionné), tous facultatifs.
  */
-function psc_log_download($kind, $rel_path) {
+function psc_log_download($kind, $rel_path, array $context = array()) {
     $actions = array(
         'assurance'    => array('action' => 'assurance.telechargement', 'objet' => 'assurance'),
         'facture'      => array('action' => 'facture.telechargement', 'objet' => 'facture'),
@@ -383,9 +451,67 @@ function psc_log_download($kind, $rel_path) {
     $entry = isset($actions[$kind]) ? $actions[$kind] : array('action' => 'inconnu.action', 'objet' => null);
 
     if (class_exists('Psc_Audit')) {
+        $meta = array('type' => (string) $kind, 'fichier' => (string) $rel_path);
+        if (!empty($context['meta']) && is_array($context['meta'])) {
+            $meta = array_merge($meta, $context['meta']);
+        }
         Psc_Audit::log($entry['action'], array(
             'objet_type' => $entry['objet'],
-            'meta'       => array('type' => (string) $kind, 'fichier' => (string) $rel_path),
+            'objet_id'   => isset($context['objet_id']) ? (int) $context['objet_id'] : null,
+            'famille_id' => isset($context['famille_id']) ? (int) $context['famille_id'] : null,
+            'enfant_id'  => isset($context['enfant_id']) ? (int) $context['enfant_id'] : null,
+            'resume'     => isset($context['resume']) ? (string) $context['resume'] : null,
+            'meta'       => $meta,
         ));
     }
+}
+
+/**
+ * Envoie un fichier déjà autorisé et journalisé par l'appelant, puis
+ * termine la requête : en-têtes privés, type, nom entre guillemets,
+ * taille, nosniff.
+ *
+ * @param string      $path         Chemin absolu du fichier.
+ * @param string      $filename     Nom proposé au navigateur (assaini ici).
+ * @param string|null $content_type Type MIME ; deviné par l'extension si null.
+ * @param string      $disposition  'inline' (affiché) ou 'attachment' (téléchargé).
+ */
+function psc_send_file($path, $filename, $content_type = null, $disposition = 'inline') {
+    if ($content_type === null) {
+        $filetype = wp_check_filetype($path);
+        $content_type = $filetype['type'] ?: 'application/octet-stream';
+    }
+    nocache_headers();
+    header('Content-Type: ' . $content_type);
+    header('Content-Disposition: ' . ($disposition === 'attachment' ? 'attachment' : 'inline') . '; filename="' . sanitize_file_name($filename) . '"');
+    header('Content-Length: ' . filesize($path));
+    header('X-Content-Type-Options: nosniff');
+    readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    exit;
+}
+
+/**
+ * Ouvre un export CSV envoyé au navigateur : en-têtes privés, nom entre
+ * guillemets, nosniff, puis BOM UTF-8 pour Excel. Les lignes s'écrivent
+ * avec psc_csv_put().
+ *
+ * @return resource
+ */
+function psc_csv_start($filename) {
+    nocache_headers();
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . sanitize_file_name($filename) . '"');
+    header('X-Content-Type-Options: nosniff');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    return $out;
+}
+
+/**
+ * Une ligne CSV au format des exports du plugin : point-virgule,
+ * guillemets doubles, sans caractère d'échappement (RFC 4180 ; le
+ * défaut « \ » est déprécié à partir de PHP 8.4).
+ */
+function psc_csv_put($handle, array $fields) {
+    return fputcsv($handle, $fields, ';', '"', '');
 }

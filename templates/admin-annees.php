@@ -138,7 +138,7 @@ if ($planning_year):
 <tbody>
 <?php foreach ($planning_holidays as $h => $h_label): ?>
 <tr>
-<td><?php echo esc_html(psc_day_label($h) . ' ' . date_i18n('d/m/Y', strtotime($h))); ?></td>
+<td><?php echo esc_html(psc_day_date_label($h)); ?></td>
 <td><?php echo esc_html($h_label !== null && $h_label !== '' ? $h_label : __('Férié', 'periscolaire-registration')); ?></td>
 <td>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" onsubmit="return confirm('<?php echo esc_attr(__('Retirer ce jour des jours fériés ? Il redevient un jour d\'école.', 'periscolaire-registration')); ?>');">
@@ -175,7 +175,7 @@ if ($planning_year):
 <h2>⚠ <?php esc_html_e('Confirmation nécessaire', 'periscolaire-registration'); ?></h2>
 <p>
     <?php if ($pending['date_debut'] === $pending['date_fin']): ?>
-    <?php esc_html_e('Fermer le', 'periscolaire-registration'); ?> <strong><?php echo esc_html(psc_day_label($pending['date_debut']) . ' ' . date_i18n('d/m/Y', strtotime($pending['date_debut']))); ?></strong>
+    <?php esc_html_e('Fermer le', 'periscolaire-registration'); ?> <strong><?php echo esc_html(psc_day_date_label($pending['date_debut'])); ?></strong>
     <?php else: ?>
     <?php esc_html_e('Fermer la période du', 'periscolaire-registration'); ?> <strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($pending['date_debut']))); ?></strong>
     <?php esc_html_e('au', 'periscolaire-registration'); ?> <strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($pending['date_fin']))); ?></strong>
@@ -320,7 +320,7 @@ if ($planning_year):
 <?php wp_nonce_field('psc_delete_school_year'); ?>
 <input type="hidden" name="action" value="psc_delete_school_year">
 <input type="hidden" name="id" value="<?php echo esc_attr($y->id); ?>">
-<button class="button" onclick="return confirm('<?php echo esc_js(__("Supprimer définitivement l'année", 'periscolaire-registration')); ?> <?php echo esc_js($y->year_key); ?> <?php echo esc_js(__("? Les inscriptions des enfants pour cette année (classe, justificatif d'assurance) seront supprimées.", 'periscolaire-registration')); ?>');" data-testid="year-delete-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
+<button class="button" onclick="<?php echo esc_attr(psc_confirm_onclick(__("Supprimer définitivement l'année", 'periscolaire-registration') . ' ' . $y->year_key . ' ' . __("? Les inscriptions des enfants pour cette année (classe, justificatif d'assurance) seront supprimées.", 'periscolaire-registration'))); ?>" data-testid="year-delete-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
 </form>
 <?php endif; ?>
 </td>

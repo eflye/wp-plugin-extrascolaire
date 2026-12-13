@@ -91,6 +91,22 @@
 
     function init() {
         document.querySelectorAll('[data-bank-validation]').forEach(function (field) {
+            // Erreur affichée sous le champ et reliée par aria-describedby :
+            // reportValidity() à la perte du focus ramènerait le focus sur
+            // le champ et piégerait la navigation au clavier.
+            var message = document.createElement('p');
+            message.id = (field.id || field.name) + '-bank-error';
+            message.className = 'psc-bank-error';
+            message.setAttribute('aria-live', 'polite');
+            field.insertAdjacentElement('afterend', message);
+            field.setAttribute('aria-describedby', ((field.getAttribute('aria-describedby') || '') + ' ' + message.id).trim());
+
+            function report(invalid) {
+                if (invalid) field.setAttribute('aria-invalid', 'true');
+                else field.removeAttribute('aria-invalid');
+                message.textContent = invalid ? field.dataset.bankError : '';
+            }
+
             function validate() {
                 // Les IBAN saisis servent au prélèvement SEPA : un IBAN
                 // valide hors zone serait refusé à l'export (psc_iban_in_sepa_zone).
@@ -104,16 +120,23 @@
             // Revérifier aussi les valeurs remplies par script avant l’envoi.
             if (field.form) field.form.addEventListener('submit', function (event) {
                 validate();
+                report(!field.disabled && field.validity.customError);
                 if (!field.checkValidity()) {
                     event.preventDefault();
                     field.reportValidity();
                 }
             });
-            field.addEventListener('input', validate);
-            field.addEventListener('change', validate);
+            // Pendant la saisie, l'erreur s'efface dès que la valeur est
+            // corrigée ; elle n'est (ré)affichée qu'en quittant le champ.
+            function revalidate() {
+                validate();
+                if (!field.validity.customError || field.disabled) report(false);
+            }
+            field.addEventListener('input', revalidate);
+            field.addEventListener('change', revalidate);
             field.addEventListener('blur', function () {
                 validate();
-                if (!field.disabled && field.value) field.reportValidity();
+                report(!field.disabled && field.validity.customError);
             });
             validate();
         });

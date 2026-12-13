@@ -1,0 +1,32 @@
+/* ===================================================================
+   Police du portail famille et de l'écran intervenants, partagée par
+   portal.css et sidscm.css (handle psc-fonts).
+   =================================================================== */
+
+/* ---- Police auto-hébergée (jamais de requête vers Google Fonts —
+   cohérent avec la position RGPD du projet : aucune donnée envoyée à un
+   tiers). Une seule famille pour tout le portail (titres compris) —
+   direction "Habit de Marianne" : discipline proche du Système de Design
+   de l'État sans en reprendre la police Marianne elle-même. Public Sans
+   (USWDS, SIL OFL) est son équivalent le plus proche déjà disponible :
+   même filiation grotesque humaniste pensée pour un service public.
+   Fichier variable converti depuis la version officielle
+   github.com/uswds/public-sans (v2.001, licence OFL). L'italique n'est
+   plus utilisé nulle part dans cette direction ; le fichier reste
+   chargé pour ne pas casser un <em>/<i> égaré. ---- */
+@font-face {
+    font-family: 'Public Sans';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/publicsans-variable.woff2') format('woff2-variations'),
+         url('../fonts/publicsans-variable.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Public Sans';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/publicsans-italic-variable.woff2') format('woff2-variations'),
+         url('../fonts/publicsans-italic-variable.woff2') format('woff2');
+}

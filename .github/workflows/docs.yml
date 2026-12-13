@@ -1,4 +1,4 @@
-# Documentation administrateur (MkDocs Material), cf. docs-plan/PLAN.md
+# Documentation administrateur (MkDocs Material, sources dans documentation/)
 #
 # Deux jobs, volontairement séparés : `build` s'exécute aussi bien sur une
 # pull request que sur `main`, il ne porte donc aucune permission
@@ -15,11 +15,13 @@ on:
       - "documentation/**"
       - "mkdocs.yml"
       - "requirements.txt"
+      - "scripts/docs-a11y/**"
   pull_request:
     paths:
       - "documentation/**"
       - "mkdocs.yml"
       - "requirements.txt"
+      - "scripts/docs-a11y/**"
 
 # Une pull request mise à jour plusieurs fois de suite n'a besoin que du
 # dernier build ; un déploiement sur main non plus.
@@ -46,6 +48,23 @@ jobs:
 
       - name: Build strict
         run: mkdocs build --strict
+
+      # Contrôle axe de toutes les pages construites (scripts/docs-a11y) :
+      # une violation sérieuse ou critique fait échouer le build.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Installe Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Accessibilité des pages (axe)
+        run: node scripts/docs-a11y/check.mjs
 
       - name: Prépare l'artefact Pages
         if: github.ref == 'refs/heads/main'

@@ -4,37 +4,9 @@
    (connexion, demande d'inscription) qui gardent frontend.css.
    Classes fonctionnelles réutilisées telles quelles depuis frontend.css/
    frontend.js (comportement inchangé, cf. handoff "ne pas changer la
-   logique serveur") : .psc-check, .psc-month-block, .psc-toast,
+   logique serveur") : .psc-check, .psc-toast,
    .psc-notice, .psc-error, .psc-row-locked, #psc-confirm(-feedback).
    =================================================================== */
-
-/* ---- Police auto-hébergée (jamais de requête vers Google Fonts —
-   cohérent avec la position RGPD du projet : aucune donnée envoyée à un
-   tiers). Une seule famille pour tout le portail (titres compris) —
-   direction "Habit de Marianne" : discipline proche du Système de Design
-   de l'État sans en reprendre la police Marianne elle-même. Public Sans
-   (USWDS, SIL OFL) est son équivalent le plus proche déjà disponible :
-   même filiation grotesque humaniste pensée pour un service public.
-   Fichier variable converti depuis la version officielle
-   github.com/uswds/public-sans (v2.001, licence OFL). L'italique n'est
-   plus utilisé nulle part dans cette direction ; le fichier reste
-   chargé pour ne pas casser un <em>/<i> égaré. ---- */
-@font-face {
-    font-family: 'Public Sans';
-    font-style: normal;
-    font-weight: 100 900;
-    font-display: swap;
-    src: url('../fonts/publicsans-variable.woff2') format('woff2-variations'),
-         url('../fonts/publicsans-variable.woff2') format('woff2');
-}
-@font-face {
-    font-family: 'Public Sans';
-    font-style: italic;
-    font-weight: 100 900;
-    font-display: swap;
-    src: url('../fonts/publicsans-italic-variable.woff2') format('woff2-variations'),
-         url('../fonts/publicsans-italic-variable.woff2') format('woff2');
-}
 
 /* Le titre de page (H1 "wp-block-post-title") vient du modèle de page,
    pas du contenu éditable (donc hors de portée d'un filtre the_content) —
@@ -94,9 +66,6 @@ body.psc-portal-active main.site-main > .entry-content {
     margin: 0;
     padding: 0;
 }
-body.psc-portal-active main.site-main > .psc-portal {
-    flex: 1;
-}
 
 .psc-portal, .psc-guest {
     --psc-forest: #24405C;
@@ -118,6 +87,10 @@ body.psc-portal-active main.site-main > .psc-portal {
     --psc-rule: rgba(36, 64, 92, 0.22);
     --psc-rule-light: rgba(36, 64, 92, 0.15);
     --psc-rule-lighter: rgba(36, 64, 92, 0.1);
+    /* Sable (cases verrouillées) et rouge d'alerte, mêmes valeurs que
+       sidscm.css. */
+    --psc-line-light: #DCD3C9;
+    --psc-error: #9E4A4A;
 
     background: var(--psc-cream);
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
@@ -375,7 +348,7 @@ a.psc-portal-switch-link:focus-visible {
     background: var(--psc-gold);
     color: var(--psc-ink);
     border: none;
-    border-bottom: 3px solid #9A5B2E;
+    border-bottom: 3px solid var(--psc-gold-ink);
     padding: 11px 22px 8px;
     font-size: 12px;
     letter-spacing: 0.04em;
@@ -456,7 +429,7 @@ a.psc-portal-switch-link:focus-visible {
     background: var(--psc-gold);
     padding: 22px 24px;
     border: none;
-    border-bottom: 3px solid #9A5B2E;
+    border-bottom: 3px solid var(--psc-gold-ink);
 }
 .psc-portal-card--gold .psc-portal-card-label { color: var(--psc-ink); font-weight: 700; }
 .psc-portal-card--gold .psc-portal-btn-ink,
@@ -1015,8 +988,6 @@ a.psc-portal-switch-link:focus-visible {
     background: var(--psc-paper);
     color: var(--psc-forest);
 }
-.psc-portal-pill--pending { background: rgba(224, 138, 95, 0.18); color: #9C5230; }
-.psc-portal-pill--muted { background: none; color: var(--psc-stone); padding-left: 0; }
 
 /* ---- Mes enfants : formulaire d'ajout / édition inline ---- */
 .psc-portal-panel {
@@ -1085,6 +1056,9 @@ a.psc-portal-switch-link:focus-visible {
 .psc-portal-field-help { font-size: 12px; color: var(--psc-stone); margin: 6px 0 0; }
 .psc-portal-field-error { font-size: 13px; font-weight: 600; color: #b32d2e; margin: 6px 0 0; }
 .psc-portal-field-underline[aria-invalid="true"] { border-bottom: 2px solid #b32d2e; }
+/* Erreur d'IBAN ou de BIC posée par banking.js (vide tant que le champ est valide). */
+.psc-bank-error { font-size: 13px; font-weight: 600; color: #b32d2e; margin: 6px 0 0; }
+.psc-bank-error:empty { margin: 0; }
 /* Indicateur de focus porté par un contour, pas par la seule couleur d'un
    filet de 1 px (que le thème du site repose d'ailleurs en encre) :
    l'or assombri tient plus de 3:1 sur blanc et sur crème. */
@@ -1174,8 +1148,10 @@ a.psc-portal-switch-link:focus-visible {
 
 /* ---- Notices / toast : mêmes classes que frontend.css (comportement JS
    partagé), recolorées pour s'accorder à la palette du portail. ---- */
-.psc-portal .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
-.psc-portal .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
+.psc-portal .psc-notice-ok,
+.psc-guest .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
+.psc-portal .psc-notice-err,
+.psc-guest .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
 .psc-portal .psc-toast-close:hover { background: rgba(0, 0, 0, 0.08); }
 
 /* ---- Responsive : la sidebar bascule en barre horizontale sous 900px
@@ -1232,10 +1208,8 @@ a.psc-portal-switch-link:focus-visible {
     .psc-portal-table th,
     .psc-portal-table td { padding: 8px 10px; }
 
-    /* En-tête d'un mois repliable / d'un enfant : autorise le retour à la
-       ligne plutôt que de couper le texte (ex : "Aucun jour déclaré"). */
-    .psc-month-block > summary { gap: 8px; padding: 12px 14px; flex-wrap: wrap; }
-    .psc-month-summary { white-space: normal; }
+    /* En-tête d'un enfant : autorise le retour à la ligne plutôt que de
+       couper le texte. */
     .psc-portal-child-header { flex-wrap: wrap; }
     .psc-portal-diet-checks { flex-wrap: wrap; }
 }
@@ -1609,7 +1583,8 @@ a.psc-portal-switch-link:focus-visible {
     min-width: 0;
     font-size: 12px;
 }
-.psc-wizard-remove-btn {
+.psc-wizard-remove-btn,
+.psc-wizard-remove-pickup-btn {
     background: none;
     border: none;
     color: var(--psc-stone);
@@ -1637,13 +1612,6 @@ a.psc-portal-switch-link:focus-visible {
     border-top: 1px dashed var(--psc-rule-lighter);
 }
 .psc-wizard-pickup-title { font-size: 12px; color: var(--psc-stone); margin: 0 0 10px; }
-.psc-wizard-pickup-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 14px;
-    align-items: end;
-    margin-bottom: 12px;
-}
 .psc-wizard-add-pickup-btn {
     background: none;
     border: 1px dashed var(--psc-forest);
@@ -1654,16 +1622,6 @@ a.psc-portal-switch-link:focus-visible {
     cursor: pointer;
 }
 .psc-wizard-add-pickup-btn:disabled { opacity: 0.4; cursor: default; }
-.psc-wizard-remove-pickup-btn {
-    background: none;
-    border: none;
-    color: var(--psc-stone);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-decoration: underline;
-    cursor: pointer;
-    white-space: nowrap;
-}
 
 .psc-wizard-payment-cards { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
 .psc-wizard-payment-card {
@@ -1726,18 +1684,8 @@ a.psc-portal-switch-link:focus-visible {
     margin: 20px 0 0;
 }
 
-/* Champ piège anti-robot : masqué visuellement sans display:none. */
-.psc-guest .psc-hp {
-    position: absolute;
-    left: -9999px;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-}
-
-/* Notices / toast : mêmes classes que frontend.css, recolorées. */
-.psc-guest .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
-.psc-guest .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
+/* Toast et erreurs : mêmes classes que frontend.css, recolorées (notices
+   avec celles du portail). */
 .psc-guest .psc-toast-close:hover { background: rgba(0, 0, 0, 0.08); }
 .psc-guest .psc-error { display: block; font-size: 0.75em; color: #b32d2e; margin-top: 4px; line-height: 1.3; }
 
@@ -1796,12 +1744,12 @@ a.psc-portal-switch-link:focus-visible {
 }
 .psc-planning-switch-current { color: var(--psc-stone); font-weight: 500; }
 .psc-planning-switch-link {
-    color: #24405C;
+    color: var(--psc-forest);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
-.psc-planning-switch-link:hover { color: #9A5B2E; }
+.psc-planning-switch-link:hover { color: var(--psc-gold-ink); }
 
 /* ---- a. Frise de l'année : onze boutons (Sept. → Juil.), le compte
    de jours déclarés de la fratrie sur chaque mois. Mois courant en
@@ -1818,10 +1766,10 @@ a.psc-portal-switch-link:focus-visible {
     font-size: 9px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: #4E6C8D;
+    color: var(--psc-moss);
     font-weight: 600;
 }
-.psc-frieze-estimate { font-size: 12px; color: #24405C; font-weight: 600; }
+.psc-frieze-estimate { font-size: 12px; color: var(--psc-forest); font-weight: 600; }
 .psc-frieze {
     display: flex;
     gap: 4px;
@@ -1834,18 +1782,18 @@ a.psc-portal-switch-link:focus-visible {
     text-align: center;
     background: #fff;
     border: 1px solid rgba(36, 64, 92, 0.16);
-    color: #1A1A1A;
+    color: var(--psc-ink);
     font-size: 11.5px;
     font-weight: 500;
     letter-spacing: 0.04em;
     text-decoration: none;
     cursor: pointer;
 }
-.psc-frieze-btn:hover { border-color: #E08A5F; }
+.psc-frieze-btn:hover { border-color: var(--psc-gold); }
 .psc-frieze-btn.is-current {
-    background: #E08A5F;
-    border-color: #E08A5F;
-    color: #1A1A1A;
+    background: var(--psc-gold);
+    border-color: var(--psc-gold);
+    color: var(--psc-ink);
     font-weight: 700;
 }
 .psc-frieze-count {
@@ -1853,12 +1801,12 @@ a.psc-portal-switch-link:focus-visible {
     margin-top: 3px;
     font-size: 10px;
     font-weight: 600;
-    color: #4E6C8D;
+    color: var(--psc-moss);
 }
-.psc-frieze-btn.is-current .psc-frieze-count { color: #1A1A1A; }
+.psc-frieze-btn.is-current .psc-frieze-count { color: var(--psc-ink); }
 .psc-frieze-btn.is-zero .psc-frieze-count { color: var(--psc-stone); font-weight: 400; }
 /* Mois courant à zéro : l'encre, la pierre ne tenant pas sur l'abricot. */
-.psc-frieze-btn.is-current.is-zero .psc-frieze-count { color: #1A1A1A; }
+.psc-frieze-btn.is-current.is-zero .psc-frieze-count { color: var(--psc-ink); }
 
 /* ---- b. Onglets enfants : prénom + classe · jours du mois. Actif :
    fond #24405C, texte crème. ---- */
@@ -1875,7 +1823,7 @@ a.psc-portal-switch-link:focus-visible {
     padding: 11px 14px;
     background: #fff;
     border: 1px solid rgba(36, 64, 92, 0.18);
-    color: #1A1A1A;
+    color: var(--psc-ink);
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 15px;
@@ -1891,11 +1839,11 @@ a.psc-portal-switch-link:focus-visible {
     letter-spacing: 0.06em;
     color: var(--psc-stone);
 }
-.psc-child-tab:hover { border-color: #E08A5F; }
+.psc-child-tab:hover { border-color: var(--psc-gold); }
 .psc-child-tab.is-active {
-    background: #24405C;
-    border-color: #24405C;
-    color: #F2F3F5;
+    background: var(--psc-forest);
+    border-color: var(--psc-forest);
+    color: var(--psc-cream);
 }
 .psc-child-tab.is-active .psc-child-tab-meta { color: rgba(242, 243, 245, 0.75); }
 
@@ -1913,7 +1861,7 @@ a.psc-portal-switch-link:focus-visible {
 .psc-planning-panel {
     min-width: 0;
     background: #fff;
-    border: 1px solid rgba(36, 64, 92, 0.15);
+    border: 1px solid var(--psc-rule-light);
     padding: 18px 20px;
 }
 .psc-planning-panel--flush { padding: 0; }
@@ -1930,11 +1878,11 @@ a.psc-portal-switch-link:focus-visible {
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 17px;
-    color: #24405C;
+    color: var(--psc-forest);
 }
 .psc-panel-sub {
     font-size: 12.5px;
-    color: #4E6C8D;
+    color: var(--psc-moss);
     line-height: 1.5;
     margin: 4px 0 14px;
 }
@@ -1951,9 +1899,9 @@ a.psc-portal-switch-link:focus-visible {
     font-size: 10px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #4E6C8D;
+    color: var(--psc-moss);
     font-weight: 600;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.22);
+    border-bottom: 1px solid var(--psc-rule);
 }
 .psc-pattern-grid thead th:not(:first-child),
 .psc-exception-grid thead th:not(:first-child) {
@@ -1962,20 +1910,20 @@ a.psc-portal-switch-link:focus-visible {
     font-size: 10px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #4E6C8D;
+    color: var(--psc-moss);
 }
 .psc-pattern-grid tbody th {
     text-align: left;
     padding: 6px 8px 6px 0;
     font-weight: 500;
-    color: #1A1A1A;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.1);
+    color: var(--psc-ink);
+    border-bottom: 1px solid var(--psc-rule-lighter);
     white-space: nowrap;
 }
 .psc-pattern-grid td {
     text-align: center;
     padding: 5px 6px;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.1);
+    border-bottom: 1px solid var(--psc-rule-lighter);
 }
 .psc-pat-btn {
     width: 30px;
@@ -1985,14 +1933,14 @@ a.psc-portal-switch-link:focus-visible {
     font-weight: 700;
     background: transparent;
     border: 1px solid rgba(36, 64, 92, 0.3);
-    color: #1A1A1A;
+    color: var(--psc-ink);
     padding: 0;
 }
-.psc-pat-btn:hover { border-color: #E08A5F; }
+.psc-pat-btn:hover { border-color: var(--psc-gold); }
 .psc-pat-btn.is-on {
-    background: #E08A5F;
-    border-color: #E08A5F;
-    color: #1A1A1A;
+    background: var(--psc-gold);
+    border-color: var(--psc-gold);
+    color: var(--psc-ink);
 }
 
 /* Bouton fratrie : pleine largeur, bordure pointillée encre. */
@@ -2000,8 +1948,8 @@ a.psc-portal-switch-link:focus-visible {
     margin-top: 14px;
     width: 100%;
     background: none;
-    border: 1px dashed #24405C;
-    color: #24405C;
+    border: 1px dashed var(--psc-forest);
+    color: var(--psc-forest);
     padding: 9px 12px;
     font-size: 11.5px;
     letter-spacing: 0.06em;
@@ -2024,15 +1972,15 @@ a.psc-portal-switch-link:focus-visible {
     justify-content: space-between;
     gap: 12px;
     padding: 14px 18px;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.15);
+    border-bottom: 1px solid var(--psc-rule-light);
 }
 .psc-month-nav,
 .psc-planning-nav { display: flex; align-items: center; gap: 6px; }
 .psc-month-nav-btn,
 .psc-planning-nav-btn {
     background: none;
-    border: 1px solid #24405C;
-    color: #24405C;
+    border: 1px solid var(--psc-forest);
+    color: var(--psc-forest);
     width: 30px;
     height: 30px;
     font-size: 15px;
@@ -2053,7 +2001,7 @@ a.psc-portal-switch-link:focus-visible {
     box-sizing: border-box;
     text-decoration: none;
 }
-.psc-planning-nav-label { padding: 0 8px; font-weight: 700; color: #24405C; }
+.psc-planning-nav-label { padding: 0 8px; font-weight: 700; color: var(--psc-forest); }
 
 /* Barre récap de l'enfant (fond sable) : jours + montant du mois, lien
    « N exception(s) ce mois-ci — revenir au rythme ». */
@@ -2064,18 +2012,18 @@ a.psc-portal-switch-link:focus-visible {
     justify-content: space-between;
     gap: 12px;
     padding: 9px 18px;
-    background: #EAEFF4;
+    background: var(--psc-paper);
     font-size: 11.5px;
-    color: #4E6C8D;
+    color: var(--psc-moss);
 }
-.psc-exc-bar strong { color: #24405C; }
+.psc-exc-bar strong { color: var(--psc-forest); }
 /* Planning - 1 : total de la fratrie, au-dessus des cartes enfants. */
 .psc-sibling-banner { flex-wrap: wrap; margin: 0 0 16px; }
-.psc-sibling-banner-value { font-weight: 700; color: #24405C; }
+.psc-sibling-banner-value { font-weight: 700; color: var(--psc-forest); }
 .psc-exc-reset {
     background: none;
     border: none;
-    color: #9E4A4A;
+    color: var(--psc-error);
     font-size: 11px;
     text-decoration: underline;
     cursor: pointer;
@@ -2092,7 +2040,7 @@ a.psc-portal-switch-link:focus-visible {
     font-size: 10px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #4E6C8D;
+    color: var(--psc-moss);
     font-weight: 600;
 }
 .psc-exception-grid thead .psc-exc-price {
@@ -2109,13 +2057,13 @@ a.psc-portal-switch-link:focus-visible {
     text-transform: uppercase;
     color: var(--psc-stone);
     font-weight: 500;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.22);
+    border-bottom: 1px solid var(--psc-rule);
 }
-.psc-exception-grid thead .psc-exc-actions-row th { border-bottom: 1px solid rgba(36, 64, 92, 0.22); }
+.psc-exception-grid thead .psc-exc-actions-row th { border-bottom: 1px solid var(--psc-rule); }
 .psc-exc-tout {
     background: none;
     border: 1px solid rgba(36, 64, 92, 0.3);
-    color: #24405C;
+    color: var(--psc-forest);
     font-size: 9.5px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -2123,24 +2071,24 @@ a.psc-portal-switch-link:focus-visible {
     padding: 3px 7px;
     cursor: pointer;
 }
-.psc-exc-tout:disabled { color: #DCD3C9; cursor: default; }
-.psc-exc-tout:hover:not(:disabled) { border-color: #E08A5F; }
+.psc-exc-tout:disabled { color: var(--psc-line-light); cursor: default; }
+.psc-exc-tout:hover:not(:disabled) { border-color: var(--psc-gold); }
 
 .psc-exception-grid tbody .psc-exc-day {
     font-size: 13px;
     letter-spacing: 0;
     text-transform: none;
-    color: #1A1A1A;
+    color: var(--psc-ink);
     font-weight: 500;
     padding: 6px 10px;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.1);
+    border-bottom: 1px solid var(--psc-rule-lighter);
     white-space: nowrap;
 }
 .psc-exception-grid tbody .psc-exc-day.is-locked { color: var(--psc-stone); }
 .psc-exception-grid td {
     text-align: center;
     padding: 5px 6px;
-    border-bottom: 1px solid rgba(36, 64, 92, 0.1);
+    border-bottom: 1px solid var(--psc-rule-lighter);
 }
 
 /* Cases d'exception : l'origine est lisible au premier coup d'œil
@@ -2153,31 +2101,31 @@ a.psc-portal-switch-link:focus-visible {
     font-weight: 700;
     background: transparent;
     border: 1px solid rgba(36, 64, 92, 0.3);
-    color: #1A1A1A;
+    color: var(--psc-ink);
     cursor: pointer;
     padding: 0;
     line-height: 1;
 }
-.psc-exc-cell:hover:not(:disabled) { border-color: #E08A5F; }
-.psc-exc-pattern { background: #E08A5F; border-color: #E08A5F; }
+.psc-exc-cell:hover:not(:disabled) { border-color: var(--psc-gold); }
+.psc-exc-pattern { background: var(--psc-gold); border-color: var(--psc-gold); }
 .psc-exc-add {
-    background: #E08A5F;
-    border: 2px dashed #24405C;
+    background: var(--psc-gold);
+    border: 2px dashed var(--psc-forest);
 }
 .psc-exc-remove {
     background: transparent;
-    border: 2px dashed #9E4A4A;
-    color: #9E4A4A;
+    border: 2px dashed var(--psc-error);
+    color: var(--psc-error);
 }
 .psc-exc-locked, .psc-exc-cell:disabled { cursor: not-allowed; }
 .psc-exc-locked {
-    background: #DCD3C9;
-    border-color: #DCD3C9;
+    background: var(--psc-line-light);
+    border-color: var(--psc-line-light);
     color: var(--psc-stone);
 }
 .psc-exc-cell.psc-exc-none.psc-exc-locked,
-button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-color: #DCD3C9; }
-.psc-exc-cell:disabled:hover { border-color: #DCD3C9; }
+button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-color: var(--psc-line-light); }
+.psc-exc-cell:disabled:hover { border-color: var(--psc-line-light); }
 .psc-exc-glyph { pointer-events: none; }
 
 /* Légende obligatoire : sans elle, la distinction rythme / exception
@@ -2187,7 +2135,7 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
     gap: 16px;
     flex-wrap: wrap;
     padding: 11px 18px;
-    border-top: 1px solid rgba(36, 64, 92, 0.15);
+    border-top: 1px solid var(--psc-rule-light);
     font-size: 11px;
     color: var(--psc-stone);
 }
@@ -2199,16 +2147,16 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
     background: transparent;
     border: 1px solid rgba(36, 64, 92, 0.3);
 }
-.psc-exc-swatch.psc-exc-pattern { background: #E08A5F; border-color: #E08A5F; }
-.psc-exc-swatch.psc-exc-add { background: #E08A5F; border: 2px dashed #24405C; }
-.psc-exc-swatch.psc-exc-remove { border: 2px dashed #9E4A4A; }
-.psc-exc-swatch.psc-exc-locked { background: #DCD3C9; border-color: #DCD3C9; }
+.psc-exc-swatch.psc-exc-pattern { background: var(--psc-gold); border-color: var(--psc-gold); }
+.psc-exc-swatch.psc-exc-add { background: var(--psc-gold); border: 2px dashed var(--psc-forest); }
+.psc-exc-swatch.psc-exc-remove { border: 2px dashed var(--psc-error); }
+.psc-exc-swatch.psc-exc-locked { background: var(--psc-line-light); border-color: var(--psc-line-light); }
 
 /* ---- e. Récapitulatif fratrie : un bloc par enfant à filet abricot,
    jours + montant du mois et de l'année, total famille à droite. ---- */
 .psc-sibling-recap {
     background: #fff;
-    border: 1px solid rgba(36, 64, 92, 0.15);
+    border: 1px solid var(--psc-rule-light);
     padding: 16px 20px;
     margin-bottom: 20px;
 }
@@ -2223,17 +2171,17 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
     font-size: 9px;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: #4E6C8D;
+    color: var(--psc-moss);
     font-weight: 600;
 }
-.psc-sibling-recap-total { font-size: 13px; color: #24405C; font-weight: 700; }
+.psc-sibling-recap-total { font-size: 13px; color: var(--psc-forest); font-weight: 700; }
 .psc-sibling-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 10px;
 }
 .psc-sibling-card {
-    border-left: 2px solid #E08A5F;
+    border-left: 2px solid var(--psc-gold);
     padding: 2px 0 2px 10px;
     min-width: 0;
 }
@@ -2241,7 +2189,7 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 14px;
-    color: #1A1A1A;
+    color: var(--psc-ink);
 }
 .psc-sibling-card-name span {
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
@@ -2251,7 +2199,7 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
 }
 .psc-sibling-card-month {
     font-size: 11.5px;
-    color: #4E6C8D;
+    color: var(--psc-moss);
     margin-top: 2px;
 }
 .psc-sibling-card-year {
@@ -2272,9 +2220,9 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
 .psc-menu-origin {
     margin: 20px 0;
     padding: 16px 20px;
-    border-left: 3px solid #E08A5F;
-    background: #F2F3F5;
-    color: #24405C;
+    border-left: 3px solid var(--psc-gold);
+    background: var(--psc-cream);
+    color: var(--psc-forest);
     overflow-wrap: anywhere;
 }
 .psc-menu-origin h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }

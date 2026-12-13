@@ -182,17 +182,18 @@ class Psc_Envois {
      * ['lot', 'total', 'accepte', 'echec', 'a_envoyer'].
      */
     public static function bilan_lot($type, $lot) {
-        global $wpdb;
-        $rows = $wpdb->get_results($wpdb->prepare(
-            'SELECT statut, COUNT(*) AS n FROM ' . psc_table('envois') . ' WHERE objet_type = %s AND lot = %s GROUP BY statut',
-            (string) $type, (string) $lot
-        ));
-        $bilan = array('lot' => (string) $lot, 'total' => 0, self::ACCEPTE => 0, self::ECHEC => 0, self::A_ENVOYER => 0);
-        foreach ((array) $rows as $r) {
-            $bilan[$r->statut] = (int) $r->n;
-            $bilan['total'] += (int) $r->n;
-        }
-        return $bilan;
+        return self::compter($type, null, $lot);
+    }
+
+    /**
+     * Issue d'un envoi à destinataire unique (fournisseur) : l'identifiant
+     * de l'objet si tout est parti, sinon l'erreur psc_mail_failed.
+     *
+     * @return int|WP_Error
+     */
+    public static function resultat($objet_id, array $bilan) {
+        if ($bilan['total'] > 0 && $bilan[self::ACCEPTE] === $bilan['total']) return (int) $objet_id;
+        return new WP_Error('psc_mail_failed', __("L'envoi du mail a échoué.", 'periscolaire-registration'));
     }
 
     /**
@@ -222,14 +223,22 @@ class Psc_Envois {
      * ['lot', 'total', 'accepte', 'echec', 'a_envoyer'].
      */
     public static function bilan($type, $objet_id, $lot = null) {
-        global $wpdb;
         if ($lot === null) $lot = self::dernier_lot($type, $objet_id);
         if ($lot === null) return self::bilan_vide();
-        $rows = $wpdb->get_results($wpdb->prepare(
-            'SELECT statut, COUNT(*) AS n FROM ' . psc_table('envois') . ' WHERE objet_type = %s AND objet_id = %d AND lot = %s GROUP BY statut',
-            $type, (int) $objet_id, $lot
-        ));
-        $bilan = array('lot' => $lot, 'total' => 0, self::ACCEPTE => 0, self::ECHEC => 0, self::A_ENVOYER => 0);
+        return self::compter($type, (int) $objet_id, $lot);
+    }
+
+    /** Décompte d'un lot par statut, d'un objet ou de tous ($objet_id null). */
+    private static function compter($type, $objet_id, $lot) {
+        global $wpdb;
+        $sql  = 'SELECT statut, COUNT(*) AS n FROM ' . psc_table('envois') . ' WHERE objet_type = %s AND lot = %s';
+        $args = array((string) $type, (string) $lot);
+        if ($objet_id !== null) {
+            $sql   .= ' AND objet_id = %d';
+            $args[] = (int) $objet_id;
+        }
+        $rows = $wpdb->get_results($wpdb->prepare($sql . ' GROUP BY statut', $args));
+        $bilan = array('lot' => (string) $lot, 'total' => 0, self::ACCEPTE => 0, self::ECHEC => 0, self::A_ENVOYER => 0);
         foreach ((array) $rows as $r) {
             $bilan[$r->statut] = (int) $r->n;
             $bilan['total'] += (int) $r->n;
@@ -307,6 +316,15 @@ class Psc_Envois {
             $total += max(0, $n);
         } while ($n === 1000);
         return $total;
+    }
+
+    /**
+     * Suivi des envois d'un foyer supprimé : sans dépendre de la cascade
+     * envois.famille_id, qui ne joue pas quand la fiche est anonymisée.
+     */
+    public static function delete_for_family($famille_id) {
+        global $wpdb;
+        $wpdb->delete(psc_table('envois'), array('famille_id' => (int) $famille_id), array('%d'));
     }
 
     /** Cause du dernier échec d'un lot (code, jamais une adresse), ou null. */
