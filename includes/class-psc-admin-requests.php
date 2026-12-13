@@ -38,12 +38,9 @@ class Psc_Admin_Requests extends Psc_Admin_Base {
      * Psc_Requests::handle_approve().
      */
     public static function handle_download_pending_assurance() {
-        if (!current_user_can('psc_manage_families')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
         $request_id = psc_get_int('request_id');
         $index      = psc_get_int('index');
-        check_admin_referer('psc_download_pending_assurance_' . $request_id . '_' . $index);
+        self::guard('psc_download_pending_assurance', '_' . $request_id . '_' . $index);
 
         $req = Psc_Requests::get($request_id);
         if (!$req) {

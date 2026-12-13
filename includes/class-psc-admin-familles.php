@@ -353,8 +353,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
     /** PDF conservé d'une version de règlement, servi depuis le répertoire privé. */
     public static function handle_reglement_pdf() {
-        if (!current_user_can('psc_manage_families')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        check_admin_referer('psc_family_reglement_pdf');
+        self::guard('psc_family_reglement_pdf');
         $version = Psc_Document_Versions::get(psc_get_int('id') ?: psc_post_int('id'));
         if (!$version || !$version->pdf_fichier) wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         $path = psc_private_path($version->pdf_fichier);
@@ -666,11 +665,8 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
      * (auto-validation à l'upload, cf. Psc_Frontend_Documents::handle_parent_upload_assurance()).
      */
     public static function handle_download_assurance() {
-        if (!current_user_can('psc_manage_families')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
         $child_id = psc_get_int('child_id');
-        check_admin_referer('psc_download_assurance_' . $child_id);
+        self::guard('psc_download_assurance', '_' . $child_id);
 
         $year_id = psc_get_int('school_year_id') ?: Psc_School_Year::administrative_id();
         $doc = $year_id ? Psc_School_Years::enrollment($child_id, $year_id) : null;

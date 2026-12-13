@@ -1,16 +1,15 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
-class Psc_Admin_Assurances {
+class Psc_Admin_Assurances extends Psc_Admin_Base {
     public static function init() {
         add_action('admin_post_psc_review_assurance', array(__CLASS__, 'handle_review'));
     }
 
     public static function handle_review() {
-        if (!current_user_can('psc_manage_families')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         $child_id = psc_post_int('child_id');
         $year_id = psc_post_int('school_year_id');
-        check_admin_referer('psc_review_assurance_' . $child_id . '_' . $year_id);
+        self::guard('psc_review_assurance', '_' . $child_id . '_' . $year_id);
         $status = psc_post('decision');
         $note = sanitize_textarea_field(wp_unslash($_POST['review_note'] ?? ''));
         if ($status === 'rejected' && trim($note) === '') wp_die(esc_html__('Précisez le motif du refus pour la famille.', 'periscolaire-registration'), '', array('response' => 400, 'back_link' => true));
