@@ -852,6 +852,20 @@ $assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' =
 $assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
 
 /* ---------------------------------------------------------------- */
+/* FPDF — définitions de polices livrées (SLI-06)                     */
+/* ---------------------------------------------------------------- */
+
+// AddFont() charge famille + style + '.json' : chaque fichier doit porter
+// ce nom-là et se décoder, sinon SetFont() lève une exception.
+$psc_fonts = glob(__DIR__ . '/../../includes/fpdf/font/*.json');
+$assert('polices FPDF : Helvetica livrée', in_array('helvetica.json', array_map('basename', $psc_fonts), true), true);
+foreach ($psc_fonts as $psc_font) {
+    $psc_def = json_decode((string) file_get_contents($psc_font), true);
+    $assert(basename($psc_font) . ' : nom famille + style attendu', (bool) preg_match('/^(courier|helvetica|times|symbol|zapfdingbats)(b|i|bi)?\.json$/', basename($psc_font)), true);
+    $assert(basename($psc_font) . ' : définition JSON avec un nom', is_array($psc_def) && !empty($psc_def['name']), true);
+}
+
+/* ---------------------------------------------------------------- */
 /* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
 /* ---------------------------------------------------------------- */
 
