@@ -34,10 +34,15 @@ function psc_ods_manifest_xml() {
 /**
  * Échappe une cellule au format XML ODF — les nouvelles lignes deviennent
  * des <text:line-break/> (un retour chariot brut dans <text:p> est
- * normalisé à l'affichage mais vaut mieux l'expliciter).
+ * normalisé à l'affichage mais vaut mieux l'expliciter). Les caractères
+ * interdits en XML 1.0 (contrôles C0 hors tabulation et fins de ligne),
+ * que sanitize_text_field() laisse passer, sont retirés : un seul rendrait
+ * tout le fichier illisible. Une chaîne en UTF-8 invalide devient vide,
+ * comme le faisait déjà htmlspecialchars().
  */
 function psc_ods_escape_text($value) {
-    $value = str_replace(array("\r\n", "\r"), "\n", (string) $value);
+    $value = (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', (string) $value);
+    $value = str_replace(array("\r\n", "\r"), "\n", $value);
     $parts = explode("\n", $value);
     $parts = array_map(function ($p) {
         return htmlspecialchars($p, ENT_XML1 | ENT_QUOTES, 'UTF-8');

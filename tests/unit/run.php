@@ -673,6 +673,12 @@ $assert('ods : nom de feuille échappé', strpos($xml, 'table:name="Prélèvemen
 $assert('ods : racine document-content présente', strpos($xml, '<office:document-content') !== false, true);
 $xml_lb = psc_ods_content_xml('Feuille', array('H'), array(array("ligne1\nligne2")));
 $assert('ods : retour à la ligne -> text:line-break', strpos($xml_lb, '<text:line-break/>') !== false, true);
+// SIN-02 : un caractère de contrôle saisi par une famille ne casse plus le XML.
+$assert('ods : caractères de contrôle retirés', psc_ods_escape_text("Dup\x01ont\x0b\x1fé\tX"), "Duponté\tX");
+$assert('ods : UTF-8 invalide -> vide', psc_ods_escape_text("Andr\xC3"), '');
+$xml_ctrl = psc_ods_content_xml('Feuille', array('H'), array(array("Dup\x01ont\x0bX")));
+$psc_dom = new DOMDocument();
+$assert('ods : content.xml bien formé malgré une saisie de contrôle', @$psc_dom->loadXML($xml_ctrl), true);
 
 /* ---------------------------------------------------------------- */
 /* pdf.php — logos bornés (jamais sous le bloc d'adresse)             */
