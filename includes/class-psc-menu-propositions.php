@@ -34,11 +34,6 @@ class Psc_Menu_Propositions {
     /** Marque posée dans la colonne « Enf » du fichier du fournisseur. */
     const CROIX = 'X';
 
-    /** Mêmes types, mêmes libellés que les menus des familles. */
-    public static function categories() {
-        return Psc_Menus::type_labels();
-    }
-
     public static function statuts() {
         return array(
             self::BROUILLON     => __('Choix en cours', 'periscolaire-registration'),
@@ -238,7 +233,7 @@ class Psc_Menu_Propositions {
         $out = array();
         foreach ($semaines as $semaine => $info) {
             foreach ($info['jours'] as $jour => $day) {
-                foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
+                foreach (Psc_Menus::TYPES as $cat) {
                     $plats = isset($day['plats'][$cat]) ? (array) $day['plats'][$cat] : array();
                     $value = self::suggestion($plats);
                     if (isset($saved[$semaine][$jour][$cat])) {
@@ -370,7 +365,7 @@ class Psc_Menu_Propositions {
                 $cells[$info['etab']] = $prefix . ' ' . $etab;
             }
             foreach ($info['jours'] as $jour => $day) {
-                foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
+                foreach (Psc_Menus::TYPES as $cat) {
                     $ligne = (int) ($choix[$semaine][$jour][$cat] ?? 0);
                     if ($ligne > 0 && preg_match('/^[A-Z]{1,3}$/', $day['enf'])) {
                         $cells[$day['enf'] . $ligne] = self::CROIX;
@@ -503,7 +498,7 @@ class Psc_Menu_Propositions {
         foreach (self::plats_retenus($row) as $semaine => $jours) {
             foreach ($jours as $jour => $cats) {
                 $par_type = array();
-                foreach (Psc_Menu_Xlsx::CATEGORIES as $cat) {
+                foreach (Psc_Menus::TYPES as $cat) {
                     $line = isset($cats[$cat]) ? self::menu_line($cats[$cat], isset($mentions[$semaine][$jour][$cat]) ? $mentions[$semaine][$jour][$cat] : array()) : '';
                     if ($line !== '') $par_type[$cat] = $line;
                 }

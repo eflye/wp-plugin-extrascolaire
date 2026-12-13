@@ -28,7 +28,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     /** Taille maximale d'un dépôt : la limite du plugin, bornée par celle du serveur. */
     public static function max_upload() {
         $server = (int) wp_max_upload_size();
-        return $server > 0 ? min(Psc_Menu_Xlsx::MAX_FILE_SIZE, $server) : Psc_Menu_Xlsx::MAX_FILE_SIZE;
+        return $server > 0 ? min(Psc_Ooxml::MAX_FILE_SIZE, $server) : Psc_Ooxml::MAX_FILE_SIZE;
     }
 
     /** Code de notice d'une erreur métier (cf. notices()). */

@@ -6,7 +6,7 @@
    $psc_info (cf. Psc_Menu_Propositions::semaines()), $retenus, $etat_menus,
    $etape et $proposition. */
 $psc_jours     = Psc_Menus::jour_labels();
-$psc_cats      = Psc_Menu_Propositions::categories();
+$psc_cats      = Psc_Menus::type_labels();
 $psc_etat      = $etat_menus[$psc_semaine]['etat'] ?? 'sans_choix';
 $psc_menu_url  = add_query_arg(array('page' => 'psc_menus', 'semaine_debut' => $psc_semaine), admin_url('admin.php'));
 $psc_sem_label = date_i18n('d/m/Y', strtotime($psc_semaine));

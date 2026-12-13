@@ -166,9 +166,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         $requested   = isset($_GET['semaine_debut']) ? psc_valid_date(wp_unslash($_GET['semaine_debut'])) : false;
         $target_week = $requested
             ? psc_week_start($requested)
-            : Psc_Menus::next_open_week(psc_today_plus(7));
+            : psc_next_open_week(psc_today_plus(7));
 
-        $open_days = Psc_Menus::open_days($target_week);
+        $open_days = psc_open_days($target_week);
         $editing   = Psc_Menus::get_by_week($target_week);
 
         $recent  = Psc_Menus::recent(12);

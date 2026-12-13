@@ -15,8 +15,8 @@ class Psc_Menus {
     const JOURS = array('lundi', 'mardi', 'jeudi', 'vendredi');
 
     /**
-     * Types de plat, dans l'ordre du service (mêmes clés que
-     * Psc_Menu_Xlsx::CATEGORIES). Le type de chaque ligne d'un jour est
+     * Types de plat, dans l'ordre du service (aussi les catégories du
+     * classeur du fournisseur). Le type de chaque ligne d'un jour est
      * enregistré dans la colonne `<jour>_types`, à côté du texte.
      */
     const TYPES = array('entree', 'plat', 'accompagnement', 'fromage', 'dessert');
@@ -336,11 +336,6 @@ class Psc_Menus {
         return $wpdb->get_results('SELECT * FROM ' . psc_table('menus') . " ORDER BY semaine_debut DESC LIMIT $limit");
     }
 
-    /** Voir psc_open_days() — un jour fermé n'a pas de menu à saisir. */
-    public static function open_days($monday) {
-        return psc_open_days($monday);
-    }
-
     /**
      * Jours servis d'un menu : array(jour => texte), jours ouverts au
      * calendrier du moment et renseignés seulement. Une fermeture posée
@@ -349,7 +344,7 @@ class Psc_Menus {
      */
     public static function served_days($menu) {
         if (!$menu) return array();
-        $open = self::open_days($menu->semaine_debut);
+        $open = psc_open_days($menu->semaine_debut);
         $days = array();
         foreach (self::JOURS as $jour) {
             if (!isset($open[$jour])) continue;
@@ -359,10 +354,6 @@ class Psc_Menus {
         return $days;
     }
 
-    /** Voir psc_next_open_week(). */
-    public static function next_open_week($from_date) {
-        return psc_next_open_week($from_date);
-    }
 
     /**
      * Crée ou met à jour le menu d'une semaine. Une semaine = une seule
@@ -392,7 +383,7 @@ class Psc_Menus {
         // Un jour fermé (vacances, férié, fermeture ponctuelle) n'a jamais de
         // contenu, quoi que le formulaire ait pu envoyer — appliqué ici aussi
         // (pas seulement à l'affichage) car c'est la seule garantie fiable.
-        $open     = self::open_days($semaine);
+        $open     = psc_open_days($semaine);
         $existing = self::get_by_week($semaine);
         // Référence pour conserver les types d'un jour dont le texte ne
         // change pas (appelants qui ne transmettent que du texte).

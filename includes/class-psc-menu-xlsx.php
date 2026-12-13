@@ -23,9 +23,6 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Menu_Xlsx {
 
-    /** Taille maximale du fichier déposé (cf. Psc_Ooxml). */
-    const MAX_FILE_SIZE = Psc_Ooxml::MAX_FILE_SIZE;
-
     const MAX_SHEETS = 60;
 
     /** Nombre de lignes explorées sous l'en-tête des jours. */
@@ -48,9 +45,6 @@ class Psc_Menu_Xlsx {
 
     const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
     const NS_REL  = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-
-    /** Catégories d'un repas, dans l'ordre du service. */
-    const CATEGORIES = array('entree', 'plat', 'accompagnement', 'fromage', 'dessert');
 
     const JOURS = array('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi');
 
