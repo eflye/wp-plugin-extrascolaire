@@ -2,19 +2,9 @@
     'use strict';
 
     // Chaînes traduites côté serveur (PSC_SIDSCM.i18n, cf. Psc_Sidscm::assets())
-    // : t('cle', args…) remplace les %s dans l'ordre des arguments.
-    // Marqueurs numérotés (%1$s, %2$s : l'ordre peut changer d'une langue
-    // à l'autre) ou simples (%s, remplacés dans l'ordre).
-    function t(key) {
-        var s = PSC_SIDSCM.i18n[key] || '';
-        var args = Array.prototype.slice.call(arguments, 1);
-        s = s.replace(/%(\d+)\$s/g, function (m, n) {
-            var v = args[parseInt(n, 10) - 1];
-            return v === undefined ? m : String(v);
-        });
-        args.forEach(function (v) { s = s.replace('%s', String(v)); });
-        return s;
-    }
+    // : t('cle', args…), marqueurs numérotés (%1$s) ou simples (%s) —
+    // traducteur commun (PscI18n, psc-ajax.js).
+    var t = window.PscI18n.translator(PSC_SIDSCM.i18n);
     // Fournie par le serveur (psc_unit_services()) : une seule source pour
     // la composition du forfait, PHP et JavaScript confondus.
     var SERVICE_ORDER = PSC_SIDSCM.services;

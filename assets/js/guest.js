@@ -2,14 +2,8 @@
     'use strict';
 
     // Chaînes traduites côté serveur (PSC.i18n, cf. Psc_Frontend::assets())
-    // : t('cle', args…) remplace les %s dans l'ordre des arguments.
-    function t(key) {
-        var s = PSC.i18n[key] || '';
-        for (var i = 1; i < arguments.length; i++) {
-            s = s.replace('%s', arguments[i]);
-        }
-        return s;
-    }
+    // : t('cle', args…), socle commun du portail (psc-ajax.js).
+    var t = window.PscPortail.t;
 
     function debounce(fn, ms) {
         var timer = null;

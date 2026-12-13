@@ -12,16 +12,16 @@
     // Toute écriture vise cet enfant-là, jamais l'onglet visé.
     var shownChild = null;
     var DAY_ABBR = { 1: 'day_short_1', 2: 'day_short_2', 3: 'day_short_3', 4: 'day_short_4', 5: 'day_short_5', 6: 'day_short_6', 0: 'day_short_0' };
-    var SERVICES = ['GM', 'CANT', 'GS', 'FORF', 'MSR'];
+    // Fournie par le serveur (psc_allowed_services(), PSC.services) : une
+    // seule source pour les colonnes de la grille, PHP et JavaScript confondus.
+    var SERVICES = window.PSC.services;
 
-    // Chaînes traduites côté serveur (PSC.i18n, cf. Psc_Frontend::assets()).
-    function t(key) {
-        var s = (window.PSC && window.PSC.i18n && window.PSC.i18n[key]) || '';
-        for (var i = 1; i < arguments.length; i++) {
-            s = s.replace('%s', arguments[i]);
-        }
-        return s;
-    }
+    // Socle commun du portail (psc-ajax.js) : chaînes traduites côté
+    // serveur (PSC.i18n, cf. Psc_Frontend::assets()), message d'erreur
+    // d'après le code renvoyé, notices et confirmation.
+    var portail = window.PscPortail;
+    var t = portail.t;
+    var messageFor = portail.messageFor;
 
     function refuseWriteInConsultation() {
         if (!window.PscReadonly || !window.PscReadonly.active()) return false;
@@ -43,21 +43,13 @@
         // celui de CE mois. Sans lui, le serveur retombe sur le mois courant
         // et un parent qui consulte novembre y était ramené au premier clic
         // sur le rythme. loadMonth() le remplace par le mois visé.
-        var params = { nonce: window.PSC.nonce, parent_nonce: window.PSC.parent_nonce || '', month: boot.month };
-        Object.keys(payload).forEach(function (k) { params[k] = payload[k]; });
-        return window.PscAjax.envelope(window.PSC.ajax_url, params);
+        return portail.post(payload, { month: boot.month });
     }
 
     // Montant au format des factures (« 1 234,50 € », symbole compris) :
     // window.PscMontants, partagé avec frontend.js (psc-montants.js).
     function euro(v) {
         return window.PscMontants.euros(v);
-    }
-
-    function messageFor(res, fallback) {
-        if (res && res.data && res.data.message) return res.data.message;
-        var code = res && res.data && res.data.code;
-        return (window.PSC.i18n && window.PSC.i18n[code]) || (window.PSC.i18n && window.PSC.i18n[fallback]) || t('generic');
     }
 
     function activeChildMeta() {
@@ -106,7 +98,7 @@
     function renderServiceColumns(state) {
         var child = activeChildMeta();
         var withoutMeal = !!(child && child.cantine_sans_repas);
-        var order = withoutMeal ? ['GM', 'MSR', 'GS', 'FORF', 'CANT'] : SERVICES;
+        var order = withoutMeal ? boot.without_meal_order : SERVICES;
         var month = monthMealColumns(state, withoutMeal);
         // Grille du rythme : statut du jour, comme le serveur l'applique au
         // rythme habituel ; grille du mois : statut de ses jours.
@@ -425,16 +417,7 @@
     }
 
     function btnNotice(btn, message) {
-        var cell = btn.closest('td') || btn.closest('th');
-        if (!cell) return;
-        var old = cell.querySelector('.psc-error');
-        if (old) old.remove();
-        var span = document.createElement('span');
-        span.className = 'psc-error';
-        span.setAttribute('role', 'alert');
-        span.textContent = message;
-        cell.appendChild(span);
-        setTimeout(function () { span.remove(); }, 7000);
+        portail.notice(btn, message);
     }
 
     function onExceptionClick(e) {
@@ -688,28 +671,7 @@
 
     function onConfirm(btn, feedback) {
         if (refuseWriteInConsultation()) return;
-        btn.disabled = true;
-        var original = btn.textContent;
-        btn.textContent = t('sending');
-        feedback.textContent = '';
-        feedback.className = 'psc-confirm-feedback';
-
-        post({ action: 'psc_confirm' }).then(function (res) {
-            btn.disabled = false;
-            btn.textContent = original;
-            if (res && res.success) {
-                feedback.className = 'psc-confirm-feedback psc-ok-text';
-                feedback.textContent = (res.data && res.data.message) || t('summary_sent');
-            } else {
-                feedback.className = 'psc-confirm-feedback psc-err-text';
-                feedback.textContent = messageFor(res, 'generic');
-            }
-        }).catch(function () {
-            btn.disabled = false;
-            btn.textContent = original;
-            feedback.className = 'psc-confirm-feedback psc-err-text';
-            feedback.textContent = t('network');
-        });
+        portail.confirmation(btn, feedback, post);
     }
 
     function bootFromDom() {
