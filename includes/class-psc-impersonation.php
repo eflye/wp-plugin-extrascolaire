@@ -141,6 +141,30 @@ class Psc_Impersonation {
     }
 
     /**
+     * Actions du portail servies pendant une consultation : celles classées
+     * « lecture » (psc_impersonation_action_policy()). Liste aussi transmise
+     * au JavaScript du portail.
+     *
+     * @return string[]
+     */
+    public static function read_actions() {
+        return array_keys(array_filter(psc_impersonation_action_policy(), function ($policy) {
+            return $policy === 'lecture';
+        }));
+    }
+
+    /**
+     * Les socles du portail (authed_parent(), ajax_parent()) refusent
+     * pendant une consultation toute action non classée « lecture ». Plus
+     * strict que guard_read_only(), qui laisse aussi passer les outils
+     * d'administration : c'est la seconde barrière, pas un doublon.
+     */
+    public static function blocks_portal_action() {
+        return Psc_Parents::is_impersonated()
+            && !in_array(self::requested_action(), self::read_actions(), true);
+    }
+
+    /**
      * Garde centrale du mode consultation.
      *
      * Une action inconnue est refusée par défaut uniquement si WordPress

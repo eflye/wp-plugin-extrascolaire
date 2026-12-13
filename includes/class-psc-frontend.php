@@ -139,9 +139,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'nonce'        => wp_create_nonce('psc_front'),
             'parent_nonce' => $psc_parent ? psc_parent_nonce('psc_front', $psc_parent->id) : '',
             'readonly'     => Psc_Parents::is_impersonated(),
-            'read_actions' => array_keys(array_filter(psc_impersonation_action_policy(), function ($policy) {
-                return $policy === 'lecture';
-            })),
+            'read_actions' => Psc_Impersonation::read_actions(),
             // Chaînes traduites côté serveur, consommées par frontend.js,
             // guest.js et portal.js : les codes d'erreur restent ceux
             // renvoyés par l'AJAX, seuls les libellés passent par ici.
