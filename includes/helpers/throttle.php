@@ -8,19 +8,27 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * Limitation de fréquence (anti-spam / anti-énumération).
- * Renvoie false si la limite est atteinte.
+ * La limitation de fréquence est-elle active ?
  *
  * Désactivée par défaut en environnement local/développement
  * (WP_ENVIRONMENT_TYPE) : évite d'avoir à purger des transients entre deux
  * runs de test. Le filtre psc_rate_limit_enabled reçoit ce défaut et peut
  * le renverser dans les deux sens — la désactiver ailleurs, ou la
  * réactiver en local pour vérifier son comportement de production
- * (bin/verify-rate-limit.php).
+ * (bin/verify-rate-limit.php). Périscolaire › Maintenance signale une
+ * limitation coupée.
+ */
+function psc_rate_limit_enabled() {
+    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
+    return (bool) apply_filters('psc_rate_limit_enabled', $enabled);
+}
+
+/**
+ * Limitation de fréquence (anti-spam / anti-énumération).
+ * Renvoie false si la limite est atteinte.
  */
 function psc_rate_limit($key, $max, $window) {
-    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
-    if (!apply_filters('psc_rate_limit_enabled', $enabled)) {
+    if (!psc_rate_limit_enabled()) {
         return true;
     }
 
@@ -61,8 +69,7 @@ function psc_rate_limit($key, $max, $window) {
  * de l'évaluer (ex. un code testé alors que son titulaire est verrouillé).
  */
 function psc_rate_limit_reached($key, $max) {
-    $enabled = !in_array(wp_get_environment_type(), array('local', 'development'), true);
-    if (!apply_filters('psc_rate_limit_enabled', $enabled)) {
+    if (!psc_rate_limit_enabled()) {
         return false;
     }
     $data = get_transient('psc_rl_' . md5($key));

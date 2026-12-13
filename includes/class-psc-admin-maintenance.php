@@ -91,6 +91,7 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
             'confidentialite' => trim((string) get_option('psc_privacy_municipality', '')) !== '',
             'annee_active'    => Psc_School_Years::active_id() > 0,
             'debug_inactif'   => !get_option('psc_invoice_debug_delete'),
+            'limitation'      => psc_rate_limit_enabled(),
             'modeles'         => (bool) $state['modeles'],
         );
         $steps['reglages'] = array('status' => in_array(false, $checks, true) ? 'a_faire' : 'ok', 'checks' => $checks, 'modeles' => $state['modeles']);

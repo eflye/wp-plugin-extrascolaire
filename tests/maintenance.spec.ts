@@ -66,6 +66,9 @@ test.describe.serial('Maintenance du backoffice', () => {
     // 4. Modèles relus.
     await page.getByTestId('maintenance-modeles').click();
     await expect(page.getByTestId('maintenance-reglage-modeles')).toContainText('Fait :');
+    // SLI-05 : la stack de test tourne en type « local », limitation coupée : signalé.
+    await expect(page.getByTestId('maintenance-reglage-limitation')).toContainText('À faire :');
+    await expect(page.getByTestId('maintenance-reglage-limitation')).toContainText('WP_ENVIRONMENT_TYPE');
 
     // 5. Recette : chaque point garde son auteur et sa date.
     for (const item of ['tableau_de_bord', 'connexion', 'documents', 'planning', 'iban', 'journal']) {

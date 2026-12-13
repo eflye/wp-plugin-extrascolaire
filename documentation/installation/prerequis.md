@@ -17,6 +17,7 @@ Vous devez pouvoir administrer le site WordPress, installer une extension et con
 5. Servez le site exclusivement en HTTPS. Les liens de connexion sans mot de passe et les données personnelles transitent par le navigateur ; un certificat TLS valide est donc obligatoire avant l'ouverture aux familles.
 6. Vérifiez les extensions complémentaires nécessaires aux fonctions que vous activerez : **ZipArchive** pour les exports ODS, **DOM/libxml** pour l'export bancaire `pain.008`, et les deux pour lire et remplir le fichier Excel de [choix des menus du fournisseur](../gestion-quotidienne/choix-menus-fournisseur.md) et lire ses [notes de changement](../gestion-quotidienne/notes-changement-fournisseur.md). Elles ne sont pas requises pour afficher les écrans de base, mais les fonctions correspondantes échoueront sans elles.
 7. Configurez un transport d'e-mails fiable (SMTP ou équivalent chez l'hébergeur) et testez-le avant toute mise en service. Le plugin s'appuie sur `wp_mail()` ; la page [Envoi des e-mails (SMTP)](emails-smtp.md) détaille ce point.
+8. Laissez le type d'environnement WordPress à **production** (valeur par défaut) : ne posez ni la constante ni la variable d'environnement `WP_ENVIRONMENT_TYPE` à `local` ou `development`, valeurs réservées aux postes de développement et aux tests. Elles coupent la limitation de fréquence des formulaires publics (essais de codes des intervenants, demandes de lien de connexion, demandes d'inscription). **Périscolaire › Maintenance** le signale à l'étape des réglages.
 
 ## Résultat attendu
 
