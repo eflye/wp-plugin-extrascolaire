@@ -982,6 +982,28 @@ $assert('intervenants : homonymes complets parmi d’autres', Psc_Sidscm::short_
 $assert('intervenants : le nom complet n’apparaît jamais sans homonyme', Psc_Sidscm::short_names(array('x1' => 'Sophie Bernard', 'x2' => 'Paul Bernard')), array('x1' => 'Sophie B.', 'x2' => 'Paul B.'));
 
 /* ---------------------------------------------------------------- */
+/* after-response.php — e-mails repoussés après la réponse (SAU-02)   */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/after-response.php';
+
+$psc_trace = array();
+psc_after_response(function () use (&$psc_trace) { $psc_trace[] = 'a'; });
+psc_after_response(function () { throw new RuntimeException('échec simulé'); });
+psc_after_response(function () use (&$psc_trace) {
+    $psc_trace[] = 'b';
+    // Une tâche ajoutée pendant l'exécution passe dans le même vidage.
+    psc_after_response(function () use (&$psc_trace) { $psc_trace[] = 'c'; });
+});
+$assert('après réponse : rien n\'est exécuté à la mise en attente', $psc_trace, array());
+$assert('après réponse : tâches en attente', psc_after_response_pending(), 3);
+$psc_log = ini_set('error_log', '/dev/null');
+$assert('après réponse : toutes exécutées, dans l\'ordre, malgré un échec', array(psc_after_response_run(), $psc_trace), array(4, array('a', 'b', 'c')));
+ini_set('error_log', (string) $psc_log);
+$assert('après réponse : file vidée', array(psc_after_response_pending(), psc_after_response_run()), array(0, 0));
+$assert('après réponse : rien à clore en ligne de commande', psc_finish_response(), 'cli');
+
+/* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */
 

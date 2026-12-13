@@ -553,7 +553,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'coordonnees_incomplete'   => array('step' => 0, 'sepa' => false),
             'second_parent_bad_email'   => array('step' => 0, 'sepa' => false),
             'second_parent_bad_phone'   => array('step' => 0, 'sepa' => false),
-            'second_parent_email_taken' => array('step' => 0, 'sepa' => false),
             'second_parent_email_same'  => array('step' => 0, 'sepa' => false),
             'need_child'               => array('step' => 1, 'sepa' => false),
             'child_incomplete'         => array('step' => 1, 'sepa' => false),

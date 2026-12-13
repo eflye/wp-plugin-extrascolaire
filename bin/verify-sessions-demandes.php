@@ -61,6 +61,13 @@
  *    déverrouillage, renouvellements compris.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
+ *  - SAU-02 : une adresse de second parent déjà inscrite reçoit la même
+ *    réponse qu'une autre ; le conflit est signalé sur l'écran de
+ *    validation (Psc_Requests::second_parent_conflict()).
+ *  - SAU-02 : les e-mails des formulaires publics (lien de connexion,
+ *    confirmation d'une demande) partent après la réponse ; avec un relais
+ *    SMTP simulé lent, l'écart de temps de réponse entre une adresse
+ *    inscrite et une adresse inconnue est mesuré avant et après.
  *
  * Usage :
  *   wp --require=bin/verify-sessions-demandes.php verify-sessions-demandes
@@ -106,10 +113,11 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         'perf1'      => 'verify-sessions-perf1@example.invalid',
         'perf2'      => 'verify-sessions-perf2@example.invalid',
         'perf3'      => 'verify-sessions-perf3@example.invalid',
+        'sau02'      => 'verify-sessions-sau02@example.invalid',
     );
     $t_req = psc_table('requests');
     $purge_requests = function () use ($wpdb, $emails, $t_req) {
-        foreach (array('demande', 'sepa_refus', 'sepa_ok', 'perf1', 'perf2', 'perf3') as $k) {
+        foreach (array('demande', 'sepa_refus', 'sepa_ok', 'perf1', 'perf2', 'perf3', 'sau02') as $k) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_req WHERE email = %s", $emails[$k])) as $rid) {
                 Psc_Assurances::delete_pending_files((int) $rid);
                 $wpdb->delete($t_req, array('id' => (int) $rid));
@@ -200,17 +208,24 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     add_filter('wp_die_handler', $die_handler, 99);
     add_filter('psc_rate_limit_enabled', '__return_false', 99);
 
-    /** Exécute un callable qui se termine par une redirection ou wp_die(). */
-    $run = function (callable $fn) {
+    /**
+     * Exécute un callable qui se termine par une redirection ou wp_die().
+     * Les tâches repoussées après la réponse (psc_after_response(),
+     * SAU-02) s'exécutent ensuite, comme à la fin d'une vraie requête —
+     * sauf $after_response faux, pour observer la réponse seule.
+     */
+    $run = function (callable $fn, $after_response = true) {
         ob_start();
         try {
             $fn();
             ob_end_clean();
-            return array('kind' => 'return', 'value' => '', 'status' => 0);
+            $result = array('kind' => 'return', 'value' => '', 'status' => 0);
         } catch (Psc_Verify_Sessions_Demandes_Stop $stop) {
             ob_end_clean();
-            return array('kind' => $stop->kind, 'value' => $stop->getMessage(), 'status' => $stop->status);
+            $result = array('kind' => $stop->kind, 'value' => $stop->getMessage(), 'status' => $stop->status);
         }
+        if ($after_response) psc_after_response_run();
+        return $result;
     };
     $msg_of = function (array $r) {
         $q = array();
@@ -285,7 +300,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
 
     /** Soumission publique du formulaire d'inscription (anonyme). */
-    $submit_request = function ($nom, $email_key = 'demande', $sepa = false) use ($run, $emails) {
+    $submit_request = function ($nom, $email_key = 'demande', $sepa = false, $after_response = true, array $extra = array()) use ($run, $emails) {
         wp_set_current_user(0);
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_GET = array();
@@ -320,7 +335,10 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             $_POST['payment_mode'] = 'prelevement';
             $_REQUEST = $_POST;
         }
-        return $run(function () { do_action('admin_post_nopriv_psc_submit_request'); });
+        if ($extra) {
+            $_POST = $_REQUEST = array_merge($_POST, $extra);
+        }
+        return $run(function () { do_action('admin_post_nopriv_psc_submit_request'); }, $after_response);
     };
     $verify_token_of = function (array $mails) {
         foreach (array_reverse($mails) as $m) {
@@ -950,6 +968,88 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($msg_of($r) === 'request_sent' && count($mails) === 1, 'SAU-02 : formulaire complet d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
         $_POST = $_REQUEST = array();
 
+        /* ---------- SAU-02 : e-mails des formulaires publics envoyés après la réponse ---------- */
+        // Un relais SMTP lent est simulé (pre_wp_mail, avant la capture) :
+        // c'est la durée de l'envoi qui distinguait une adresse inscrite.
+        $smtp_delay_us = 150000;
+        $slow_smtp = function ($null) use ($smtp_delay_us) { usleep($smtp_delay_us); return $null; };
+        add_filter('pre_wp_mail', $slow_smtp, 1);
+        $unknown = 'verify-sessions-inconnue@example.invalid';
+        $link_post = function ($email) use ($run) {
+            wp_set_current_user(0);
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $_GET = array();
+            $_POST = $_REQUEST = array('action' => 'psc_request_link', '_wpnonce' => wp_create_nonce('psc_request_link'), 'psc_email' => $email);
+            $t0 = microtime(true);
+            $r = $run(function () { do_action('admin_post_nopriv_psc_request_link'); }, false);
+            return array($r, microtime(true) - $t0);
+        };
+        // Meilleur de trois passages : le bruit de la machine ne compte pas.
+        $best = function (callable $fn) {
+            $times = array();
+            for ($i = 0; $i < 3; $i++) $times[] = $fn();
+            return min($times);
+        };
+        // Avant : l'envoi se faisait dans la requête (appel direct, comme
+        // l'ancien handle_request_link()).
+        $sync_known = $best(function () use ($emails) { $t0 = microtime(true); Psc_Parents::send_login_link($emails['titulaire']); return microtime(true) - $t0; });
+        $sync_unknown = $best(function () use ($unknown) { $t0 = microtime(true); Psc_Parents::send_login_link($unknown); return microtime(true) - $t0; });
+        // Après : la réponse rend la main avant tout envoi.
+        $mails = array();
+        list($r, $dt) = $link_post($emails['titulaire']);
+        $check($msg_of($r) === 'link_sent' && count($mails) === 0 && psc_after_response_pending() === 1, 'SAU-02 : lien d’une adresse inscrite envoyé avant la réponse (' . count($mails) . ' e-mail(s), ' . psc_after_response_pending() . ' tâche(s) en attente)');
+        psc_after_response_run();
+        $to = $mails ? (is_array($mails[0]['to']) ? $mails[0]['to'][0] : $mails[0]['to']) : '';
+        $check(count($mails) === 1 && strcasecmp($to, $emails['titulaire']) === 0 && strpos((string) $mails[0]['message'], 'psc_token=') !== false, 'SAU-02 : lien d’une adresse inscrite non envoyé après la réponse');
+        $mails = array();
+        list($r, $dt) = $link_post($unknown);
+        psc_after_response_run();
+        $check($msg_of($r) === 'link_sent' && count($mails) === 0, 'SAU-02 : adresse inconnue → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $after_known = $best(function () use ($link_post, $emails) { list(, $dt) = $link_post($emails['titulaire']); psc_after_response_run(); return $dt; });
+        $after_unknown = $best(function () use ($link_post, $unknown) { list(, $dt) = $link_post($unknown); psc_after_response_run(); return $dt; });
+        $gap_before = (int) round(($sync_known - $sync_unknown) * 1000);
+        $gap_after = (int) round(($after_known - $after_unknown) * 1000);
+        WP_CLI::log(sprintf('SAU-02 : écart de temps de réponse adresse inscrite / inconnue, relais simulé à %d ms : avant %d ms, après %d ms.', $smtp_delay_us / 1000, $gap_before, $gap_after));
+        $check($gap_before >= $smtp_delay_us / 1000 - 10, 'SAU-02 : mesure « avant » sans effet du relais simulé (' . $gap_before . ' ms)');
+        $check(abs($gap_after) < $smtp_delay_us / 2000, 'SAU-02 : écart de temps de réponse de ' . $gap_after . ' ms entre une adresse inscrite et une adresse inconnue');
+
+        // Formulaire d'inscription : famille inscrite (lien de connexion)
+        // et nouvelle demande (e-mail de confirmation), rien avant la réponse.
+        $mails = array();
+        $r = $submit_request('Verifsessions', 'titulaire', false, false);
+        $pending_known = psc_after_response_pending();
+        $check($msg_of($r) === 'request_sent' && count($mails) === 0 && $pending_known === 1, 'SAU-02 : formulaire d’une famille inscrite, e-mail avant la réponse (' . count($mails) . ', ' . $pending_known . ' en attente)');
+        psc_after_response_run();
+        $check(count($mails) === 1, 'SAU-02 : formulaire d’une famille inscrite, lien non envoyé après la réponse');
+        $mails = array();
+        $r = $submit_request('Verifsessions', 'sau02', true, false);
+        $pending_new = psc_after_response_pending();
+        $check($msg_of($r) === 'request_sent' && count($mails) === 0 && $pending_new === 1, 'SAU-02 : nouvelle demande, e-mail avant la réponse (' . count($mails) . ', ' . $pending_new . ' en attente)');
+        psc_after_response_run();
+        list($new_id, ) = $verify_token_of($mails);
+        $check(count($mails) === 1 && $new_id > 0 && !empty($mails[0]['attachments']), 'SAU-02 : e-mail de confirmation (avec mandat SEPA) non envoyé après la réponse');
+        foreach ((array) ($mails[0]['attachments'] ?? array()) as $f) {
+            $check(!file_exists($f), 'SAU-02 : mandat SEPA temporaire laissé sur le disque');
+        }
+        remove_filter('pre_wp_mail', $slow_smtp, 1);
+        $mails = array();
+        $_POST = $_REQUEST = array();
+
+        /* ---------- SAU-02 : second parent déjà inscrit, réponse neutre ---------- */
+        // L'adresse d'un autre foyer en second parent ne se distingue plus
+        // d'une adresse libre : la demande part, la mairie voit le conflit.
+        $r = $submit_request('Verifsessions', 'sau02', false, true, array('second_parent_email' => strtoupper($emails['occupant'])));
+        list($conflict_id, ) = $verify_token_of($mails);
+        $check($msg_of($r) === 'request_sent' && count($mails) === 1 && $conflict_id > 0, 'SAU-02 : second parent inscrit ailleurs → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $conflict_req = Psc_Requests::get($conflict_id);
+        $check($conflict_req && $conflict_req->second_parent_email === $emails['occupant'], 'SAU-02 : adresse du second parent non enregistrée dans la demande');
+        $check($conflict_req && Psc_Requests::second_parent_conflict($conflict_req), 'SAU-02 : conflit du second parent non signalé à la mairie');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['sau02'], 'second_parent_email' => 'verify-sessions-libre@example.invalid')), 'SAU-02 : conflit signalé pour une adresse libre');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['titulaire'], 'second_parent_email' => $emails['second'])), 'SAU-02 : le second parent du foyer demandeur lui-même compté en conflit');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['sau02'], 'second_parent_email' => null)), 'SAU-02 : conflit signalé sans second parent');
+        $mails = array();
+        $_POST = $_REQUEST = array();
+
         /* ---------- PERF-07 : rapprochement supprimé avec le texte libre (RGPD-10) ---------- */
         $check(!method_exists('Psc_Requests', 'allergies_to_reconcile') && !has_action('admin_post_psc_reconcile_request_allergies'), 'PERF-07 : le rapprochement des allergies existe encore');
 
@@ -1010,6 +1110,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     } catch (Throwable $e) {
         $failures[] = 'exception ' . get_class($e) . ' : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
     } finally {
+        if (isset($slow_smtp)) remove_filter('pre_wp_mail', $slow_smtp, 1);
+        psc_after_response_run();
         remove_filter('pre_wp_mail', $capture_mail, 10);
         remove_filter('wp_redirect', $redirect, 99);
         remove_filter('wp_die_handler', $die_handler, 99);
