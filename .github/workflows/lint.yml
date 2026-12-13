@@ -54,6 +54,8 @@ jobs:
           php tests/unit/run.php
           php tests/unit/sepa-export.php
           php tests/unit/menu-labels.php
+          php tests/unit/privacy-contract.php
+          php tests/unit/retention-policy.php
 
   # Analyse statique du code de l'extension (includes/), niveau 5 (baseline phpstan-baseline.neon) —
   # cf. phpstan.neon. Le résultat est indépendant de la version de PHP

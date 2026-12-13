@@ -96,7 +96,7 @@ Les deux stacks tournent en même temps ; la stack de test peut rester arrêtée
 | `npm run lint:js` | ESLint sur `assets/js` |
 | `npm run lint:ts` | Vérification des types des scénarios Playwright et de leurs helpers (`tsc --noEmit`, `tsconfig.json`) |
 | `podman exec -w /var/www/html/wp-content/plugins/periscolaire-registration plugin-extrascolaire-wordpress-1 php vendor/bin/phpstan analyse --memory-limit=2G` | PHPStan niveau 5 ; les constats antérieurs au passage au niveau 5 sont figés dans `phpstan-baseline.neon` (à réduire au fil des chantiers, jamais à étendre) |
-| `podman exec plugin-extrascolaire-wordpress-1 php /var/www/html/wp-content/plugins/periscolaire-registration/tests/unit/run.php` | Tests unitaires sans WordPress |
+| `podman exec plugin-extrascolaire-wordpress-1 php /var/www/html/wp-content/plugins/periscolaire-registration/tests/unit/run.php` | Tests unitaires sans WordPress ; `sepa-export.php`, `menu-labels.php`, `privacy-contract.php` et `retention-policy.php` du même dossier se lancent de la même façon (CI : `lint.yml`) |
 | `podman run --rm -v "$PWD:/app:ro" docker.io/library/php:7.4-cli php -l /app/<fichier>` | Syntaxe au plancher PHP 7.4 (le conteneur local est en 8.3) |
 | `bin/test-stack.sh backup` | Restauration d'un dump dans une base distincte (`bin/verify-database-backup.sh`), sur la stack de test ; `npm run test:backup-restore` vise la stack de travail |
 
@@ -117,6 +117,8 @@ podman exec -u www-data -e WP_CLI_CACHE_DIR=/tmp/wp-cli-cache plugin-extrascolai
 `bin/verify-channel-contracts.php` confronte les canaux (commande fournisseur, avis de fermeture, annulation de classe, facture) à la table de décision des [contrats d'une journée](contrats-planning.md).
 
 Ils purgent leurs données avant et après. **Exception : `bin/verify-migrations.php` détruit le schéma du plugin** pour rejouer une montée depuis le schéma 4.15.0 (version 5.28.0, la plus ancienne prise en charge). Ne le lancez jamais sur la stack de travail : `npm run verify:local migrations` le joue sur la stack de test, comme la CI.
+
+Les sondes de `tests/integration/` (`wp eval-file`) sont jouées soit par l'étape « Vérifications PHP autonomes » d'`e2e.yml`, soit par une spec (`tests/sondes-integration.spec.ts` pour celles qui supposent l'année active du peuplement, `capabilities`, `pain008`, `menu-labels`). Une nouvelle sonde doit être branchée sur l'un des deux.
 
 Chaque nouvelle vérification se valide par mutation : réintroduire le défaut corrigé doit faire échouer au moins une vérification.
 
