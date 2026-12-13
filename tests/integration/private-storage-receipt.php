@@ -114,7 +114,8 @@ try {
     $url = psc_private_dir_url();
     $upload = wp_upload_dir();
     $under_web = strpos($root, wp_normalize_path(trailingslashit($upload['basedir']))) === 0
-        || strpos($root, wp_normalize_path(trailingslashit(WP_CONTENT_DIR))) === 0;
+        || strpos($root, wp_normalize_path(trailingslashit(WP_CONTENT_DIR))) === 0
+        || strpos($root, wp_normalize_path(trailingslashit(ABSPATH))) === 0;
     if ($under_web) {
         $assert(is_string($url) && $url !== '', 'Un répertoire sous la racine web n’expose pas d’URL à vérifier.');
     } else {
@@ -130,6 +131,16 @@ try {
     remove_filter('psc_private_dir', $force);
     $assert(is_string($forced_url) && strpos($forced_url, $upload['baseurl']) === 0,
         'Un répertoire privé placé sous uploads ne résout pas vers une URL vérifiable.');
+
+    /* SFI-06 : un dossier sous la racine WordPress, hors wp-content, reste
+       exposable et doit donc être sondé. */
+    $forced_abs = wp_normalize_path(trailingslashit(ABSPATH)) . 'psc-private-sonde';
+    $force_abs = function () use ($forced_abs) { return $forced_abs; };
+    add_filter('psc_private_dir', $force_abs);
+    $forced_url = psc_private_dir_url();
+    remove_filter('psc_private_dir', $force_abs);
+    $assert($forced_url === trailingslashit(site_url()) . 'psc-private-sonde',
+        'Un répertoire privé placé sous la racine WordPress, hors wp-content, est déclaré hors racine web.');
 
     WP_CLI::log(sprintf('OK : %d vérifications de confinement du répertoire privé (%s).', $checks, $root));
     WP_CLI::log('Rappel : l’inaccessibilité HTTP réelle ne se constate que depuis l’extérieur du serveur.');

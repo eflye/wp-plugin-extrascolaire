@@ -217,6 +217,12 @@ function psc_private_dir_url() {
         return trailingslashit(content_url()) . ltrim(substr($dir, strlen($wp_dir)), '/');
     }
 
+    // Ailleurs sous la racine WordPress (PSC_PRIVATE_DIR = ABSPATH . 'psc-private'…).
+    $abs_dir = wp_normalize_path(trailingslashit(ABSPATH));
+    if (strpos($dir, $abs_dir) === 0) {
+        return trailingslashit(site_url()) . ltrim(substr($dir, strlen($abs_dir)), '/');
+    }
+
     return null; // hors racine web : inatteignable par construction
 }
 
