@@ -200,6 +200,55 @@ function psc_ensure_private_dir_now($dir) {
 }
 
 /**
+ * Fichier de travail portant des données bancaires (mandat SEPA, export des
+ * prélèvements) : créé vide dans tmp/ du répertoire privé plutôt que dans
+ * le répertoire temporaire du système, lisible par le seul propriétaire,
+ * et supprimé en fin de requête même si le script est interrompu (client
+ * déconnecté pendant le téléchargement, erreur fatale). Ce qui échapperait
+ * encore est balayé par psc_purge_private_tmp().
+ *
+ * @param string $prefix Début du nom du fichier.
+ * @param string $suffix Extension, point compris.
+ * @return string|false Chemin absolu, ou false si le fichier n'a pu être créé.
+ */
+function psc_private_temp_file($prefix, $suffix = '') {
+    $dir = psc_private_path('tmp');
+    if ($dir === '' || (!is_dir($dir) && !wp_mkdir_p($dir))) {
+        return false;
+    }
+    $path = $dir . '/' . $prefix . wp_generate_password(16, false, false) . $suffix;
+    $handle = @fopen($path, 'x'); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+    if (!$handle) {
+        return false;
+    }
+    fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    @chmod($path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    register_shutdown_function(function () use ($path) {
+        if (file_exists($path)) @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    });
+    return $path;
+}
+
+/**
+ * Supprime les fichiers de travail de tmp/ vieux de plus d'un jour
+ * (tâche quotidienne de rétention).
+ *
+ * @return int Nombre de fichiers supprimés.
+ */
+function psc_purge_private_tmp($now = null) {
+    $dir = psc_private_path('tmp');
+    if ($dir === '' || !is_dir($dir)) {
+        return 0;
+    }
+    $cutoff = ($now === null ? time() : (int) $now) - DAY_IN_SECONDS;
+    $removed = 0;
+    foreach ((array) glob($dir . '/*') as $file) {
+        if (is_string($file) && is_file($file) && filemtime($file) < $cutoff && @unlink($file)) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    }
+    return $removed;
+}
+
+/**
  * URL publique correspondant au répertoire privé, ou null s'il est hors de
  * la racine web (auquel cas il n'y a rien à vérifier).
  */

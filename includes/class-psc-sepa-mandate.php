@@ -20,16 +20,18 @@ class Psc_Sepa_Mandate {
         $ics = get_option('psc_billing_org_ics', '');
         if ($ics === '') return null;
 
-        $path = trailingslashit(get_temp_dir())
-            . 'psc-mandat-' . $rum . '-' . wp_generate_password(8, false, false) . '.pdf';
+        $path = psc_private_temp_file('psc-mandat-' . sanitize_file_name($rum) . '-', '.pdf');
+        if ($path === false) return null;
 
         try {
             self::build_pdf($rum, $ics, $debtor, $path);
         } catch (Exception $e) {
+            @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
             return null;
         }
 
-        return file_exists($path) ? $path : null;
+        clearstatcache(true, $path);
+        return is_file($path) && filesize($path) > 0 ? $path : null;
     }
 
     /**
