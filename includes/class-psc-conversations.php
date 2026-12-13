@@ -727,13 +727,6 @@ class Psc_Conversations {
 
         psc_log_download('conversation_attachment', $rel_path);
 
-        $filetype = wp_check_filetype($path);
-        nocache_headers();
-        header('Content-Type: ' . ($filetype['type'] ?: 'application/octet-stream'));
-        header('Content-Disposition: inline; filename="' . sanitize_file_name($filename) . '"');
-        header('Content-Length: ' . filesize($path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($path, $filename);
     }
 }

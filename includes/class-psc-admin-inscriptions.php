@@ -248,14 +248,8 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
 
         $filename = 'inscriptions-periscolaire-' . $mois . '-' . gmdate('Ymd') . '.csv';
 
-        nocache_headers();
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('X-Content-Type-Options: nosniff');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 pour Excel
-        fputcsv($out, array(
+        $out = psc_csv_start($filename);
+        psc_csv_put($out, array(
             __('Nom', 'periscolaire-registration'),
             __('Prénom', 'periscolaire-registration'),
             __('Classe', 'periscolaire-registration'),
@@ -263,13 +257,13 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
             __('Date', 'periscolaire-registration'),
             __('Jour', 'periscolaire-registration'),
             __('Service', 'periscolaire-registration'),
-        ), ';');
+        ));
         foreach ($children as $row) {
             foreach ($dates as $date) {
                 foreach (psc_billing_services(isset($declared[$row->id][$date]) ? $declared[$row->id][$date] : array(), psc_period_contains($sans_repas[(int) $row->id] ?? array(), $date), null, $date) as $svc) {
                     // psc_csv_escape() neutralise les formules Excel : les noms
                     // proviennent d'une saisie parent, donc de données non fiables.
-                    fputcsv($out, array(
+                    psc_csv_put($out, array(
                         psc_csv_escape($row->nom),
                         psc_csv_escape($row->prenom),
                         psc_csv_escape($row->classe),
@@ -277,7 +271,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
                         $date,
                         psc_day_label($date),
                         $svc,
-                    ), ';');
+                    ));
                 }
             }
         }

@@ -63,22 +63,22 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $stream = fopen('php://temp', 'w+');
         if (!$stream) self::back_to_month($month, 'general_failed');
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, array(
+        psc_csv_put($stream, array(
             __('Année', 'periscolaire-registration'),
             __('Mois', 'periscolaire-registration'),
             __('N° facture', 'periscolaire-registration'),
             __('Nom', 'periscolaire-registration'),
             __('Moyen de paiement', 'periscolaire-registration'),
             __('Montant', 'periscolaire-registration'),
-        ), ';', '"', '');
+        ));
         foreach ($rows as $row) {
-            fputcsv($stream, array_map('psc_csv_escape', array(
+            psc_csv_put($stream, array_map('psc_csv_escape', array(
                 substr($month, 0, 4), substr($month, 5, 2),
                 Psc_Invoices::number((int) $row->id, $month, (int) ($row->version ?? 1)),
                 $row->parent_nom,
                 $row->mode_paiement === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : __('chèque ou espèces', 'periscolaire-registration'),
                 str_replace('.', ',', $row->total),
-            )), ';', '"', '');
+            )));
         }
         rewind($stream);
         psc_log_download('factures', 'periscolaire/factures/' . $month . '/facturation-' . $month . '.csv');

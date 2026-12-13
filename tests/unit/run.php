@@ -789,6 +789,15 @@ require __DIR__ . '/family-emails.php';
 /* ---------------------------------------------------------------- */
 
 require_once __DIR__ . '/../../includes/helpers/files.php';
+
+// Ligne CSV des exports (RED-13) : point-virgule, guillemets doublés, une
+// barre oblique inverse n'échappe rien (sans paramètre d'échappement).
+$csv = fopen('php://memory', 'w+');
+psc_csv_put($csv, array('C:\\dossier\\', 'dit "oui"', 'a;b'));
+rewind($csv);
+$assert('csv : format des exports', stream_get_contents($csv), "C:\\dossier\\;\"dit \"\"oui\"\"\";\"a;b\"\n");
+fclose($csv);
+
 $pdf_obj = function ($n, $dict, $data = null) {
     $out = "$n 0 obj\n<<" . $dict;
     if ($data === null) return $out . ">>\nendobj\n";

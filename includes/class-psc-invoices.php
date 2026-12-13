@@ -768,13 +768,7 @@ class Psc_Invoices {
         $slug     = sanitize_file_name($version->parent_nom ?: $version->parent_email);
         $filename = 'facture-' . $version->mois . '-v' . (int) $version->version . '-' . $slug . '.pdf';
 
-        nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Content-Length: ' . filesize($pdf_path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($pdf_path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($pdf_path, $filename, 'application/pdf', 'attachment');
     }
 
     /**
@@ -968,7 +962,7 @@ class Psc_Invoices {
             return new WP_Error('csv_fail', __('Création du fichier d’export impossible.', 'periscolaire-registration'));
         }
         $ok = fwrite($stream, "\xEF\xBB\xBF") !== false;
-        $ok = fputcsv($stream, self::sepa_export_headers(), ';', '"', '') !== false && $ok;
+        $ok = psc_csv_put($stream, self::sepa_export_headers()) !== false && $ok;
         foreach ($rows as $r) {
             $data = array(
                 $r['titulaire'], $r['email'], $r['iban'], $r['bic'],
@@ -978,7 +972,7 @@ class Psc_Invoices {
                 /* translators: %s: mois facturé, ex. « octobre 2026 » */
                 sprintf(__('Périscolaire — %s', 'periscolaire-registration'), $r['mois_label']),
             );
-            $ok = fputcsv($stream, array_map('psc_csv_escape', $data), ';', '"', '') !== false && $ok;
+            $ok = psc_csv_put($stream, array_map('psc_csv_escape', $data)) !== false && $ok;
         }
         $ok = fclose($stream) && $ok;
         return $ok ? true : new WP_Error('csv_fail', __('Écriture du fichier d’export impossible.', 'periscolaire-registration'));
@@ -1321,13 +1315,7 @@ class Psc_Invoices {
         $slug     = sanitize_file_name($invoice->parent_nom ?: $invoice->parent_email);
         $filename = 'facture-' . $invoice->mois . '-' . $slug . '.pdf';
 
-        nocache_headers();
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Content-Length: ' . filesize($pdf_path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($pdf_path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($pdf_path, $filename, 'application/pdf', 'attachment');
     }
 
     /**

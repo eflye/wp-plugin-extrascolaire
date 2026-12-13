@@ -314,18 +314,12 @@ class Psc_Admin_Audit {
 
         $filename = 'journal-audit-' . $filters['du'] . '_' . $filters['au'] . '-' . gmdate('Ymd-His') . '.csv';
 
-        nocache_headers();
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('X-Content-Type-Options: nosniff');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 pour Excel
-        fputcsv($out, self::export_headers(), ';');
+        $out = psc_csv_start($filename);
+        psc_csv_put($out, self::export_headers());
 
         $flush_counter = 0;
         Psc_Audit::stream($filters, function ($row) use ($out, &$flush_counter) {
-            fputcsv($out, array_map('psc_csv_escape', self::export_row($row)), ';');
+            psc_csv_put($out, array_map('psc_csv_escape', self::export_row($row)));
             $flush_counter++;
             if ($flush_counter % 500 === 0) {
                 flush();

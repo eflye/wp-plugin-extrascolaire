@@ -489,14 +489,7 @@ class Psc_Assurances {
         // service unique, que l'accès est journalisé (cf. psc_log_download()).
         psc_log_download('assurance', $rel_path);
 
-        $filetype = wp_check_filetype($path);
-        nocache_headers();
-        header('Content-Type: ' . ($filetype['type'] ?: 'application/octet-stream'));
-        header('Content-Disposition: inline; filename="' . sanitize_file_name($filename) . '"');
-        header('Content-Length: ' . filesize($path));
-        header('X-Content-Type-Options: nosniff');
-        readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        exit;
+        psc_send_file($path, $filename);
     }
 
     public static function delete_pending_files($request_id) {
