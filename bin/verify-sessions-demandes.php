@@ -53,6 +53,8 @@
  *    adresse IP et par heure, un seul refus de lien.
  *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
  *    consultation n'est close que par sa propre échéance.
+ *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
+ *    autre écrit entre-temps.
  *
  * Usage :
  *   wp --require=bin/verify-sessions-demandes.php verify-sessions-demandes
@@ -716,6 +718,20 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $imp_active($imp_payload . '|' . psc_sign($imp_payload, Psc_Impersonation::SIGN_CONTEXT));
         $check($imp_ended($past_id), 'SAU-09 : consultation échue non close');
         $wpdb->query($wpdb->prepare("DELETE FROM $t_imp WHERE id IN (%d, %d)", $open_id, $past_id));
+
+        /* ---------- SAU-11 : incrément d'époque d'un autre foyer conservé ---------- */
+        // Une autre requête incrémente l'époque de $occupant pendant que
+        // celle-ci garde l'option en cache : l'incrément de $pid ne doit
+        // pas l'effacer.
+        $concurrent =get_option('psc_session_epoch', array());
+        if (!is_array($concurrent)) $concurrent = array();
+        $occupant_epoch = psc_session_epoch($occupant);
+        $pid_epoch = psc_session_epoch($pid);
+        $concurrent[$occupant] = $occupant_epoch + 1;
+        $wpdb->update($wpdb->options, array('option_value' => maybe_serialize($concurrent)), array('option_name' => 'psc_session_epoch'));
+        psc_bump_session_epoch($pid);
+        $check(psc_session_epoch($occupant) === $occupant_epoch + 1, 'SAU-11 : incrément d’époque concurrent effacé');
+        $check(psc_session_epoch($pid) === $pid_epoch + 1, 'SAU-11 : époque du foyer non incrémentée');
 
         /* ---------- Changement d'adresse refusé ---------- */
         $use_session($pid, $emails['second']);

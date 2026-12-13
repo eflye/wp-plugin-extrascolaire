@@ -77,6 +77,22 @@ if (!function_exists('update_option')) {
         return true;
     }
 }
+// Incrément d'époque sous verrou (SAU-11) : verrou toujours obtenu, aucun
+// cache objet.
+if (!function_exists('wp_using_ext_object_cache')) {
+    function wp_using_ext_object_cache() { return false; }
+}
+if (!function_exists('wp_cache_delete')) {
+    function wp_cache_delete($key, $group = '') { return true; }
+}
+if (!isset($GLOBALS['wpdb'])) {
+    $GLOBALS['wpdb'] = new class {
+        /** @param string $query */
+        public function get_var($query) { return '1'; }
+        /** @param string $query */
+        public function query($query) { return 1; }
+    };
+}
 require __DIR__ . '/../../includes/helpers/session.php';
 
 // Export ODS (OpenDocument) — fonctions XML pures.
