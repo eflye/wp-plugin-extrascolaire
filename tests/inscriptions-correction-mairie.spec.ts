@@ -11,12 +11,9 @@
  * enregistrement les vidait) et le refus d'un visiteur sans session.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
 }
@@ -47,8 +44,7 @@ test.describe('Inscriptions : correction manuelle par la mairie', () => {
   let date: string;
 
   test.beforeAll(() => {
-    const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
-    seed = JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!) as Seed;
+    seed = runSeed<Seed>('seed-planning-2');
     // Premier jour d'école NON verrouillé du mois seedé : c'est une case du
     // formulaire, et toggle_pattern() n'y fige rien (sur un jour verrouillé,
     // il conserve l'état antérieur par des exceptions). Le seed garantit

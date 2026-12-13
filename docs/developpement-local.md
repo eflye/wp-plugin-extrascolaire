@@ -34,11 +34,12 @@ npm ci
 Rien n'est installé sur l'hôte à part Node : PHP et WP-CLI s'exécutent dans le conteneur. Composer n'est installé ni sur l'hôte ni dans l'image WordPress : `vendor/` (PHPStan) s'installe par `composer install` là où Composer est disponible, la CI le fait elle-même, et les outils se lancent ensuite par `php vendor/bin/…` dans le conteneur (cf. [Tests](#tests)).
 
 ```bash
-# WP-CLI
-podman exec plugin-extrascolaire-wordpress-1 php /usr/local/bin/wp-cli.phar --allow-root --path=/var/www/html <commande>
+# WP-CLI, sous l'utilisateur du serveur web
+podman exec -u www-data -e WP_CLI_CACHE_DIR=/tmp/wp-cli-cache plugin-extrascolaire-wordpress-1 \
+  php /usr/local/bin/wp-cli.phar --path=/var/www/html <commande>
 ```
 
-`playwright/global-setup.ts` copie `wp-cli.phar` dans le conteneur au premier lancement des tests, puis peuple la base avec `bin/seed-journey.php`.
+`playwright/global-setup.ts` copie `wp-cli.phar` dans le conteneur au premier lancement des tests (empreinte SHA-512 vérifiée au téléchargement), puis peuple la base avec `bin/seed-journey.php`. Les scénarios appellent WP-CLI par `helpers/wp-cli.ts`, toujours sous `www-data`.
 
 ### Les mu-plugins de développement
 
@@ -53,6 +54,7 @@ Montés par `docker-compose.yml` (stacks de travail et de test, CI) et par `dock
 - **Écrire les fichiers en place.** Un outil qui remplace le fichier (`sed -i`, `git stash`) change son inode, et le montage Podman peut continuer à servir l'ancien contenu un moment.
 - **`/tmp` du Mac n'est pas visible du conteneur.** Pour un fichier à passer au conteneur, utilisez `.cache/` du dépôt (ignoré par Git).
 - **Ne lancez pas les suites sur la stack de travail.** `npx playwright test` nu seede le conteneur `plugin-extrascolaire-wordpress-1` : familles, année active et horloge sont remplacées (le `globalSetup` l'annonce avant de le faire). Utilisez la [stack de test](#la-stack-de-test).
+- **WP-CLI en root crée des dossiers que le serveur web ne peut plus écrire.** Un dossier de `wp-content/uploads/psc-private/` créé par une commande lancée en root (sans `-u www-data`) fait ensuite échouer les dépôts des familles et les scripts `bin/verify-*.php` (« Permission denied »). Sur une stack qui en porte déjà, `bin/test-stack.sh reset` (stack de test) ou un `chown -R www-data:www-data` du dossier dans le conteneur.
 - **Réinitialiser la stack de travail :** `podman compose --profile mailpit down -v` (supprime les volumes, donc la base locale), puis `up -d`, `wp core install` sous `-u www-data` (admin/admin), activation du thème `Archive` et du plugin, et page « Espace familles » avec `[periscolaire_form]` comme page d'accueil — ou, plus simple, `bin/test-stack.sh up` fait tout cela pour la stack de test.
 
 ## La stack de test
@@ -89,10 +91,12 @@ Les deux stacks tournent en même temps ; la stack de test peut rester arrêtée
 | Commande | Ce qu'elle vérifie |
 | --- | --- |
 | `npm run test:local` | Parcours de bout en bout et axe, profil `test`, sur la stack de test. |
-| `npx playwright test` | Idem sur la stack de travail (projets `test` et `demo`). **Écrase la base locale.** |
+| `npm run test:e2e` | Idem sur la stack de travail (`--project=test`). **Écrase la base locale.** |
+| `npm run demo:e2e` | Parcours vidéo `tests/parent-connu.spec.ts` seul (profil `demo`), sur la stack de travail. **Écrase la base locale.** |
 | `npm run lint:js` | ESLint sur `assets/js` |
+| `npm run lint:ts` | Vérification des types des scénarios Playwright et de leurs helpers (`tsc --noEmit`, `tsconfig.json`) |
 | `podman exec -w /var/www/html/wp-content/plugins/periscolaire-registration plugin-extrascolaire-wordpress-1 php vendor/bin/phpstan analyse --memory-limit=2G` | PHPStan niveau 5 ; les constats antérieurs au passage au niveau 5 sont figés dans `phpstan-baseline.neon` (à réduire au fil des chantiers, jamais à étendre) |
-| `podman exec plugin-extrascolaire-wordpress-1 php /var/www/html/wp-content/plugins/periscolaire-registration/tests/unit/run.php` | Tests unitaires sans WordPress |
+| `podman exec plugin-extrascolaire-wordpress-1 php /var/www/html/wp-content/plugins/periscolaire-registration/tests/unit/run.php` | Tests unitaires sans WordPress ; `sepa-export.php`, `menu-labels.php`, `privacy-contract.php` et `retention-policy.php` du même dossier se lancent de la même façon (CI : `lint.yml`) |
 | `podman run --rm -v "$PWD:/app:ro" docker.io/library/php:7.4-cli php -l /app/<fichier>` | Syntaxe au plancher PHP 7.4 (le conteneur local est en 8.3) |
 | `bin/test-stack.sh backup` | Restauration d'un dump dans une base distincte (`bin/verify-database-backup.sh`), sur la stack de test ; `npm run test:backup-restore` vise la stack de travail |
 
@@ -113,6 +117,8 @@ podman exec -u www-data -e WP_CLI_CACHE_DIR=/tmp/wp-cli-cache plugin-extrascolai
 `bin/verify-channel-contracts.php` confronte les canaux (commande fournisseur, avis de fermeture, annulation de classe, facture) à la table de décision des [contrats d'une journée](contrats-planning.md).
 
 Ils purgent leurs données avant et après. **Exception : `bin/verify-migrations.php` détruit le schéma du plugin** pour rejouer une montée depuis le schéma 4.15.0 (version 5.28.0, la plus ancienne prise en charge). Ne le lancez jamais sur la stack de travail : `npm run verify:local migrations` le joue sur la stack de test, comme la CI.
+
+Les sondes de `tests/integration/` (`wp eval-file`) sont jouées soit par l'étape « Vérifications PHP autonomes » d'`e2e.yml`, soit par une spec (`tests/sondes-integration.spec.ts` pour celles qui supposent l'année active du peuplement, `capabilities`, `pain008`, `menu-labels`). Une nouvelle sonde doit être branchée sur l'un des deux.
 
 Chaque nouvelle vérification se valide par mutation : réintroduire le défaut corrigé doit faire échouer au moins une vérification.
 
@@ -143,4 +149,4 @@ Sur un serveur, la même commande s'écrit `wp option update psc_invoice_debug_d
 2. Ouvrir une PR, attendre la CI (lint PHP 7.4 à 8.3, PHPStan, ESLint, Playwright, vérifications autonomes), fusionner.
 3. Poser le tag `vX.Y.Z` sur `main` et le pousser. `release.yml` relance lint et E2E, construit l'archive, la fume dans un WordPress vierge puis par-dessus la version précédente, et publie les deux archives avec `SHA256SUMS`.
 
-L'archive ne contient que `periscolaire-registration.php`, `index.php`, `uninstall.php`, `LICENSE`, `readme.txt`, `README.md`, `includes/`, `templates/`, `assets/` et `languages/`. Toute nouvelle entrée racine suivie par Git doit être ajoutée au paquet ou à la liste d'exclusion de `release.yml`, faute de quoi la publication échoue.
+L'archive ne contient que `periscolaire-registration.php`, `index.php`, `uninstall.php`, `LICENSE`, `readme.txt`, `includes/`, `templates/`, `assets/` et `languages/`. Toute nouvelle entrée racine suivie par Git doit être ajoutée au paquet ou à la liste d'exclusion de `release.yml`, faute de quoi la publication échoue.

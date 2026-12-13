@@ -15,15 +15,11 @@
  */
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { ENGINE, CONTAINER } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
 }
@@ -31,8 +27,7 @@ function php(code: string): string {
 interface Seed { parent_id: number; alice_id: number; bob_id: number; chloe_id: number; month: string }
 
 function seedAndLogin(): { data: Seed; login: string } {
-  const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
-  const data = JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!) as Seed;
+  const data = runSeed<Seed>('seed-planning-2');
   php(`Psc_Assurances::upsert_row(${data.chloe_id}, 'test/assurance.pdf', 'assurance.pdf');`);
   const login = php(`global $wpdb; $t=bin2hex(random_bytes(32)); $wpdb->update(psc_table('parents'),array('token_hash'=>psc_hash_token($t),'token_expires'=>gmdate('Y-m-d H:i:s',time()+600)),array('id'=>${data.parent_id})); echo add_query_arg(array('psc_pid'=>${data.parent_id},'psc_token'=>$t),Psc_Mailer::form_page_url());`);
   return { data, login };

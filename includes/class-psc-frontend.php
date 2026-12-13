@@ -219,7 +219,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // psc-frontend reste le socle partagé par les deux (bascule de
         // connexion, cases à cocher du calendrier, popins, sauvegarde de
         // défilement).
-        wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array('psc-frontend'), PSC_VERSION);
+        wp_enqueue_style('psc-fonts', PSC_URL . 'assets/css/fonts.css', array(), PSC_VERSION);
+        wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array('psc-frontend', 'psc-fonts'), PSC_VERSION);
 
         // Contrôle des IBAN (≈ 70 Ko de règles) : seulement là où un champ
         // bancaire existe — inscription, ou « Mon profil » d'un foyer qui

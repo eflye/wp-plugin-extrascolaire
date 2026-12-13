@@ -19,8 +19,8 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -30,16 +30,12 @@ const WEEK_LEGACY = '2091-03-12'; // menu en texte seul, comme avant le schéma 
 const AGENT_LOGIN = 'psc-e2e-menu-types-facturation';
 const AGENT_PASSWORD = 'Menu-Types-E2E-2026';
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
 }
 
 function seedFamily(): number {
-  const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
-  return (JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!) as { parent_id: number }).parent_id;
+  return runSeed<{ parent_id: number }>('seed-planning-2').parent_id;
 }
 
 function loginUrl(parentId: number): string {

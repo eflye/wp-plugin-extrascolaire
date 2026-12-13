@@ -10,22 +10,17 @@
  * regroupement — déterministe et rapide.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, MAILPIT_API, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE, MAILPIT_API } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const EMAIL_A = 'conversations-a.e2e@example.test';
 const EMAIL_A_SECOND = 'conversations-a-second.e2e@example.test';
 const EMAIL_B = 'conversations-b.e2e@example.test';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function notify(conversationId: number, side: 'famille' | 'mairie'): void {

@@ -6,20 +6,15 @@
  * figé, envoi idempotent, HTML filtré et première lecture immuable.
  */
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
-const WP = '/usr/local/bin/wp-cli.phar';
 const EMAIL = 'messages.e2e@example.test';
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', WP, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 function cleanup(): void {
@@ -423,7 +418,7 @@ test.describe('Messages aux familles', () => {
   });
 
   test('refuse en 403 le message d’une autre famille sans marquer sa lecture', async ({ page }) => {
-    const familyId = seedFamily();
+    seedFamily();
     const otherId = Number(wpEval(`global $wpdb; $wpdb->insert($wpdb->prefix.'psc_parents',array('email'=>'messages-other.e2e@example.test','nom'=>'Autre','prenom'=>'Famille','active'=>1,'created_at'=>current_time('mysql'))); echo $wpdb->insert_id;`));
     const foreign = createAndSend(otherId, 'information', 'MessagesFrontE2E Étranger');
     await loginAsFamily(page);

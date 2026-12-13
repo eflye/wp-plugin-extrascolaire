@@ -1,23 +1,24 @@
 import { spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { sep } from 'node:path';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const baseUrl = 'http://127.0.0.1:8000';
-const pages = [
-  '', 'demarrage-rapide',
-  'configuration/annee-scolaire', 'configuration/calendrier-vacances', 'configuration/services-tarifs',
-  'configuration/regimes-alimentaires', 'configuration/modeles-emails',
-  'gestion-quotidienne/tableau-de-bord', 'gestion-quotidienne/moderation-inscriptions',
-  'gestion-quotidienne/annulations-absences', 'gestion-quotidienne/menus-cantine',
-  'gestion-quotidienne/documents-assurance', 'gestion-quotidienne/personnes-autorisees',
-  'facturation/factures-pdf', 'facturation/mandats-sepa',
-  'cycle-annuel/reinscription', 'cycle-annuel/passage-de-classe', 'rgpd',
-  'installation/prerequis', 'installation/installation-activation', 'installation/deploiement-zip', 'installation/notes-mise-a-jour', 'installation/cle-chiffrement', 'installation/emails-smtp',
-  'installation/taches-planifiees', 'installation/sauvegarde-mise-a-jour', 'installation/depannage-faq',
-  'glossaire', 'contribuer',
-];
+// Toutes les pages du site construit (site/<page>/index.html), plutôt
+// qu'une liste tenue à la main : une page ajoutée est contrôlée d'office.
+const siteDir = 'site';
+const pages = readdirSync(siteDir, { recursive: true })
+  .map((file) => String(file).split(sep).join('/'))
+  .filter((file) => file === 'index.html' || file.endsWith('/index.html'))
+  .map((file) => file.slice(0, -'index.html'.length).replace(/\/$/, ''))
+  .filter((page) => !page.startsWith('assets/') && !page.startsWith('search/'))
+  .sort();
+if (pages.length === 0) {
+  throw new Error(`Aucune page dans ${siteDir}/ : lancer mkdocs build avant ce contrôle.`);
+}
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -30,7 +31,7 @@ async function waitForServer() {
   throw new Error('Le serveur HTTP de prévisualisation ne répond pas.');
 }
 
-const server = spawn('python3', ['-m', 'http.server', '8000', '--directory', 'site'], {
+const server = spawn('python3', ['-m', 'http.server', '8000', '--directory', siteDir], {
   stdio: ['ignore', 'ignore', 'inherit'],
 });
 

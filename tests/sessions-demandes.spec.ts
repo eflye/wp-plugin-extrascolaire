@@ -13,18 +13,12 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
-import { ENGINE, CONTAINER } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
-const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
 
 function wpCliEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', CONTAINER_WP_CLI, 'eval', php, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', php).trim().split('\n').pop() ?? '';
 }
 
 test.describe('Sessions et demandes', () => {
@@ -268,8 +262,11 @@ test.describe('Sessions et demandes', () => {
   });
   test('PRA-09/L1 et PRA-12/L1 : écran intervenants trouvé par le helper commun, servi en no-store/private', async ({ request }) => {
     expect(wpCliEval("echo has_action('template_redirect', array('Psc_Sidscm', 'private_headers')) !== false ? 'ok' : 'absent';")).toBe('ok');
+    // La page n'existe pas sur une base neuve (CI) : le seed de l'écran la
+    // crée, ou la retrouve par son slug sans la doubler.
+    runSeed('seed-sidscm');
     const url = wpCliEval("echo Psc_Sidscm::page_id() === psc_shortcode_page_id('periscolaire_sidscm', 'psc_sidscm_page_id') && Psc_Sidscm::page_id() ? Psc_Sidscm::page_url() : '';");
-    test.skip(url === '', 'aucune page [periscolaire_sidscm] publiée');
+    expect(url, 'page [periscolaire_sidscm] introuvable par le helper commun').not.toBe('');
     const resp = await request.get(url);
     const cc = resp.headers()['cache-control'] ?? '';
     expect(cc).toContain('no-store');

@@ -18,8 +18,9 @@
  *     pour une liste de dix lignes.
  *
  * Exécution : npm run lint:js (CI : job eslint de lint.yml). Ne
- * concerne que assets/js — les specs Playwright de tests/ ont leurs
- * propres garanties de type via TypeScript.
+ * concerne que assets/js : les scénarios Playwright (tests/, helpers/,
+ * playwright/, scripts/) passent par tsc --noEmit (npm run lint:ts,
+ * tsconfig.json, même job).
  */
 const js = require('@eslint/js');
 

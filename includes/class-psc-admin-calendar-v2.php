@@ -38,7 +38,7 @@ class Psc_Admin_Calendar_V2 {
 
     public static function assets($hook) {
         if (strpos($hook, 'psc_school_calendar_v2') === false) return;
-        wp_enqueue_style('psc-admin', PSC_URL . 'assets/css/admin.css', array(), PSC_VERSION);
+        // psc-admin est enfilée par Psc_Admin::assets() sur toute page psc_*.
         wp_enqueue_style('psc-admin-calendar-v2', PSC_URL . 'assets/css/admin-calendar-v2.css', array('psc-admin'), PSC_VERSION);
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.

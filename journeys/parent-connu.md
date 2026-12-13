@@ -5,10 +5,19 @@ par action **utilisateur** (clic, saisie, navigation, consultation d'e-mail) ;
 tout traitement serveur (nonce, AJAX, redirection, envoi de mail) est repris
 comme condition d'attente (`wait_for`) de l'étape qui le déclenche.
 
-Source du comportement : `includes/class-psc-parents.php`,
+> **Archive (storyboard v1).** Ce document a servi à écrire
+> `tests/parent-connu.spec.ts` et `bin/seed-journey.php` ; il n'est plus
+> tenu à jour. Les commentaires « couvre côté serveur » décrivent le
+> modèle d'avant l'année scolaire (trimestre, `wp_psc_registrations`,
+> gabarits `frontend-login.php` et `portal-cantine.php` supprimés). La
+> source de vérité est la spec et le seed : en cas d'écart, ce sont eux
+> qui font foi.
+
+Source du comportement (à l'écriture) : `includes/class-psc-parents.php`,
 `includes/class-psc-frontend.php`, `includes/class-psc-mailer.php`,
-`includes/helpers.php`, `templates/frontend-login.php`,
-`templates/frontend-portal.php`, `templates/portal-cantine.php`,
+`includes/helpers.php`, `templates/guest-login.php` (anciennement
+`frontend-login.php`), `templates/frontend-portal.php`,
+`templates/portal-planning-1.php` (anciennement `portal-cantine.php`),
 `assets/js/frontend.js`, `assets/js/portal.js`.
 
 > **v2 (Family Portal)** : depuis la refonte en portail à onglets (sidebar
@@ -61,14 +70,13 @@ enfants:
     active: 1
     # index 0 dans la boucle $children → suffixe "-0" dans tous les testid
 
-trimestre:
-  label: Trimestre de test
+annee_scolaire:
+  # clé dérivée de la rentrée (Psc_School_Years::key_for_start), seule année active
   date_debut: today-3d
   date_fin: today+45d
-  active: 1
 
 jours_calendrier:
-  # Générés par le seed pour tout le trimestre (is_open=1, hors week-ends/fériés).
+  # Générés par le seed pour toute l'année (is_open=1, hors week-ends/fériés).
   # Deux jours nommés sont utilisés par ce parcours :
   locked_day:
     # premier jour ouvert dont l'échéance de verrouillage est déjà dépassée

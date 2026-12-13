@@ -23,8 +23,8 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 const ADMIN_USER = process.env.PSC_WP_ADMIN_USER ?? 'admin';
 const ADMIN_PASS = process.env.PSC_WP_ADMIN_PASS ?? 'admin';
@@ -32,11 +32,7 @@ const HISTORIQUE = `${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&t
 const CALENDRIER = `${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&tab=calendrier`;
 
 function wpEval(php: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', php],
-    { encoding: 'utf8' }
-  ).trim();
+  return wp('eval', php).trim();
 }
 
 const CLEANUP = `

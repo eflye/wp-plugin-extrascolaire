@@ -1,20 +1,18 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
 import { findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE, ENGINE as engine, CONTAINER as container } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp as wpRaw, runSeed } from '../helpers/wp-cli';
 test.use({ channel: 'chromium' });
-const plugin = '/var/www/html/wp-content/plugins/periscolaire-registration';
 function wp(...args: string[]) {
-  return execFileSync(engine, ['exec', container, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', ...args], { encoding: 'utf8' }).trim();
+  return wpRaw(...args).trim();
 }
 
 
 test('assurances : dépôt mobile, revue, refus, remplacement et acceptation automatique', async ({ page, browser }, testInfo) => {
   test.setTimeout(120000);
   const pdf = { name: 'assurance.pdf', mimeType: 'application/pdf', buffer: Buffer.from(wp('eval', "require_once PSC_PATH . 'includes/fpdf/fpdf.php'; $pdf = new FPDF(); $pdf->AddPage(); $pdf->SetFont('Arial','',16); $pdf->Cell(0,20,'Assurance scolaire - document de test'); echo base64_encode($pdf->Output('S'));"), 'base64') };
-  const seeded = wp(`--require=${plugin}/bin/seed-planning-2.php`, 'seed-planning-2');
-  const data = JSON.parse(seeded.split('\n').findLast(line => line.startsWith('{'))!);
+  const data = runSeed<{ parent_id: number; parent_email: string; alice_id: number; chloe_id: number }>('seed-planning-2');
   const oldMode = wp('eval', "echo get_option('psc_assurance_review_mode', 'auto');");
   wp('option', 'update', 'psc_assurance_review_mode', 'manual');
   const login = wp('eval', `global $wpdb; $token = bin2hex(random_bytes(32)); $wpdb->update(psc_table('parents'), array('token_hash'=>psc_hash_token($token),'token_expires'=>gmdate('Y-m-d H:i:s',time()+600)), array('id'=>${data.parent_id})); echo add_query_arg(array('psc_pid'=>${data.parent_id},'psc_token'=>$token),Psc_Mailer::form_page_url());`);

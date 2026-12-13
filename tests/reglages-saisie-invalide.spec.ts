@@ -7,17 +7,13 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 
 const OPTIONS = ['psc_mairie_email', 'psc_billing_org_iban', 'psc_billing_org_city', 'psc_reinscription_debut', 'psc_reinscription_fin'];
 
 function php(code: string): string {
-  return execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', 'eval', code, '--path=/var/www/html', '--allow-root'],
-    { encoding: 'utf8' }
-  ).trim().split('\n').pop() ?? '';
+  return wp('eval', code).trim().split('\n').pop() ?? '';
 }
 
 async function loginAsAdmin(page: Page): Promise<void> {

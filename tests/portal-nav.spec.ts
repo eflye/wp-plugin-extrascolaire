@@ -7,20 +7,15 @@
  * surligné à côté du nouvel onglet.
  */
 import { test, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { ENGINE, CONTAINER } from '../helpers/env';
+import { wp, runSeed } from '../helpers/wp-cli';
 
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
 }
 
 test('quitter Messages par la barre latérale retire son surlignage', async ({ page }) => {
-  const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
-  const data = JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!) as { parent_id: number };
+  const data = runSeed<{ parent_id: number }>('seed-planning-2');
   const login = php(`global $wpdb; $t=bin2hex(random_bytes(32)); $wpdb->update(psc_table('parents'),array('token_hash'=>psc_hash_token($t),'token_expires'=>gmdate('Y-m-d H:i:s',time()+600)),array('id'=>${data.parent_id})); echo add_query_arg(array('psc_pid'=>${data.parent_id},'psc_token'=>$t),Psc_Mailer::form_page_url());`);
 
   await page.goto(login);

@@ -6,10 +6,10 @@
  * et de la stack de travail (docker-compose.yml) : WordPress sur :8080,
  * Mailpit sur :8025, conteneur `plugin-extrascolaire-wordpress-1`.
  *
- * La stack de test locale (bin/test-stack.sh, docker-compose.test.yml)
- * surcharge ces quatre variables pour viser :8081 / :8026 et le conteneur
- * `psc-test-wordpress-1`, afin que les tests ne touchent jamais la base
- * de travail.
+ * La stack de test locale (bin/test-stack.sh : docker-compose.yml sous le
+ * projet compose psc-test) surcharge ces quatre variables pour viser
+ * :8081 / :8026 et le conteneur `psc-test-wordpress-1`, afin que les tests
+ * ne touchent jamais la base de travail.
  */
 
 /** Racine du site WordPress testé, sans barre oblique finale. */

@@ -21,8 +21,8 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
@@ -36,9 +36,6 @@ const CLOSED_DAY = '2093-03-12';  // jeudi de WEEK_CLOSED
 const CALENDAR_LABEL = 'e2e-menu-affiche';
 const LONG = 'Émincé de volaille fermière aux petits légumes de saison, sauce crémeuse à l’estragon';
 
-function wp(...args: string[]): string {
-  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
-}
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
 }

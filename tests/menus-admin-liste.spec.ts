@@ -13,19 +13,15 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { execFileSync } from 'node:child_process';
-import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { APP_BASE } from '../helpers/env';
+import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const FIRST_WEEK = '2092-01-07'; // lundi
 
 function php(code: string): string {
-  const out = execFileSync(
-    ENGINE,
-    ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code],
-    { encoding: 'utf8' }
-  );
+  const out = wp('eval', code);
   return out.trim().split('\n').pop() ?? '';
 }
 
