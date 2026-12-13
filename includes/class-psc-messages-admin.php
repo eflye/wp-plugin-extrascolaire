@@ -13,6 +13,9 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         add_action('admin_post_psc_export_message', array(__CLASS__, 'handle_export'));
         add_action('wp_ajax_psc_message_count_targets', array(__CLASS__, 'ajax_count_targets'));
         add_action('psc_send_message_emails', array('Psc_Messages', 'process_email_batch'));
+        // Reprise des e-mails de diffusion abandonnés (COM-10), sur la même
+        // tâche que les autres envois suivis (Psc_Envois).
+        add_action('psc_envois_reprise', array('Psc_Messages', 'handle_reprise_cron'), 10, 0);
         add_action('psc_send_scheduled_messages', array('Psc_Messages', 'send_scheduled'));
         add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'handle_purge_cron'), 10, 0);
         // Une mise à jour par zip ne rejoue pas l'activation : les tâches

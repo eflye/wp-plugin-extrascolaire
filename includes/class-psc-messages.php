@@ -179,10 +179,98 @@ class Psc_Messages {
         return array('destinataires' => count($targets));
     }
 
+    /**
+     * Délai après lequel un envoi d'e-mails de diffusion est tenu pour
+     * abandonné (même seuil que Psc_Envois::REPRISE_APRES) : durée du
+     * verrou d'un lot et âge minimal d'une diffusion reprise.
+     */
+    const REPRISE_APRES = 600;
+
+    private static function lock_name($message_id) {
+        return 'psc_message_lot_' . (int) $message_id;
+    }
+
+    /**
+     * Verrou d'un lot d'e-mails (COM-10) : un seul processus envoie à la
+     * fois les e-mails d'un message, sans quoi la reprise et un lot encore
+     * en cours enverraient deux fois les mêmes lignes non_envoye. Pris par
+     * une insertion atomique (add_option() ne l'est pas) ; un verrou expiré
+     * (processus interrompu) se reprend par comparaison-échange.
+     */
+    private static function lock($message_id) {
+        global $wpdb;
+        $name = self::lock_name($message_id);
+        $until = (string) (time() + self::REPRISE_APRES);
+        $taken = (int) $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, $until)) === 1;
+        if (!$taken) {
+            $current = (string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name));
+            if ((int) $current > time()) return false;
+            $taken = (int) $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $until, $name, $current)) === 1;
+        }
+        wp_cache_delete($name, 'options');
+        return $taken;
+    }
+
+    private static function unlock($message_id) {
+        global $wpdb;
+        $wpdb->delete($wpdb->options, array('option_name' => self::lock_name($message_id)));
+        wp_cache_delete(self::lock_name($message_id), 'options');
+    }
+
+    private static function is_locked($message_id) {
+        global $wpdb;
+        return (int) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::lock_name($message_id))) > time();
+    }
+
+    /**
+     * Tâche psc_envois_reprise (COM-10) : reprend les e-mails de diffusion
+     * restés non_envoye. Le lot ne se reprogrammait qu'en fin de
+     * process_email_batch() : un processus interrompu (délai dépassé,
+     * redémarrage) laissait des familles sans e-mail, que rien ne
+     * reprenait. Un lot programmé ou en cours (verrou) n'est pas doublé.
+     *
+     * @return int Diffusions dont l'envoi a été reprogrammé.
+     */
+    public static function reprendre_envois() {
+        global $wpdb;
+        $ids = $wpdb->get_col($wpdb->prepare(
+            'SELECT DISTINCT d.message_id FROM ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . ' m ON m.id = d.message_id'
+            . ' WHERE m.statut = %s AND d.email_statut = %s AND m.date_envoi < %s ORDER BY d.message_id LIMIT 20',
+            'envoye', 'non_envoye', wp_date('Y-m-d H:i:s', time() - self::REPRISE_APRES)
+        ));
+        $done = 0;
+        foreach ((array) $ids as $id) {
+            $args = array((int) $id);
+            if (wp_next_scheduled('psc_send_message_emails', $args) || self::is_locked((int) $id)) continue;
+            wp_schedule_single_event(time(), 'psc_send_message_emails', $args);
+            $done++;
+        }
+        return $done;
+    }
+
+    /** Tâche psc_envois_reprise, cf. reprendre_envois(). */
+    public static function handle_reprise_cron() {
+        self::reprendre_envois();
+    }
+
     public static function process_email_batch($message_id) {
         global $wpdb;
         $message = self::get($message_id); if (!$message || $message->statut !== 'envoye') return;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT d.*,p.email,p.second_parent_email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
+        if (!self::lock($message_id)) return;
+        try {
+            self::send_email_rows($message);
+        } finally {
+            self::unlock($message_id);
+        }
+        $remaining = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND email_statut=%s', $message_id, 'non_envoye'));
+        if ($remaining) wp_schedule_single_event(time() + 30, 'psc_send_message_emails', array((int) $message_id));
+    }
+
+    /** Un paquet de 50 destinataires non_envoye d'un message, sous verrou. */
+    private static function send_email_rows($message) {
+        global $wpdb;
+        $message_id = (int) $message->id;
+        $rows =$wpdb->get_results($wpdb->prepare('SELECT d.*,p.email,p.second_parent_email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
         $failures = 0;
         foreach ($rows as $row) {
             // Titulaire et second parent (COM-09), un e-mail chacun : la
@@ -205,8 +293,6 @@ class Psc_Messages {
                 'resume' => sprintf(__('%d échec(s) d’envoi sur le lot d’e-mails du message #%d.', 'periscolaire-registration'), $failures, $message_id),
             ));
         }
-        $remaining = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND email_statut=%s', $message_id, 'non_envoye'));
-        if ($remaining) wp_schedule_single_event(time() + 30, 'psc_send_message_emails', array((int) $message_id));
     }
 
     public static function send_scheduled() {
@@ -414,6 +500,8 @@ class Psc_Messages {
     private static function delete_rows($message_id) {
         global $wpdb;
         $wpdb->delete(psc_table('message_destinataires'), array('message_id' => absint($message_id)));
+        self::unlock($message_id);
+        wp_clear_scheduled_hook('psc_send_message_emails', array(absint($message_id)));
         // Les conversations rattachées à cette diffusion restent : seul le
         // lien vers la diffusion supprimée disparaît (cf. Psc_Conversations).
         $wpdb->update(psc_table('conversations'), array('message_id' => null), array('message_id' => absint($message_id)));
