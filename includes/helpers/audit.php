@@ -234,6 +234,11 @@ function psc_audit_action_registry() {
         'psc_resend_message' => array(
             'action' => 'message.envoi', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
         ),
+        // Relance des seuls e-mails en échec (COM-10) : même code que le
+        // rappel aux non-lecteurs, Psc_Messages::log_action('relance').
+        'psc_retry_message_failures' => array(
+            'action' => 'message.envoi', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
+        ),
         'psc_export_message' => array(
             'action' => 'message.export', 'categorie' => 'communication', 'objet' => 'message', 'niveau' => 'normal',
         ),
