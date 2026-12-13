@@ -121,6 +121,7 @@ function psc_capability_map() {
         'psc_cancel_class_meals'            => 'psc_manage_presence',
         'psc_dismiss_cancel_class_meals'    => 'psc_manage_presence',
         'psc_admin_update_registrations'    => 'psc_manage_presence',
+        'psc_export_csv'                    => 'psc_manage_presence',
         // Adresse du fournisseur : destinataire des commandes, réglage du
         // service (capacité inchangée par rapport au mappage historique).
         'psc_save_supplier_settings'        => 'psc_manage_config',
@@ -134,6 +135,9 @@ function psc_capability_map() {
         'psc_generate_invoices'             => 'psc_manage_billing',
         'psc_send_invoice'                  => 'psc_manage_billing',
         'psc_send_all_invoices'             => 'psc_manage_billing',
+        // Nonce propre à la facture ou à la version archivée (suffixe _<id>).
+        'psc_download_invoice'              => 'psc_manage_billing',
+        'psc_download_invoice_version'      => 'psc_manage_billing',
 
         // Configuration : tarifs, réglages, modèles, maintenance.
         'psc_save_tarif'                    => 'psc_manage_config',

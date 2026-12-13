@@ -208,10 +208,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
      * vit dans Psc_Supplier_Orders.
      */
     public static function handle_export_csv() {
-        if (!current_user_can('psc_manage_presence')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
-        check_admin_referer('psc_export_csv');
+        self::guard('psc_export_csv');
 
         $mois = sanitize_text_field(wp_unslash($_GET['mois'] ?? ''));
         if (!psc_valid_month($mois)) {
