@@ -98,7 +98,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         $result = Psc_Conversations::reply($id, 'mairie', $corps, get_current_user_id());
         if (is_wp_error($result)) {
             self::keep_input(array('id' => $id, 'corps' => $corps));
-            self::redirect('psc_conversation', $result->get_error_code(), array('id' => $id));
+            self::redirect('psc_conversation', $result->get_error_code(), array(), array('id' => $id));
         }
         if ($variant === 'reply_close') Psc_Conversations::close($id, get_current_user_id());
         if ($variant === 'reply_reopen') Psc_Conversations::reopen($id);
@@ -111,14 +111,14 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         self::guard('psc_conversation_close');
         $id = psc_post_int('id');
         Psc_Conversations::close($id, get_current_user_id());
-        self::redirect('psc_conversation', 'conversation_closed', array('id' => $id));
+        self::redirect('psc_conversation', 'conversation_closed', array(), array('id' => $id));
     }
 
     public static function handle_reopen() {
         self::guard('psc_conversation_reopen');
         $id = psc_post_int('id');
         Psc_Conversations::reopen($id);
-        self::redirect('psc_conversation', 'conversation_reopened', array('id' => $id));
+        self::redirect('psc_conversation', 'conversation_reopened', array(), array('id' => $id));
     }
 
     public static function handle_create() {
@@ -132,7 +132,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
             wp_safe_redirect(add_query_arg(array('page' => 'psc_conversations', 'psc_new_family' => $family_id, 'psc_msg' => $result->get_error_code()), admin_url('admin.php')) . '#psc-conversation-new');
             exit;
         }
-        self::redirect('psc_conversation', 'conversation_sent', array('id' => (int) $result));
+        self::redirect('psc_conversation', 'conversation_sent', array(), array('id' => (int) $result));
     }
 
     /**

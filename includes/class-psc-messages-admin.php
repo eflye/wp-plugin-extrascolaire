@@ -151,7 +151,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         self::guard('psc_resend_message');
         $id = psc_post_int('id');
         $count = Psc_Messages::resend_unread($id, self::posted_lot());
-        self::redirect('psc_message_stats', $count ? 'resent' : 'resent_none', array('id' => $id));
+        self::redirect('psc_message_stats', $count ? 'resent' : 'resent_none', array(), array('id' => $id));
     }
 
     /**
@@ -168,7 +168,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         self::guard('psc_retry_message_failures');
         $id = psc_post_int('id');
         $count = Psc_Messages::relancer_echecs($id, self::posted_lot());
-        self::redirect('psc_message_stats', $count ? 'retried' : 'retried_none', array('id' => $id));
+        self::redirect('psc_message_stats', $count ? 'retried' : 'retried_none', array(), array('id' => $id));
     }
 
     /** @param array<string, mixed>|null $data Saisie à conserver si l'enregistrement échoue. */
@@ -181,7 +181,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     }
 
     private static function redirect_edit($id, $message) {
-        self::redirect('psc_message_edit', sanitize_key($message), array('id' => absint($id)));
+        self::redirect('psc_message_edit', sanitize_key($message), array(), array('id' => absint($id)));
     }
 
     private static function input_key() {

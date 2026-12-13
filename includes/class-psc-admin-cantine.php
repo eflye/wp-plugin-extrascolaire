@@ -111,9 +111,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
     }
 
     private static function redirect_to_menu($semaine, $msg, $bilan = null) {
-        $extra = array('semaine_debut' => $semaine);
+        $extra = array();
         if ($bilan) $extra['psc_n'] = (int) $bilan[Psc_Envois::A_ENVOYER];
-        self::redirect('psc_menus', $msg, $extra);
+        self::redirect('psc_menus', $msg, $extra, array('semaine_debut' => $semaine));
     }
 
     /**
@@ -200,10 +200,10 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         if (is_wp_error($result)) {
             $known = array('psc_invalid_week', 'psc_no_supplier_email', 'psc_mail_failed', 'psc_order_not_saved');
             $msg   = in_array($result->get_error_code(), $known, true) ? $result->get_error_code() : 'error';
-            self::redirect('psc_supplier_orders', $msg, array('semaine_debut' => $semaine));
+            self::redirect('psc_supplier_orders', $msg, array(), array('semaine_debut' => $semaine));
         }
 
-        self::redirect('psc_supplier_orders', 'sent', array('semaine_debut' => $semaine));
+        self::redirect('psc_supplier_orders', 'sent', array(), array('semaine_debut' => $semaine));
     }
 
     public static function handle_retry_supplier_order() {
@@ -213,7 +213,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
         if (!$order) self::redirect('psc_supplier_orders', 'error');
 
         $result = Psc_Supplier_Orders::relancer((int) $order->id);
-        self::redirect('psc_supplier_orders', is_wp_error($result) ? 'psc_mail_failed' : 'sent', array('semaine_debut' => $order->semaine_debut));
+        self::redirect('psc_supplier_orders', is_wp_error($result) ? 'psc_mail_failed' : 'sent', array(), array('semaine_debut' => $order->semaine_debut));
     }
 
     protected static function pending_cantine_key() {

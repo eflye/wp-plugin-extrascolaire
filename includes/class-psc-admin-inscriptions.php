@@ -191,7 +191,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
     }
 
     private static function redirect_to_inscriptions($parent_id, $mois, $msg) {
-        self::redirect('psc_inscriptions', $msg, array('parent_id' => $parent_id, 'mois' => $mois));
+        self::redirect('psc_inscriptions', $msg, array(), array('parent_id' => $parent_id, 'mois' => $mois));
     }
 
     /**

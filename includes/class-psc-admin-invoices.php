@@ -112,7 +112,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             'resume' => sprintf(__('Factures du mois %1$s : %2$d supprimée(s), %3$d conservée(s) (mode %4$s).', 'periscolaire-registration'), $mois, $result['deleted'], $result['kept'], $result['debug'] ? 'debug' : 'production'),
         ));
 
-        self::back_to_month($mois, $result['kept'] > 0 ? 'deleted_partial' : 'deleted', array('psc_ok' => $result['deleted'], 'psc_ko' => $result['kept']));
+        self::redirect('psc_factures', $result['kept'] > 0 ? 'deleted_partial' : 'deleted', array('psc_ok' => $result['deleted'], 'psc_ko' => $result['kept']), array('mois' => $mois));
     }
 
     /**
@@ -338,10 +338,10 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         } else {
             $msg = 'sent_all';
         }
-        self::back_to_month($mois, $msg, array(
+        self::redirect('psc_factures', $msg, array(
             'psc_ok' => $bilan[Psc_Envois::ACCEPTE], 'psc_ko' => $bilan[Psc_Envois::ECHEC], 'psc_n' => $bilan[Psc_Envois::A_ENVOYER],
             'psc_off' => $skipped,
-        ));
+        ), array('mois' => $mois));
     }
 
     public static function handle_download_invoice() {

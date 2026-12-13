@@ -349,7 +349,7 @@ class Psc_Impersonation {
 
     /** Redirection PRG vers le futur écran de confirmation. */
     private static function confirmation_error($family_id, $code) {
-        Psc_Admin_Base::redirect('psc_impersonate', sanitize_key($code), array('family_id' => absint($family_id)));
+        Psc_Admin_Base::redirect('psc_impersonate', sanitize_key($code), array(), array('family_id' => absint($family_id)));
     }
 
     /**
@@ -432,7 +432,7 @@ class Psc_Impersonation {
         $family_id = self::stop_current('manuel');
         if (!$family_id) $family_id = psc_post_int('family_id');
 
-        Psc_Admin_Base::redirect('psc_parents', 'impersonation_stopped', array('edit' => $family_id));
+        Psc_Admin_Base::redirect('psc_parents', 'impersonation_stopped', array(), array('edit' => $family_id));
     }
 
     /** La déconnexion WordPress clôt toute ligne ouverte de cet agent. */

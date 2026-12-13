@@ -64,10 +64,17 @@ abstract class Psc_Admin_Base {
         return $file;
     }
 
-    /** Retour à un écran du plugin avec un code de notice (psc_msg). Ne revient pas. */
-    public static function redirect($page, $msg, $extra = array()) {
+    /**
+     * Retour à un écran du plugin avec un code de notice (psc_msg). Ne revient pas.
+     *
+     * $lead : paramètres placés entre page et psc_msg (identifiant de l'objet
+     * affiché), $extra : paramètres placés après. L'ordre des paramètres de
+     * l'URL de retour reste ainsi celui des redirections écrites à la main
+     * avant leur factorisation (RED-12).
+     */
+    public static function redirect($page, $msg, $extra = array(), $lead = array()) {
         wp_safe_redirect(add_query_arg(
-            array_merge(array('page' => $page, 'psc_msg' => $msg), $extra),
+            array_merge(array('page' => $page), $lead, array('psc_msg' => $msg), $extra),
             admin_url('admin.php')
         ));
         exit;
