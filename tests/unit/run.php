@@ -941,6 +941,20 @@ $assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_
 $assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
 
 /* ---------------------------------------------------------------- */
+/* Écran des intervenants — durée de vie d'une session (SAU-10)       */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/class-psc-sidscm.php';
+
+$psc_now = 1765000000;
+$assert('session intervenant : 8 h sans action après le déverrouillage', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now), $psc_now), 8 * 3600);
+$assert('session intervenant : bornée à 12 h depuis le déverrouillage', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now - 11 * 3600), $psc_now), 3600);
+$assert('session intervenant : échue à 12 h', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now - 12 * 3600), $psc_now), 0);
+$assert('session intervenant : échue au-delà de 12 h', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now - 13 * 3600), $psc_now), 0);
+$assert('session intervenant : sans instant d’ouverture, échue', Psc_Sidscm::session_remaining(array('id' => 'x', 'nom' => 'X'), $psc_now), 0);
+$assert('session intervenant : ouverture dans le futur, échue', Psc_Sidscm::session_remaining(array('opened_at' => $psc_now + 60), $psc_now), 0);
+
+/* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */
 /* ---------------------------------------------------------------- */
 

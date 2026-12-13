@@ -23,7 +23,14 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Sidscm {
 
+    /** Session d'intervenant : 8 h sans action, renouvelées à chaque appel. */
     const SESSION_TTL = 28800;
+    /**
+     * Durée de vie absolue d'une session, renouvellements compris (SAU-10) :
+     * 12 h depuis le déverrouillage couvrent une journée de garderie
+     * (7 h 30 à 19 h). Au-delà, le code est redemandé.
+     */
+    const SESSION_MAX_LIFETIME = 43200;
     /** Longueur minimale d'un code individuel créé ou modifié (SEC-03). */
     const MIN_CODE_LENGTH = 8;
     /** Codes erronés tolérés par heure pour un même intervenant (SEC-03). */
@@ -300,6 +307,21 @@ class Psc_Sidscm {
 
     public static function current_intervenant() { return self::$request_actor; }
 
+    /**
+     * Secondes de vie restantes d'une session à l'instant $now : le délai
+     * sans action (SESSION_TTL), borné par la durée de vie absolue comptée
+     * depuis le déverrouillage (SESSION_MAX_LIFETIME, SAU-10). 0 = échue.
+     * Une session sans instant d'ouverture (ouverte avant cette règle) est
+     * échue : le code est redemandé une fois.
+     *
+     * @param array $actor Session enregistrée (clé opened_at, horodatage Unix).
+     */
+    public static function session_remaining(array $actor, $now) {
+        $opened = isset($actor['opened_at']) ? (int) $actor['opened_at'] : 0;
+        if ($opened <= 0 || $opened > (int) $now) return 0;
+        return max(0, min(self::SESSION_TTL, $opened + self::SESSION_MAX_LIFETIME - (int) $now));
+    }
+
     private static function authenticate($token, $id, $code) {
         if ($token !== '') {
             $actor = get_transient(self::session_key($token));
@@ -314,9 +336,12 @@ class Psc_Sidscm {
             // intervenant désactivé ou expiré perd sa session
             // tout de suite, pas au bout de 8 h.
             $row = is_array($actor) && !empty($actor['id']) ? self::find_active_intervenant($actor['id']) : null;
-            if (is_array($actor) && !empty($actor['nom']) && ($row || $legacy_ok)) {
+            // Durée de vie absolue (SAU-10) : le renouvellement à chaque
+            // appel ne prolonge jamais une session au-delà de 12 h.
+            $ttl = is_array($actor) ? self::session_remaining($actor, time()) : 0;
+            if (is_array($actor) && !empty($actor['nom']) && ($row || $legacy_ok) && $ttl > 0) {
                 if ($row) $actor['nom'] = (string) $row['nom'];
-                set_transient(self::session_key($token), $actor, self::SESSION_TTL);
+                set_transient(self::session_key($token), $actor, $ttl);
                 self::$request_actor = $actor;
                 return $actor;
             }
@@ -581,6 +606,9 @@ class Psc_Sidscm {
         }
 
         $token = wp_generate_password(48, false, false);
+        // Instant d'ouverture gardé dans la session, jamais transmis au
+        // navigateur : il borne la durée de vie absolue (SAU-10).
+        $actor['opened_at'] = time();
         set_transient(self::session_key($token), $actor, self::SESSION_TTL);
         Psc_Audit::log('intervenant.deverrouillage', array('acteur' => self::audit_actor($actor), 'resume' => __('Écran intervenants déverrouillé.', 'periscolaire-registration')));
         wp_send_json_success(array('session_token' => $token, 'intervenant' => array('id' => $actor['id'], 'nom' => $actor['nom'])));

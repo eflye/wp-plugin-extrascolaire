@@ -54,7 +54,8 @@
  *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
  *    consultation n'est close que par sa propre échéance.
  *  - SAU-10 : une session ouverte avec l'ancien code partagé meurt quand
- *    ce code change.
+ *    ce code change ; une session vit au plus 12 h depuis le
+ *    déverrouillage, renouvellements compris.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
  *
@@ -463,8 +464,24 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $actor = $auth->invoke(null, '', $iid, 'Code-Long-123');
         $check(is_array($actor) && $actor['id'] === $iid, 'SEC-03 : code valide refusé pour son intervenant');
         $token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $token), $actor, HOUR_IN_SECONDS);
+        set_transient($skey->invoke(null, $token), $actor + array('opened_at' => time()), HOUR_IN_SECONDS);
         $check(is_array($auth->invoke(null, $token, $iid, '')), 'SEC-03 : session valide refusée');
+        // SAU-10 : durée de vie absolue de 12 h depuis le déverrouillage,
+        // renouvellements compris ; une session sans instant d'ouverture
+        // (ouverte avant la règle) est échue.
+        $old_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $old_token), $actor + array('opened_at' => time() - Psc_Sidscm::SESSION_MAX_LIFETIME - 1), HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $old_token, '', '') === false, 'SAU-10 : session ouverte depuis plus de 12 h acceptée');
+        $check(get_transient($skey->invoke(null, $old_token)) === false, 'SAU-10 : session de plus de 12 h non supprimée');
+        set_transient($skey->invoke(null, $old_token), $actor, HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $old_token, '', '') === false, 'SAU-10 : session sans instant d’ouverture acceptée');
+        $near_token = wp_generate_password(48, false, false);
+        set_transient($skey->invoke(null, $near_token), $actor + array('opened_at' => time() - Psc_Sidscm::SESSION_MAX_LIFETIME + 600), HOUR_IN_SECONDS);
+        $check(is_array($auth->invoke(null, $near_token, '', '')), 'SAU-10 : session de moins de 12 h refusée');
+        $near_timeout = (int) get_option('_transient_timeout_' . $skey->invoke(null, $near_token));
+        $check(wp_using_ext_object_cache() || ($near_timeout > 0 && $near_timeout <= time() + 600), 'SAU-10 : renouvellement au-delà des 12 h');
+        delete_transient($skey->invoke(null, $near_token));
+        delete_transient($skey->invoke(null, $old_token));
         // SAC-01 : hors déverrouillage, seule la session authentifie ; le
         // bon code sans session n'ouvre rien, et le déverrouillage refuse
         // même le bon code une fois la limite d'échecs atteinte.
@@ -523,7 +540,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $legacy_actor = $auth->invoke(null, '', '', 'partage-verif-1');
         $check(is_array($legacy_actor) && $legacy_actor['id'] === null, 'SAU-10 données : code partagé refusé, registre vide');
         $legacy_token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $legacy_token), $legacy_actor, HOUR_IN_SECONDS);
+        set_transient($skey->invoke(null, $legacy_token), $legacy_actor + array('opened_at' => time()), HOUR_IN_SECONDS);
         $check(is_array($auth->invoke(null, $legacy_token, '', '')), 'SAU-10 : session du code partagé refusée');
         update_option('psc_sidscm_access_code', 'Partage-Verif-2');
         $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session du code partagé valide après changement du code');
