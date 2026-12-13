@@ -81,15 +81,13 @@ body.psc-sidscm-active main.site-main .entry-content {
 
 /* ---- Écran verrouillé ---- */
 
-/* Masthead identique à celui de la page famille (guest) : voir
-   page-espace-familles.php / .familles-* dans le thème du site — repris
-   ici à l'identique (typographie, filet, largeur/marges du conteneur —
-   alignées sur .site-header-inner/.site-main du thème pour que les deux
-   pages s'alignent verticalement) puisque cet écran plein page masque le
-   chrome du thème et n'a donc pas accès à ce masthead. Pas de sceau ni
-   de titre "Montgeroult" ici : ils sont déjà affichés par l'en-tête du
-   thème au-dessus (non masqué par cet écran), les dupliquer ferait
-   doublon. */
+/* Bandeau « Service périscolaire » et bascule des espaces : gabarit
+   partiel commun avec la page famille (templates/partials/espaces-switch.php,
+   feuille espaces.css). Largeur et marges du conteneur alignées sur
+   .site-header-inner/.site-main du thème pour que les deux pages
+   s'alignent verticalement. Pas de sceau ni de titre "Montgeroult" ici :
+   ils sont déjà affichés par l'en-tête du thème au-dessus (non masqué par
+   cet écran), les dupliquer ferait doublon. */
 .psc-sidscm-lock-screen {
     min-height: 100vh;
     background: var(--psc-cream);
@@ -100,53 +98,6 @@ body.psc-sidscm-active main.site-main .entry-content {
     padding: 48px 32px 80px;
     box-sizing: border-box;
 }
-.psc-sidscm-lock-masthead {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-}
-.psc-sidscm-lock-brand-eyebrow {
-    font-size: 10px;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
-    color: var(--psc-moss);
-    font-weight: 600;
-}
-.psc-sidscm-lock-nav {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-}
-.psc-sidscm-lock-nav-link,
-.psc-sidscm-lock-nav-active {
-    font-size: 11px;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    font-weight: 600;
-}
-.psc-sidscm-lock-nav-link {
-    color: var(--psc-moss);
-    text-decoration: none;
-}
-.psc-sidscm-lock-nav-link:hover { text-decoration: underline; }
-.psc-sidscm-lock-nav-active {
-    color: var(--psc-forest);
-    font-weight: 700;
-    margin-top: 4px;
-}
-
-.psc-sidscm-lock-hairline {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 36px;
-}
-.psc-sidscm-lock-hairline .line { flex: 1; height: 1px; background: var(--psc-rule); }
-.psc-sidscm-lock-hairline .dot { width: 6px; height: 6px; background: var(--psc-gold); transform: rotate(45deg); flex: none; }
-
 .psc-sidscm-lock-card-wrap {
     display: flex;
     justify-content: center;

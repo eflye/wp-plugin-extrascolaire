@@ -9,6 +9,13 @@
     }
     ?>
 
+    <?php
+    // Bandeau « Service périscolaire » et bascule des espaces : rendus au-
+    // dessus de la page par le thème (action montgeroult_espaces_switch,
+    // modèle « Espace Familles »), ici sinon (INT-13).
+    Psc_Espaces::render_once('familles', true);
+    ?>
+
     <?php include PSC_PATH . 'templates/guest-menu.php'; ?>
 
     <?php

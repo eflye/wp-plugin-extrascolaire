@@ -262,32 +262,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     padding: 28px 56px 64px;
     max-width: 1120px;
 }
-/* Bascule Espaces (maquette Family Portal v2) : « Espace familles » est
-   l'état courant (non cliquable), « Espace intervenants » le lien —
-   alignés à droite au-dessus du contenu. Le bloc vit dans la colonne
-   (frontend-portal.php), pas dans le thème. */
-.psc-portal-switch {
-    display: flex;
-    justify-content: flex-end;
-    align-items: baseline;
-    gap: 22px;
-    margin-bottom: 26px;
-    font-size: 10px;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
-    font-weight: 600;
-}
-.psc-portal-switch-current {
-    color: var(--psc-forest);
-}
-a.psc-portal-switch-link {
-    color: var(--psc-moss);
-    text-decoration: none;
-}
-a.psc-portal-switch-link:hover,
-a.psc-portal-switch-link:focus-visible {
-    text-decoration: underline;
-}
 .psc-portal-section { display: none; }
 .psc-portal-section.is-active { display: block; }
 
