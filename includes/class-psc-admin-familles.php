@@ -202,6 +202,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         Psc_Impersonation::delete_for_family($id);
         Psc_Login_Tokens::forget_parent($id);
         Psc_Conversations::delete_for_family($id);
+        Psc_Envois::delete_for_family($id);
         // Demandes d'inscription (titulaire et second parent) et accusés de
         // lecture des diffusions : même reliquat que l'effaceur RGPD (RGPD-03).
         Psc_Privacy::forget_requests(array($family_row->email, $family_row->second_parent_email));
