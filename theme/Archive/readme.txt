@@ -20,8 +20,9 @@ graphique de la commune (bleu encre/abricot terracotta, Public Sans).
 4. Sur la page qui contient le shortcode [periscolaire_form], ouvrir
    l'éditeur de page > Attributs de page > Modèle, et choisir
    "Espace Familles" pour afficher le bandeau dédié au-dessus du
-   formulaire (optionnel — le thème fonctionne aussi avec le modèle
-   par défaut).
+   texte de la page (optionnel — avec le modèle par défaut, le plugin
+   affiche ce bandeau en haut du formulaire). Le bandeau est rendu par
+   le plugin via l'action montgeroult_espaces_switch.
 5. Aucune configuration côté plugin n'est nécessaire : le thème détecte
    automatiquement la feuille de style du plugin (assets/css/frontend.css,
    handle "psc-frontend") et charge par-dessus assets/css/psc-theme.css,
