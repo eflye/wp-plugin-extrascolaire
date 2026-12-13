@@ -339,7 +339,7 @@ class Psc_Invoices {
                     $centimes = (int) $tariffs[$svc]['centimes'];
                     $key = $svc . '|' . number_format($centimes / 100, 2, '.', '');
                     if (!isset($lines[$key])) {
-                        $lines[$key] = array('code' => $svc, 'label' => (string) $tariffs[$svc]['label'], 'centimes' => $centimes, 'price' => $centimes / 100.0, 'from' => $date);
+                        $lines[$key] = array('code' => $svc, 'label' => (string) $tariffs[$svc]['label'], 'centimes' => $centimes, 'from' => $date);
                     } elseif ($date < $lines[$key]['from']) {
                         $lines[$key]['from'] = $date;
                     }
@@ -525,7 +525,7 @@ class Psc_Invoices {
      * doivent produire deux instantanés identiques, sans quoi la comparaison
      * de snapshot_differs() créerait des versions fantômes.
      */
-    private static function build_snapshot($children, $grid, $lines, $flags, $total, $regle = null) {
+    private static function build_snapshot($children, $grid, $lines, $flags, $total, $regle) {
         $names = array();
         $enfants = array();
         foreach ($children as $child) {
@@ -562,7 +562,7 @@ class Psc_Invoices {
         }
 
         return array(
-            'calcul'    => $regle === null ? psc_billing_rule_version() : (int) $regle,
+            'calcul'    => (int) $regle,
             'genere_le' => current_time('mysql'),
             'enfants'   => $enfants,
             'lignes'    => $lignes,
@@ -1458,7 +1458,7 @@ class Psc_Invoices {
      * @param string   $mois       YYYY-MM
      * @param object[] $children   All children of this parent
      * @param array    $grid       $grid[service_code][child_id] = count
-     * @param array    $services   psc_billing_tariffs() output
+     * @param array    $services   Lignes de compute_lines() (code, label, centimes)
      * @param string   $path       Absolute filesystem path for the PDF
      * @param int      $invoice_id Used to build the invoice number YY-MM-NNN
      * @return true|WP_Error
@@ -1689,7 +1689,7 @@ class Psc_Invoices {
             // la facture ne liste que ce qui est réellement dû. (FSR et
             // les autres suivent la même règle.)
             if (empty($grid[$code])) continue;
-            $centimes = isset($svc['centimes']) ? (int) $svc['centimes'] : (int) round((float) $svc['price'] * 100);
+            $centimes = (int) $svc['centimes'];
             $price = $centimes / 100.0;
 
             // Ligne service : #E4E4E4
