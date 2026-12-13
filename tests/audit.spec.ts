@@ -14,6 +14,7 @@
  * (playwright.config.ts) : une seule base, un seul compte admin.
  */
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readFormPageUrl } from '../playwright/seed-result';
@@ -134,6 +135,7 @@ test.describe('Journal d’audit', () => {
       update_option('psc_audit_chain_v2_from', 1, false); // identifiants repartis de 1 : tout en v2
       delete_option('psc_audit_last_hash');
       delete_option('psc_audit_failures');
+      delete_option('psc_audit_lock_timeouts');
       delete_option('psc_audit_unknown_actions');
       update_option('psc_audit_retention_critique', 1095);
       update_option('psc_audit_retention_normal', 365);
@@ -496,6 +498,29 @@ test.describe('Journal d’audit', () => {
     await expect(page.locator('#psc-retention-critique')).toHaveValue('1095');
 
     wpEval(`update_option('psc_audit_retention_volumineux',180);echo 'ok';`);
+  });
+
+  test('santé : les verrous de chaînage manqués sont signalés et remis à zéro avec le compteur', async ({ page }) => {
+    // RGP-14 : seul un verrou manqué, sans écriture en échec ni action inconnue.
+    wpEval(`delete_option('psc_audit_failures'); delete_option('psc_audit_unknown_actions'); update_option('psc_audit_lock_timeouts', 3, false); echo 'ok';`);
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_audit`);
+
+    const notice = page.getByTestId('audit-health-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice.getByTestId('audit-health-lock-timeouts')).toContainText('3 écritures du journal ont eu lieu sans le verrou de chaînage');
+    const axe = await new AxeBuilder({ page })
+      .include('[data-testid="audit-health-notice"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(axe.violations).toEqual([]);
+
+    await notice.getByTestId('audit-health-reset').click();
+    await expect(page.getByText('Compteur de défaillances du journal remis à zéro.')).toBeVisible();
+    await expect(page.getByTestId('audit-health-notice')).toHaveCount(0);
+    expect(wpEval(`echo (int) get_option('psc_audit_lock_timeouts', 0);`)).toBe('0');
+    // Valeur précédente gardée au journal (details.meta, « _ » = un caractère quelconque).
+    expect(countAuditRows(`action='audit.sante_reinitialisee' AND details LIKE '%verrous_manques_precedent__3%'`), 'remise à zéro non journalisée').toBe(1);
   });
 
   test('écran : 403 pour un utilisateur WordPress sans la capacité psc_view_audit', async ({ page }) => {
