@@ -14,7 +14,8 @@
   }
   function bodyText() {
     if (window.tinymce && tinymce.get('psc_message_body')) return tinymce.get('psc_message_body').getContent({ format: 'text' });
-    return $('<div>').html($('#psc_message_body').val() || '').text();
+    // DOMParser n'exécute rien : un <img onerror> collé dans l'onglet Texte reste inerte.
+    return new window.DOMParser().parseFromString($('#psc_message_body').val() || '', 'text/html').body.textContent || '';
   }
   function refreshPreview() {
     var cat = $('input[name="categorie"]:checked').closest('label');

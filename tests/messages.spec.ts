@@ -298,6 +298,18 @@ test.describe('Messages aux familles', () => {
     await expect(page.locator('input[name="canal_push"]')).not.toBeChecked();
   });
 
+  test('aperçu : une balise collée sans éditeur visuel n’est jamais exécutée (SIN-05)', async ({ page }) => {
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_message_edit`);
+    // Sans TinyMCE (éditeur visuel désactivé dans le profil), l'aperçu lit la zone de texte brute.
+    await page.locator('#psc_message_body-html').click();
+    await page.evaluate(() => { (window as unknown as { tinymce?: unknown }).tinymce = undefined; });
+    await page.locator('#psc_message_body').fill('<img src="x" onerror="window.__pscSin05 = 1">Bonjour <b>les familles</b>');
+    await expect(page.locator('#psc-preview-body')).toHaveText('Bonjour les familles');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as { __pscSin05?: number }).__pscSin05)).toBeUndefined();
+  });
+
   test('publie deux messages consécutifs sans faux doublon', async ({ page }) => {
     await loginAsAdmin(page);
     for (const suffix of ['Premier', 'Deuxième']) {
