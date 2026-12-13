@@ -13,9 +13,6 @@ class Psc_Menus {
 
     const JOURS = array('lundi', 'mardi', 'jeudi', 'vendredi');
 
-    /** Décalage en jours depuis le lundi de la semaine. */
-    const JOUR_OFFSETS = array('lundi' => 0, 'mardi' => 1, 'jeudi' => 3, 'vendredi' => 4);
-
     /**
      * Types de plat, dans l'ordre du service (mêmes clés que
      * Psc_Menu_Xlsx::CATEGORIES). Le type de chaque ligne d'un jour est
@@ -338,11 +335,6 @@ class Psc_Menus {
         return $wpdb->get_results('SELECT * FROM ' . psc_table('menus') . " ORDER BY semaine_debut DESC LIMIT $limit");
     }
 
-    /** Voir psc_open_days() — un jour fermé n'a pas de menu à saisir. */
-    public static function open_days($monday) {
-        return psc_open_days($monday);
-    }
-
     /**
      * Jours servis d'un menu : array(jour => texte), jours ouverts au
      * calendrier du moment et renseignés seulement. Une fermeture posée
@@ -351,7 +343,7 @@ class Psc_Menus {
      */
     public static function served_days($menu) {
         if (!$menu) return array();
-        $open = self::open_days($menu->semaine_debut);
+        $open = psc_open_days($menu->semaine_debut);
         $days = array();
         foreach (self::JOURS as $jour) {
             if (!isset($open[$jour])) continue;
@@ -359,11 +351,6 @@ class Psc_Menus {
             if ($content !== '') $days[$jour] = $content;
         }
         return $days;
-    }
-
-    /** Voir psc_next_open_week(). */
-    public static function next_open_week($from_date) {
-        return psc_next_open_week($from_date);
     }
 
     /**
@@ -394,7 +381,7 @@ class Psc_Menus {
         // Un jour fermé (vacances, férié, fermeture ponctuelle) n'a jamais de
         // contenu, quoi que le formulaire ait pu envoyer — appliqué ici aussi
         // (pas seulement à l'affichage) car c'est la seule garantie fiable.
-        $open     = self::open_days($semaine);
+        $open     = psc_open_days($semaine);
         $existing = self::get_by_week($semaine);
         // Référence pour conserver les types d'un jour dont le texte ne
         // change pas (appelants qui ne transmettent que du texte).

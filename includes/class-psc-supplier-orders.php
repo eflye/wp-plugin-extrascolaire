@@ -11,9 +11,6 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Supplier_Orders {
 
-    /** Décalage en jours depuis le lundi de la semaine. */
-    const JOUR_OFFSETS = array('lundi' => 0, 'mardi' => 1, 'jeudi' => 3, 'vendredi' => 4);
-
     /**
      * Prestations qui ouvrent droit au goûter, par enfant et par jour.
      * Le goûter est servi à la garderie du soir — un enfant attendu ce

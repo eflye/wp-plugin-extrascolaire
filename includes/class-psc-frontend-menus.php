@@ -84,7 +84,7 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
      * que l'école est simplement fermée).
      */
     public static function week_has_school_day($monday) {
-        foreach (Psc_Menus::JOUR_OFFSETS as $offset) {
+        foreach (psc_service_jour_offsets() as $offset) {
             $day_date = gmdate('Y-m-d', strtotime($monday . " +{$offset} days"));
             if (psc_is_school_day($day_date)) return true;
         }

@@ -99,7 +99,7 @@ WP_CLI::add_command('verify-menu-types', function () {
 
         /* ---------------- 3. Enregistrement ---------------- */
         psc_verify_annee_de_test($week);
-        $open =Psc_Menus::open_days($week);
+        $open = psc_open_days($week);
         $check(count($open) === 4, 'préparation : la semaine de test n’a pas ses quatre jours de cantine');
         $menu_id = Psc_Menus::save(0, $week, array(
             'lundi' => array('entree' => 'Velouté <b>de légumes</b>', 'plat' => 'Lasagnes (plat complet)', 'fromage' => 'Mimolette', 'dessert' => "Compote*\nBiscuit"),

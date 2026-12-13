@@ -14,8 +14,8 @@
  * Vérifie, pour chaque date d'août 2077 à août 2078 :
  *  - psc_is_school_day() (menus, commande, pointage) = Psc_School_Year::is_school_day()
  *    (planning, facturation) ;
- *  - psc_open_days() de la semaine (jours du pointage des intervenants),
- *    Psc_Menus::open_days() et les lignes de
+ *  - psc_open_days() de la semaine (jours du pointage des intervenants
+ *    et des menus) et les lignes de
  *    Psc_Supplier_Orders::compute_counts() (un repas commandé chacune)
  *    contiennent la date si et seulement si c'est un jour d'école ;
  *  - Psc_School_Year::school_days_in_month() (jours facturés du mois)
@@ -125,7 +125,6 @@ WP_CLI::add_command('verify-open-day', function () {
                 if (Psc_School_Year::is_school_day($d)) $attendus[$jour] = $d;
             }
             if ($open !== $attendus) $ecarts[] = "$monday psc_open_days";
-            if (Psc_Menus::open_days($monday) !== $attendus) $ecarts[] = "$monday menus";
             $counts = Psc_Supplier_Orders::compute_counts($monday);
             if (is_wp_error($counts) || array_keys($counts['rows']) !== array_keys($attendus)
                 || array_unique(array_column($counts['rows'], 'midi')) !== ($attendus ? array(1) : array())) {
