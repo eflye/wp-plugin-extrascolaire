@@ -369,7 +369,7 @@ class Psc_School_Years {
         $from_year_id = absint($from_year_id);
         $to_year_id   = absint($to_year_id);
         $to_year      = Psc_School_Year::get_by_id($to_year_id);
-        $rentree_year = $to_year ? (int) date('Y', strtotime($to_year->date_debut)) : psc_rentree_year();
+        $rentree_year = $to_year ? Psc_School_Year::rentree_year($to_year->date_debut) : psc_rentree_year();
 
         // INNER JOIN, volontairement : seuls les enfants réellement inscrits
         // à $from_year_id entrent dans le plan. Un LEFT JOIN inclurait tout

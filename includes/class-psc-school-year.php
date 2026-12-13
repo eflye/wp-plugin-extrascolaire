@@ -188,8 +188,7 @@ class Psc_School_Year {
 
     /** Clé d'année courante (année de rentrée du jour), sans requête. */
     public static function current_key() {
-        $y = psc_rentree_year();
-        return $y . '-' . ($y + 1);
+        return self::key_for_start(current_time('Y-m-d'));
     }
 
     /**
@@ -841,14 +840,11 @@ class Psc_School_Year {
         $t = psc_table('school_years');
         if (!$wpdb->get_var("SHOW TABLES LIKE '$t'")) return null;
 
-        $today = current_time('Y-m-d');
-        $covering = $wpdb->get_row($wpdb->prepare(
-            "SELECT *, date_debut AS date_start, date_fin AS date_end FROM $t WHERE date_debut <= %s AND date_fin >= %s ORDER BY id DESC LIMIT 1", $today, $today
-        ));
+        $covering = self::for_date(current_time('Y-m-d'));
         if ($covering) return $covering;
 
-        $y = psc_rentree_year();
-        $year_key = $y . '-' . ($y + 1);
+        $year_key = self::current_key();
+        $y = (int) substr($year_key, 0, 4);
         if (!self::get($year_key)) {
             self::save($year_key, sprintf('%d-09-01', $y), sprintf('%d-07-06', $y + 1), '[]', psc_lock_hours());
         }

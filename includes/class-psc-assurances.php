@@ -252,7 +252,7 @@ class Psc_Assurances {
         $year_id = $school_year_id ? absint($school_year_id) : Psc_School_Year::administrative_id();
         $year = $year_id ? Psc_School_Year::get_by_id($year_id) : null;
         if (!$year) return 'failed';
-        $rentree_year = (int) date('Y', strtotime($year->date_debut));
+        $rentree_year = Psc_School_Year::rentree_year($year->date_debut);
 
         $filetype = wp_check_filetype($file['name'], self::MIMES);
 
