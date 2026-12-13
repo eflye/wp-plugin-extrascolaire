@@ -571,11 +571,6 @@
         });
     }
 
-    function focusContactsToggle(childId) {
-        var btn = els.content.querySelector('[data-testid="sidscm-contacts-toggle-' + childId + '"]');
-        if (btn) btn.focus();
-    }
-
     function iconCheck(size) {
         return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true" focusable="false"><path d="M4.5 12.5l5 5 10-11"/></svg>';
     }
@@ -760,7 +755,7 @@
                     loadContacts(childId).then(function () { rerenderDay(); });
                 }
                 renderDayView();
-                focusContactsToggle(childId);
+                focusTarget('sidscm-contacts-toggle-' + childId);
             });
         });
 

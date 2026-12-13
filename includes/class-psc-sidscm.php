@@ -129,9 +129,7 @@ class Psc_Sidscm {
     }
 
     public static function assets() {
-        if (!is_singular()) return;
-        $post = get_post();
-        if (!$post || !has_shortcode($post->post_content, 'periscolaire_sidscm')) return;
+        if (!self::page_has_shortcode()) return;
 
         // Dépend de psc-portal uniquement pour réutiliser sa @font-face
         // auto-hébergée (Public Sans) sans la dupliquer — jamais de requête
@@ -227,9 +225,13 @@ class Psc_Sidscm {
     public static function public_intervenants() {
         return array_values(array_map(function ($row) {
             return array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
-        }, array_filter(self::intervenants(), function ($row) {
-            return !empty($row['active']) && (empty($row['expires_at']) || $row['expires_at'] >= current_time('Y-m-d'));
-        })));
+        }, array_filter(self::intervenants(), array(__CLASS__, 'is_active'))));
+    }
+
+    /** Intervenant du registre actif à ce jour : ni désactivé, ni expiré. */
+    private static function is_active(array $row) {
+        $expires = (string) ($row['expires_at'] ?? '');
+        return !empty($row['active']) && ($expires === '' || $expires >= current_time('Y-m-d'));
     }
 
     /**
@@ -243,8 +245,7 @@ class Psc_Sidscm {
         if ($id === '') return null;
         foreach (self::intervenants() as $row) {
             if ((string) $row['id'] !== $id) continue;
-            if (empty($row['active']) || (($row['expires_at'] ?? '') !== '' && $row['expires_at'] < current_time('Y-m-d'))) return null;
-            return $row;
+            return self::is_active($row) ? $row : null;
         }
         return null;
     }
@@ -318,7 +319,7 @@ class Psc_Sidscm {
         }
         $rows = self::intervenants();
         foreach ($rows as $row) {
-            if (empty($row['active']) || ($row['expires_at'] !== '' && $row['expires_at'] < current_time('Y-m-d'))) continue;
+            if (!self::is_active($row)) continue;
             // L'intervenant est désigné (SEC-03) : un code n'est jamais
             // essayé contre tout le registre. L'écran de déverrouillage
             // transmet toujours l'identifiant choisi.
@@ -415,7 +416,8 @@ class Psc_Sidscm {
      * On ne pointe que ce que l'écran affiche (cohérence jour/service) :
      * un jour réellement en service cette semaine (l'écran ne propose que
      * psc_open_days() de la semaine courante), et un enfant réellement
-     * attendu à ce service ce jour-là (cf. is_expected()). Sans ce
+     * attendu à ce service ce jour-là (Psc_Planning::is_declared(), la
+     * source de vérité de la facturation et des exports mairie). Sans ce
      * contrôle, une requête forgée — ou une simple erreur de manipulation
      * — crée une ligne de pointage valide en base pour un enfant non
      * inscrit, un mercredi ou en pleines vacances : la donnée fausse
@@ -423,7 +425,7 @@ class Psc_Sidscm {
      */
     protected static function require_day_service($child_id, $date, $service) {
         self::require_open_day($date);
-        $expected = self::is_expected($child_id, $date, $service);
+        $expected = Psc_Planning::is_declared($child_id, $date, $service);
         if (!$expected && $service === 'CANT') {
             // Présence au créneau du midi SANS repas (MSR — enfant flagué
             // « cantine sans repas » ou déclaration explicite) : la liste
@@ -444,16 +446,6 @@ class Psc_Sidscm {
         if (!in_array($date, array_values(psc_open_days($monday)), true)) {
             wp_send_json_error(array('code' => 'not_open'), 400);
         }
-    }
-
-    /**
-     * L'enfant est-il attendu à ce service ce jour-là ? Source de vérité
-     * unique (psc_is_declared) : la même fonction que la facturation et
-     * les exports mairie — le forfait qui couvre GM/CANT/GS, les
-     * exceptions de retrait et les fermetures y sont déjà arbitrés.
-     */
-    protected static function is_expected($child_id, $date, $service) {
-        return Psc_Planning::is_declared($child_id, $date, $service);
     }
 
     /**
@@ -736,6 +728,7 @@ class Psc_Sidscm {
         // étaient lues enfant par enfant.
         $classes = Psc_School_Years::classes_for($child_ids);
         $needs_authorized = array();
+        $msr = psc_midi_sans_repas_code();
 
         $out_children = array();
         foreach ($children as $c) {
@@ -766,7 +759,7 @@ class Psc_Sidscm {
             // ou midi sans repas) cette semaine — un intervenant de garderie
             // n'en a pas l'usage (RGPD-06), l'écran ne les montre que sur
             // l'onglet Cantine.
-            $at_lunch = !empty($per_service['CANT']) || !empty($per_service['MSR']);
+            $at_lunch = !empty($per_service['CANT']) || !empty($per_service[$msr]);
             $diet = null;
             if ($at_lunch) {
                 $diet_bits = array();
@@ -794,8 +787,8 @@ class Psc_Sidscm {
                 // Liste cantine : un enfant « midi sans repas » est présent
                 // sur le créneau du midi — il y figure ; la liste MSR (jours
                 // où il n'a PAS de repas) sert au badge de la ligne.
-                'CANT'       => array_values(array_unique(array_merge($per_service['CANT'], $per_service['MSR']))),
-                'MSR'        => $per_service['MSR'],
+                'CANT'       => array_values(array_unique(array_merge($per_service['CANT'], $per_service[$msr]))),
+                'MSR'        => $per_service[$msr],
                 'GS'         => $per_service['GS'],
                 'authorized' => array(),
             );
@@ -1124,78 +1117,59 @@ class Psc_Sidscm {
         return array_values(array_intersect($candidates, $present));
     }
 
-    /* ---------------- Heure d'arrivée (Garderie matin) ---------------- */
+    /* ---------------- Heures d'arrivée et de départ ---------------- */
 
     /**
-     * Enregistre l'heure d'arrivée d'un enfant pointé présent, sans toucher
-     * au pointage ; refusée (not_present) sinon. Une heure vide l'efface.
+     * Heure d'arrivée (Garderie matin), saisie par l'intervenant sur cet
+     * onglet uniquement, cf. set_time().
      */
     public static function ajax_set_arrival() {
+        self::set_time('GM');
+    }
+
+    /** Heure de départ (Garderie soir), cf. set_time(). */
+    public static function ajax_set_departure() {
+        self::set_time('GS');
+    }
+
+    /**
+     * Enregistre l'heure d'arrivée (GM) ou de départ (GS) d'un enfant pointé
+     * présent : même ligne wp_psc_attendance que le pointage (enfant × jour
+     * × service), colonne dédiée, sans jamais toucher `present`. Refusée
+     * (not_present) tant que l'enfant n'est pas pointé présent ; une heure
+     * vide l'efface. Les heures se saisissent en série (une requête par
+     * enfant), d'où un plafond proche de celui du pointage.
+     */
+    private static function set_time($service) {
+        $spec = array(
+            'GM' => array('bucket' => 'sidscm_arrival_', 'type' => 'arrivee'),
+            'GS' => array('bucket' => 'sidscm_depart_',  'type' => 'depart'),
+        );
+        $spec = $spec[$service];
+        $column = self::time_column($service);
+
         check_ajax_referer('psc_sidscm_front', 'nonce');
-        if (!psc_rate_limit_by_ip('sidscm_arrival_', 240, HOUR_IN_SECONDS)) {
+        if (!psc_rate_limit_by_ip($spec['bucket'], 240, HOUR_IN_SECONDS)) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }
         $actor = self::require_session();
 
         $child_id = psc_post_int('child_id');
         $date     = psc_valid_date(psc_post('jour_date'));
-        $time     = psc_post('arrival_time');
+        $time     = psc_post($column);
         if (!$child_id || !$date || ($time !== '' && !self::valid_time($time))) {
             wp_send_json_error(array('code' => 'invalid'), 400);
         }
-        self::require_day_service($child_id, $date, 'GM');
+        // Heure hors jour ou pour un enfant non attendu à ce service
+        // refusée (cohérence jour/service, cf. require_day_service()).
+        self::require_day_service($child_id, $date, $service);
 
-        self::save_time_if_present($child_id, $date, 'GM', 'arrival_time', $time);
-
-        Psc_Audit::log('presence.pointage', array(
-            'acteur' => self::audit_actor($actor),
-            'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
-            'meta' => array('date' => $date, 'service' => 'GM', 'type' => 'arrivee'),
-        ));
-
-        wp_send_json_success();
-    }
-
-    /* ---------------- Heure de départ (Garderie soir) ---------------- */
-
-    /**
-     * Heure de départ réelle, saisie par l'intervenant sur l'onglet
-     * Garderie soir uniquement — même mécanisme de persistance que le
-     * pointage de présence (même ligne wp_psc_attendance, enfant × jour
-     * × service='GS'), mais une colonne dédiée : ne touche jamais
-     * `present`. Refusée (not_present) tant que l'enfant n'est pas pointé
-     * présent ; une heure vide l'efface.
-     */
-    public static function ajax_set_departure() {
-        check_ajax_referer('psc_sidscm_front', 'nonce');
-        // Même logique que le pointage : les heures de départ se saisissent
-        // en série le soir (une requête par enfant de garderie).
-        if (!psc_rate_limit_by_ip('sidscm_depart_', 240, HOUR_IN_SECONDS)) {
-            wp_send_json_error(array('code' => 'rate'), 429);
-        }
-        $actor = self::require_session();
-
-        $child_id = psc_post_int('child_id');
-        $date     = psc_valid_date(psc_post('jour_date'));
-        $time     = psc_post('departure_time');
-
-        if (!$child_id || !$date) {
-            wp_send_json_error(array('code' => 'invalid'), 400);
-        }
-        if ($time !== '' && !self::valid_time($time)) {
-            wp_send_json_error(array('code' => 'invalid'), 400);
-        }
-
-        // Départ hors jour ou pour un enfant non attendu en garderie soir
-        // refusé (cohérence jour/service, cf. require_day_service()).
-        self::require_day_service($child_id, $date, 'GS');
-
-        self::save_time_if_present($child_id, $date, 'GS', 'departure_time', $time);
+        self::save_time_if_present($child_id, $date, $service, $column, $time);
 
         Psc_Audit::log('presence.pointage', array(
             'acteur' => self::audit_actor($actor),
             'objet_type' => 'presence', 'objet_id' => $child_id, 'enfant_id' => $child_id,
-            'meta' => array('date' => $date, 'service' => 'GS', 'type' => 'depart'),
+            'meta' => array('date' => $date, 'service' => $service, 'type' => $spec['type']),
         ));
 
         wp_send_json_success();
