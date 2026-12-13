@@ -216,6 +216,11 @@ WP_CLI::add_command('verify-menu-notes', function () {
             return Psc_Menu_Notes::contexte((object) array('jour_date' => gmdate('Y-m-d', strtotime($week . " +{$offset} days"))))['jour'];
         };
         $check(array_map($jour_de, range(0, 6)) === array('lundi', 'mardi', '', 'jeudi', 'vendredi', '', ''), 'application : jour de service d’une date mal déduit');
+        $traduit = array();
+        foreach (array('extension', 'illisible', 'taille', 'format', 'autre') as $raison) {
+            $traduit[] = Psc_Ooxml::translate(new WP_Error('psc_ooxml_' . $raison, 'x'), 'psc_docx', 'Pas un .docx')->get_error_code();
+        }
+        $check($traduit === array('psc_docx_extension', 'psc_docx_illisible', 'psc_docx_taille', 'psc_docx_format', 'psc_docx_format'), 'dépôt : erreurs de lecture mal traduites ' . wp_json_encode($traduit));
         $props = Psc_Menu_Notes::propositions($row, $ctx);
         $check(wp_list_pluck($props, 'ligne') === array(4, 3, -1), 'application : lignes proposées inattendues');
         $check(wp_list_pluck($props, 'texte') === array('Crèmes dessert vanille', 'Tomme noire', 'Pommes vapeur'), 'application : textes proposés inattendus');

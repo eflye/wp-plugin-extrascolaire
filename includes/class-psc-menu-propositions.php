@@ -633,19 +633,14 @@ class Psc_Menu_Propositions {
             self::ENVOI, (int) $row->id, $lot
         ));
         if ($existing) {
-            return self::finish((int) $row->id, Psc_Envois::bilan(self::ENVOI, (int) $row->id, $lot));
+            return Psc_Envois::resultat((int) $row->id, Psc_Envois::bilan(self::ENVOI, (int) $row->id, $lot));
         }
         if ($row->statut !== self::BROUILLON) {
             return new WP_Error('psc_proposition_verrouillee', __('La réponse est déjà partie : les choix ne sont plus modifiables.', 'periscolaire-registration'));
         }
 
-        $supplier_email = get_option('psc_supplier_email', '');
-        if (!$supplier_email || !is_email($supplier_email)) {
-            return new WP_Error(
-                'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
-            );
-        }
+        $supplier_email = Psc_Supplier_Orders::supplier_email();
+        if (is_wp_error($supplier_email)) return $supplier_email;
         $marks = self::marks($row);
         if ($marks['croix'] === 0) {
             return new WP_Error('psc_aucun_choix', __('Aucun plat n’est retenu : il n’y a rien à répondre au fournisseur.', 'periscolaire-registration'));
@@ -687,17 +682,12 @@ class Psc_Menu_Propositions {
             self::discard_response_file($row->reponse_path);
         }
 
-        return self::finish((int) $row->id, Psc_Envois::lancer(self::ENVOI, (int) $row->id, $lot, null));
+        return Psc_Envois::resultat((int) $row->id, Psc_Envois::lancer(self::ENVOI, (int) $row->id, $lot, null));
     }
 
     /** Relance l'envoi d'une réponse en échec (même lot). */
     public static function relancer($id) {
-        return self::finish((int) $id, Psc_Envois::relancer_echecs(self::ENVOI, (int) $id));
-    }
-
-    private static function finish($id, $bilan) {
-        if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) return $id;
-        return new WP_Error('psc_mail_failed', __("L'envoi du mail a échoué.", 'periscolaire-registration'));
+        return Psc_Envois::resultat((int) $id, Psc_Envois::relancer_echecs(self::ENVOI, (int) $id));
     }
 
     /**

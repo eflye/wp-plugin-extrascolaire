@@ -170,19 +170,14 @@ class Psc_Supplier_Orders {
             'commande_fournisseur', $lot
         ));
         if ($existing) {
-            return self::finish((int) $existing, Psc_Envois::bilan('commande_fournisseur', (int) $existing, $lot));
+            return Psc_Envois::resultat((int) $existing, Psc_Envois::bilan('commande_fournisseur', (int) $existing, $lot));
         }
 
         $data = self::compute_counts($semaine_debut);
         if (is_wp_error($data)) return $data;
 
-        $supplier_email = get_option('psc_supplier_email', '');
-        if (!$supplier_email || !is_email($supplier_email)) {
-            return new WP_Error(
-                'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
-            );
-        }
+        $supplier_email = self::supplier_email();
+        if (is_wp_error($supplier_email)) return $supplier_email;
 
         $built = Psc_Mailer::build_supplier_order($data);
         $inserted = $wpdb->insert(psc_table('supplier_orders'), array(
@@ -199,17 +194,28 @@ class Psc_Supplier_Orders {
         }
         $order_id = (int) $wpdb->insert_id;
 
-        return self::finish($order_id, Psc_Envois::lancer('commande_fournisseur', $order_id, $lot, null));
+        return Psc_Envois::resultat($order_id, Psc_Envois::lancer('commande_fournisseur', $order_id, $lot, null));
     }
 
     /** Relance l'envoi d'une commande en échec (même contenu, même lot). */
     public static function relancer($order_id) {
-        return self::finish((int) $order_id, Psc_Envois::relancer_echecs('commande_fournisseur', (int) $order_id));
+        return Psc_Envois::resultat((int) $order_id, Psc_Envois::relancer_echecs('commande_fournisseur', (int) $order_id));
     }
 
-    private static function finish($order_id, $bilan) {
-        if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) return $order_id;
-        return new WP_Error('psc_mail_failed', __("L'envoi du mail a échoué.", 'periscolaire-registration'));
+    /**
+     * Adresse du fournisseur (commande et réponse au choix des menus).
+     *
+     * @return string|WP_Error
+     */
+    public static function supplier_email() {
+        $supplier_email = get_option('psc_supplier_email', '');
+        if (!$supplier_email || !is_email($supplier_email)) {
+            return new WP_Error(
+                'psc_no_supplier_email',
+                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
+            );
+        }
+        return (string) $supplier_email;
     }
 
     /**

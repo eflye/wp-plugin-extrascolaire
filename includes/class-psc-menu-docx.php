@@ -70,14 +70,6 @@ class Psc_Menu_Docx {
 
     /** Erreur de Psc_Ooxml, sous le code et le message du document. */
     private static function erreur($error) {
-        switch (Psc_Ooxml::reason($error)) {
-            case 'extension':
-                return new WP_Error('psc_docx_extension', __('Les extensions PHP Zip et DOM sont requises pour lire ce fichier.', 'periscolaire-registration'));
-            case 'illisible':
-                return new WP_Error('psc_docx_illisible', __('Le fichier n’a pas pu être lu.', 'periscolaire-registration'));
-            case 'taille':
-                return new WP_Error('psc_docx_taille', __('Le fichier est vide ou dépasse 10 Mo.', 'periscolaire-registration'));
-        }
-        return new WP_Error('psc_docx_format', __('Ce fichier n’est pas un document Word (.docx).', 'periscolaire-registration'));
+        return Psc_Ooxml::translate($error, 'psc_docx', __('Ce fichier n’est pas un document Word (.docx).', 'periscolaire-registration'));
     }
 }
