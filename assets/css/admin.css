@@ -50,6 +50,8 @@
 .psc-admin .psc-request h3 { margin-top: 0; }
 .psc-admin .psc-request-meta { margin-bottom: 1.2em; }
 .psc-admin .psc-request-meta th { width: 140px; text-align: left; }
+/* Lien au fil du texte d'une cellule : souligné, la couleur seule ne le distingue pas (RGAA 10.6). */
+.psc-admin .psc-request-meta td a { text-decoration: underline; }
 .psc-admin .psc-reject { margin-top: 1em; }
 .psc-admin .psc-reject > summary { cursor: pointer; color: #b32d2e; }
 .psc-admin .psc-count {

@@ -465,7 +465,9 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await expect(box.locator('[data-testid^="request-second-parent-"]').first()).toContainText(second);
     const validate = box.locator('button:has-text("Valider et donner l\'accès")');
     await expect(validate).toHaveAttribute('aria-describedby', (await warning.getAttribute('id'))!);
-    const axe = await new AxeBuilder({ page }).include(`.psc-request:has-text("${email}")`).withTags(['wcag2a', 'wcag2aa']).analyze();
+    // include() attend un sélecteur CSS : :has-text() est propre à Playwright.
+    const warningTestId = (await warning.getAttribute('data-testid'))!;
+    const axe = await new AxeBuilder({ page }).include(`.psc-request:has([data-testid="${warningTestId}"])`).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
 
     // La validation refuse, avec la cause, et la demande reste en attente.

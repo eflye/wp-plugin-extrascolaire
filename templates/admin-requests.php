@@ -125,9 +125,13 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
             if (!$c && $i >= count($req_children) + 1) break; // une ligne vide en plus
         ?>
           <tr>
-            <td><input type="text" name="child_prenom_<?php echo (int) $i; ?>" maxlength="190"
+            <td><input type="text" name="child_prenom_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Prénom de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>" maxlength="190"
                        value="<?php echo $c ? esc_attr($c['prenom']) : ''; ?>"></td>
-            <td><input type="text" name="child_nom_<?php echo (int) $i; ?>" maxlength="190"
+            <td><input type="text" name="child_nom_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Nom de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>" maxlength="190"
                        value="<?php echo $c ? esc_attr($c['nom']) : ''; ?>"></td>
             <td><select name="child_classe_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
                     /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
@@ -136,7 +140,9 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
               <option value="<?php echo esc_attr($psc_cv); ?>" <?php selected($c ? (string) $c['classe'] : '', (string) $psc_cv); ?>><?php echo esc_html($psc_cl); ?></option>
               <?php endforeach; ?>
             </select></td>
-            <td><input type="date" name="child_naissance_<?php echo (int) $i; ?>"
+            <td><input type="date" name="child_naissance_<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr(sprintf(
+                    /* translators: %d: numéro de l'enfant dans la demande (1, 2…) */
+                    __('Date de naissance de l’enfant %d', 'periscolaire-registration'), $i + 1)); ?>"
                        max="<?php echo esc_attr(psc_child_birthdate_max()); ?>"
                        value="<?php echo ($c && !empty($c['date_naissance'])) ? esc_attr($c['date_naissance']) : ''; ?>"></td>
             <td class="psc-diet-options">
