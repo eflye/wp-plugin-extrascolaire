@@ -4,12 +4,13 @@
    (cf. Psc_Admin_Cantine::page_menus()) : ni wrap ni <h1> ici, fournis
    par la page hôte. */
 $psc_notices = array(
-    'saved'     => array('updated',  __('Menu enregistré.', 'periscolaire-registration')),
-    'sent'      => array('updated',  __('Menu envoyé aux familles.', 'periscolaire-registration')),
+    'saved'     => array('success',  __('Menu enregistré.', 'periscolaire-registration')),
+    'sent'      => array('success',  __('Menu envoyé aux familles.', 'periscolaire-registration')),
     'sent_zero' => array('warning',  __("Aucune famille à notifier : vérifiez qu'il y a des enfants actifs, et que toutes les familles n'ont pas choisi de ne plus recevoir le menu par e-mail.", 'periscolaire-registration')),
     'sent_partial' => array('error', __('Le menu n’a pas pu être envoyé à toutes les familles : consultez le bilan dans la liste et relancez les échecs.', 'periscolaire-registration')),
-    'deleted'   => array('updated',  __('Menu supprimé.', 'periscolaire-registration')),
+    'deleted'   => array('success',  __('Menu supprimé.', 'periscolaire-registration')),
     'invalid'   => array('error',    __('Paramètre invalide.', 'periscolaire-registration')),
+    'not_saved' => array('error',    __('Le menu n’a pas pu être enregistré : vos modifications ne sont pas prises en compte, saisissez-les de nouveau.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
 if ($psc_msg === 'sent_queued'):
@@ -42,8 +43,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : le menu sera
 echo wp_kses(sprintf(__('Exemple : %1$s. Les étoiles restent acceptées en fin de ligne : %2$s.', 'periscolaire-registration'), '<code>Jambon blanc #porc #durable</code>', '<code>Carottes râpées*</code> (bio), <code>Poulet fermier rôti**</code> (durable et de qualité)'), array('code' => array()));
 ?></p>
 <p>
-    <?php esc_html_e("Une semaine = un menu. Seuls les jours d'école effectivement ouverts sont proposés ci-dessous : les vacances scolaires et les fermetures ponctuelles (Périscolaire", 'periscolaire-registration'); ?>
-    &gt; <?php esc_html_e('Calendrier scolaire) sont pris en compte automatiquement.', 'periscolaire-registration'); ?>
+    <?php esc_html_e("Une semaine = un menu. Seuls les jours d'école effectivement ouverts sont proposés ci-dessous : les vacances scolaires et les fermetures ponctuelles (Administration › Année scolaire) sont pris en compte automatiquement.", 'periscolaire-registration'); ?>
     <?php esc_html_e("L'e-mail n'est envoyé qu'après avoir cliqué sur « Envoyer aux familles » dans la liste ci-dessous — l'enregistrement seul reste un brouillon.", 'periscolaire-registration'); ?>
 </p>
 
@@ -133,12 +133,9 @@ if ($psc_menu_opted_out > 0) {
 <?php else: foreach ($recent as $m): ?>
 <tr>
     <td><strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($m->semaine_debut))); ?></strong></td>
-    <td>
+    <td data-testid="menu-apercu-<?php echo esc_attr($m->semaine_debut); ?>">
         <?php
-        $preview = array();
-        foreach (Psc_Menus::jour_labels() as $key => $label) {
-            if (trim((string) $m->$key) !== '') $preview[] = $label;
-        }
+        $preview = array_values(array_intersect_key(Psc_Menus::jour_labels(), Psc_Menus::served_days($m)));
         echo $preview ? esc_html(implode(', ', $preview) . ' ' . __('renseigné(s)', 'periscolaire-registration')) : '<em>' . esc_html__('vide', 'periscolaire-registration') . '</em>';
         ?>
     </td>
@@ -181,7 +178,7 @@ if ($psc_menu_opted_out > 0) {
             <input type="hidden" name="id" value="<?php echo esc_attr($m->id); ?>">
             <input type="hidden" name="lot" value="<?php echo esc_attr(wp_generate_uuid4()); ?>">
             <?php wp_nonce_field('psc_send_menu'); ?>
-            <button type="submit" class="button button-small <?php echo $m->sent_at ? '' : 'button-primary'; ?>"
+            <button type="submit" class="button button-small <?php echo $m->sent_at ? '' : 'button-primary'; ?>" data-testid="menu-envoyer-<?php echo esc_attr($m->semaine_debut); ?>"
                     onclick="return confirm('<?php echo esc_js(__('Envoyer ce menu aux familles qui le reçoivent par e-mail ?', 'periscolaire-registration')); ?>');">
                 &#9993; <?php echo $m->sent_at ? esc_html__('Renvoyer', 'periscolaire-registration') : esc_html__('Envoyer aux familles', 'periscolaire-registration'); ?>
             </button>

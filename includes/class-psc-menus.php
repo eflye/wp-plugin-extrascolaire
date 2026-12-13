@@ -72,7 +72,7 @@ class Psc_Menus {
 
     /** Mot-clé d'une mention sous sa forme de comparaison : minuscules, sans accent. */
     private static function tag_key($word) {
-        $word = function_exists('mb_strtolower') ? mb_strtolower($word, 'UTF-8') : strtolower($word);
+        $word = mb_strtolower($word, 'UTF-8');
         return strtr($word, array('é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c'));
     }
 
@@ -343,6 +343,24 @@ class Psc_Menus {
         return psc_open_days($monday);
     }
 
+    /**
+     * Jours servis d'un menu : array(jour => texte), jours ouverts au
+     * calendrier du moment et renseignés seulement. Une fermeture posée
+     * après l'enregistrement laisse le texte en base : seul ce lecteur
+     * l'écarte de l'e-mail, du portail et des aperçus du backoffice.
+     */
+    public static function served_days($menu) {
+        if (!$menu) return array();
+        $open = self::open_days($menu->semaine_debut);
+        $days = array();
+        foreach (self::JOURS as $jour) {
+            if (!isset($open[$jour])) continue;
+            $content = trim((string) $menu->$jour);
+            if ($content !== '') $days[$jour] = $content;
+        }
+        return $days;
+    }
+
     /** Voir psc_next_open_week(). */
     public static function next_open_week($from_date) {
         return psc_next_open_week($from_date);
@@ -361,7 +379,8 @@ class Psc_Menus {
      * le texte du jour ne change pas, effacés sinon (ils ne décriraient
      * plus les bonnes lignes).
      *
-     * Renvoie l'id du menu, ou un WP_Error si la semaine est invalide.
+     * Renvoie l'id du menu, ou un WP_Error si la semaine est invalide ou
+     * si l'écriture en base échoue.
      */
     public static function save($id, $semaine_debut, array $jours, $origine_viande = null) {
         global $wpdb;
@@ -416,12 +435,15 @@ class Psc_Menus {
         }
 
         if ($id) {
-            $wpdb->update($t, $data, array('id' => $id), $format, array('%d'));
+            $written = $wpdb->update($t, $data, array('id' => $id), $format, array('%d'));
         } else {
             $data['created_at'] = current_time('mysql');
             $format[]            = '%s';
-            $wpdb->insert($t, $data, $format);
+            $written = $wpdb->insert($t, $data, $format);
             $id = (int) $wpdb->insert_id;
+        }
+        if (false === $written || !$id) {
+            return new WP_Error('psc_menu_stockage', __('Le menu n’a pas pu être enregistré.', 'periscolaire-registration'));
         }
 
         return $id;
@@ -572,7 +594,8 @@ class Psc_Menus {
         if (!$menu) return new WP_Error('menu_introuvable', 'Menu introuvable');
         $parent = Psc_Parents::get_by_id($famille_id);
         if (!$parent) return new WP_Error('famille_inactive', 'Famille inactive ou supprimée');
-        if (!is_email($parent->email)) return new WP_Error('adresse_invalide', 'Adresse invalide');
+        // Le menu va au seul titulaire (COM-09).
+        if (!psc_family_emails($parent, 'menu')) return new WP_Error('adresse_invalide', 'Adresse invalide');
         // Désinscription survenue entre le lancement du lot et cet envoi :
         // le choix de la famille l'emporte (échec explicite, jamais d'envoi).
         if ((int) ($parent->menu_emails ?? 1) === 0) return new WP_Error('famille_desinscrite', 'Famille désinscrite des menus par e-mail');

@@ -126,7 +126,26 @@ try {
         'La facture disparaît à la seconde suppression.');
     $assert(file_exists($invoice_abs), 'Le PDF disparaît à la seconde suppression.');
 
-    WP_CLI::log(sprintf('OK : %d vérifications sur la conservation des pièces comptables.', $checks));
+    /* 7. Effacement RGPD du seul second parent : comme le retrait depuis
+          le portail, sessions et lien magique en cours sont révoqués. */
+    list($duo_id, ) = $make_family('second-parent');
+    $wpdb->update($t_parent, array(
+        'second_parent_prenom' => 'Alex',
+        'second_parent_nom'    => 'Second',
+        'second_parent_email'  => 'second-parent-2@example.invalid',
+        'token_hash'           => hash('sha256', 'jeton-sonde'),
+        'token_expires'        => gmdate('Y-m-d H:i:s', time() + 600),
+    ), array('id' => $duo_id));
+    $epoch_before = psc_session_epoch($duo_id);
+    Psc_Privacy::erase_family_data('second-parent-2@example.invalid');
+    $duo = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_parent WHERE id = %d", $duo_id));
+    $assert($duo->second_parent_email === null, 'L’adresse du second parent subsiste après effacement.');
+    $assert($duo->token_hash === null && $duo->token_expires === null,
+        'Le lien magique en cours survit à l’effacement du second parent.');
+    $assert(psc_session_epoch($duo_id) > $epoch_before,
+        'Les sessions ouvertes survivent à l’effacement du second parent.');
+
+    WP_CLI::log(sprintf('OK : %d vérifications sur la conservation des pièces comptables et les droits RGPD.', $checks));
 } finally {
     $wpdb->query('ROLLBACK');
     foreach ($created_files as $file) {

@@ -17,9 +17,11 @@ if (!defined('ABSPATH')) exit;
  * (pré-rempli avec les fériés métropole, complété à la main pour les ponts).
  *
  * Les jours d'école sont CALCULÉS, jamais stockés : jours de semaine
- * 1, 2, 4, 5 (pas de mercredi), moins vacances et fériés, moins les
+ * 1, 2, 4, 5 (pas de mercredi) compris dans les dates d'une année,
+ * moins vacances et fériés, moins les
  * fermetures manuelles posées par la mairie (table school_calendar,
- * source 'manual').
+ * source 'manual'), une réouverture manuelle rendant le jour aux vacances.
+ * Tous les domaines lisent cette règle (cf. psc_is_school_day()).
  *
  * Deux règles de sélection, et deux seulement :
  *  - l'année administrative (dossier, classes, enfants inscrits) est celle
@@ -228,9 +230,30 @@ class Psc_School_Year {
         return Psc_School_Calendar::is_manually_closed($date);
     }
 
+    /** Une année enregistrée couvre-t-elle la date (date_start <= date <= date_end) ? */
+    public static function covers($date) {
+        foreach (self::all() as $row) {
+            if ($row->date_start <= $date && $row->date_end >= $date) return true;
+        }
+        return false;
+    }
+
     /**
-     * État d'un jour : 'weekend' | 'wednesday' | 'vacation' | 'holiday'
-     * | 'closed' (fermeture manuelle) | 'school'.
+     * État d'un jour : 'out_of_term' (aucune année ne couvre la date)
+     * | 'weekend' | 'wednesday' | 'closed' (fermeture manuelle)
+     * | 'vacation' | 'holiday' | 'school'.
+     *
+     * Une date hors de toute année n'est jamais un jour d'école, même si
+     * for_date() la rattache à une année pour en lire le rythme : sans ce
+     * contrôle, juillet et août devenaient déclarés et facturés dès que
+     * des plages de vacances étaient saisies. La fermeture manuelle est
+     * testée avant les vacances : sans plages, is_vacation() lit le
+     * calendrier importé, qui contient aussi les fermetures manuelles.
+     * Une réouverture manuelle l'emporte sur les vacances, importées ou
+     * saisies en plages (règle métier 7), pas sur un férié de l'année.
+     *
+     * Seule définition du jour ouvert : planning, facturation, menus,
+     * commande fournisseur et pointage y passent (psc_is_school_day()).
      */
     public static function day_status($date) {
         $date = psc_valid_date($date);
@@ -239,20 +262,35 @@ class Psc_School_Year {
 
         $dow = (int) date('N', strtotime($date)); // 1 (lundi) .. 7 (dimanche)
         $status = 'school';
-        if ($dow >= 6) {
+        if (!self::covers($date)) {
+            $status = 'out_of_term';
+        } elseif ($dow >= 6) {
             $status = 'weekend';
         } elseif ($dow === 3) {
             $status = 'wednesday';
-        } elseif (self::is_vacation($date)) {
+        } elseif (self::is_manually_closed($date)) {
+            $status = 'closed';
+        } elseif (!Psc_School_Calendar::is_manually_opened($date) && self::is_vacation($date)) {
             $status = 'vacation';
         } elseif (self::is_holiday($date)) {
             $status = 'holiday';
-        } elseif (self::is_manually_closed($date)) {
-            $status = 'closed';
         }
 
         self::$day_cache[$date] = $status;
         return $status;
+    }
+
+    /**
+     * Un jour fermé peut-il être réouvert par une correction du calendrier
+     * (Psc_School_Calendar::open_day()) ? Oui pour une fermeture manuelle
+     * et pour des vacances (importées ou saisies en plages) ; non pour un
+     * week-end, un mercredi, un jour hors année ou un férié de l'année,
+     * qui se corrige dans la liste des fériés.
+     * Un jour d'école peut toujours recevoir une correction (il est alors
+     * protégé d'un import ultérieur).
+     */
+    public static function is_reopenable($date) {
+        return in_array(self::day_status($date), array('school', 'closed', 'vacation'), true);
     }
 
     /** Un jour est-il un jour d'école (donc de service potentiel) ? */
@@ -321,7 +359,11 @@ class Psc_School_Year {
         return $months;
     }
 
-    /** Délai de modification configuré pour l'année (heures), repli sur l'option historique. */
+    /**
+     * Délai de modification d'une année (heures, 0 à 720) — l'année active
+     * par défaut —, repli sur l'option psc_lock_hours (48 h) quand l'année
+     * n'en porte pas. Seule lecture du réglage : psc_lock_hours() s'y fie.
+     */
     public static function lock_hours($year_key = null) {
         $row = $year_key !== null ? self::get($year_key) : self::active();
         if ($row && $row->lock_hours !== null && (int) $row->lock_hours >= 0) {
@@ -329,6 +371,20 @@ class Psc_School_Year {
         }
         $h = (int) get_option('psc_lock_hours', 48);
         return max(0, min(720, $h));
+    }
+
+    /** Écrit le délai de modification d'une année existante (borné à 0-720 h). */
+    public static function set_lock_hours($year_key, $hours) {
+        global $wpdb;
+        $year_key = self::sanitize_key($year_key);
+        if ($year_key === '') return false;
+        $written = $wpdb->update(psc_table('school_years'),
+            array('lock_hours' => max(0, min(720, (int) $hours)), 'updated_at' => current_time('mysql')),
+            array('year_key' => $year_key),
+            array('%d', '%s'), array('%s')
+        );
+        self::flush_cache();
+        return $written !== false;
     }
 
     public static function flush_cache() {
@@ -345,8 +401,9 @@ class Psc_School_Year {
      * Crée (ou remplace) le calendrier d'une année : dates, vacances et
      * délai. Une année absente est créée « en préparation » ; son
      * activation reste un geste de la mairie (Psc_School_Years::activate()).
-     * Les fériés de l'année sont pré-remplis avec les fériés métropole
-     * couvrant la période — la mairie les complète (ponts) ou les retire.
+     * Les fériés métropole sont pré-remplis à la création, puis pour les
+     * seules dates gagnées quand les bornes s'élargissent — la mairie les
+     * complète (ponts) ou les retire.
      */
     public static function save($year_key, $date_start, $date_end, $vacation_ranges_json, $lock_hours) {
         global $wpdb;
@@ -381,7 +438,8 @@ class Psc_School_Year {
         $now = current_time('mysql');
         $t = psc_table('school_years');
 
-        $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM $t WHERE year_key = %s", $year_key));
+        $existing = $wpdb->get_row($wpdb->prepare("SELECT id, date_debut, date_fin FROM $t WHERE year_key = %s", $year_key));
+        $exists = $existing ? (int) $existing->id : 0;
         if ($exists) {
             $written = $wpdb->update($t, array(
                 'date_debut'      => $date_start,
@@ -407,9 +465,29 @@ class Psc_School_Year {
             return new WP_Error('psc_year_save', __('Le calendrier de l’année n’a pas pu être enregistré.', 'periscolaire-registration'));
         }
 
-        self::seed_holidays($year_key, $date_start, $date_end);
+        if ($existing) {
+            self::seed_holidays_extension($year_key, $existing->date_debut, $existing->date_fin, $date_start, $date_end);
+        } else {
+            self::seed_holidays($year_key, $date_start, $date_end);
+        }
         self::flush_cache();
         return true;
+    }
+
+    /**
+     * Pré-remplit les fériés des seules dates nouvellement couvertes quand
+     * les bornes d'une année s'élargissent : un férié que la mairie a
+     * retiré dans la période déjà couverte ne revient jamais.
+     */
+    public static function seed_holidays_extension($year_key, $old_start, $old_end, $new_start, $new_end) {
+        $count = 0;
+        if ($new_start < $old_start) {
+            $count += self::seed_holidays($year_key, $new_start, min($new_end, gmdate('Y-m-d', strtotime($old_start . ' -1 day'))));
+        }
+        if ($new_end > $old_end) {
+            $count += self::seed_holidays($year_key, max($new_start, gmdate('Y-m-d', strtotime($old_end . ' +1 day'))), $new_end);
+        }
+        return $count;
     }
 
     /** Pré-remplit psc_holidays avec les fériés métropole couvrant la période. Idempotent. */
@@ -448,12 +526,12 @@ class Psc_School_Year {
         $date = psc_valid_date($date);
         if ($year_key === '' || !$date) return false;
         $t = psc_table('holidays');
-        $wpdb->query($wpdb->prepare(
+        $written = $wpdb->query($wpdb->prepare(
             "INSERT IGNORE INTO $t (year_key, jour_date, label) VALUES (%s, %s, %s)",
             $year_key, $date, $label !== '' ? sanitize_text_field($label) : null
         ));
         self::flush_cache();
-        return true;
+        return false !== $written;
     }
 
     public static function remove_holiday($year_key, $date) {

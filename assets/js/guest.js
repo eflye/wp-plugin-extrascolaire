@@ -1,8 +1,6 @@
 (function () {
     'use strict';
 
-    var MAX_CHILDREN = 5;
-
     // Chaînes traduites côté serveur (PSC.i18n, cf. Psc_Frontend::assets())
     // : t('cle', args…) remplace les %s dans l'ordre des arguments.
     function t(key) {
@@ -188,7 +186,18 @@
         var addBtn = document.getElementById('psc-add-child');
         var tpl    = document.getElementById('psc-child-row-tpl');
         if (!list || !addBtn || !tpl) return;
-        var next = 1;
+        // Plafond et index viennent du serveur (Psc_Requests::MAX_CHILDREN),
+        // qui ne lit que les champs child_*_0 à child_*_{MAX-1}.
+        var MAX_CHILDREN = parseInt(list.dataset.maxChildren, 10) || 5;
+
+        // Plus petit index libre : un compteur croissant finissait par
+        // dépasser le plafond après des retraits, et l'enfant était ignoré.
+        function freeIndex() {
+            for (var i = 0; i < MAX_CHILDREN; i++) {
+                if (!list.querySelector('.psc-wizard-child-row[data-index="' + i + '"]')) return i;
+            }
+            return -1;
+        }
 
         function updateRemoveButtons() {
             var rows = list.querySelectorAll('.psc-wizard-child-row');
@@ -219,7 +228,8 @@
         addBtn.addEventListener('click', function () {
             if (list.children.length >= MAX_CHILDREN) return;
 
-            var idx = next++;
+            var idx = freeIndex();
+            if (idx < 0) return;
             var n = list.children.length + 1;
 
             // Balisage unique (templates/partials/guest-child-row.php) : les

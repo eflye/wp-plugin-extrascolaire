@@ -20,6 +20,8 @@ const USERS = {
   editeur: { role: 'editor', caps: [] as string[] },
   facturation: { role: 'subscriber', caps: ['psc_manage_billing'] },
   familles: { role: 'subscriber', caps: ['psc_manage_families'] },
+  configuration: { role: 'subscriber', caps: ['psc_manage_config'] },
+  audit: { role: 'subscriber', caps: ['psc_view_audit'] },
 };
 
 function wpEval(php: string): string {
@@ -96,6 +98,31 @@ test.describe('Habilitations du backoffice', () => {
     for (const slug of ['psc_dashboard', 'psc_parents', 'psc_children', 'psc_requests', 'psc_settings']) {
       expect(await status(page, slug), slug).toBe(403);
     }
+  });
+
+  // Sections partagées entre deux habilitations (ADM-04, COH-06) : l'intitulé
+  // mène au premier écran que le profil peut ouvrir, jamais à un refus.
+  for (const { name, section, target } of [
+    { name: 'configuration', section: 'psc-section-communication', target: 'psc_email_templates' },
+    { name: 'configuration', section: 'psc-section-configuration', target: 'psc_school_calendar_v2' },
+    { name: 'audit', section: 'psc-section-configuration', target: 'psc_audit' },
+  ]) {
+    test(`profil « ${name} » seul : la section ${section} ouvre ${target}`, async ({ page }) => {
+      await loginAs(page, login(name), PASSWORD);
+      const response = await page.goto(`${APP_BASE}/wp-admin/admin.php?page=${section}`);
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveURL(new RegExp(`page=${target}(&|$)`));
+    });
+  }
+
+  test('le lien « Périscolaire » d’un profil journal d’audit seul aboutit à un écran autorisé', async ({ page }) => {
+    await loginAs(page, login('audit'), PASSWORD);
+    await page.goto(`${APP_BASE}/wp-admin/`);
+    const href = await page.locator('#toplevel_page_psc_dashboard > a').getAttribute('href');
+    expect(href).toBeTruthy();
+    const response = await page.goto(new URL(href!, `${APP_BASE}/wp-admin/`).toString());
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/page=psc_audit(&|$)/);
   });
 
   test('les allergies restent masquées sans l’habilitation données de santé', async ({ page }) => {

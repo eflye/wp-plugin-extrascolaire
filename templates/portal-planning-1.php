@@ -104,8 +104,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
 
       <?php if ($assurance_missing): ?>
       <p class="psc-notice psc-notice-err" data-testid="assurance-missing-<?php echo esc_attr($child_index); ?>">
-        <?php esc_html_e('Assurance scolaire manquante pour', 'periscolaire-registration'); ?> <?php echo esc_html($child->prenom); ?> <?php esc_html_e(" : les cases sont désactivées tant
-        que le justificatif n'est pas fourni. Ajoutez-le depuis « Mes enfants ».", 'periscolaire-registration'); ?>
+        <?php echo esc_html(Psc_Assurances::blocking_message(Psc_Assurances::status($assurance_doc), (string) $child->prenom)); ?>
       </p>
       <?php endif; ?>
 
@@ -137,7 +136,9 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
                     $tout_dates[] = $date;
                     if ($cell['explicit']) $tout_checked_count++;
                 }
-                $tout_disabled    = empty($tout_dates);
+                // Assurance manquante : le serveur refuse toute écriture pour
+                // cet enfant, cases et boutons sont donc tous désactivés.
+                $tout_disabled    = empty($tout_dates) || $assurance_missing;
                 $tout_all_checked = !$tout_disabled && $tout_checked_count === count($tout_dates);
             ?>
               <th scope="col">
@@ -174,7 +175,7 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
                 $cell_testid = $child_index . '-' . $date . '-' . $s;
                 $service_closed = !empty($cell['closed']);
                 $cell_locked = !empty($cell['locked']);
-                $cell_disabled = $cell_locked || $service_closed || ($assurance_missing && !$checked);
+                $cell_disabled = $cell_locked || $service_closed || $assurance_missing;
             ?>
               <td data-testid="cell-<?php echo esc_attr($cell_testid); ?>">
                 <input type="checkbox" class="psc-check"
@@ -183,11 +184,12 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
                            . date_i18n('d/m', strtotime($date)) . ' — ' . $child->prenom
                            . ($cell_locked ? ' ' . __('(non modifiable)', 'periscolaire-registration') : '')
                            . ($service_closed ? ' ' . __('(prestation fermée)', 'periscolaire-registration') : '')
-                           . ($assurance_missing && !$checked ? ' ' . __('(assurance scolaire manquante)', 'periscolaire-registration') : '')
+                           . ($assurance_missing ? ' ' . __('(assurance scolaire non acceptée)', 'periscolaire-registration') : '')
                        ); ?>"
                        data-child="<?php echo esc_attr($child->id); ?>"
                        data-date="<?php echo esc_attr($date); ?>"
                        data-service="<?php echo esc_attr($s); ?>"
+                       <?php if ($assurance_missing): ?>data-assurance-missing="1"<?php endif; ?>
                        data-price="<?php echo esc_attr($services[$s]['price']); ?>"
                        data-testid="check-<?php echo esc_attr($cell_testid); ?>"
                        <?php checked($checked); ?>

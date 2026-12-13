@@ -44,7 +44,7 @@ Connectez-vous avec un rôle autorisé à gérer la cantine. Préparez les plats
 8. Pour corriger un menu déjà enregistré, cliquez sur **Modifier**, enregistrez les modifications, puis utilisez **Renvoyer** si un nouvel e-mail doit partir. **Renvoyer** envoie volontairement une nouvelle fois à toutes les familles ; un double clic, lui, n'envoie rien en double.
 
    !!! note
-       Une famille choisit de recevoir ou non le menu par e-mail depuis **Mon profil**, ou en cliquant sur **Ne plus recevoir les menus par e-mail** en bas de l'e-mail. Si elle vous le demande, modifiez ce choix dans sa fiche (**Périscolaire › Fiches familles**, **Modifier**, case **Menus de la cantine**). Elle garde l'accès au menu dans l'onglet **Menu** de son espace.
+       Une famille choisit de recevoir ou non le menu par e-mail depuis **Mon profil**, ou en cliquant sur **Ne plus recevoir les menus par e-mail** en bas de l'e-mail. Si elle vous le demande, modifiez ce choix dans sa fiche (**Périscolaire › Fiches familles**, **Éditer**, case **Menus de la cantine**). Elle garde l'accès au menu dans l'onglet **Menu** de son espace.
 
    !!! note
        « Accepté » signifie que l'e-mail a été confié au serveur d'envoi, pas qu'il est arrivé dans la boîte de la famille. Les envois restés en attente (coupure de la messagerie) sont repris automatiquement, cf. [Tâches planifiées](../installation/taches-planifiees.md).
@@ -71,7 +71,7 @@ Sur l'affiche :
 - un jour sans cantine (férié, fermeture) n'a pas de colonne ;
 - un type de plat qui n'est servi aucun jour de la semaine n'a pas de ligne ;
 - une case sans plat porte un tiret, sauf l'accompagnement d'un plat complet : indiquez « plat complet » dans le nom du plat, par exemple `Lasagnes (plat complet)`, et la case le signale ;
-- les plats bio portent une pastille « BIO » et les autres mentions (durable, local, cuisine, cru de saison, végétarien, porc) leur icône ; toutes sont expliquées en bas de l'affiche.
+- les plats bio portent une pastille « BIO » et les autres mentions (durable, viande bovine française, local, cuisine, cru de saison, végétarien, porc) leur icône ; toutes sont expliquées en bas de l'affiche.
 
 L'affiche reprend le menu **enregistré** : enregistrez vos modifications avant de l'imprimer. Rien n'est envoyé aux familles depuis ces boutons.
 

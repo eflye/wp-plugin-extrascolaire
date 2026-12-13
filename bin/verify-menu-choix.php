@@ -38,6 +38,8 @@ if (!defined('WP_CLI') || !WP_CLI) {
     return;
 }
 
+require_once __DIR__ . '/lib-annee-test.php';
+
 WP_CLI::add_command('verify-menu-choix', function () {
 
     if (!class_exists('Psc_Menu_Propositions') || !class_exists('Psc_Menu_Xlsx')) {
@@ -76,12 +78,14 @@ WP_CLI::add_command('verify-menu-choix', function () {
         }
         foreach ($closed as $date) $wpdb->delete($t_cal, array('jour_date' => $date, 'label' => 'verify-menu-choix'));
         Psc_School_Calendar::flush_closed_cache();
+        psc_verify_purge_annee_de_test($weeks[0]);
         foreach ($tmp as $file) {
             if (is_file($file)) unlink($file);
         }
         $tmp = array();
     };
     $purge();
+    psc_verify_annee_de_test($weeks[0]);
 
     $old_supplier = get_option('psc_supplier_email', null);
     $old_etab     = get_option('psc_supplier_etablissement', null);
@@ -100,6 +104,7 @@ WP_CLI::add_command('verify-menu-choix', function () {
                 'exists' => is_file($path),
                 'zip'    => is_file($path) && file_get_contents($path, false, null, 0, 4) === "PK\x03\x04",
                 'path'   => (string) $path,
+                'md5'    => is_file($path) ? md5_file($path) : '',
             );
         }
         $mails[] = array('to' => $atts['to'], 'headers' => implode("\n", (array) $atts['headers']), 'subject' => (string) $atts['subject'], 'message' => (string) $atts['message'], 'attachments' => $attachments);
@@ -344,6 +349,13 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($row->statut === Psc_Menu_Propositions::BROUILLON && empty($row->sent_at), 'envoi : réponse marquée envoyée malgré le refus');
         $check(Psc_Menus::get($draft_id)->lundi === 'Ancien menu du lundi', 'envoi : menu rempli alors que la réponse n’est pas partie');
         $check(count($mails) === 1, 'envoi : nombre de tentatives inattendu');
+        // MEN-06 : copie du fichier rempli conservée dès l'envoi, jointe telle quelle.
+        $snapshot = Psc_Menu_Propositions::sent_file($row);
+        $check($snapshot !== '' && strpos((string) $row->reponse_path, Psc_Menu_Propositions::DIR . '/reponse-') === 0 && basename($snapshot) === 'verify-menu-choix-reponse.xlsx', 'copie du fichier envoyé : absente du répertoire privé');
+        $snapshot_md5 = $snapshot !== '' ? md5_file($snapshot) : '';
+        $check(($mails[0]['attachments'][0]['md5'] ?? '') === $snapshot_md5, 'copie du fichier envoyé : la pièce jointe en diffère');
+        // Un changement d'établissement après l'envoi ne touche plus la pièce jointe d'une relance.
+        update_option('psc_supplier_etablissement', 'Autre établissement de test');
         $check(stripos($mails[0]['headers'], 'cc:') === false, 'copie : en-tête Cc présent sans adresse réglée');
         // Copie à la mairie : réglage lu à l'envoi, relance comprise.
         update_option('psc_supplier_cc_email', 'pas une adresse');
@@ -360,7 +372,8 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($mail['to'] === $supplier && preg_match('/^Cc: verify-menu-choix-mairie@example\.test$/m', $mail['headers']) === 1, 'copie : la mairie n’est pas en copie de la réponse, ou le destinataire a changé');
         $check(strpos($mail['subject'], '09/01/2090 au 27/01/2090') !== false, 'envoi : la période manque au sujet');
         $check(count($mail['attachments']) === 1 && $mail['attachments'][0]['name'] === 'verify-menu-choix-reponse.xlsx' && $mail['attachments'][0]['exists'] && $mail['attachments'][0]['zip'], 'envoi : pièce jointe absente ou invalide');
-        $check(!file_exists($mail['attachments'][0]['path'] ?? ''), 'envoi : pièce jointe temporaire non supprimée');
+        $check(($mail['attachments'][0]['path'] ?? '') === $snapshot && ($mail['attachments'][0]['md5'] ?? '') === $snapshot_md5 && md5_file($snapshot) === $snapshot_md5, 'relance : la pièce jointe n’est pas la copie du fichier envoyé');
+        update_option('psc_supplier_etablissement', 'École de test / 95');
         $row = Psc_Menu_Propositions::get($id);
         $check($row->statut === Psc_Menu_Propositions::MENUS_REMPLIS && !empty($row->sent_at) && !empty($row->menus_remplis_at) && $row->supplier_email === $supplier, 'envoi : statut, dates ou destinataire non enregistrés');
 
@@ -405,6 +418,7 @@ WP_CLI::add_command('verify-menu-choix', function () {
         /* ---------------- 9. Suppression ---------------- */
         $check(Psc_Menu_Propositions::delete($id) === true, 'suppression : refusée');
         $check(Psc_Menu_Propositions::get($id) === null && !is_file($source), 'suppression : ligne ou fichier conservés');
+        $check(!is_file($snapshot) && !is_dir(dirname($snapshot)), 'suppression : copie du fichier envoyé conservée');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_env WHERE objet_type = %s AND objet_id = %d", Psc_Menu_Propositions::ENVOI, $id)) === 0, 'suppression : suivi d’envoi conservé');
         $check(Psc_Menus::get($draft_id) !== null, 'suppression : menu rempli supprimé avec la proposition');
     } finally {

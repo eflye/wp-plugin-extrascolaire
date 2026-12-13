@@ -16,11 +16,14 @@
  *      proposée, exige le justificatif d'assurance et l'acceptation du
  *      règlement, et n'écrase jamais la classe historisée de l'année en
  *      cours.
- *   2. Passage d'année (admin) : récapitulatif avant toute écriture,
- *      correction manuelle d'une ligne réellement appliquée, sortie de
- *      fin de cycle (CM2 -> sortie), classe de l'année précédente
- *      toujours consultable après coup, et l'année cible ne devient pas
- *      automatiquement active (action distincte et explicite).
+ *   2. Passage d'année (admin) : récapitulatif avant toute écriture, avec
+ *      l'état de chaque enfant dans la campagne (confirmé, retiré, sans
+ *      réponse, fin de cycle), refus tant qu'un enfant sans réponse n'est
+ *      pas tranché, correction manuelle d'une ligne réellement appliquée,
+ *      « Sortie » et « Ne pas inscrire » sans effet sur l'année en cours,
+ *      classe de l'année précédente toujours consultable après coup, et
+ *      l'année cible ne devient pas automatiquement active (action
+ *      distincte et explicite). Accès refusé sans session de la mairie.
  */
 
 import AxeBuilder from '@axe-core/playwright';
@@ -56,6 +59,8 @@ interface SeedResult {
   promo_parent_id: number;
   camille_id: number;
   hugo_id: number;
+  nina_id: number;
+  tom_id: number;
   reins_parent_email: string;
   reins_parent_id: number;
   lea_id: number;
@@ -247,6 +252,31 @@ test('réinscription — famille confirme un enfant pour l\'année suivante', as
   const mairie = wpCliEval('echo psc_mairie_email();');
   const mail = await findLatestMessage(mairie, 'Réinscription retirée');
   expect(mail.Subject).toContain(data.year_b_label);
+
+  /* ---------------- ANN-02 : enfant sans case, jamais retiré ---------------- */
+  // Classe inconnue dans l'année en cours, inscription à l'année suivante
+  // faite par la mairie : la famille n'a pas de case pour cet enfant, et
+  // l'envoi du formulaire ne touche pas à son inscription.
+  wpCliEval(
+    `global $wpdb; $wpdb->update($wpdb->prefix . 'psc_child_school_years', array('classe' => null), array('child_id' => ${data.lea_id}, 'school_year_id' => ${data.year_a_id}));
+     Psc_School_Years::enroll(${data.lea_id}, ${data.year_b_id}, null, 'inscrit');`
+  );
+  // Rechargement réel de l'onglet : la base vient d'être modifiée hors de
+  // la page, que le seul clic sur la navigation ne relit pas.
+  await page.goto(new URL('/?psc_tab=reinscription', page.url()).toString());
+  const section4 = page.getByTestId('portal-section-reinscription');
+  await expect(section4.getByTestId(`reinscription-classe-inconnue-${data.lea_id}`)).toBeVisible();
+  await expect(section4.getByTestId(`reinscription-confirm-${data.lea_id}`)).toHaveCount(0);
+  await section4.getByTestId('reinscription-reglement').check();
+  await section4.getByTestId('reinscription-submit').click();
+  await expect(page.getByTestId('notice-reinscription_none')).toBeVisible();
+  const kept = wpCliEval(
+    `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+      "SELECT COUNT(*) FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d",
+      ${data.lea_id}, ${data.year_b_id}
+    ));`
+  );
+  expect(kept, "l'inscription faite par la mairie reste en place").toBe('1');
 });
 
 test('passage d\'année — admin prépare, corrige et confirme', async ({ page }) => {
@@ -265,27 +295,66 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
   /* ---------------- Récapitulatif : rien écrit, corrigible ---------------- */
   await expect(page).toHaveURL(/page=psc_passage_annee/);
 
+  // ANN-06 : l'état de chaque enfant dans la campagne de réinscription.
   const camilleRow = page.getByTestId(`promotion-row-${data.camille_id}`);
   await expect(camilleRow).toContainText('Camille');
-  // CP -> CE1 proposé par défaut (psc_classe_progression).
+  await expect(page.getByTestId(`promotion-etat-${data.camille_id}`)).toHaveText('Confirmé par la famille');
+  // Confirmée en CE1 par sa famille : sa classe de réinscription.
   await expect(camilleRow.getByTestId(`promotion-classe-select-${data.camille_id}`)).toHaveValue('CE1');
 
   const hugoRow = page.getByTestId(`promotion-row-${data.hugo_id}`);
   await expect(hugoRow).toContainText('Hugo');
+  await expect(page.getByTestId(`promotion-etat-${data.hugo_id}`)).toHaveText('Fin de cycle');
   // CM2 -> fin de cycle, proposé "sortie".
   await expect(hugoRow.getByTestId(`promotion-classe-select-${data.hugo_id}`)).toHaveValue('sortie');
 
-  const beforeConfirm = wpCliEval(
+  // Retirée par sa famille : « Ne pas inscrire », distinct de « Sortie ».
+  await expect(page.getByTestId(`promotion-etat-${data.nina_id}`)).toHaveText('Retiré par la famille');
+  await expect(page.getByTestId(`promotion-classe-select-${data.nina_id}`)).toHaveValue('non_inscrit');
+
+  // Sans réponse : aucun choix par défaut, la mairie décide.
+  const tomSelect = page.getByTestId(`promotion-classe-select-${data.tom_id}`);
+  await expect(page.getByTestId(`promotion-etat-${data.tom_id}`)).toHaveText('Sans réponse');
+  await expect(tomSelect).toHaveValue('');
+  await expect(tomSelect).toHaveAttribute('required', '');
+
+  const axe = await new AxeBuilder({ page }).include('.wrap.psc-admin').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
+
+  const countB = (childId: number) => wpCliEval(
     `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
       "SELECT COUNT(*) FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d",
-      ${data.camille_id}, ${data.year_b_id}
+      ${childId}, ${data.year_b_id}
     ));`
   );
-  expect(beforeConfirm, "le récapitulatif ne doit rien écrire avant confirmation").toBe('0');
+  expect(countB(data.tom_id), "le récapitulatif ne doit rien écrire avant confirmation").toBe('0');
+
+  /* ---------------- Erreur : enfant sans réponse non tranché ---------------- */
+  // Le champ est obligatoire dans le navigateur ; on retire l'attribut
+  // pour exercer le refus du serveur.
+  // Léa (moitié « réinscription » du peuplement) est aussi sans réponse
+  // ici : son champ est obligatoire de la même façon (ANN-06).
+  const leaSelect = page.getByTestId(`promotion-classe-select-${data.lea_id}`);
+  await expect(page.getByTestId(`promotion-etat-${data.lea_id}`)).toHaveText('Sans réponse');
+  await expect(leaSelect).toHaveAttribute('required', '');
+  await tomSelect.evaluate((el) => el.removeAttribute('required'));
+  await leaSelect.evaluate((el) => el.removeAttribute('required'));
+  await page.getByTestId('promotion-confirm-submit').click();
+  await expect(page).toHaveURL(/page=psc_passage_annee.*psc_msg=promotion_choix_requis/);
+  await expect(page.getByTestId('notice-promotion_choix_requis')).toBeVisible();
+  const tomAfterError = page.getByTestId(`promotion-classe-select-${data.tom_id}`);
+  await expect(tomAfterError).toHaveAttribute('aria-invalid', 'true');
+  await expect(tomAfterError).toHaveAttribute('aria-describedby', 'psc-promotion-choix-requis');
+  expect(countB(data.tom_id), 'un choix manquant ne doit rien écrire').toBe('0');
+  expect(countB(data.camille_id), 'un choix manquant ne doit rien écrire').toBe('1');
+  const axeErreur = await new AxeBuilder({ page }).include('.wrap.psc-admin').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axeErreur.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
 
   // Correction manuelle : la mairie sait que Camille redouble, CE2 plutôt
-  // que le CE1 proposé.
+  // que le CE1 confirmé ; elle inscrit Tom en CM1 et n'inscrit pas Léa.
   await camilleRow.getByTestId(`promotion-classe-select-${data.camille_id}`).selectOption('CE2');
+  await tomAfterError.selectOption('CM1');
+  await page.getByTestId(`promotion-classe-select-${data.lea_id}`).selectOption('non_inscrit');
 
   await page.getByTestId('promotion-confirm-submit').click();
   await expect(page).toHaveURL(/psc_msg=promoted/);
@@ -309,21 +378,26 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
   );
   expect(camilleA).toBe('CP');
 
-  // Hugo : sorti de l'année A qu'il quitte, aucune inscription pour B.
-  const hugoStatut = wpCliEval(
+  // ANN-03 : « Sortie » et « Ne pas inscrire » ne touchent pas l'année A,
+  // que Hugo et Nina terminent ; aucune inscription pour B.
+  const statutA = (childId: number) => wpCliEval(
     `global $wpdb; echo $wpdb->get_var($wpdb->prepare(
-      "SELECT statut FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d", ${data.hugo_id}, ${data.year_a_id}
+      "SELECT CONCAT(statut, '|', IFNULL(sorti_le, '')) FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d", ${childId}, ${data.year_a_id}
     ));`
   );
-  expect(hugoStatut).toBe('sorti');
+  expect(statutA(data.hugo_id), "la sortie de fin de cycle ne modifie pas l'année en cours").toBe('inscrit|');
+  expect(statutA(data.nina_id), "« Ne pas inscrire » ne modifie pas l'année en cours").toBe('inscrit|');
+  expect(countB(data.hugo_id), "un enfant sorti ne doit avoir aucune inscription dans l'année cible").toBe('0');
+  expect(countB(data.nina_id), "un enfant retiré ne doit avoir aucune inscription dans l'année cible").toBe('0');
 
-  const hugoB = wpCliEval(
-    `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
-      "SELECT COUNT(*) FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d",
-      ${data.hugo_id}, ${data.year_b_id}
+  const tomB = wpCliEval(
+    `global $wpdb; echo $wpdb->get_var($wpdb->prepare(
+      "SELECT classe FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d",
+      ${data.tom_id}, ${data.year_b_id}
     ));`
   );
-  expect(hugoB, "un enfant sorti ne doit avoir aucune inscription dans l'année cible").toBe('0');
+  expect(tomB, 'la décision de la mairie pour un enfant sans réponse est appliquée').toBe('CM1');
+  expect(countB(data.lea_id), '« Ne pas inscrire » choisi par la mairie : aucune inscription dans l\'année cible').toBe('0');
 
   // Le passage d'année ne rend pas B active tout seul : ça reste une
   // action manuelle distincte ("Activer").
@@ -333,6 +407,25 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
     ));`
   );
   expect(yearBStatut, "le passage d'année n'active jamais l'année cible automatiquement").toBe('preparation');
+});
+
+test('passage d\'année — réservé à la mairie', async ({ page, request }) => {
+  const data = seed();
+  // Sans session d'administration : renvoi vers la connexion, rien d'appliqué.
+  await page.goto(`${ADMIN_BASE}/admin.php?page=psc_passage_annee`);
+  await expect(page).toHaveURL(/wp-login\.php/);
+  const response = await request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
+    form: { action: 'psc_confirm_promotion' },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBeGreaterThanOrEqual(300);
+  const tomB = wpCliEval(
+    `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+      "SELECT COUNT(*) FROM {$wpdb->prefix}psc_child_school_years WHERE child_id = %d AND school_year_id = %d",
+      ${data.tom_id}, ${data.year_b_id}
+    ));`
+  );
+  expect(tomB, 'aucune inscription sans session de la mairie').toBe('0');
 });
 
 test('l\'ancienne URL "Années scolaires" redirige vers l\'onglet Historique', async ({ page }) => {

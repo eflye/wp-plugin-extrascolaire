@@ -20,7 +20,7 @@ Connectez-vous à WordPress avec un rôle autorisé à gérer les demandes. Une 
 5. Pour refuser la demande, ouvrez **Refuser cette demande**, renseignez un **Motif (facultatif)**, laissez **Informer le demandeur par e-mail** coché si vous souhaitez prévenir la famille, puis cliquez sur **Refuser la demande**.
 6. Si un bandeau **Reporter les allergies sur les fiches** apparaît en haut de l'écran, il concerne des demandes validées avant la mise en place du signalement alimentaire : elles portaient une description d'allergie que la fiche enfant créée ne mentionne pas. Le report complète uniquement les fiches restées vides et déclenche le rappel PAI ; il ne touche jamais une fiche déjà renseignée.
 7. Retrouvez les décisions précédentes dans **Demandes traitées**. Les demandes approuvées ou refusées y restent consultables jusqu'à leur purge automatique.
-8. Si vous souhaitez supprimer la relecture mairie après confirmation d'e-mail, consultez le réglage d'auto-approbation dans **Périscolaire › Réglages**. Ce mode donne l'accès immédiatement ; vérifiez donc que votre organisation l'autorise avant de l'activer.
+8. Si vous souhaitez supprimer la relecture mairie après confirmation d'e-mail, consultez le réglage d'auto-approbation dans **Périscolaire › Réglages**. Ce mode donne l'accès immédiatement, et la famille reçoit l'e-mail « Compte activé » avec son lien d'accès, comme après une validation manuelle ; vérifiez donc que votre organisation l'autorise avant de l'activer.
 
 ## Résultat attendu
 

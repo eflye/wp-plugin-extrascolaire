@@ -17,11 +17,11 @@ Connectez-vous avec un rôle autorisé à gérer le périscolaire. Préparez les
 
    ![Formulaire « Créer une année scolaire » avec les champs Date de début et Date de fin](../assets/screenshots/annee-scolaire-creer.png)
 
-3. Dans **Années existantes**, contrôlez la ligne créée. Cliquez sur **Activer** pour la rendre visible aux familles. Une seule année peut être active à la fois : l'activation archive l'ancienne année et active la nouvelle en une seule opération. Une panne ne peut donc pas laisser le site sans année active, et cliquer de nouveau sur **Activer** ne change rien.
+3. Dans **Années existantes**, contrôlez la ligne créée. Cliquez sur **Activer** pour en faire l'année des classes, des inscriptions et des justificatifs d'assurance. Le planning des familles, lui, suit les dates : il bascule sur la nouvelle année à sa date de début, ou dès la fin de l'année en cours si elle est la plus récente. Une seule année peut être active à la fois : l'activation archive l'ancienne année et active la nouvelle en une seule opération. Une panne ne peut donc pas laisser le site sans année active, et cliquer de nouveau sur **Activer** ne change rien.
 
    ![Tableau « Années existantes » affichant l'année, ses dates, son statut et les actions disponibles](../assets/screenshots/annee-scolaire-liste.png)
 
-4. Pour retirer une année du fonctionnement courant tout en la conservant en lecture seule, cliquez sur **Archiver** et confirmez.
+4. Pour retirer une année en préparation que vous n'utiliserez pas, cliquez sur **Archiver** et confirmez : elle n'est plus proposée aux familles, mais reste modifiable et peut être réactivée. L'année active ne s'archive pas : l'activation d'une autre année l'archive automatiquement.
 5. Pour corriger une année existante, modifiez sa **Date de début** ou sa **Date de fin** directement dans **Années existantes**, puis cliquez sur **Enregistrer**. Le nom de l'année suit sa date de début.
 6. Pour supprimer une année qui n'est pas active, cliquez sur **Supprimer** et confirmez.
 

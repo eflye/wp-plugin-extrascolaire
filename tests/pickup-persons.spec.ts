@@ -21,9 +21,14 @@
  *      (granularité par enfant). Chaque mouvement produit exactement une
  *      entrée d'historique par enfant ; consultation de la liste courante
  *      et de l'historique complet côté mairie, lecture seule.
+ *   3. Reprise de la fratrie (FAM-07) : un enfant ajouté depuis le portail
+ *      reprend les personnes autorisées de ses frères et sœurs, jamais
+ *      celles d'une autre famille, sans date d'acceptation du règlement
+ *      (FAM-03).
  */
 
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
@@ -239,6 +244,8 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   await page.locator('input[name="new_prenom"]').fill('Jules');
   await page.locator('input[name="new_nom"]').fill(data.living_child_nom);
   await page.locator('select[name="new_classe"]').selectOption('CP');
+  // FAM-05 : classe et date de naissance obligatoires, comme à l'inscription.
+  await page.locator('input[name="new_naissance"]').fill('2019-03-01');
   await page.locator('input[name="new_assurance_file"]').setInputFiles({
     name: 'assurance-jules.pdf',
     mimeType: 'application/pdf',
@@ -280,6 +287,15 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   const tableOf = (childId: number) => page.getByTestId(`pickup-table-${childId}`);
   await expect(tableOf(data.living_child_id)).toContainText('Sophie');
   await expect(tableOf(secondChildId)).toContainText('Sophie');
+
+  // FAM-07 : la même personne déclarée une seconde fois n'est pas dupliquée.
+  await page.getByTestId('pickup-add-all').click();
+  await page.locator('#psc-pickup-prenom').fill('sophie');
+  await page.locator('#psc-pickup-nom').fill('Martin');
+  await page.locator('#psc-pickup-telephone').fill('06 00 00 00 02');
+  await page.getByTestId('pickup-submit').click();
+  await expect(page.getByTestId('notice-household_pickup_exists')).toBeVisible();
+  await expect(tableOf(data.living_child_id).locator('tr', { hasText: 'Sophie' })).toHaveCount(1);
 
   /* ---------------- Modification (granulaire : une ligne = un enfant) ---------------- */
   await tableOf(data.living_child_id)
@@ -345,6 +361,103 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
     ));`
   );
   expect(julesActive).toBe('Sophie');
+});
+
+test('ajout d’un enfant — reprise des personnes autorisées de la fratrie (FAM-07)', async ({ page }) => {
+  const data = seed();
+  const foreignEmail = 'pickup.foreign.e2e@example.test';
+  // Droits : une autre famille déclare « Intrus » pour son propre enfant ;
+  // la reprise ne doit jamais puiser hors du foyer connecté.
+  const purgeForeign = () => wpCliEval(
+    `global $wpdb; $p = Psc_Parents::get_by_email('${foreignEmail}'); if ($p) {
+       $ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_children WHERE parent_id = %d", $p->id));
+       foreach ($ids as $id) {
+         $wpdb->delete($wpdb->prefix . 'psc_pickup_history', array('child_id' => $id));
+         $wpdb->delete($wpdb->prefix . 'psc_pickup_persons', array('child_id' => $id));
+         $wpdb->delete($wpdb->prefix . 'psc_child_school_years', array('child_id' => $id));
+         $wpdb->delete($wpdb->prefix . 'psc_children', array('id' => $id));
+       }
+       $wpdb->delete($wpdb->prefix . 'psc_parents', array('id' => $p->id));
+     } echo 'ok';`
+  );
+  purgeForeign();
+  wpCliEval(
+    `global $wpdb; $pid = Psc_Parents::create('${foreignEmail}', 'PickupForeign');
+     $wpdb->insert($wpdb->prefix . 'psc_children', array('parent_id' => $pid, 'nom' => 'PickupForeign', 'prenom' => 'Autre', 'created_at' => current_time('mysql')));
+     $cid = (int) $wpdb->insert_id;
+     Psc_School_Years::enroll($cid, Psc_School_Years::active_id(), 'CP');
+     Psc_Pickup_Persons::add($cid, array('prenom' => 'Intrus', 'nom' => 'Externe', 'telephone' => '0600000009', 'lien' => ''), 'mairie');
+     echo $cid;`
+  );
+
+  try {
+    await loginAsFamily(page, data.living_parent_email, data.living_parent_id);
+
+    // Sans personne autorisée dans la fratrie, rien n'est proposé.
+    await page.goto(`${APP_BASE}/?psc_tab=enfants`);
+    await expect(page.getByTestId('add-child-copy-pickups')).toHaveCount(0);
+
+    await page.getByTestId('portal-nav-habilitations').click();
+    await page.getByTestId('pickup-add-all').click();
+    await page.locator('#psc-pickup-prenom').fill('Sophie');
+    await page.locator('#psc-pickup-nom').fill('Martin');
+    await page.locator('#psc-pickup-telephone').fill('0600000002');
+    await page.locator('#psc-pickup-lien').fill('Nounou');
+    await page.getByTestId('pickup-submit').click();
+    await expect(page.getByTestId('notice-household_pickup_added')).toBeVisible();
+
+    await page.goto(`${APP_BASE}/?psc_tab=enfants`);
+    const copy = page.getByTestId('add-child-copy-pickups');
+    await expect(copy).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Reprendre les personnes autorisées de la fratrie' })).toBeVisible();
+    await expect(page.locator('#psc-new-copy-pickups-help')).toContainText('Sophie Martin');
+    await expect(page.locator('#psc-new-copy-pickups-help')).not.toContainText('Intrus');
+
+    const axe = await new AxeBuilder({ page }).include('.psc-add-child-form').analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+    await page.locator('input[name="new_prenom"]').fill('Léa');
+    await page.locator('input[name="new_nom"]').fill(data.living_child_nom);
+    await page.locator('select[name="new_classe"]').selectOption('CP');
+    await page.locator('input[name="new_naissance"]').fill('2019-05-01');
+    await page.locator('input[name="new_assurance_file"]').setInputFiles({
+      name: 'assurance-lea.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n% e2e pickup-persons copie fratrie\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'),
+    });
+    await page.locator('.psc-add-child-form').getByRole('button', { name: 'Ajouter' }).click();
+    await expect(page.getByTestId('notice-child_added_with_pickups')).toBeVisible();
+
+    const leaId = Number(wpCliEval(
+      `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT id FROM {$wpdb->prefix}psc_children WHERE parent_id = %d AND prenom = 'Léa'", ${data.living_parent_id}
+      ));`
+    ));
+    expect(leaId).toBeGreaterThan(0);
+
+    await page.getByTestId('portal-nav-habilitations').click();
+    await expect(page.getByTestId(`pickup-table-${leaId}`)).toContainText('Sophie');
+    await expect(page.getByTestId(`pickup-table-${leaId}`)).not.toContainText('Intrus');
+
+    // Une fiche propre à Léa, avec son entrée « ajout » ; celles de Nina intactes.
+    expect(wpCliEval(
+      `global $wpdb; echo implode(',', $wpdb->get_col($wpdb->prepare(
+        "SELECT action FROM {$wpdb->prefix}psc_pickup_history WHERE child_id = %d ORDER BY id", ${leaId}
+      )));`
+    )).toBe('ajout');
+    expect(wpCliEval(
+      `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}psc_pickup_history WHERE child_id = %d", ${data.living_child_id}
+      ));`
+    )).toBe('1');
+
+    // FAM-03 : aucun règlement n'est présenté à l'ajout, aucune acceptation n'est datée.
+    expect(wpCliEval(
+      `$e = Psc_School_Years::enrollment(${leaId}); echo $e && $e->reglement_accepted_at === null && $e->reglement_version_id === null ? 'null' : 'daté';`
+    )).toBe('null');
+  } finally {
+    purgeForeign();
+  }
 });
 
 });

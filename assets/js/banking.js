@@ -26,6 +26,12 @@
         return true;
     }
 
+    function inSepaZone(value) {
+        var rules = window.PSC_BANK;
+        var country = value.replace(/[ \u00a0\u202f]/g, '').slice(0, 2).toUpperCase();
+        return !!(rules && rules.sepa && rules.sepa.indexOf(country) !== -1);
+    }
+
     function validFrenchRib(iban) {
         var account = iban.slice(14, 25).replace(/[A-Z]/g, function (letter) {
             return '12345678912345678923456789'.charAt(letter.charCodeAt(0) - 65);
@@ -86,8 +92,10 @@
     function init() {
         document.querySelectorAll('[data-bank-validation]').forEach(function (field) {
             function validate() {
+                // Les IBAN saisis servent au prélèvement SEPA : un IBAN
+                // valide hors zone serait refusé à l'export (psc_iban_in_sepa_zone).
                 var valid = field.dataset.bankValidation === 'iban'
-                    ? validIban(field.value)
+                    ? validIban(field.value) && inSepaZone(field.value)
                     : /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(field.value.toUpperCase().replace(/\s+/g, ''));
                 // required prend en charge le champ vide ; disabled exclut
                 // les coordonnées lorsque le prélèvement est désélectionné.

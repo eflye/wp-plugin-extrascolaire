@@ -7,29 +7,41 @@ $psc_notices = array(
     'created'             => array('success', __('Année scolaire créée.', 'periscolaire-registration')),
     'updated'             => array('success', __('Année scolaire modifiée.', 'periscolaire-registration')),
     'year_deleted'        => array('success', __('Année scolaire supprimée.', 'periscolaire-registration')),
-    'activated'           => array('success', __("Année activée : c'est désormais celle visible par les familles.", 'periscolaire-registration')),
+    'activated'           => array('success', __('Année activée : les classes, les inscriptions et les justificatifs d’assurance des familles portent désormais sur cette année. Le planning, lui, suit les dates de chaque année.', 'periscolaire-registration')),
     'archived'            => array('success', __('Année archivée.', 'periscolaire-registration')),
     'promoted'            => array('success', __("Passage d'année effectué.", 'periscolaire-registration')),
     'promotion_failed'    => array('error', __("Le passage d'année n'a pas pu être enregistré : rien n'a été modifié. Le récapitulatif reste disponible pour réessayer.", 'periscolaire-registration')),
     'promotion_cancelled' => array('success', __("Passage d'année annulé.", 'periscolaire-registration')),
+    'promotion_invalid_classe' => array('error', __("Passage d'année non appliqué : une classe choisie n'existe pas. Le récapitulatif reste disponible pour corriger.", 'periscolaire-registration')),
     'invalid'             => array('error', __('Opération impossible : élément introuvable ou invalide.', 'periscolaire-registration')),
     'year_exists'         => array('error', __('Une année existe déjà pour cette rentrée : une seule année par rentrée. Corrigez plutôt les dates de l’année existante.', 'periscolaire-registration')),
     'order_dates'         => array('error', __('La date de fin doit être postérieure à la date de début.', 'periscolaire-registration')),
     'active_year'         => array('error', __("Impossible de supprimer l'année active : activez-en une autre au préalable.", 'periscolaire-registration')),
+    'active_year_archive' => array('error', __('Impossible d’archiver l’année active : activez-en une autre au préalable.', 'periscolaire-registration')),
+    'psc_year_update'     => array('error', __('L’année scolaire n’a pas pu être modifiée.', 'periscolaire-registration')),
+    'psc_year_create'     => array('error', __('L’année scolaire n’a pas pu être créée.', 'periscolaire-registration')),
     'imported'            => array('success', ((int) $imported_n) . ' ' . __('jour(s) importé(s)/mis à jour depuis le calendrier officiel.', 'periscolaire-registration')),
-    'import_failed'       => array('error', __("Le calendrier officiel n'a pas pu être téléchargé. Réessayez plus tard, ou chargez le fichier manuellement ci-dessous.", 'periscolaire-registration')),
+    'import_failed'       => array('error', __("Le calendrier officiel n'a pas pu être téléchargé. Réessayez plus tard, ou chargez le fichier manuellement ci-dessous.", 'periscolaire-registration') . ($import_error !== '' ? ' ' . $import_error : '')),
+    'import_rejected'     => array('error', __('Calendrier non importé : le calendrier en place reste inchangé.', 'periscolaire-registration') . ($import_error !== '' ? ' ' . $import_error : '')),
     'uploaded'            => array('success', ((int) $imported_n) . ' ' . __('jour(s) importé(s)/mis à jour depuis le fichier envoyé.', 'periscolaire-registration')),
-    'upload_failed'       => array('error', __("Le fichier n'a pas pu être lu. Vérifiez qu'il s'agit bien d'un export .ics valide.", 'periscolaire-registration')),
+    'upload_failed'       => array('error', __("Le fichier n'a pas pu être lu. Vérifiez qu'il s'agit bien d'un export .ics valide.", 'periscolaire-registration') . ($import_error !== '' ? ' ' . $import_error : '')),
     'upload_invalid_type' => array('error', __('Le fichier doit être au format .ics.', 'periscolaire-registration')),
     'upload_too_large'    => array('error', __('Le fichier dépasse la taille maximale autorisée (2 Mo).', 'periscolaire-registration')),
     'close_failed'        => array('error', __('La fermeture n’a pas pu être enregistrée : aucun jour n’a été fermé et aucune famille n’a été prévenue.', 'periscolaire-registration')),
     'opened'              => array('success', __('Jour réouvert.', 'periscolaire-registration')),
-    'cancelled'           => array('error', __('Fermeture annulée.', 'periscolaire-registration')),
-    'confirm_needed'      => array('error', __('Confirmation nécessaire : des inscriptions existent déjà sur cette période.', 'periscolaire-registration')),
+    'open_failed'         => array('error', __('La réouverture n’a pas pu être enregistrée.', 'periscolaire-registration')),
+    'still_closed'        => array('warning', __('La fermeture manuelle est levée, mais le jour reste fermé : c’est un jour férié de l’année.', 'periscolaire-registration')),
+    'reopen_holiday'      => array('error', __('Ce jour est un jour férié de l’année : retirez-le de la liste « Jours fériés à exclure » pour le rouvrir.', 'periscolaire-registration')),
+    'reopen_out_of_term'  => array('error', __('Ce jour est en dehors des dates de toute année scolaire.', 'periscolaire-registration')),
+    'reopen_not_service_day' => array('error', __('Le service n’ouvre ni le mercredi ni le week-end.', 'periscolaire-registration')),
+    'cancelled'           => array('info', __('Fermeture annulée.', 'periscolaire-registration')),
+    'confirm_needed'      => array('error', __('Confirmation nécessaire : des familles ont déjà déclaré des prestations sur cette période.', 'periscolaire-registration')),
     'invalid_date'        => array('error', __('Date(s) invalide(s).', 'periscolaire-registration')),
     'year_config_saved'   => array('success', __('Configuration du planning enregistrée.', 'periscolaire-registration')),
-    'year_config_invalid' => array('error', __('Configuration invalide : vérifiez les dates (la fin doit suivre le début).', 'periscolaire-registration')),
+    'year_config_invalid' => array('error', __('Configuration invalide : vérifiez les dates saisies.', 'periscolaire-registration')),
     'year_invalid'        => array('error', __('Aucune année scolaire courante.', 'periscolaire-registration')),
+    'holiday_out_of_year' => array('error', __('Ce jour est en dehors des dates de l’année scolaire courante : il n’a pas été ajouté.', 'periscolaire-registration')),
+    'year_config_failed'  => array('error', __('La configuration n’a pas pu être enregistrée.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg);
 if ($psc_msg === 'closed'):
@@ -88,8 +100,8 @@ if ($planning_year):
 <tr>
 <th scope="row"><label for="psc-sy-lock"><?php esc_html_e('Préavis de modification', 'periscolaire-registration'); ?></label></th>
 <td>
-<input id="psc-sy-lock" type="number" name="lock_hours" min="0" max="720" value="<?php echo esc_attr((int) $planning_year->lock_hours); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
-<p class="description"><?php esc_html_e('S\'applique aux deux écritures : une exception à moins de 48 h est refusée côté serveur, et un changement de rythme ne repropage jamais sur les jours déjà verrouillés.', 'periscolaire-registration'); ?></p>
+<input id="psc-sy-lock" type="number" name="lock_hours" min="0" max="720" value="<?php echo esc_attr(Psc_School_Year::lock_hours($planning_year->year_key)); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
+<p class="description"><?php esc_html_e('S\'applique aux deux écritures : une exception en deçà de ce délai est refusée côté serveur, et un changement de rythme ne repropage jamais sur les jours déjà verrouillés. Mettre 0 pour désactiver le verrouillage.', 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 </table>
@@ -102,8 +114,14 @@ if ($planning_year):
 <tbody>
 <?php for ($i = 0; $i < 6; $i++): $r = isset($planning_ranges[$i]) ? $planning_ranges[$i] : array('', ''); ?>
 <tr>
-<td><input type="date" name="vacation_start[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[0]); ?>"></td>
-<td><input type="date" name="vacation_end[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[1]); ?>"></td>
+<td>
+<label class="screen-reader-text" for="psc-vacation-start-<?php echo esc_attr($i); ?>"><?php /* translators: %d: numéro de la plage de vacances (1 à 6). */ echo esc_html(sprintf(__('Début de la plage %d', 'periscolaire-registration'), $i + 1)); ?></label>
+<input id="psc-vacation-start-<?php echo esc_attr($i); ?>" type="date" name="vacation_start[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[0]); ?>">
+</td>
+<td>
+<label class="screen-reader-text" for="psc-vacation-end-<?php echo esc_attr($i); ?>"><?php /* translators: %d: numéro de la plage de vacances (1 à 6). */ echo esc_html(sprintf(__('Fin de la plage %d (incluse)', 'periscolaire-registration'), $i + 1)); ?></label>
+<input id="psc-vacation-end-<?php echo esc_attr($i); ?>" type="date" name="vacation_end[<?php echo esc_attr($i); ?>]" value="<?php echo esc_attr($r[1]); ?>">
+</td>
 </tr>
 <?php endfor; ?>
 </tbody>
@@ -141,8 +159,10 @@ if ($planning_year):
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:10px;">
 <?php wp_nonce_field('psc_add_school_holiday'); ?>
 <input type="hidden" name="action" value="psc_add_school_holiday">
-<input type="date" name="jour_date" required>
-<input type="text" name="label" placeholder="<?php esc_attr_e('Libellé (facultatif)', 'periscolaire-registration'); ?>">
+<label class="screen-reader-text" for="psc-holiday-date"><?php esc_html_e('Jour férié à ajouter', 'periscolaire-registration'); ?></label>
+<input id="psc-holiday-date" type="date" name="jour_date" min="<?php echo esc_attr($planning_year->date_start); ?>" max="<?php echo esc_attr($planning_year->date_end); ?>" required>
+<label class="screen-reader-text" for="psc-holiday-label"><?php esc_html_e('Libellé du jour férié', 'periscolaire-registration'); ?></label>
+<input id="psc-holiday-label" type="text" name="label" placeholder="<?php esc_attr_e('Libellé (facultatif)', 'periscolaire-registration'); ?>">
 <?php submit_button(__('Ajouter un jour férié', 'periscolaire-registration'), 'secondary', 'submit', false); ?>
 </form>
 </div>
@@ -160,8 +180,8 @@ if ($planning_year):
     <?php esc_html_e('Fermer la période du', 'periscolaire-registration'); ?> <strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($pending['date_debut']))); ?></strong>
     <?php esc_html_e('au', 'periscolaire-registration'); ?> <strong><?php echo esc_html(date_i18n('d/m/Y', strtotime($pending['date_fin']))); ?></strong>
     <?php endif; ?>
-    <?php esc_html_e('supprimera', 'periscolaire-registration'); ?> <strong><?php echo (int) $pending_affected['registrations']; ?> <?php esc_html_e('inscription(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('déjà déclarée(s) par', 'periscolaire-registration'); ?>
-    <strong><?php echo count($pending_affected['families']); ?> <?php esc_html_e('famille(s)', 'periscolaire-registration'); ?></strong><?php esc_html_e(". Ces prestations ne seront pas facturées, et chaque famille concernée recevra un e-mail listant ce qui a été retiré.", 'periscolaire-registration'); ?>
+    : <strong><?php echo (int) $pending_affected['registrations']; ?> <?php esc_html_e('déclaration(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('de', 'periscolaire-registration'); ?>
+    <strong><?php echo count($pending_affected['families']); ?> <?php esc_html_e('famille(s)', 'periscolaire-registration'); ?></strong> <?php esc_html_e('passeront à « non déclaré ». Ces prestations ne seront pas facturées, et chaque famille concernée recevra un e-mail listant ce qui a été retiré.', 'periscolaire-registration'); ?>
 </p>
 <table class="widefat striped" style="margin-bottom:16px;">
 <caption class="screen-reader-text"><?php esc_html_e('Familles et prestations touchées par la fermeture', 'periscolaire-registration'); ?></caption>
@@ -225,7 +245,6 @@ if ($planning_year):
         <em><?php esc_html_e('Déjà créée', 'periscolaire-registration'); ?></em>
     <?php else: ?>
         <button type="button" class="button psc-year-candidate-btn"
-                data-label="<?php echo esc_attr($c['label']); ?>"
                 data-debut="<?php echo esc_attr($c['date_debut']); ?>"
                 data-fin="<?php echo esc_attr($c['date_fin']); ?>"
                 data-testid="year-candidate-prefill-<?php echo esc_attr($i); ?>"><?php esc_html_e('Préremplir le formulaire', 'periscolaire-registration'); ?></button>
@@ -268,7 +287,7 @@ if ($planning_year):
   <input id="psc-y-fin-<?php echo esc_attr($y->id); ?>" type="date" form="<?php echo esc_attr($edit_form_id); ?>" name="date_fin" value="<?php echo esc_attr($y->date_fin); ?>" required data-testid="year-edit-fin-<?php echo esc_attr($y->id); ?>">
 </td>
 <td data-testid="year-statut-<?php echo esc_attr($y->id); ?>">
-<?php if ($y->statut === 'active'): ?><strong class="psc-active"><?php esc_html_e('Active (visible sur le site)', 'periscolaire-registration'); ?></strong>
+<?php if ($y->statut === 'active'): ?><strong class="psc-active"><?php esc_html_e('Active (classes, inscriptions et assurances)', 'periscolaire-registration'); ?></strong>
 <?php elseif ($y->statut === 'preparation'): ?><?php esc_html_e('En préparation', 'periscolaire-registration'); ?>
 <?php else: ?><?php esc_html_e('Archivée', 'periscolaire-registration'); ?>
 <?php endif; ?>
@@ -288,12 +307,12 @@ if ($planning_year):
 <button class="button" data-testid="year-activate-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Activer', 'periscolaire-registration'); ?></button>
 </form>
 <?php endif; ?>
-<?php if ($y->statut !== 'archivee'): ?>
+<?php if ($y->statut === 'preparation'): ?>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline">
 <?php wp_nonce_field('psc_archive_school_year'); ?>
 <input type="hidden" name="action" value="psc_archive_school_year">
 <input type="hidden" name="id" value="<?php echo esc_attr($y->id); ?>">
-<button class="button" onclick="return confirm('<?php echo esc_js(__('Archiver cette année ? Elle restera consultable en lecture seule.', 'periscolaire-registration')); ?>');" data-testid="year-archive-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Archiver', 'periscolaire-registration'); ?></button>
+<button class="button" onclick="return confirm('<?php echo esc_js(__('Archiver cette année ? Elle ne sera plus proposée aux familles ; vous pourrez la réactiver.', 'periscolaire-registration')); ?>');" data-testid="year-archive-<?php echo esc_attr($y->id); ?>"><?php esc_html_e('Archiver', 'periscolaire-registration'); ?></button>
 </form>
 <?php endif; ?>
 <?php if ($y->statut !== 'active'): ?>
@@ -350,9 +369,9 @@ if ($planning_year):
 <?php if (!empty($groups)): ?>
 <div class="psc-box">
 <h2><?php esc_html_e('Jours fermés (', 'periscolaire-registration'); ?><?php echo (int) array_sum(array_column($groups, 'count')); ?>)</h2>
-<p class="description"><?php esc_html_e('Résultat du dernier chargement du calendrier officiel ci-dessus.', 'periscolaire-registration'); ?></p>
+<p class="description"><?php esc_html_e('Jours fermés enregistrés après ce chargement : calendrier officiel et corrections manuelles (colonne « Origine »).', 'periscolaire-registration'); ?></p>
 <table class="widefat striped">
-<caption class="screen-reader-text"><?php esc_html_e('Jours fermés issus du calendrier officiel', 'periscolaire-registration'); ?></caption>
+<caption class="screen-reader-text"><?php esc_html_e('Jours fermés du calendrier officiel et corrections manuelles', 'periscolaire-registration'); ?></caption>
 <thead><tr><th scope="col"><?php esc_html_e('Période', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Motif', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Jours', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Origine', 'periscolaire-registration'); ?></th></tr></thead>
 <tbody>
 <?php foreach (array_reverse($groups) as $g): ?>
@@ -408,11 +427,11 @@ if ($planning_year):
 (function () {
     document.querySelectorAll('.psc-year-candidate-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            document.getElementById('psc-y-label').value = btn.getAttribute('data-label');
-            document.getElementById('psc-y-debut').value = btn.getAttribute('data-debut');
+            var debut = document.getElementById('psc-y-debut');
+            debut.value = btn.getAttribute('data-debut');
             document.getElementById('psc-y-fin').value = btn.getAttribute('data-fin');
-            document.getElementById('psc-y-label').scrollIntoView({ block: 'center' });
-            document.getElementById('psc-y-label').focus();
+            debut.scrollIntoView({ block: 'center' });
+            debut.focus();
         });
     });
 })();

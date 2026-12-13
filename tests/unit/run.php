@@ -195,12 +195,76 @@ $assert('téléphone : trop long -> false', psc_valid_phone('06 12 34 56 78 90')
 $assert('téléphone : lettres -> false', psc_valid_phone('06 12 34 56 AB'), false);
 $assert('téléphone : vide -> false', psc_valid_phone(''), false);
 
+// CPT-07 : le motif HTML accepte exactement ce qu'accepte le serveur.
+// Mêmes cas pour les drapeaux u et v des navigateurs dans
+// tests/unit/tel-pattern-browser.cjs.
+$psc_tel_cases = json_decode((string) file_get_contents(__DIR__ . '/tel-pattern-cases.json'), true);
+$assert('motif téléphone : identique au jeu de cas partagé', psc_tel_pattern(), $psc_tel_cases['pattern']);
+foreach (array('valid' => true, 'invalid' => false) as $psc_kind => $psc_expected) {
+    foreach ($psc_tel_cases[$psc_kind] as $psc_number) {
+        $assert("motif téléphone « $psc_number »", (bool) preg_match('/^(?:' . psc_tel_pattern() . ')$/u', $psc_number), $psc_expected);
+        $assert("serveur téléphone « $psc_number »", psc_valid_phone($psc_number) !== false, $psc_expected);
+    }
+}
+
+// FAM-06 : coordonnées du titulaire obligatoires à l'enregistrement du profil.
+$assert('profil : complet', psc_profile_missing_fields(array(
+    'prenom' => 'Anne', 'nom' => 'Roy', 'adresse' => '1 rue Haute', 'code_postal' => '95000', 'ville' => 'Montgeroult',
+)), array());
+$assert('profil : espaces seuls = vide, ordre du formulaire', psc_profile_missing_fields(array(
+    'prenom' => 'Anne', 'nom' => '  ', 'adresse' => '1 rue Haute', 'ville' => '',
+)), array('nom', 'code_postal', 'ville'));
+$assert('profil : téléphone non exigé', in_array('telephone_mobile', psc_profile_missing_fields(array()), true), false);
+
+// FAM-07 : même personne autorisée quelle que soit la saisie (casse,
+// espaces de bord, séparateurs du téléphone).
+$assert('personne autorisée : casse et séparateurs ignorés',
+    psc_pickup_person_key(' Sophie ', 'MARTIN', '06 00 00 00 02') === psc_pickup_person_key('sophie', 'Martin', '0600000002'), true);
+$assert('personne autorisée : autre téléphone = autre personne',
+    psc_pickup_person_key('Sophie', 'Martin', '0600000002') === psc_pickup_person_key('Sophie', 'Martin', '0600000003'), false);
+$assert('personne autorisée : prénom accentué sans casse',
+    psc_pickup_person_key('ÉLODIE', 'Roy', '0600000004'), 'élodie|roy|0600000004');
+
 $assert('code postal : 95000', psc_valid_postcode('95000'), true);
 $assert('code postal : Monaco 98000', psc_valid_postcode('98000'), true);
 $assert('code postal : espace -> false', psc_valid_postcode('95 000'), false);
 $assert('code postal : 6 chiffres -> false', psc_valid_postcode('950000'), false);
 $assert('code postal : 4 chiffres -> false', psc_valid_postcode('9500'), false);
 $assert('code postal : vide -> false', psc_valid_postcode(''), false);
+
+$assert('mois : 2026-10', psc_valid_month('2026-10'), '2026-10');
+$assert('mois : 13 -> false', psc_valid_month('2026-13'), false);
+$assert('mois : 00 -> false', psc_valid_month('2026-00'), false);
+$assert('mois : un chiffre -> false', psc_valid_month('2026-9'), false);
+$assert('mois : hors bornes -> false', psc_valid_month('1999-12'), false);
+$assert('mois : non chaîne -> false', psc_valid_month(array('2026-10')), false);
+
+// Lecteurs d'entrées (CPT-14) : un tableau renvoie la valeur par défaut,
+// jamais l'enregistrement n° 1. Stubs des trois fonctions WordPress lues.
+if (!function_exists('absint')) {
+    function absint($v) { return abs((int) $v); }
+}
+if (!function_exists('wp_unslash')) {
+    function wp_unslash($v) { return is_string($v) ? stripslashes($v) : $v; }
+}
+if (!function_exists('sanitize_text_field')) {
+    function sanitize_text_field($v) { return is_scalar($v) ? trim(strip_tags((string) $v)) : ''; }
+}
+$psc_saved_get = $_GET;
+$psc_saved_post = $_POST;
+$_GET = array('id' => '42', 'ids' => array('x'), 'neg' => '-7');
+$_POST = array('id' => '12', 'ids' => array('x', 'y'), 'nom' => "O\\'Brien", 'liste' => array('a'));
+$assert('psc_get_int : entier', psc_get_int('id'), 42);
+$assert('psc_get_int : tableau -> défaut', psc_get_int('ids'), 0);
+$assert('psc_get_int : tableau -> défaut explicite', psc_get_int('ids', 5), 5);
+$assert('psc_get_int : absent -> défaut', psc_get_int('absent'), 0);
+$assert('psc_get_int : négatif -> absolu', psc_get_int('neg'), 7);
+$assert('psc_post_int : entier', psc_post_int('id'), 12);
+$assert('psc_post_int : tableau -> défaut', psc_post_int('ids'), 0);
+$assert('psc_post : texte déséchappé', psc_post('nom'), "O'Brien");
+$assert('psc_post : tableau -> défaut', psc_post('liste', 'defaut'), 'defaut');
+$_GET = $psc_saved_get;
+$_POST = $psc_saved_post;
 
 // Le 1er septembre de l'année en cours sert de référence : les cas de
 // bordure sont calculés pour rester justes quelle que soit la date
@@ -218,6 +282,15 @@ $assert('naissance enfant : 2 ans au 1er septembre -> false', psc_valid_child_bi
 $assert('naissance enfant : dans le futur -> false', psc_valid_child_birthdate(date('Y-m-d', strtotime('+1 year'))), false);
 $assert('naissance enfant : format invalide -> false', psc_valid_child_birthdate('10/03/2019'), false);
 $assert('naissance enfant : mois impossible -> false', psc_valid_child_birthdate('2019-13-45'), false);
+
+// FAM-05 : complétude commune de la fiche enfant (sans classe ici : la
+// liste des classes demande WordPress).
+$psc_kid_date = (date('Y') - 7) . '-03-15';
+$assert('fiche enfant : complète', psc_validate_child_identity(' Léa ', 'Martin', $psc_kid_date), array('prenom' => 'Léa', 'nom' => 'Martin', 'date_naissance' => $psc_kid_date, 'classe' => null));
+$assert('fiche enfant : prénom manquant', psc_validate_child_identity('', 'Martin', $psc_kid_date), 'child_incomplete');
+$assert('fiche enfant : date absente (jamais effacée en silence)', psc_validate_child_identity('Léa', 'Martin', ''), 'child_incomplete');
+$assert('fiche enfant : date mal formée', psc_validate_child_identity('Léa', 'Martin', '15/03/2019'), 'child_incomplete');
+$assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa', 'Martin', date('Y-m-d', strtotime('+1 year'))), 'child_bad_birthdate');
 
 $ref_18ans = new DateTime(date('Y-m-d'));
 $ref_18ans->modify('-18 years');
@@ -512,7 +585,27 @@ foreach (array('tarifs par défaut' => null, 'FSR à 6,00' => array('FSR' => 6.0
     }
     unset($GLOBALS['psc_test_options']);
 }
-$assert('contrat : la table couvre les deux forfaits', count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
+/* Effectifs du calendrier (ANN-13) : la présence par créneau, forfait compris. */
+$assert('effectifs : forfait, midi sans repas et garderies comptés par créneau',
+    psc_slot_counts(array(
+        array('FORF' => true, 'GM' => true, 'CANT' => true, 'GS' => true),
+        array('GM' => true, 'MSR' => true, 'GS' => true),
+        array('CANT' => true),
+        array(),
+    )),
+    array('GM' => 2, 'CANT' => 2, 'MSR' => 1, 'GS' => 2));
+$assert('effectifs : aucun enfant, aucun créneau', psc_slot_counts(array()), array('GM' => 0, 'CANT' => 0, 'MSR' => 0, 'GS' => 0));
+
+/* Enfant sorti (ANN-03) : rien après le jour de la sortie, sauf réinscription à l'année de la date. */
+$psc_sortie = array('sortie' => '2027-01-15', 'inscrit' => array(8 => true));
+$assert('sortie : jamais sorti, rien de fermé', psc_after_exit(array('sortie' => null, 'inscrit' => array()), 7, '2027-03-01'), false);
+$assert('sortie : le jour même reste déclaré', psc_after_exit($psc_sortie, 7, '2027-01-15'), false);
+$assert('sortie : la veille reste déclarée', psc_after_exit($psc_sortie, 7, '2027-01-14'), false);
+$assert('sortie : le lendemain est fermé', psc_after_exit($psc_sortie, 7, '2027-01-16'), true);
+$assert('sortie : hors de toute année, fermé', psc_after_exit($psc_sortie, null, '2027-07-20'), true);
+$assert('sortie : réinscrit à l’année suivante, déclaré de nouveau', psc_after_exit($psc_sortie, 8, '2027-09-02'), false);
+
+$assert('contrat : la table couvre les deux forfaits',count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
 
 /* ---------------------------------------------------------------- */
 /* planning.php — écritures d'une correction de la mairie (RES-01)    */
@@ -601,12 +694,36 @@ $assert('logo carré : hauteur = max, largeur proportionnelle', array($sw, $sh),
 // Image indéterminable : la boîte entière (bornée par construction).
 $assert('logo indéterminable : boîte entière', psc_logo_fit_dimensions(0, 0, 35, 25), array(35.0, 25.0));
 
+// Logos que FPDF refuserait (exception qui ferait échouer chaque facture).
+$psc_png = function ($depth, $interlace) {
+    $ihdr = 'IHDR' . pack('NNCCCCC', 4, 4, $depth, 2, 0, 0, $interlace);
+    return "\x89PNG\r\n\x1a\n" . pack('N', 13) . $ihdr . pack('N', crc32($ihdr)) . pack('N', 0) . 'IEND' . pack('N', crc32('IEND'));
+};
+$psc_tmp = sys_get_temp_dir() . '/psc-unit-' . getmypid();
+@mkdir($psc_tmp);
+file_put_contents("$psc_tmp/ok.png", $psc_png(8, 0));
+file_put_contents("$psc_tmp/entrelace.png", $psc_png(8, 1));
+file_put_contents("$psc_tmp/16bits.png", $psc_png(16, 0));
+file_put_contents("$psc_tmp/faux.jpg", $psc_png(8, 0));
+$assert('logo PNG 8 bits non entrelacé : accepté', psc_pdf_image_supported("$psc_tmp/ok.png"), true);
+$assert('logo PNG entrelacé : ignoré', psc_pdf_image_supported("$psc_tmp/entrelace.png"), false);
+$assert('logo PNG 16 bits : ignoré', psc_pdf_image_supported("$psc_tmp/16bits.png"), false);
+$assert('logo dont le contenu contredit l’extension : ignoré', psc_pdf_image_supported("$psc_tmp/faux.jpg"), false);
+$assert('logo absent : ignoré', psc_pdf_image_supported("$psc_tmp/absent.png"), false);
+$assert('répertoire : ignoré', psc_pdf_image_supported($psc_tmp), false);
+array_map('unlink', glob("$psc_tmp/*"));
+@rmdir($psc_tmp);
+
 /* ---------------------------------------------------------------- */
 /* audit.php — journal d'audit : rédaction et chaînage d'intégrité     */
 /* ---------------------------------------------------------------- */
 // Dépend de psc_mask_iban() (banking.php, déjà chargé ci-dessus).
 require __DIR__ . '/../../includes/helpers/audit.php';
 require __DIR__ . '/audit-redaction.php';
+
+// Dates relatives au jour du site (COH-09) : décalage en jours calendaires.
+$assert('psc_today_plus(7) : une semaine après psc_today()', psc_today_plus(7), gmdate('Y-m-d', strtotime(psc_today() . ' +7 days')));
+$assert('psc_today_plus(-1) : la veille', psc_today_plus(-1), gmdate('Y-m-d', strtotime(psc_today() . ' -1 day')));
 
 /* ---------------------------------------------------------------- */
 /* templates/*.php — tableaux RGAA (critères 5.4, 5.6, 5.7)           */
@@ -646,6 +763,104 @@ foreach ($psc_templates as $psc_tpl) {
             $assert("$psc_name:$psc_line : <th> avec scope", $psc_th[0], '<th scope="…">');
         }
     }
+}
+
+/* ---------------------------------------------------------------- */
+/* Codes de retour de l'espace famille : chacun a son message (FAM-02) */
+/* ---------------------------------------------------------------- */
+
+require __DIR__ . '/messages-portail.php';
+
+/* ---------------------------------------------------------------- */
+/* Destinataires des e-mails d'un foyer (COM-09)                      */
+/* ---------------------------------------------------------------- */
+
+require __DIR__ . '/family-emails.php';
+
+/* ---------------------------------------------------------------- */
+/* PDF : marqueurs actifs cherchés hors des données des flux (SFI-01) */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/files.php';
+$pdf_obj = function ($n, $dict, $data = null) {
+    $out = "$n 0 obj\n<<" . $dict;
+    if ($data === null) return $out . ">>\nendobj\n";
+    return $out . ' /Length ' . strlen($data) . ">>\nstream\n" . $data . "\nendstream\nendobj\n";
+};
+$pdf_doc = function ($objs) { return "%PDF-1.4\n" . implode('', $objs) . "trailer\n<< /Root 1 0 R >>\n%%EOF\n"; };
+$catalog = $pdf_obj(1, ' /Type /Catalog /Pages 2 0 R ');
+$pdf_cases = array(
+    'flux binaire contenant /JS par hasard'   => array($pdf_doc(array($catalog, $pdf_obj(3, ' /Filter /FlateDecode', "x\x9c/JS\xff/Launch\x00"))), false),
+    'flux CRLF contenant /JavaScript'         => array($pdf_doc(array($catalog, str_replace(">>\nstream\n", ">>\r\nstream\r\n", $pdf_obj(3, '', "/JavaScript ")))), false),
+    'action JavaScript en clair'              => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /JavaScript /JS (x) >> '))), true),
+    'action dans le dictionnaire d’un flux'   => array($pdf_doc(array($catalog, $pdf_obj(3, ' /AA << /O << /S /Launch >> >>', 'abc'))), true),
+    'marqueur après un flux'                  => array($pdf_doc(array($pdf_obj(3, '', 'abc'), $pdf_obj(1, ' /Names << /EmbeddedFile 9 0 R >> '))), true),
+    '/Length indirect : flux examiné'         => array($pdf_doc(array("3 0 obj\n<< /Length 4 0 R >>\nstream\n/JS \nendstream\nendobj\n")), true),
+    '/Length faux : flux examiné'             => array($pdf_doc(array("3 0 obj\n<< /Length 2 >>\nstream\n/JS \nendstream\nendobj\n")), true),
+    'endstream anticipé : flux examiné'       => array($pdf_doc(array("3 0 obj\n<< /Length 26 >>\nstream\nendstream\n/OpenAction /JS \nendstream\nendobj\n")), true),
+    'faux flux dans une chaîne : examiné'     => array($pdf_doc(array("3 0 obj\n<< /Length 18 /T (>>\nstream\n) /JS (x) (\nendstream) >>\nendobj\n")), true),
+    'faux flux après un commentaire : examiné' => array($pdf_doc(array("3 0 obj\n<< /Length 6 % >>\nstream\n/JS (\nendstream\nendobj\n")), true),
+    'sans aucun flux ni marqueur'             => array($pdf_doc(array($catalog)), false),
+);
+foreach ($pdf_cases as $label => list($body, $expected)) {
+    $checks++;
+    if (psc_pdf_declares_active_content($body) !== $expected) {
+        $failures[] = "psc_pdf_declares_active_content : $label (attendu " . var_export($expected, true) . ')';
+    }
+}
+// Un flux aléatoire de 2 Mo ne fait plus refuser le document.
+mt_srand(20261211);
+$noise = '';
+for ($i = 0; $i < 2 * 1024 * 1024; $i++) $noise .= chr(mt_rand(0, 255));
+$noise = str_replace('endstream', 'endstreaX', $noise);
+$checks++;
+if (psc_pdf_declares_active_content($pdf_doc(array($catalog, $pdf_obj(3, ' /Filter /FlateDecode', $noise))))) {
+    $failures[] = 'psc_pdf_declares_active_content : flux aléatoire de 2 Mo refusé';
+}
+
+/* ---------------------------------------------------------------- */
+/* Situation de paiement d'une facture (FAC-03, FAC-07, CPT-05)        */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/class-psc-invoices.php';
+$pay = function (array $row) {
+    return Psc_Invoices::payment_status((object) array_merge(array(
+        'mode_paiement' => 'autre', 'total' => '50.00', 'payment_received_at' => null,
+        'payment_received_amount' => null, 'sepa_exported_at' => null,
+    ), $row));
+};
+$assert('paiement : chèque non pointé, tout est dû', $pay(array()), array('cents' => 5000, 'paid' => 0, 'due' => 5000, 'received' => null, 'ecart' => 0));
+$assert('paiement : chèque pointé au total, soldé', $pay(array('payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => 5000, 'ecart' => 0));
+$assert('paiement : pointé à 50 €, rectifié à 80 €, 30 € dus', $pay(array('total' => '80.00', 'payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 8000, 'paid' => 5000, 'due' => 3000, 'received' => 5000, 'ecart' => 3000));
+$assert('paiement : pointé à 50 €, rectifié à 0 €, trop-perçu', $pay(array('total' => '0.00', 'payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => 5000, 'ecart' => -5000));
+$assert('paiement : pointé à 50 €, rectifié à 20 €, trop-perçu de 30 €', $pay(array('total' => '20.00', 'payment_received_at' => '2026-10-05 10:00:00', 'payment_received_amount' => '50.00')), array('cents' => 2000, 'paid' => 2000, 'due' => 0, 'received' => 5000, 'ecart' => -3000));
+$assert('paiement : pointage sans montant (avant 4.26.0), total reçu', $pay(array('payment_received_at' => '2026-10-05 10:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => 5000, 'ecart' => 0));
+$assert('paiement : prélèvement non exporté, dû', $pay(array('mode_paiement' => 'prelevement')), array('cents' => 5000, 'paid' => 0, 'due' => 5000, 'received' => null, 'ecart' => 0));
+$assert('paiement : prélèvement à 0 €, soldé sans export', $pay(array('mode_paiement' => 'prelevement', 'total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+$assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' => 'prelevement', 'sepa_exported_at' => '2026-11-01 09:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => null, 'ecart' => 0));
+$assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+
+/* ---------------------------------------------------------------- */
+/* Feuilles CSS — accolades équilibrées                               */
+/* ---------------------------------------------------------------- */
+
+// Une accolade orpheline invalide en silence le sélecteur suivant (CSS-02) :
+// le navigateur l'absorbe sans erreur. Commentaires et chaînes neutralisés.
+$psc_sheets = array_merge(
+    glob(__DIR__ . '/../../assets/css/*.css'),
+    glob(__DIR__ . '/../../theme/Archive/*.css'),
+    glob(__DIR__ . '/../../theme/Archive/assets/css/*.css')
+);
+$assert('feuilles CSS : au moins une trouvée', count($psc_sheets) > 0, true);
+foreach ($psc_sheets as $psc_sheet) {
+    $psc_css = (string) preg_replace('#/\*.*?\*/|"(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\'#s', '', (string) file_get_contents($psc_sheet));
+    $psc_depth = 0;
+    $psc_negative = false;
+    foreach (str_split($psc_css) as $psc_char) {
+        if ($psc_char === '{') $psc_depth++;
+        if ($psc_char === '}' && --$psc_depth < 0) $psc_negative = true;
+    }
+    $assert(basename($psc_sheet) . ' : accolades équilibrées', $psc_negative ? -1 : $psc_depth, 0);
 }
 
 /* ---------------------------------------------------------------- */

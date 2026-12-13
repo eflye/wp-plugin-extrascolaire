@@ -15,20 +15,53 @@
 </form>
 <?php endif; ?>
 
+<?php
+// FAM-06 : champs refusés au dernier envoi (le serveur les renvoie dans
+// psc_champs), vidés comme à la saisie, signalés et reliés au champ.
+$psc_profil_missing = array();
+if (($psc_msg ?? '') === 'profil_incomplete') {
+    $psc_profil_missing = array_values(array_intersect(
+        array('prenom', 'nom', 'adresse', 'code_postal', 'ville'),
+        explode(',', sanitize_text_field(wp_unslash($_GET['psc_champs'] ?? '')))
+    ));
+}
+$psc_profil_errors = array(
+    'prenom'      => __('Le prénom est obligatoire.', 'periscolaire-registration'),
+    'nom'         => __('Le nom est obligatoire.', 'periscolaire-registration'),
+    'adresse'     => __('L’adresse est obligatoire.', 'periscolaire-registration'),
+    'code_postal' => __('Le code postal est obligatoire.', 'periscolaire-registration'),
+    'ville'       => __('La ville est obligatoire.', 'periscolaire-registration'),
+);
+$psc_profil_attrs = function ($key) use ($psc_profil_missing) {
+    if (!in_array($key, $psc_profil_missing, true)) return ' required';
+    return ' required aria-invalid="true" aria-describedby="psc-profil-' . esc_attr($key) . '-error"'
+        . ($key === $psc_profil_missing[0] ? ' autofocus' : '');
+};
+$psc_profil_value = function ($key, $value) use ($psc_profil_missing) {
+    return in_array($key, $psc_profil_missing, true) ? '' : (string) $value;
+};
+$psc_profil_error = function ($key) use ($psc_profil_missing, $psc_profil_errors) {
+    if (!in_array($key, $psc_profil_missing, true)) return;
+    echo '<p id="psc-profil-' . esc_attr($key) . '-error" class="psc-portal-field-error" data-testid="profil-error-' . esc_attr($key) . '">' . esc_html($psc_profil_errors[$key]) . '</p>';
+};
+?>
 <div class="psc-portal-panel">
   <div class="psc-portal-panel-title"><?php esc_html_e('État civil', 'periscolaire-registration'); ?></div>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="psc-portal-profile-form" data-testid="profil-form">
     <?php wp_nonce_field('psc_parent_update_profile'); psc_parent_nonce_field('psc_parent_update_profile'); ?>
     <input type="hidden" name="action" value="psc_parent_update_profile">
+    <p class="psc-portal-field-help"><?php esc_html_e('Les champs marqués d’un astérisque (*) sont obligatoires.', 'periscolaire-registration'); ?></p>
 
     <div class="psc-portal-field-grid">
       <div>
-        <label class="psc-portal-field-label" for="psc-profil-prenom"><?php esc_html_e('Prénom', 'periscolaire-registration'); ?></label>
-        <input id="psc-profil-prenom" type="text" name="profil_prenom" value="<?php echo esc_attr($parent->prenom); ?>" maxlength="190" class="psc-portal-field-underline">
+        <label class="psc-portal-field-label" for="psc-profil-prenom"><?php esc_html_e('Prénom', 'periscolaire-registration'); ?> <span class="psc-req" aria-hidden="true">*</span></label>
+        <input id="psc-profil-prenom" type="text" name="profil_prenom" value="<?php echo esc_attr($psc_profil_value('prenom', $parent->prenom)); ?>" maxlength="190" autocomplete="given-name" class="psc-portal-field-underline"<?php echo $psc_profil_attrs('prenom'); ?>>
+        <?php $psc_profil_error('prenom'); ?>
       </div>
       <div>
-        <label class="psc-portal-field-label" for="psc-profil-nom"><?php esc_html_e('Nom', 'periscolaire-registration'); ?></label>
-        <input id="psc-profil-nom" type="text" name="profil_nom" value="<?php echo esc_attr($parent->nom); ?>" maxlength="190" class="psc-portal-field-underline">
+        <label class="psc-portal-field-label" for="psc-profil-nom"><?php esc_html_e('Nom', 'periscolaire-registration'); ?> <span class="psc-req" aria-hidden="true">*</span></label>
+        <input id="psc-profil-nom" type="text" name="profil_nom" value="<?php echo esc_attr($psc_profil_value('nom', $parent->nom)); ?>" maxlength="190" autocomplete="family-name" class="psc-portal-field-underline"<?php echo $psc_profil_attrs('nom'); ?>>
+        <?php $psc_profil_error('nom'); ?>
       </div>
     </div>
 
@@ -52,7 +85,7 @@
         ?>
         <input id="psc-profil-email" type="email" name="profil_email" value="<?php echo esc_attr($parent->email); ?>" maxlength="191" required class="psc-portal-field-underline"<?php echo $psc_email_locked ? ' readonly aria-describedby="psc-profil-email-help"' : ''; ?> data-testid="profil-email">
         <?php if ($psc_email_locked): ?>
-        <p id="psc-profil-email-help" class="psc-portal-field-help" style="font-size:12px;color:#665F58;margin:6px 0 0;" data-testid="profil-email-locked">
+        <p id="psc-profil-email-help" class="psc-portal-field-help" data-testid="profil-email-locked">
           <?php echo $psc_login_role === 'second'
               ? esc_html__('Adresse de connexion du titulaire : seul le titulaire peut la modifier, depuis une session ouverte avec cette adresse.', 'periscolaire-registration')
               : esc_html__('Pour modifier l’adresse de connexion, reconnectez-vous avec le lien envoyé à cette adresse.', 'periscolaire-registration'); ?>
@@ -64,16 +97,19 @@
     <div class="psc-portal-panel-title" style="margin-top:28px;"><?php esc_html_e('Adresse du foyer', 'periscolaire-registration'); ?></div>
     <div class="psc-portal-field-grid">
       <div>
-        <label class="psc-portal-field-label" for="psc-profil-adresse"><?php esc_html_e('Adresse', 'periscolaire-registration'); ?></label>
-        <input id="psc-profil-adresse" type="text" name="profil_adresse" value="<?php echo esc_attr($parent->adresse); ?>" maxlength="255" class="psc-portal-field-underline">
+        <label class="psc-portal-field-label" for="psc-profil-adresse"><?php esc_html_e('Adresse', 'periscolaire-registration'); ?> <span class="psc-req" aria-hidden="true">*</span></label>
+        <input id="psc-profil-adresse" type="text" name="profil_adresse" value="<?php echo esc_attr($psc_profil_value('adresse', $parent->adresse)); ?>" maxlength="255" autocomplete="street-address" class="psc-portal-field-underline"<?php echo $psc_profil_attrs('adresse'); ?>>
+        <?php $psc_profil_error('adresse'); ?>
       </div>
       <div>
-        <label class="psc-portal-field-label" for="psc-profil-code-postal"><?php esc_html_e('Code postal', 'periscolaire-registration'); ?></label>
-        <input id="psc-profil-code-postal" type="text" name="profil_code_postal" value="<?php echo esc_attr($parent->code_postal); ?>" maxlength="10" pattern="[0-9]{5}" title="<?php esc_attr_e('Format attendu : 5 chiffres.', 'periscolaire-registration'); ?>" class="psc-portal-field-underline">
+        <label class="psc-portal-field-label" for="psc-profil-code-postal"><?php esc_html_e('Code postal', 'periscolaire-registration'); ?> <span class="psc-req" aria-hidden="true">*</span></label>
+        <input id="psc-profil-code-postal" type="text" name="profil_code_postal" value="<?php echo esc_attr($psc_profil_value('code_postal', $parent->code_postal)); ?>" maxlength="10" pattern="[0-9]{5}" title="<?php esc_attr_e('Format attendu : 5 chiffres.', 'periscolaire-registration'); ?>" autocomplete="postal-code" inputmode="numeric" class="psc-portal-field-underline"<?php echo $psc_profil_attrs('code_postal'); ?>>
+        <?php $psc_profil_error('code_postal'); ?>
       </div>
       <div>
-        <label class="psc-portal-field-label" for="psc-profil-ville"><?php esc_html_e('Ville', 'periscolaire-registration'); ?></label>
-        <input id="psc-profil-ville" type="text" name="profil_ville" value="<?php echo esc_attr($parent->ville); ?>" maxlength="100" class="psc-portal-field-underline">
+        <label class="psc-portal-field-label" for="psc-profil-ville"><?php esc_html_e('Ville', 'periscolaire-registration'); ?> <span class="psc-req" aria-hidden="true">*</span></label>
+        <input id="psc-profil-ville" type="text" name="profil_ville" value="<?php echo esc_attr($psc_profil_value('ville', $parent->ville)); ?>" maxlength="100" autocomplete="address-level2" class="psc-portal-field-underline"<?php echo $psc_profil_attrs('ville'); ?>>
+        <?php $psc_profil_error('ville'); ?>
       </div>
     </div>
 
@@ -148,7 +184,7 @@
 
       <div id="psc-profile-sepa-panel" class="psc-wizard-sepa-panel" hidden data-testid="profil-sepa-fields">
         <div class="psc-wizard-sepa-creditor">
-          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(get_option('psc_billing_org_name', get_bloginfo('name'))); ?>
+          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(psc_billing_org_name()); ?>
           <?php $psc_profile_ics = get_option('psc_billing_org_ics', ''); if ($psc_profile_ics): ?>
             <br><strong><?php esc_html_e('Identifiant créancier SEPA (ICS) :', 'periscolaire-registration'); ?></strong> <?php echo esc_html($psc_profile_ics); ?>
           <?php endif; ?>
@@ -161,7 +197,7 @@
           </div>
           <div>
             <label class="psc-portal-field-label" for="psc-profile-sepa-iban"><?php esc_html_e('IBAN', 'periscolaire-registration'); ?> <span class="psc-req">*</span></label>
-            <input id="psc-profile-sepa-iban" class="psc-portal-field-underline" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php echo esc_attr__('IBAN invalide : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" maxlength="42" placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX" autocomplete="off" required>
+            <input id="psc-profile-sepa-iban" class="psc-portal-field-underline" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php echo esc_attr__('IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" maxlength="42" placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX" autocomplete="off" required>
           </div>
           <div>
             <label class="psc-portal-field-label" for="psc-profile-sepa-bic"><?php esc_html_e('BIC', 'periscolaire-registration'); ?> <span class="psc-req">*</span></label>
@@ -219,14 +255,14 @@
       <input type="checkbox" name="menu_emails" value="1" aria-describedby="psc-menu-emails-help" data-testid="profil-menu-emails"<?php checked((int) ($parent->menu_emails ?? 1), 1); ?>>
       <?php esc_html_e('Recevoir le menu de la cantine par e-mail quand la mairie le publie', 'periscolaire-registration'); ?>
     </label>
-    <p id="psc-menu-emails-help" class="psc-portal-field-help" style="font-size:12px;color:#665F58;margin:6px 0 0;"><?php esc_html_e('Envoyé à l’adresse de connexion du titulaire. Le menu reste consultable à tout moment dans l’onglet « Menu ».', 'periscolaire-registration'); ?></p>
+    <p id="psc-menu-emails-help" class="psc-portal-field-help"><?php esc_html_e('Envoyé à l’adresse de connexion du titulaire. Le menu reste consultable à tout moment dans l’onglet « Menu ».', 'periscolaire-registration'); ?></p>
     <p style="margin-top:16px;"><button type="submit" class="psc-portal-btn-gold" data-testid="profil-email-prefs-submit"><?php esc_html_e('Enregistrer', 'periscolaire-registration'); ?></button></p>
   </form>
 </div>
 
 <div class="psc-portal-panel">
   <div class="psc-portal-panel-title"><?php esc_html_e('Second parent (facultatif)', 'periscolaire-registration'); ?></div>
-  <?php $psc_has_second_parent = trim((string) $parent->second_parent_prenom) !== '' || trim((string) $parent->second_parent_nom) !== ''; ?>
+  <?php $psc_has_second_parent = Psc_Parents::has_second_parent($parent); ?>
   <button type="button" id="psc-add-second-parent" class="psc-wizard-add-pickup-btn" data-testid="profil-add-second-parent"<?php echo $psc_has_second_parent ? ' hidden' : ''; ?>><?php esc_html_e('+ Ajouter un second parent', 'periscolaire-registration'); ?></button>
 
   <div id="psc-second-parent-block" data-testid="profil-second-parent-block"<?php echo $psc_has_second_parent ? '' : ' hidden'; ?>>

@@ -14,7 +14,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         add_action('wp_ajax_psc_message_count_targets', array(__CLASS__, 'ajax_count_targets'));
         add_action('psc_send_message_emails', array('Psc_Messages', 'process_email_batch'));
         add_action('psc_send_scheduled_messages', array('Psc_Messages', 'send_scheduled'));
-        add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'cleanup_receipts'));
+        add_action('psc_cleanup_message_receipts', array('Psc_Messages', 'handle_purge_cron'), 10, 0);
         // Une mise à jour par zip ne rejoue pas l'activation : les tâches
         // planifiées se reprogramment ici si elles ont disparu.
         Psc_Messages::ensure_crons();
@@ -44,7 +44,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             // Chaînes de l'écran d'édition (PRA-06) ; %d remplacé côté JS.
             'i18n' => array(
                 /* translators: %d: nombre de caractères du titre */
-                'titleCount'          => __('%d / 80 caractères', 'periscolaire-registration'),
+                'titleCount'          => __('%d / 160 caractères', 'periscolaire-registration'),
                 'titlePlaceholder'    => __('Titre du message', 'periscolaire-registration'),
                 /* translators: %d: nombre */
                 'families'            => array(__('%d famille', 'periscolaire-registration'), __('%d familles', 'periscolaire-registration')),
@@ -91,11 +91,12 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
                 'epingle' => !empty($_POST['epingle']),
                 'reponses_autorisees' => !empty($_POST['reponses_autorisees']),
             ));
-            self::finish_save($result, 'saved');
+            self::finish_save($result, 'options_saved');
         }
         $status = isset($_POST['submit_action']) && $_POST['submit_action'] === 'schedule' ? 'programme' : 'brouillon';
-        $result = Psc_Messages::save(self::posted_data($status));
-        self::finish_save($result, $status === 'programme' ? 'scheduled' : 'saved');
+        $data = self::posted_data($status);
+        $result = Psc_Messages::save($data);
+        self::finish_save($result, $status === 'programme' ? 'scheduled' : 'saved', $data);
     }
 
     public static function handle_send() {
@@ -110,20 +111,28 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         if (get_transient($key)) self::redirect_edit(0, 'duplicate');
         set_transient($key, 1, DAY_IN_SECONDS);
         $data = self::posted_data('brouillon');
-        $result = Psc_Messages::save($data);
-        if (!is_wp_error($result)) $result = Psc_Messages::send($result);
-        if (is_wp_error($result)) self::redirect_edit($data['id'], $result->get_error_code());
+        $id = Psc_Messages::save($data);
+        if (is_wp_error($id)) self::redirect_with_input($data, $id->get_error_code());
+        $result = Psc_Messages::send($id);
+        // Le brouillon est enregistré : l'écran le relit depuis la base.
+        if (is_wp_error($result)) self::redirect_edit($id, $result->get_error_code());
         wp_safe_redirect(add_query_arg(array('page' => 'psc_messages', 'psc_msg' => 'sent'), admin_url('admin.php'))); exit;
     }
 
+    /**
+     * L'essai part du message enregistré : le brouillon est sauvegardé
+     * d'abord, sans quoi la saisie disparaîtrait au retour sur l'écran.
+     */
     public static function handle_test() {
         self::guard_messages('psc_test_message');
-        $data = self::posted_data('brouillon');
-        $message = (object) $data;
-        $message->id = $data['id'];
+        $existing = Psc_Messages::get(isset($_POST['id']) ? absint($_POST['id']) : 0);
+        $data = self::posted_data($existing && $existing->statut === 'programme' ? 'programme' : 'brouillon');
+        $id = Psc_Messages::save($data);
+        if (is_wp_error($id)) self::redirect_with_input($data, $id->get_error_code());
+        $message = Psc_Messages::get($id);
         $recipient = (object) array('email' => wp_get_current_user()->user_email, 'token' => '', 'family_id' => 0);
-        $ok = Psc_Mailer::send_family_message($message, $recipient, true);
-        self::redirect_edit($data['id'], $ok ? 'test_sent' : 'test_failed');
+        $ok = $message && Psc_Mailer::send_family_message($message, $recipient, true);
+        self::redirect_edit($id, $ok ? 'test_sent' : 'test_failed');
     }
 
     public static function handle_delete() {
@@ -135,17 +144,63 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
     public static function handle_resend() {
         self::guard_messages('psc_resend_message');
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
-        Psc_Messages::resend_unread($id);
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => 'resent'), admin_url('admin.php'))); exit;
+        $count = Psc_Messages::resend_unread($id);
+        wp_safe_redirect(add_query_arg(array('page' => 'psc_message_stats', 'id' => $id, 'psc_msg' => $count ? 'resent' : 'resent_none'), admin_url('admin.php'))); exit;
     }
 
-    private static function finish_save($result, $message) {
-        if (is_wp_error($result)) self::redirect_edit(isset($_POST['id']) ? absint($_POST['id']) : 0, $result->get_error_code());
+    /** @param array<string, mixed>|null $data Saisie à conserver si l'enregistrement échoue. */
+    private static function finish_save($result, $message, $data = null) {
+        if (is_wp_error($result)) {
+            if ($data !== null) self::redirect_with_input($data, $result->get_error_code());
+            self::redirect_edit(isset($_POST['id']) ? absint($_POST['id']) : 0, $result->get_error_code());
+        }
         self::redirect_edit($result, $message);
     }
 
     private static function redirect_edit($id, $message) {
         wp_safe_redirect(add_query_arg(array('page' => 'psc_message_edit', 'id' => absint($id), 'psc_msg' => sanitize_key($message)), admin_url('admin.php'))); exit;
+    }
+
+    private static function input_key() {
+        return 'psc_message_input_' . get_current_user_id();
+    }
+
+    /**
+     * Retour à l'écran d'édition après un refus : la saisie est conservée
+     * le temps de la redirection, par utilisateur, et réaffichée sur le
+     * message qu'elle concernait.
+     *
+     * @param array<string, mixed> $data Saisie de posted_data().
+     */
+    private static function redirect_with_input($data, $code) {
+        set_transient(self::input_key(), $data, 5 * MINUTE_IN_SECONDS);
+        self::redirect_edit((int) $data['id'], $code);
+    }
+
+    /**
+     * Saisie conservée pour le message $id, aux colonnes de psc_messages,
+     * ou null. Lue une seule fois.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function take_input($id) {
+        $data = get_transient(self::input_key());
+        if (!is_array($data)) return null;
+        delete_transient(self::input_key());
+        if ((int) $data['id'] !== (int) $id) return null;
+        return array(
+            'titre' => sanitize_text_field((string) $data['titre']),
+            'corps' => wp_kses((string) $data['corps'], Psc_Messages::allowed_html()),
+            'categorie' => (string) $data['categorie'],
+            'cible_type' => (string) $data['cible_type'],
+            'cible_valeur' => $data['cible_valeur'] ? wp_json_encode($data['cible_valeur']) : null,
+            'canaux' => wp_json_encode($data['canaux']),
+            'piece_jointe_id' => $data['piece_jointe_id'] ?: null,
+            'epingle' => $data['epingle'] ? 1 : 0,
+            'accuse_requis' => $data['accuse_requis'] ? 1 : 0,
+            'reponses_autorisees' => $data['reponses_autorisees'] ? 1 : 0,
+            'date_envoi_prevue' => $data['date_envoi_prevue'] ?: null,
+        );
     }
 
     /** Libellés des statuts d'un message (PRA-05 : jamais le code brut). */
@@ -155,6 +210,20 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'programme' => __('Programmé', 'periscolaire-registration'),
             'envoye'    => __('Envoyé', 'periscolaire-registration'),
         );
+    }
+
+    /** Libellés du canal de première lecture (colonne vu_canal). */
+    public static function seen_channel_labels() {
+        return array(
+            'portail' => __('Espace famille', 'periscolaire-registration'),
+            'email'   => __('Lien de l’e-mail', 'periscolaire-registration'),
+            'push'    => __('Notification navigateur', 'periscolaire-registration'),
+        );
+    }
+
+    public static function seen_channel_label($channel) {
+        $labels = self::seen_channel_labels();
+        return isset($labels[$channel]) ? $labels[$channel] : '';
     }
 
     /** Libellés des types de ciblage. */
@@ -179,7 +248,9 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'scheduled'                 => array('success', __('Message programmé.', 'periscolaire-registration')),
             'sent'                      => array('success', __('Message envoyé.', 'periscolaire-registration')),
             'deleted'                   => array('success', __('Message supprimé.', 'periscolaire-registration')),
+            'options_saved'             => array('success', __('Options enregistrées.', 'periscolaire-registration')),
             'resent'                    => array('success', __('Relance envoyée aux familles qui n’ont pas lu le message.', 'periscolaire-registration')),
+            'resent_none'               => array('warning', __('Aucune relance envoyée : ce message n’a pas été diffusé par e-mail, ou toutes les familles l’ont déjà lu.', 'periscolaire-registration')),
             'test_sent'                 => array('success', __('Message de test envoyé à votre adresse.', 'periscolaire-registration')),
             'test_failed'               => array('error', __('L’envoi du message de test a échoué.', 'periscolaire-registration')),
             'duplicate'                 => array('warning', __('Ce formulaire a déjà été envoyé : aucun nouvel envoi n’a été fait.', 'periscolaire-registration')),
@@ -189,6 +260,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             'psc_message_attachment'    => array('error', __('La pièce jointe doit être un PDF, JPG ou PNG de 5 Mo maximum.', 'periscolaire-registration')),
             'psc_message_db'            => array('error', __('Impossible d’enregistrer le message.', 'periscolaire-registration')),
             'psc_message_missing'       => array('error', __('Message introuvable.', 'periscolaire-registration')),
+            'psc_message_no_target'     => array('error', __('Aucune famille ne correspond à ce ciblage : le message n’a pas été envoyé. Modifiez les destinataires.', 'periscolaire-registration')),
         );
     }
 
@@ -217,8 +289,10 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
             $summary['sent'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('messages') . " WHERE statut='envoye' AND date_envoi BETWEEN %s AND %s", $start, $end));
             $summary['families'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(DISTINCT d.family_id) FROM ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . " m ON m.id=d.message_id WHERE m.statut='envoye' AND m.date_envoi BETWEEN %s AND %s", $start, $end));
             $summary['rate'] = (int) $wpdb->get_var($wpdb->prepare('SELECT COALESCE(ROUND(AVG(x.rate)),0) FROM (SELECT 100*SUM(d.vu_le IS NOT NULL)/COUNT(*) rate FROM ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . " m ON m.id=d.message_id WHERE m.statut='envoye' AND m.date_envoi BETWEEN %s AND %s GROUP BY d.message_id) x", $start, $end));
-            $emails = $wpdb->get_col('SELECT email FROM ' . psc_table('parents') . ' WHERE active=1');
-            foreach ($emails as $email) if (!is_email($email)) $summary['invalid']++;
+            // Foyers qu'aucune diffusion par e-mail n'atteint (ni titulaire ni second parent).
+            foreach ($wpdb->get_results('SELECT email, second_parent_email FROM ' . psc_table('parents') . ' WHERE active=1') as $family) {
+                if (!psc_family_emails($family, 'diffusion')) $summary['invalid']++;
+            }
         }
         include PSC_PATH . 'templates/admin-messages-list.php';
     }
@@ -227,9 +301,11 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         if (!current_user_can('psc_manage_messages')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         global $wpdb;
         $message = Psc_Messages::get(isset($_GET['id']) ? absint($_GET['id']) : 0);
+        $input = $message && $message->statut === 'envoye' ? null : self::take_input($message ? (int) $message->id : 0);
         $families = $wpdb->get_results('SELECT id,nom,prenom,email FROM ' . psc_table('parents') . ' WHERE active=1 ORDER BY nom,prenom,email');
         $categories = Psc_Messages::get_categories();
-        $target_count = $message ? Psc_Messages::count_targets($message->cible_type, json_decode((string) $message->cible_valeur, true)) : Psc_Messages::count_targets('all');
+        $shown = $input ? (object) $input : $message;
+        $target_count = $shown ? Psc_Messages::count_targets($shown->cible_type, json_decode((string) $shown->cible_valeur, true)) : Psc_Messages::count_targets('all');
         include PSC_PATH . 'templates/admin-messages-edit.php';
     }
 
@@ -251,8 +327,8 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         $rows = Psc_Messages::get_recipients($id);
         nocache_headers(); header('Content-Type: text/csv; charset=UTF-8'); header('Content-Disposition: attachment; filename=suivi-message-' . $id . '.csv');
         $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, array('famille', 'e-mail', 'enfants', 'statut', 'date de lecture', 'canal'), ';');
-        foreach ($rows as $row) fputcsv($out, array(psc_csv_escape(trim($row->prenom . ' ' . $row->nom)), psc_csv_escape($row->email), psc_csv_escape(self::children_label($row->family_id)), $row->vu_le ? 'A vu' : 'Non lu', $row->vu_le ?: '', $row->vu_canal ?: ''), ';');
+        fputcsv($out, array(__('Famille', 'periscolaire-registration'), __('E-mail', 'periscolaire-registration'), __('Enfants', 'periscolaire-registration'), __('Statut', 'periscolaire-registration'), __('Date de lecture', 'periscolaire-registration'), __('Canal', 'periscolaire-registration')), ';');
+        foreach ($rows as $row) fputcsv($out, array(psc_csv_escape(trim($row->prenom . ' ' . $row->nom)), psc_csv_escape($row->email), psc_csv_escape(self::children_label($row->family_id)), $row->vu_le ? __('A vu', 'periscolaire-registration') : __('Non lu', 'periscolaire-registration'), $row->vu_le ?: '', self::seen_channel_label((string) $row->vu_canal)), ';');
         fclose($out); exit;
     }
 

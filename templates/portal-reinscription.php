@@ -24,14 +24,17 @@
 
     <?php foreach ($psc_reins_children as $c):
       $psc_reins_id = 'psc-reins-' . $c['id'];
-      $psc_sortie = $c['classe_proposee'] === null || $c['classe_proposee'] === 'sortie';
-      $psc_classe_proposee_label = $psc_sortie ? __('Fin de cycle périscolaire', 'periscolaire-registration') : ($psc_classe_labels[$c['classe_proposee']] ?? $c['classe_proposee']);
+      $psc_sortie = $c['classe_proposee'] === 'sortie';
+      $psc_classe_inconnue = $c['classe_proposee'] === null;
+      $psc_classe_proposee_label = ($psc_sortie || $psc_classe_inconnue) ? '' : ($psc_classe_labels[$c['classe_proposee']] ?? $c['classe_proposee']);
     ?>
     <fieldset class="psc-portal-reins-child" data-testid="reinscription-child-<?php echo esc_attr($c['id']); ?>">
       <legend><?php echo esc_html($c['name']); ?></legend>
 
       <?php if ($psc_sortie): ?>
       <p class="psc-portal-dash-menu-empty"><?php esc_html_e('Fin de cycle périscolaire : cet enfant ne peut pas être réinscrit.', 'periscolaire-registration'); ?></p>
+      <?php elseif ($psc_classe_inconnue): ?>
+      <p class="psc-portal-dash-menu-empty" data-testid="reinscription-classe-inconnue-<?php echo esc_attr($c['id']); ?>"><?php esc_html_e('La classe de cet enfant pour l’année en cours n’est pas connue : contactez la mairie pour sa réinscription.', 'periscolaire-registration'); ?></p>
       <?php else: ?>
       <label class="psc-wizard-check-line">
         <input type="checkbox" id="<?php echo esc_attr($psc_reins_id); ?>-confirm" name="confirm_<?php echo esc_attr($c['id']); ?>" value="1" checked data-testid="reinscription-confirm-<?php echo esc_attr($c['id']); ?>">

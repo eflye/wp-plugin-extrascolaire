@@ -38,6 +38,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         $result = Psc_Conversations::query_admin(array('filtre' => $filtre, 'search' => $search, 'message_id' => $message_id, 'page' => $page));
         $source_message = $message_id ? Psc_Messages::get($message_id) : null;
         $new_family_id = isset($_GET['psc_new_family']) ? absint($_GET['psc_new_family']) : 0;
+        $input = self::take_input(0);
         $families = $wpdb->get_results('SELECT id,nom,prenom,email FROM ' . psc_table('parents') . ' WHERE active=1 ORDER BY nom,prenom,email');
         include PSC_PATH . 'templates/admin-conversations-list.php';
     }
@@ -51,6 +52,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         $family = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('parents') . ' WHERE id=%d', (int) $conversation->family_id));
         $source_message = $conversation->message_id ? Psc_Messages::get($conversation->message_id) : null;
         $messages = Psc_Conversations::messages($id);
+        $input = self::take_input($id);
         Psc_Conversations::mark_read($id, 'mairie');
         include PSC_PATH . 'templates/admin-conversation.php';
     }
@@ -102,6 +104,7 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         $variant = isset($_POST['submit_action']) ? sanitize_key($_POST['submit_action']) : 'reply';
         $result = Psc_Conversations::reply($id, 'mairie', $corps, get_current_user_id());
         if (is_wp_error($result)) {
+            self::keep_input(array('id' => $id, 'corps' => $corps));
             wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => $id, 'psc_msg' => $result->get_error_code()), admin_url('admin.php')));
             exit;
         }
@@ -135,10 +138,55 @@ class Psc_Conversations_Admin extends Psc_Admin_Base {
         $corps = isset($_POST['corps']) ? wp_unslash($_POST['corps']) : '';
         $result = Psc_Conversations::create_by_mairie($family_id, $sujet, $corps, get_current_user_id());
         if (is_wp_error($result)) {
+            self::keep_input(array('id' => 0, 'sujet' => $sujet, 'corps' => $corps));
             wp_safe_redirect(add_query_arg(array('page' => 'psc_conversations', 'psc_new_family' => $family_id, 'psc_msg' => $result->get_error_code()), admin_url('admin.php')) . '#psc-conversation-new');
             exit;
         }
         wp_safe_redirect(add_query_arg(array('page' => 'psc_conversation', 'id' => (int) $result, 'psc_msg' => 'conversation_sent'), admin_url('admin.php')));
         exit;
+    }
+
+    /**
+     * Notices des écrans Échanges, par code de retour : un code inconnu
+     * n'affiche rien.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function notices() {
+        return array(
+            'conversation_sent'          => array('success', __('Message envoyé.', 'periscolaire-registration')),
+            'conversation_closed'        => array('success', __('Échange clos.', 'periscolaire-registration')),
+            'conversation_reopened'      => array('success', __('Échange rouvert.', 'periscolaire-registration')),
+            'psc_conversation_body'      => array('error', __('Le message doit contenir entre 1 et 2000 caractères.', 'periscolaire-registration')),
+            'psc_conversation_sujet'     => array('error', __('Le sujet doit contenir entre 1 et 160 caractères.', 'periscolaire-registration')),
+            'psc_conversation_duplicate' => array('warning', __('Ce message vient déjà d’être envoyé : il n’a pas été enregistré une seconde fois.', 'periscolaire-registration')),
+            'psc_conversation_family'    => array('error', __('Famille introuvable ou inactive : le message n’a pas été envoyé.', 'periscolaire-registration')),
+            'psc_conversation_missing'   => array('error', __('Conversation introuvable.', 'periscolaire-registration')),
+            'psc_conversation_db'        => array('error', __('Impossible d’enregistrer le message. Réessayez.', 'periscolaire-registration')),
+        );
+    }
+
+    private static function input_key() {
+        return 'psc_conversation_input_' . get_current_user_id();
+    }
+
+    /** @param array{id:int,corps:string,sujet?:string} $input Saisie refusée, réaffichée au retour. */
+    private static function keep_input($input) {
+        set_transient(self::input_key(), $input, 5 * MINUTE_IN_SECONDS);
+    }
+
+    /**
+     * Saisie refusée pour l'échange $id (0 : nouvelle conversation), lue une
+     * seule fois.
+     *
+     * @return array{corps:string,sujet:string}
+     */
+    public static function take_input($id) {
+        $input = get_transient(self::input_key());
+        $empty = array('corps' => '', 'sujet' => '');
+        if (!is_array($input)) return $empty;
+        delete_transient(self::input_key());
+        if ((int) $input['id'] !== (int) $id) return $empty;
+        return array('corps' => (string) $input['corps'], 'sujet' => isset($input['sujet']) ? (string) $input['sujet'] : '');
     }
 }

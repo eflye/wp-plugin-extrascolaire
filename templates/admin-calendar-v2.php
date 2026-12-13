@@ -21,7 +21,7 @@
         <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'month', 'month' => $prev_month))); ?>">&larr;</a>
         <h2><?php echo esc_html(date_i18n('F Y', strtotime($month . '-01'))); ?></h2>
         <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'month', 'month' => $next_month))); ?>">&rarr;</a>
-        <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'month', 'month' => gmdate('Y-m')))); ?>"><?php esc_html_e("Aujourd'hui", 'periscolaire-registration'); ?></a>
+        <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'month', 'month' => substr(psc_today(), 0, 7)))); ?>"><?php esc_html_e("Aujourd'hui", 'periscolaire-registration'); ?></a>
         <?php else:
             $prev_week = gmdate('Y-m-d', strtotime($dates[0] . ' -7 days'));
             $next_week = gmdate('Y-m-d', strtotime($dates[0] . ' +7 days'));
@@ -29,11 +29,11 @@
         <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'week', 'week' => $prev_week))); ?>">&larr;</a>
         <h2><?php echo esc_html(date_i18n('d/m', strtotime($dates[0]))) . ' – ' . esc_html(date_i18n('d/m/Y', strtotime(end($dates)))); ?></h2>
         <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'week', 'week' => $next_week))); ?>">&rarr;</a>
-        <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'week', 'week' => gmdate('Y-m-d')))); ?>"><?php esc_html_e('Cette semaine', 'periscolaire-registration'); ?></a>
+        <a class="button" href="<?php echo esc_url(add_query_arg(array('view' => 'week', 'week' => psc_today()))); ?>"><?php esc_html_e('Cette semaine', 'periscolaire-registration'); ?></a>
         <?php endif; ?>
     </div>
     <div class="psc-cal2-view-switch">
-        <a class="button <?php echo $view === 'month' ? 'button-primary' : ''; ?>" href="<?php echo esc_url(add_query_arg(array('view' => 'month', 'month' => gmdate('Y-m'), 'week' => false))); ?>"><?php esc_html_e('Mois', 'periscolaire-registration'); ?></a>
+        <a class="button <?php echo $view === 'month' ? 'button-primary' : ''; ?>" href="<?php echo esc_url(add_query_arg(array('view' => 'month', 'month' => substr(psc_today(), 0, 7), 'week' => false))); ?>"><?php esc_html_e('Mois', 'periscolaire-registration'); ?></a>
         <a class="button <?php echo $view === 'week' ? 'button-primary' : ''; ?>" href="<?php echo esc_url(add_query_arg(array('view' => 'week', 'week' => $dates[0], 'month' => false))); ?>"><?php esc_html_e('Semaine', 'periscolaire-registration'); ?></a>
     </div>
 </div>
@@ -57,6 +57,7 @@
 ?>
     <div class="psc-cal2-day psc-cal2-day--<?php echo esc_attr($d['status']); ?><?php echo $in_month ? '' : ' psc-cal2-day--dimmed'; ?>"
          <?php if ($d['status'] !== 'out_of_term'): ?>data-date="<?php echo esc_attr($date); ?>" data-status="<?php echo esc_attr($d['status']); ?>"<?php endif; ?>
+         <?php if ($d['status'] === 'closed_day'): ?>data-category="<?php echo esc_attr($d['category']); ?>" data-reopenable="<?php echo $d['reopenable'] ? '1' : '0'; ?>"<?php endif; ?>
          <?php if ($d['status'] === 'open'): foreach ($d['services'] as $code => $svc): ?>
          data-closed-<?php echo esc_attr(strtolower($code)); ?>="<?php echo $svc['closed'] ? '1' : '0'; ?>"
          <?php endforeach; endif; ?>>
@@ -73,7 +74,14 @@
                 $lbl = isset($services_meta[$code]) ? $services_meta[$code]['label'] : $code;
             ?>
                 <span class="psc-cal2-pill <?php echo $svc['closed'] ? 'psc-cal2-pill--closed' : 'psc-cal2-pill--open'; ?>">
-                    <?php echo esc_html($lbl); ?><?php if ($svc['count']): ?> (<?php echo (int) $svc['count']; ?>)<?php endif; ?>
+                    <?php echo esc_html($lbl); ?><?php if ($svc['count']): ?> (<?php
+                        if ($svc['sans_repas']) {
+                            /* translators: 1: enfants présents au midi, 2: dont enfants sans repas fourni. */
+                            echo esc_html(sprintf(__('%1$d, dont %2$d sans repas', 'periscolaire-registration'), (int) $svc['count'], (int) $svc['sans_repas']));
+                        } else {
+                            echo (int) $svc['count'];
+                        }
+                    ?>)<?php endif; ?>
                 </span>
             <?php endforeach; ?>
             </div>

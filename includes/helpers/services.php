@@ -124,6 +124,11 @@ function psc_today() {
     return function_exists('current_time') ? current_time('Y-m-d') : gmdate('Y-m-d');
 }
 
+/** Date du jour décalée de $days jours, au fuseau du site (cf. psc_today()). */
+function psc_today_plus($days) {
+    return gmdate('Y-m-d', strtotime(psc_today() . ' ' . sprintf('%+d', (int) $days) . ' days'));
+}
+
 /**
  * Grille des tarifs datés (P1-16) : lignes {code, prix_centimes, debut,
  * fin}. Source : la table psc_tarifs (Psc_Tarifs) une fois la mise à jour

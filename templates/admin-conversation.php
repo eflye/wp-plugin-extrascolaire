@@ -1,10 +1,10 @@
 <?php if (!defined('ABSPATH')) exit; ?>
-<div class="wrap psc-messages-admin">
+<div class="wrap psc-admin psc-messages-admin">
   <h1 class="wp-heading-inline"><?php echo esc_html($conversation->sujet); ?></h1>
   <a href="<?php echo esc_url(admin_url('admin.php?page=psc_conversations')); ?>" class="page-title-action"><?php esc_html_e('Retour aux échanges', 'periscolaire-registration'); ?></a>
   <hr class="wp-header-end">
 
-  <?php if (!empty($_GET['psc_msg'])): ?><div class="notice notice-success is-dismissible"><p><?php esc_html_e('Action effectuée.', 'periscolaire-registration'); ?></p></div><?php endif; ?>
+  <?php psc_admin_notice_map(Psc_Conversations_Admin::notices(), isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '', 'conversation-notice'); ?>
 
   <div class="psc-box">
     <p>
@@ -62,7 +62,7 @@
       <input type="hidden" name="id" value="<?php echo (int) $conversation->id; ?>">
       <p>
         <label for="psc-conversation-reply-body"><?php esc_html_e('Répondre', 'periscolaire-registration'); ?></label><br>
-        <textarea id="psc-conversation-reply-body" name="corps" rows="5" class="large-text" maxlength="2000" required></textarea>
+        <textarea id="psc-conversation-reply-body" name="corps" rows="5" class="large-text" maxlength="2000" required><?php echo esc_textarea($input['corps']); ?></textarea>
       </p>
       <p>
         <button type="submit" name="submit_action" value="reply" class="button button-primary"><?php esc_html_e('Répondre', 'periscolaire-registration'); ?></button>

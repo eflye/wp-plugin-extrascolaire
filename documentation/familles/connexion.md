@@ -7,7 +7,7 @@ Accéder à votre espace familles, sans mot de passe.
 ## Étapes
 
 1. Sur la page d'accueil de l'espace familles, dans **Se connecter à l'espace famille**, saisissez l'**Adresse e-mail** communiquée à la mairie, puis cliquez sur **Recevoir mon lien**.
-2. Ouvrez l'e-mail reçu et cliquez sur le lien. Il vous connecte en un seul clic et reste valable **30 minutes** ; passé ce délai, demandez-en un nouveau. Ne transférez pas cet e-mail : tant que le lien est valable, il ouvre votre espace.
+2. Ouvrez l'e-mail reçu et cliquez sur le lien. Il vous connecte en un seul clic et reste valable un temps limité, fixé par la mairie (**30 minutes** par défaut) ; passé ce délai, demandez-en un nouveau. Ne transférez pas cet e-mail : tant que le lien est valable, il ouvre votre espace.
 3. Vous arrivez sur votre tableau de bord. La connexion reste ouverte pendant 12 heures sur cet appareil.
 
 Le second parent se connecte de la même façon, avec **sa** propre adresse e-mail : il accède au même espace familles.

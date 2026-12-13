@@ -256,6 +256,15 @@ WP_CLI::add_command('verify-envois', function () {
         $result = Psc_Invoices::send($inv_id, 'verif-facture-d');
         $check(is_wp_error($result) && $result->get_error_code() === 'no_file', 'facture : PDF manquant non signalé');
 
+        // 9 bis. Chemin vide (génération interrompue) : il ne désigne pas le
+        // répertoire privé, rien ne part sans pièce jointe.
+        $wpdb->update($t_inv, array('pdf_path' => null, 'sent_at' => null), array('id' => $inv_id));
+        $before_null = $count($e1);
+        $result = Psc_Invoices::send($inv_id, 'verif-facture-e');
+        $check(is_wp_error($result) && $result->get_error_code() === 'no_file', 'facture : chemin PDF vide non signalé');
+        $check($count($e1) === $before_null, 'facture : envoyée sans PDF');
+        $check(!$wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_inv WHERE id = %d", $inv_id)), 'facture : datée envoyée sans PDF');
+
         // ---------------- Commande fournisseur ----------------
         $old_supplier = get_option('psc_supplier_email', '');
         update_option('psc_supplier_email', $supplier);

@@ -138,7 +138,10 @@ class Psc_Menu_Propositions {
         return (int) $wpdb->insert_id;
     }
 
-    /** Supprime la proposition, son fichier et le suivi de son envoi. Les menus déjà remplis sont conservés. */
+    /**
+     * Supprime la proposition, son fichier, la copie du fichier envoyé et
+     * le suivi de son envoi. Les menus déjà remplis sont conservés.
+     */
     public static function delete($id) {
         global $wpdb;
         $row = self::get($id);
@@ -147,6 +150,7 @@ class Psc_Menu_Propositions {
             $abs = psc_private_path($row->fichier_path);
             if ($abs !== '' && is_file($abs)) wp_delete_file($abs);
         }
+        if (!empty($row->reponse_path)) self::discard_response_file($row->reponse_path);
         $wpdb->delete(psc_table('envois'), array('objet_type' => self::ENVOI, 'objet_id' => (int) $row->id), array('%s', '%d'));
         return (bool) $wpdb->delete(psc_table('menu_propositions'), array('id' => (int) $row->id), array('%d'));
     }
@@ -422,6 +426,47 @@ class Psc_Menu_Propositions {
         }
     }
 
+    /**
+     * Copie du fichier rempli, conservée dans le répertoire privé sous son
+     * nom de pièce jointe (dossier reponse-<uuid> propre à la copie).
+     *
+     * @return string|WP_Error Chemin relatif (colonne reponse_path).
+     */
+    private static function store_response_file($row) {
+        $built = self::build_file($row);
+        if (is_wp_error($built)) return $built;
+        $rel = self::DIR . '/reponse-' . wp_generate_uuid4() . '/' . self::response_name($row);
+        $abs = psc_private_path($rel);
+        $ok  = $abs !== '' && wp_mkdir_p(dirname($abs)) && copy($built, $abs);
+        self::discard_file($built);
+        if (!$ok) {
+            if ($abs !== '') self::discard_response_file($rel);
+            return new WP_Error('psc_proposition_stockage', __('La réponse n’a pas pu être enregistrée : rien n’a été envoyé.', 'periscolaire-registration'));
+        }
+        return $rel;
+    }
+
+    /**
+     * Copie du fichier envoyé au fournisseur, '' pour une proposition
+     * antérieure à sa conservation (ou si le fichier a disparu).
+     */
+    public static function sent_file($row) {
+        if (empty($row->reponse_path)) return '';
+        $abs = psc_private_path($row->reponse_path);
+        return ($abs !== '' && is_file($abs)) ? $abs : '';
+    }
+
+    /** Supprime la copie conservée par store_response_file() et son dossier. */
+    private static function discard_response_file($rel) {
+        $abs = psc_private_path((string) $rel);
+        if ($abs === '') return;
+        if (is_file($abs)) wp_delete_file($abs);
+        $dir = dirname($abs);
+        if (strpos(wp_basename($dir), 'reponse-') === 0 && is_dir($dir)) {
+            @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+        }
+    }
+
     /* ------------------------------------------------------------------ */
     /* Menus des familles                                                   */
     /* ------------------------------------------------------------------ */
@@ -603,7 +648,7 @@ class Psc_Menu_Propositions {
         if (!$supplier_email || !is_email($supplier_email)) {
             return new WP_Error(
                 'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Périscolaire > Commande fournisseur > Réglages).", 'periscolaire-registration')
+                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
             );
         }
         $marks = self::marks($row);
@@ -615,6 +660,12 @@ class Psc_Menu_Propositions {
             return new WP_Error('psc_fichier_absent', __('Le fichier du fournisseur est introuvable : déposez-le de nouveau.', 'periscolaire-registration'));
         }
 
+        // Copie du classeur rempli (MEN-06) : la pièce jointe, ses relances
+        // et le téléchargement du suivi ne dépendent plus du calendrier ni
+        // du nom d'établissement en vigueur après l'envoi.
+        $reponse_path = self::store_response_file($row);
+        if (is_wp_error($reponse_path)) return $reponse_path;
+
         $built = Psc_Mailer::build_menu_choices($row);
         $saved = $wpdb->update(
             psc_table('menu_propositions'),
@@ -625,14 +676,20 @@ class Psc_Menu_Propositions {
                 // Les choix effectifs (suggestions comprises) sont figés
                 // avec le mail : la réponse ne dépend plus des défauts.
                 'choix_json'     => wp_json_encode(self::choix($row)),
+                'reponse_path'   => $reponse_path,
                 'updated_at'     => current_time('mysql'),
             ),
             array('id' => (int) $row->id),
-            array('%s', '%s', '%s', '%s', '%s'),
+            array('%s', '%s', '%s', '%s', '%s', '%s'),
             array('%d')
         );
         if (false === $saved) {
+            self::discard_response_file($reponse_path);
             return new WP_Error('psc_proposition_stockage', __('La réponse n’a pas pu être enregistrée : rien n’a été envoyé.', 'periscolaire-registration'));
+        }
+        // Copie d'une tentative précédente restée en échec, remplacée.
+        if (!empty($row->reponse_path) && $row->reponse_path !== $reponse_path) {
+            self::discard_response_file($row->reponse_path);
         }
 
         return self::finish((int) $row->id, Psc_Envois::lancer(self::ENVOI, (int) $row->id, $lot, null));
@@ -649,16 +706,17 @@ class Psc_Menu_Propositions {
     }
 
     /**
-     * Expéditeur d'une réponse (cf. Psc_Envois::sender()) : produit le
-     * fichier rempli, l'envoie en pièce jointe, date l'envoi puis remplit
-     * les menus.
+     * Expéditeur d'une réponse (cf. Psc_Envois::sender()) : joint la copie
+     * du fichier rempli conservée à l'envoi (à défaut, pour une proposition
+     * antérieure, le fichier régénéré), date l'envoi puis remplit les menus.
      */
     public static function deliver($id, $famille_id = null) {
         global $wpdb;
         $row = self::get($id);
         if (!$row) return new WP_Error('proposition_introuvable', 'Proposition introuvable');
         if (!is_email($row->supplier_email)) return new WP_Error('adresse_invalide', 'Adresse invalide');
-        $file = self::build_file($row);
+        $snapshot = self::sent_file($row);
+        $file = $snapshot !== '' ? $snapshot : self::build_file($row);
         if (is_wp_error($file)) return new WP_Error('fichier_indisponible', 'Fichier indisponible');
 
         // La copie suit le réglage en vigueur à l'envoi (relance comprise),
@@ -666,7 +724,7 @@ class Psc_Menu_Propositions {
         $copie   = self::copie();
         $headers = ($copie !== '' && strcasecmp($copie, (string) $row->supplier_email) !== 0) ? array('Cc: ' . $copie) : array();
         $sent = Psc_Mailer::send_raw($row->supplier_email, (string) $row->email_subject, (string) $row->email_body, array($file), $headers);
-        self::discard_file($file);
+        if ($snapshot === '') self::discard_file($file);
         if (!$sent) return new WP_Error('mail_refuse', 'Envoi refusé');
 
         $now = current_time('mysql');

@@ -149,3 +149,6 @@ jobs:
 
       - name: Teste les champs IBAN des trois formulaires
         run: npm run test:banking
+
+      - name: Teste le motif des téléphones (drapeaux u et v)
+        run: npm run test:tel-pattern

@@ -86,11 +86,16 @@ class Psc_Supplier_Orders {
         }
 
         if (!empty($jours_dates)) {
+            // Familles désactivées comprises : leurs enfants restent
+            // attendus et facturés, seuls la connexion et les e-mails sont
+            // coupés. L'année est celle du premier jour ouvert et non du
+            // lundi : la semaine de la rentrée commence souvent avant la
+            // date de début de l'année (RES-06).
             $children = $wpdb->get_results(
                 "SELECT c.id, c.sans_porc, c.vegan
                  FROM $t_child c
                  JOIN $t_par p ON p.id = c.parent_id
-                 WHERE p.active = 1 AND " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date($semaine))
+                 WHERE " . Psc_School_Years::inscrit_sql('c.id', Psc_School_Years::id_for_date(reset($jours_dates)))
             );
             if ($children) {
                 $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
@@ -189,7 +194,7 @@ class Psc_Supplier_Orders {
         if (!$supplier_email || !is_email($supplier_email)) {
             return new WP_Error(
                 'psc_no_supplier_email',
-                __("Aucune adresse e-mail fournisseur n'est configurée (Périscolaire > Commande fournisseur > Réglages).", 'periscolaire-registration')
+                __("Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages).", 'periscolaire-registration')
             );
         }
 
@@ -265,12 +270,12 @@ class Psc_Supplier_Orders {
 
         $children = $wpdb->get_results($wpdb->prepare(
             "SELECT c.id AS child_id, c.nom AS child_nom, c.prenom AS child_prenom,
-                    p.id AS parent_id, p.email, p.nom AS parent_nom
+                    p.id AS parent_id, p.email, p.second_parent_email, p.nom AS parent_nom, p.active AS parent_active
              FROM $t_child c
              JOIN $t_par p ON p.id = c.parent_id
              JOIN $t_cy cy ON cy.child_id = c.id AND cy.school_year_id = %d
              WHERE cy.classe = %s
-               AND cy.statut = 'inscrit' AND p.active = 1
+               AND cy.statut = 'inscrit'
              ORDER BY p.email, c.nom",
             $year_id, $classe
         ));
@@ -299,8 +304,10 @@ class Psc_Supplier_Orders {
      * exception de RETRAIT pour chaque enfant concerné (elles ne seront
      * jamais facturées) et notifie chaque famille par e-mail avec le motif
      * indiqué. La mairie n'est pas soumise au verrou de 48 h — elle annule
-     * au dernier moment. Renvoie le nombre d'enfants concernés, ou
-     * WP_Error si la date est invalide.
+     * au dernier moment. Seules les familles dont l'enfant a bien perdu sa
+     * cantine sont prévenues. Renvoie array('annules' => enfants retirés,
+     * 'refus' => retraits non enregistrés, 'mails_echoues' => e-mails
+     * refusés), ou WP_Error si la date ou le motif manque.
      */
     public static function cancel_class_meals($date, $classe, $reason) {
         $date = psc_valid_date($date);
@@ -313,36 +320,40 @@ class Psc_Supplier_Orders {
         }
 
         $rows = self::cantine_registrations_for_class_day($date, $classe);
-        if (empty($rows)) {
-            return 0;
-        }
+        $result = array('annules' => 0, 'refus' => 0, 'mails_echoues' => 0);
 
+        // Une exception de retrait par (enfant, date), sur le créneau du midi
+        // de l'enfant (cantine ou midi sans repas) : la résolution repasse à
+        // false, la facturation et les listes s'ajustent seules.
         $by_family = array();
         foreach ($rows as $r) {
+            $written = Psc_Planning::toggle_exception((int) $r->child_id, $date, $r->service, false, true);
+            if (!in_array($written['status'] ?? '', array('added', 'removed'), true)) {
+                $result['refus']++;
+                continue;
+            }
+            $result['annules']++;
+            // Repas retiré aussi pour une famille désactivée (il était
+            // commandé), sans e-mail.
+            if (empty($r->parent_active)) continue;
             if (!isset($by_family[$r->parent_id])) {
                 $by_family[$r->parent_id] = array(
-                    'email' => $r->email,
-                    'nom'   => $r->parent_nom,
+                    'email'  => $r->email,
+                    'emails' => psc_family_emails($r, 'fermeture'),
+                    'nom'    => $r->parent_nom,
                     'items' => array(),
                 );
             }
             $by_family[$r->parent_id]['items'][] = $r;
         }
 
-        // Une exception de retrait par (enfant, date), sur le créneau du midi
-        // de l'enfant (cantine ou midi sans repas) : la résolution repasse à
-        // false, la facturation et les listes s'ajustent seules.
-        foreach ($rows as $r) {
-            Psc_Planning::toggle_exception((int) $r->child_id, $date, $r->service, false, true);
-        }
-
         $classe_labels = Psc_School_Years::classe_options();
         $classe_label  = ($classe === '') ? __('Non renseignée', 'periscolaire-registration') : ($classe_labels[$classe] ?? $classe);
 
         foreach ($by_family as $fam) {
-            Psc_Mailer::send_cantine_cancelled($fam, $date, $classe_label, $reason);
+            if (!Psc_Mailer::send_cantine_cancelled($fam, $date, $classe_label, $reason)) $result['mails_echoues']++;
         }
 
-        return count($rows);
+        return $result;
     }
 }

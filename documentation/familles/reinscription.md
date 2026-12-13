@@ -16,9 +16,9 @@ La réinscription n'est possible que pendant la campagne ouverte par la mairie. 
 
    ![Écran de réinscription montrant les enfants à confirmer et le dépôt d'un nouveau justificatif](../assets/screenshots/reinscription-fenetre.png)
 
-Un enfant en fin de cycle périscolaire est indiqué comme tel et ne peut pas être réinscrit.
+Un enfant en fin de cycle périscolaire est indiqué comme tel et ne peut pas être réinscrit. Si la classe de votre enfant pour l’année en cours n’est pas connue, l’écran vous invite à contacter la mairie, qui se charge de sa réinscription.
 
-Si vous décochez **Réinscrire** pour un enfant déjà réinscrit, puis confirmez, sa réinscription pour l'année qui vient est retirée, avec le justificatif déposé pour cette année. La mairie en est informée. Tant que la réinscription est ouverte, vous pouvez le réinscrire de nouveau.
+Si vous décochez **Réinscrire** pour un enfant déjà réinscrit, puis confirmez, sa réinscription pour l'année qui vient est retirée, avec le justificatif déposé pour cette année. La mairie en est informée. Tant que la réinscription est ouverte, vous pouvez le réinscrire de nouveau. Un enfant décoché qui n'était pas encore réinscrit est noté comme ne revenant pas l'année suivante : la mairie le retrouve ainsi au moment de préparer la rentrée.
 
 ## Résultat attendu
 

@@ -8,15 +8,20 @@ if (!defined('ABSPATH')) exit;
  * @var string $psc_msg
  * @var string $generated_key
  * @var array  $rechiffre
+ * @var array  $retention Rapport de Psc_Retention::run().
  */
+// Valeurs illisibles laissées intactes par le rechiffrement (détail à l'étape 3).
+$psc_illisibles = $rechiffre['il'] > 0
+    ? ' ' . sprintf(/* translators: %d: nombre de valeurs */ __('%d valeur(s) illisible(s) laissée(s) intacte(s) : voir l’étape 3.', 'periscolaire-registration'), $rechiffre['il'])
+    : '';
 $psc_notices = array(
     'sauvegarde_ok'           => array('success', __('Sauvegarde confirmée pour cette version.', 'periscolaire-registration')),
     'sauvegarde_requise'      => array('error', __('Confirmez d’abord la sauvegarde (étape 1).', 'periscolaire-registration')),
     'base_ok'                 => array('success', __('La base de données est à jour.', 'periscolaire-registration')),
     'base_echec'              => array('error', __('La mise à jour de la base ne s’est pas terminée : voir l’étape 2.', 'periscolaire-registration')),
     'cle_en_base'             => array('error', __('La clé est encore dans la base : déclarez PSC_ENCRYPTION_KEY puis redémarrez le conteneur (étape 3).', 'periscolaire-registration')),
-    'rechiffrement_ok'        => array('success', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement terminé : %d valeur(s) rechiffrée(s).', 'periscolaire-registration'), $rechiffre['n'])),
-    'rechiffrement_incomplet' => array('error', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement incomplet : %d valeur(s) en erreur. Relancez-le, les valeurs déjà rechiffrées ne sont pas retouchées.', 'periscolaire-registration'), $rechiffre['er'])),
+    'rechiffrement_ok'        => array('success', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement terminé : %d valeur(s) rechiffrée(s).', 'periscolaire-registration'), $rechiffre['n']) . $psc_illisibles),
+    'rechiffrement_incomplet' => array('error', sprintf(/* translators: %d: nombre de valeurs */ __('Rechiffrement incomplet : %d valeur(s) en erreur. Relancez-le, les valeurs déjà rechiffrées ne sont pas retouchées.', 'periscolaire-registration'), $rechiffre['er']) . $psc_illisibles),
     'modeles_ok'              => array('success', __('Modèles d’e-mails notés comme relus.', 'periscolaire-registration')),
     'recette_ok'              => array('success', __('Recette enregistrée.', 'periscolaire-registration')),
 );
@@ -173,7 +178,7 @@ $psc_rows = array(
     'confidentialite' => array(__('Responsable du traitement renseigné (Réglages › Confidentialité).', 'periscolaire-registration'), 'admin.php?page=psc_settings#psc-confidentialite'),
     'annee_active'    => array(__('Une année scolaire est active (Année scolaire).', 'periscolaire-registration'), 'admin.php?page=psc_school_calendar_v2&tab=historique'),
     'debug_inactif'   => array(__('Mode debug de suppression des factures désactivé.', 'periscolaire-registration'), ''),
-    'modeles'         => array(__('Nouveaux modèles d’e-mails relus (dont « Réinscription retirée par la famille »).', 'periscolaire-registration'), 'admin.php?page=psc_email_templates'),
+    'modeles'         => array(__('Modèles d’e-mails relus pour cette version (modèles ajoutés ou modifiés compris).', 'periscolaire-registration'), 'admin.php?page=psc_email_templates'),
 );
 ?>
 <ul>
@@ -211,5 +216,47 @@ $psc_rows = array(
 </fieldset>
 <?php submit_button(__('Enregistrer la recette', 'periscolaire-registration'), 'secondary', 'submit', false, array('data-testid' => 'maintenance-recette-submit')); ?>
 </form>
+</section>
+
+<section aria-labelledby="psc-m-retention" data-testid="maintenance-retention">
+<h2 id="psc-m-retention"><?php esc_html_e('Conservation des données', 'periscolaire-registration'); ?></h2>
+<p><?php esc_html_e('Simulation, sans rien supprimer : pour chaque catégorie, les lignes que la purge automatique supprimera à son prochain passage. Les purges s’exécutent d’elles-mêmes ; cette page ne les déclenche pas.', 'periscolaire-registration'); ?></p>
+<table class="widefat striped">
+<caption><?php esc_html_e('Durées de conservation et prochaines purges', 'periscolaire-registration'); ?></caption>
+<thead>
+<tr>
+<th scope="col"><?php esc_html_e('Catégorie', 'periscolaire-registration'); ?></th>
+<th scope="col"><?php esc_html_e('Durée', 'periscolaire-registration'); ?></th>
+<th scope="col"><?php esc_html_e('Lignes concernées', 'periscolaire-registration'); ?></th>
+<th scope="col"><?php esc_html_e('Prochaine exécution', 'periscolaire-registration'); ?></th>
+</tr>
+</thead>
+<tbody>
+<?php foreach ($retention['categories'] as $psc_cat): ?>
+<tr data-testid="maintenance-retention-<?php echo esc_attr($psc_cat['key']); ?>">
+<th scope="row"><?php echo esc_html($psc_cat['label']); ?></th>
+<td><?php echo esc_html($psc_cat['duration']); ?><br><span class="description"><?php echo esc_html($psc_cat['reason']); ?></span></td>
+<td><?php
+if (!$psc_cat['enabled']) {
+    esc_html_e('Sans purge propre', 'periscolaire-registration');
+} elseif (in_array($psc_cat['key'], $retention['errors'], true)) {
+    esc_html_e('Comptage impossible', 'periscolaire-registration');
+} else {
+    echo esc_html(number_format_i18n((int) $psc_cat['examined']));
+}
+?></td>
+<td><?php
+if (!$psc_cat['enabled']) {
+    echo '—';
+} elseif ($psc_cat['next_run'] === null) {
+    esc_html_e('Non planifiée', 'periscolaire-registration');
+} else {
+    echo esc_html(wp_date(__('d/m/Y à H:i', 'periscolaire-registration'), (int) $psc_cat['next_run']));
+}
+?></td>
+</tr>
+<?php endforeach; ?>
+</tbody>
+</table>
 </section>
 </div>

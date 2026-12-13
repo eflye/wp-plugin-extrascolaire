@@ -19,7 +19,7 @@ Connectez-vous avec un rôle autorisé à gérer les réglages. Décidez des mon
    ![Écran « Tarifs des prestations » affichant les six lignes de tarifs et leurs montants en euros](../assets/screenshots/services-tarifs.png)
 
    !!! note "Comment une journée est facturée"
-        La même règle sert aux factures, aux estimations du portail, aux récapitulatifs envoyés aux familles, à l'export CSV et aux effectifs du calendrier :
+        La même règle sert aux factures, aux estimations du portail, aux récapitulatifs envoyés aux familles et à l'export CSV (les effectifs du calendrier, eux, comptent les enfants présents sur chaque créneau) :
 
         - une journée est **complète** quand l'enfant a la garderie du matin, le midi (cantine, ou cantine sans repas) et la garderie du soir, quelle que soit la façon dont la famille les a déclarés (forfait ou cases séparées) ;
         - une journée complète est facturée au prix du **forfait journée**, ou du **forfait sans repas** pour un enfant « cantine sans repas », sans jamais dépasser la somme des trois prestations au tarif unitaire ;
@@ -33,7 +33,7 @@ Connectez-vous avec un rôle autorisé à gérer les réglages. Décidez des mon
 4. Cliquez sur **Enregistrer les réglages**. Au-delà du délai avant le jour concerné, les familles ne peuvent plus modifier leur planning ni utiliser **Annulation / signalement d'absence**. La mairie peut toujours corriger une réservation depuis le backoffice.
 
    Le délai se compte depuis le début du jour concerné (minuit), en heures réellement écoulées. Le planning des familles affiche l'heure limite exacte (« Modifiable jusqu'au… ») : c'est bien l'instant où le jour se verrouille. Les week-ends de changement d'heure, cette limite peut tomber à 23:00 ou à 01:00 au lieu de minuit.
-5. Si nécessaire, ajustez aussi le préavis propre à l'année active depuis la page [Année scolaire](annee-scolaire.md) : ce réglage de planning s'applique alors à cette année.
+5. Le préavis est enregistré dans l'année scolaire active : c'est la même valeur que le **Préavis de modification** de la page [Année scolaire](annee-scolaire.md), modifiable depuis l'un ou l'autre écran. Une nouvelle année reprend le préavis en vigueur à sa création.
 
 ## Résultat attendu
 

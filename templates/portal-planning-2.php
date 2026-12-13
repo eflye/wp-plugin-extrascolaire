@@ -26,7 +26,6 @@ $psc_active_child_id = isset($psc_v2['active_child']) ? (int) $psc_v2['active_ch
 $psc_cells = isset($psc_v2['cells']['cells']) ? $psc_v2['cells']['cells'] : array();
 $psc_all_patterns = isset($psc_v2['patterns']) ? $psc_v2['patterns'] : array();
 $psc_year_key   = $psc_year ? $psc_year->year_key : '';
-$psc_show_both  = !empty($psc_portal_tabs['cantine']);
 $psc_services   = $services;
 $psc_short      = psc_service_short_labels();
 
@@ -95,6 +94,15 @@ $psc_without_meal_columns['FORF'] = array(
 $psc_v2_boot['columns'] = $psc_columns;
 $psc_v2_boot['without_meal_columns'] = $psc_without_meal_columns;
 $psc_display_columns = $psc_active_sans_repas ? $psc_without_meal_columns : $psc_columns;
+// Grille du mois : colonnes du midi d'après le statut de chacun de ses jours
+// (même règle que monthMealColumns() dans planning-2.js).
+$psc_month_sans_repas = array_map(function ($day) { return !empty($day['sans_repas']); }, $psc_cells);
+$psc_exc_has_cant = $psc_month_sans_repas ? in_array(false, $psc_month_sans_repas, true) : !$psc_active_sans_repas;
+$psc_exc_has_msr  = $psc_month_sans_repas ? in_array(true, $psc_month_sans_repas, true) : $psc_active_sans_repas;
+$psc_exc_hidden = function ($code) use ($psc_exc_has_cant, $psc_exc_has_msr) {
+    return ($code === 'CANT' && !$psc_exc_has_cant) || ($code === 'MSR' && !$psc_exc_has_msr);
+};
+$psc_exc_columns = $psc_exc_has_msr && !$psc_exc_has_cant ? $psc_without_meal_columns : $psc_columns;
 $psc_active_classe = Psc_School_Years::classe_for($psc_active_child_id);
 $psc_active_month = $psc_year_summary['months'][$psc_month_key]['per_child'][$psc_active_child_id] ?? array('days' => 0, 'amount' => 0.0);
 $psc_active_year = $psc_year_summary['year']['per_child'][$psc_active_child_id] ?? array('days' => 0, 'amount' => 0.0);
@@ -178,7 +186,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
   <div class="psc-planning-panels">
     <?php /* c. Étape 1 — rythme habituel (panneau gauche) */ ?>
     <div class="psc-planning-panel" data-testid="panel-rythme">
-      <div class="psc-panel-step psc-panel-step--gold"><?php esc_html_e('Étape 1 — toute l\'année', 'periscolaire-registration'); ?></div>
+      <div class="psc-panel-step"><?php esc_html_e('Étape 1 — toute l\'année', 'periscolaire-registration'); ?></div>
       <div class="psc-panel-title"><?php /* translators: %s : prénom de l'enfant */ echo esc_html(sprintf(__('Rythme habituel — %s', 'periscolaire-registration'), $psc_active_name)); ?></div>
       <p class="psc-panel-sub">
         <?php /* translators: %s : mois et année de fin de l'année scolaire */ echo esc_html(sprintf(__('S\'applique à chaque semaine d\'école jusqu\'en %s, vacances exclues.', 'periscolaire-registration'), $psc_year ? date_i18n('F Y', strtotime($psc_year->date_end)) : '')); ?>
@@ -232,7 +240,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
     <div class="psc-planning-panel psc-planning-panel--flush" data-testid="panel-exceptions">
       <div class="psc-exc-head">
         <div>
-          <div class="psc-panel-step psc-panel-step--gold"><?php esc_html_e('Étape 2 — Ajuster le planning', 'periscolaire-registration'); ?></div>
+          <div class="psc-panel-step"><?php esc_html_e('Étape 2 — Ajuster le planning', 'periscolaire-registration'); ?></div>
           <div class="psc-panel-title psc-exc-month" data-exc-month><?php echo esc_html($psc_month_label); ?></div>
           <p class="psc-portal-intro-sub"><?php esc_html_e('Ajustez votre planning jusqu’à', 'periscolaire-registration'); ?> <strong><?php /* translators: %s : nombre d'heures du délai de modification */ echo esc_html(sprintf(__('%s heures avant le jour concerné', 'periscolaire-registration'), psc_lock_hours())); ?></strong>. <?php esc_html_e('Ensuite, contactez la mairie.', 'periscolaire-registration'); ?></p>
         </div>
@@ -256,8 +264,8 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
           <tr>
             <th scope="col" class="psc-exc-day-col"><?php esc_html_e('Jour', 'periscolaire-registration'); ?></th>
             <?php foreach ($psc_column_order as $code): ?>
-            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo ($psc_active_sans_repas ? $code === 'CANT' : $code === 'MSR') ? ' hidden' : ''; ?> title="<?php echo esc_attr($psc_display_columns[$code]['title']); ?>">
-              <span data-column-label><?php echo esc_html($psc_display_columns[$code]['label']); ?></span><br><span class="psc-exc-price"><?php echo esc_html(number_format_i18n($psc_display_columns[$code]['price'], 2)); ?> €</span>
+            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?> title="<?php echo esc_attr($psc_exc_columns[$code]['title']); ?>">
+              <span data-column-label><?php echo esc_html($psc_exc_columns[$code]['label']); ?></span><br><span class="psc-exc-price"><?php echo esc_html(number_format_i18n($psc_exc_columns[$code]['price'], 2)); ?> €</span>
             </th>
             <?php endforeach; ?>
           </tr>
@@ -275,7 +283,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                     return $psc_cells[$d]['services'][$code]['declared'];
                 })) === count($exc_dates);
             ?>
-            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo ($psc_active_sans_repas ? $code === 'CANT' : $code === 'MSR') ? ' hidden' : ''; ?>>
+            <th scope="col" data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?>>
               <button type="button" class="psc-exc-tout"
                       data-service="<?php echo esc_attr($code); ?>"
                       data-testid="exc-tout-<?php echo esc_attr($code); ?>"
@@ -303,7 +311,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                 elseif ($cell['exception_value'] === false) $state = 'remove';
                 elseif ($cell['origin'] === 'pattern') $state = 'pattern';
             ?>
-            <td data-service-column="<?php echo esc_attr($code); ?>"<?php echo ($psc_active_sans_repas ? $code === 'CANT' : $code === 'MSR') ? ' hidden' : ''; ?>>
+            <td data-service-column="<?php echo esc_attr($code); ?>"<?php echo $psc_exc_hidden($code) ? ' hidden' : ''; ?>>
               <button type="button"
                       class="psc-exc-cell psc-exc-<?php echo esc_attr($state); ?>"
                       data-date="<?php echo esc_attr($date); ?>"
@@ -311,7 +319,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                       data-state="<?php echo esc_attr($state); ?>"
                       data-testid="exc-<?php echo esc_attr($date); ?>-<?php echo esc_attr($code); ?>"
                       aria-pressed="<?php echo $cell['declared'] ? 'true' : 'false'; ?>"
-                      title="<?php echo esc_attr($cell['locked'] ? __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration') : psc_lock_message($date)); ?>"
+                      title="<?php echo esc_attr($day['locked'] ? __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration') : $day['lock_message']); ?>"
                       <?php disabled($day['locked'] || $cell['closed']); ?>>
                 <span class="screen-reader-text">
                   <?php
@@ -319,6 +327,8 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                   elseif ($state === 'add') esc_html_e('Ajout exceptionnel', 'periscolaire-registration');
                   elseif ($state === 'remove') esc_html_e('Retiré ce jour-là', 'periscolaire-registration');
                   else esc_html_e('Non déclaré', 'periscolaire-registration');
+                  if ($day['locked']) echo ' — ' . esc_html__('Verrouillé (délai de modification dépassé)', 'periscolaire-registration');
+                  elseif ($cell['closed']) echo ' ' . esc_html__('Cette prestation est fermée ce jour-là. Contactez la mairie.', 'periscolaire-registration');
                   ?>
                 </span>
                 <span class="psc-exc-glyph" aria-hidden="true"><?php echo ($state === 'pattern' || $state === 'add') ? '✓' : ($state === 'remove' ? '–' : ''); ?></span>
@@ -335,7 +345,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
         <span><span class="psc-exc-swatch psc-exc-pattern" aria-hidden="true"></span> <?php esc_html_e('Rythme habituel', 'periscolaire-registration'); ?></span>
         <span><span class="psc-exc-swatch psc-exc-add" aria-hidden="true"></span> <?php esc_html_e('Ajout exceptionnel', 'periscolaire-registration'); ?></span>
         <span><span class="psc-exc-swatch psc-exc-remove" aria-hidden="true"></span> <?php esc_html_e('Retiré ce jour-là', 'periscolaire-registration'); ?></span>
-        <span><span class="psc-exc-swatch psc-exc-locked" aria-hidden="true"></span> <?php esc_html_e('Verrouillé (48 h)', 'periscolaire-registration'); ?></span>
+        <span><span class="psc-exc-swatch psc-exc-locked" aria-hidden="true"></span> <?php esc_html_e('Verrouillé (délai dépassé)', 'periscolaire-registration'); ?></span>
       </div>
     </div>
   </div>

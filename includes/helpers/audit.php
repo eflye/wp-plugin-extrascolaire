@@ -38,6 +38,11 @@ function psc_audit_action_registry() {
         'psc_cancel_email_change' => array(
             'action' => 'famille.email_change_annule', 'categorie' => 'authentification', 'objet' => 'famille', 'niveau' => 'normal',
         ),
+        // Bouton « Confirmer » de la page ouverte par le lien envoyé à la
+        // nouvelle adresse (SAU-05) : jeton, sans session.
+        'psc_confirm_email_change' => array(
+            'action' => 'famille.email_change_confirme', 'categorie' => 'authentification', 'objet' => 'famille', 'niveau' => 'normal',
+        ),
         // Bouton « Annuler » de l'avis envoyé à l'ancienne adresse (SEC-02) :
         // jeton, sans session.
         'psc_cancel_email_change_link' => array(
@@ -109,6 +114,9 @@ function psc_audit_action_registry() {
             'action' => 'assurance.telechargement', 'categorie' => 'documents', 'objet' => 'assurance', 'niveau' => 'normal',
         ),
         'psc_parent_download_invoice' => array(
+            'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
+        ),
+        'psc_parent_download_invoice_version' => array(
             'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
         ),
         'psc_cancel_absence' => array(
@@ -433,6 +441,9 @@ function psc_audit_action_registry() {
         'psc_download_invoice' => array(
             'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
         ),
+        'psc_download_invoice_version' => array(
+            'action' => 'facture.telechargement', 'categorie' => 'documents', 'objet' => 'facture', 'niveau' => 'normal',
+        ),
         'psc_delete_invoices' => array(
             'action' => 'facture.suppression', 'categorie' => 'facturation', 'objet' => 'facture', 'niveau' => 'critique',
         ),
@@ -579,6 +590,9 @@ function psc_audit_semantic_extra() {
         // admin_post : une facture déjà envoyée dont le calcul change
         // devient une nouvelle version, l'ancienne étant archivée.
         'facture.rectification'         => array('categorie' => 'facturation', 'niveau' => 'critique'),
+        // Prélèvement activé sans mandat joint (ICS de la mairie absent ou
+        // PDF impossible à construire) : à régulariser, aucune donnée bancaire.
+        'sepa.mandat_non_genere'        => array('categorie' => 'bancaire', 'niveau' => 'critique'),
         'systeme.montee_de_version'     => array('categorie' => 'systeme', 'niveau' => 'normal'),
         // Montée de version arrêtée à une étape (Psc_Installer::run_migrations()).
         'systeme.montee_de_version_echec' => array('categorie' => 'systeme', 'niveau' => 'critique'),
@@ -644,7 +658,8 @@ function psc_audit_retention_days($niveau) {
  * d'une famille ou de ses enfants) — décide, lors de l'anonymisation d'une
  * famille supprimée, si un résumé doit être réécrit en version générique
  * ou peut rester tel quel (cf. Psc_Audit::forget_family()). Comparaison
- * insensible à la casse ; les aiguilles vides ou à un seul caractère sont
+ * insensible à la casse, sur des mots entiers (« Tom » ne correspond pas à
+ * « automatiquement ») ; les aiguilles vides ou à un seul caractère sont
  * ignorées pour éviter les faux positifs.
  */
 function psc_audit_resume_needs_redaction($resume, array $needles) {
@@ -653,7 +668,8 @@ function psc_audit_resume_needs_redaction($resume, array $needles) {
     foreach ($needles as $needle) {
         $needle = trim((string) $needle);
         if (mb_strlen($needle) < 2) continue;
-        if (mb_stripos($resume, $needle) !== false) return true;
+        $pattern = '/(?<![\p{L}\p{N}])' . preg_quote($needle, '/') . '(?![\p{L}\p{N}])/iu';
+        if (preg_match($pattern, $resume)) return true;
     }
     return false;
 }
@@ -690,8 +706,14 @@ function psc_audit_field_policy() {
             ),
         ),
         'enfant' => array(
-            'enregistres' => array('nom', 'prenom', 'date_naissance', 'statut', 'classe', 'cantine_sans_repas'),
-            'exclus'      => array('allergies', 'food_signal', 'regime', 'remarques'),
+            'enregistres' => array('nom', 'prenom', 'date_naissance', 'classe'),
+            'exclus'      => array('food_signal'),
+        ),
+        'assurance' => array(
+            'enregistres' => array('statut'),
+        ),
+        'facture' => array(
+            'enregistres' => array('paiement_recu'),
         ),
     );
 }
@@ -775,7 +797,7 @@ function psc_audit_build_details($avant, $apres, $meta, $max_bytes = 8192) {
 /** Résumé tronqué à 255 caractères (largeur de la colonne). */
 function psc_audit_truncate_resume($resume) {
     $resume = (string) $resume;
-    return function_exists('mb_substr') ? mb_substr($resume, 0, 255) : substr($resume, 0, 255);
+    return mb_substr($resume, 0, 255);
 }
 
 /**
@@ -817,7 +839,7 @@ function psc_audit_technical_message($message) {
     $m = preg_replace('/[^\s@]+@[^\s@]+/u', '…@…', $m);
     $m = preg_replace('/\d{4,}/', '…', $m);
     $m = trim(preg_replace('/\s+/u', ' ', $m));
-    return function_exists('mb_substr') ? mb_substr($m, 0, 200) : substr($m, 0, 200);
+    return mb_substr($m, 0, 200);
 }
 
 /** Taille au-delà de laquelle le fichier de repli est archivé (une génération). */
@@ -837,7 +859,7 @@ function psc_recurring_cron_hooks() {
         'psc_purge_conversations'      => __('Purge des échanges avec les familles', 'periscolaire-registration'),
         'psc_cleanup_requests'         => __('Nettoyage des demandes d’inscription', 'periscolaire-registration'),
         'psc_cleanup_impersonations'   => __('Nettoyage des consultations « en tant que »', 'periscolaire-registration'),
-        'psc_cleanup_message_receipts' => __('Nettoyage des accusés de lecture', 'periscolaire-registration'),
+        'psc_cleanup_message_receipts' => __('Purge des messages de la mairie', 'periscolaire-registration'),
         'psc_send_scheduled_messages'  => __('Envoi des messages programmés', 'periscolaire-registration'),
         'psc_envois_reprise'           => __('Reprise des envois restés en attente', 'periscolaire-registration'),
     );

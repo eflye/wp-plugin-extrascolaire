@@ -254,6 +254,7 @@ jobs:
           wp --require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/verify-rgpd.php verify-rgpd
           wp --require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/verify-notifications.php verify-notifications
           wp --require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/verify-school-calendar.php verify-school-calendar
+          wp --require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/verify-open-day.php verify-open-day
           wp --require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/verify-performance.php verify-performance
           # Gel des factures émises face aux tarifs et statuts datés (P1-16).
           wp eval-file /var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/invoice-snapshot.php

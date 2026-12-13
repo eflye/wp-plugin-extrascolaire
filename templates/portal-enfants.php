@@ -38,7 +38,7 @@
           <span class="psc-portal-muted">—</span>
         <?php endif; ?>
       </td>
-      <td data-label="<?php esc_attr_e('Alimentation à signaler', 'periscolaire-registration'); ?>">
+      <td data-label="<?php esc_attr_e('Allergies alimentaires', 'periscolaire-registration'); ?>">
         <?php if (!empty($c->food_allergy_signal)): ?><span class="psc-badge-warn"><?php esc_html_e('Échange mairie à prévoir', 'periscolaire-registration'); ?></span><?php else: ?><span class="psc-portal-muted">—</span><?php endif; ?>
       </td>
       <td data-label="<?php esc_attr_e('Actif', 'periscolaire-registration'); ?>">
@@ -72,7 +72,7 @@
       <input type="text" id="psc-child-edit-nom" name="nom" maxlength="190" required class="psc-portal-field-underline">
 
       <label class="psc-portal-field-label" for="psc-child-edit-naissance" style="margin-top:16px;"><?php esc_html_e('Date de naissance', 'periscolaire-registration'); ?></label>
-      <input type="date" id="psc-child-edit-naissance" name="naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" class="psc-portal-field-underline">
+      <input type="date" id="psc-child-edit-naissance" name="naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" required class="psc-portal-field-underline">
 
       <label class="psc-wizard-check-line" style="margin-top:16px;"><input type="checkbox" id="psc-child-edit-food-signal" name="food_allergy_signal" value="1" data-testid="child-edit-food-signal"> <?php esc_html_e('La mairie doit échanger avec nous au sujet de l’alimentation de cet enfant', 'periscolaire-registration'); ?></label>
 
@@ -135,7 +135,7 @@ if ($psc_active_year) {
             <?php esc_html_e('le', 'periscolaire-registration'); ?> <?php echo esc_html(date_i18n('d/m/Y', strtotime($psc_a->uploaded_at))); ?>
             — <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=psc_parent_download_assurance&child_id=' . $c->id), 'psc_parent_download_assurance_' . $c->id)); ?>" target="_blank" rel="noopener" data-testid="assurance-view-<?php echo esc_attr($c->id); ?>"><?php esc_html_e('Voir le fichier', 'periscolaire-registration'); ?></a>
           <?php else: ?>
-            <span class="psc-badge-warn" data-testid="assurance-status-<?php echo esc_attr($c->id); ?>"><?php esc_html_e('Manquante', 'periscolaire-registration'); ?></span>
+            <span class="psc-badge-warn" data-testid="assurance-status-<?php echo esc_attr($c->id); ?>"><?php echo esc_html(Psc_Assurances::status_label('missing')); ?></span>
           <?php endif; ?>
           </span>
         </td>
@@ -151,7 +151,7 @@ if ($psc_active_year) {
 
 <div id="psc-assurance-upload-modal" class="psc-portal-modal-overlay" hidden data-testid="assurance-upload-modal">
   <div class="psc-portal-modal" role="dialog" aria-modal="true" aria-labelledby="psc-assurance-upload-title" tabindex="-1">
-    <h3 class="psc-portal-modal-title" id="psc-assurance-upload-title"><?php esc_html_e("Justificatif d'assurance scolaire (PDF)", 'periscolaire-registration'); ?></h3>
+    <h3 class="psc-portal-modal-title" id="psc-assurance-upload-title"><?php echo esc_html(Psc_Assurances::upload_field_label()); ?></h3>
     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" enctype="multipart/form-data" data-testid="assurance-upload-form">
       <?php wp_nonce_field('psc_parent_upload_assurance'); psc_parent_nonce_field('psc_parent_upload_assurance'); ?>
       <input type="hidden" name="action" value="psc_parent_upload_assurance">
@@ -199,7 +199,7 @@ if ($psc_active_year) {
       </div>
       <div>
         <label class="psc-portal-field-label" for="psc-new-classe"><?php esc_html_e('Classe', 'periscolaire-registration'); ?></label>
-        <select id="psc-new-classe" name="new_classe" class="psc-portal-field-underline">
+        <select id="psc-new-classe" name="new_classe" required class="psc-portal-field-underline">
           <?php foreach (Psc_School_Years::classe_options() as $v => $l): ?>
           <option value="<?php echo esc_attr($v); ?>"><?php echo esc_html($l); ?></option>
           <?php endforeach; ?>
@@ -207,10 +207,10 @@ if ($psc_active_year) {
       </div>
       <div>
         <label class="psc-portal-field-label" for="psc-new-naissance"><?php esc_html_e('Date de naissance', 'periscolaire-registration'); ?></label>
-        <input id="psc-new-naissance" type="date" name="new_naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" class="psc-portal-field-underline">
+        <input id="psc-new-naissance" type="date" name="new_naissance" max="<?php echo esc_attr(psc_child_birthdate_max()); ?>" required class="psc-portal-field-underline">
       </div>
       <div>
-        <label class="psc-portal-field-label" for="psc-new-assurance-file"><?php esc_html_e("Justificatif d'assurance scolaire (PDF)", 'periscolaire-registration'); ?></label>
+        <label class="psc-portal-field-label" for="psc-new-assurance-file"><?php echo esc_html(Psc_Assurances::upload_field_label()); ?></label>
         <input id="psc-new-assurance-file" type="file" name="new_assurance_file" accept=".pdf,.jpg,.jpeg,.png" required class="psc-portal-field-underline">
       </div>
       <div>
@@ -222,8 +222,21 @@ if ($psc_active_year) {
       </div>
       <div style="grid-column: 1 / -1;">
         <label><input type="checkbox" name="new_food_signal" value="1"> <strong style="font-weight:600;"><?php esc_html_e('La mairie doit échanger avec nous au sujet de l’alimentation de cet enfant', 'periscolaire-registration'); ?></strong></label>
-        <p class="psc-portal-field-help" style="font-size:11px;color:#665F58;margin:6px 0 0;"><?php esc_html_e('Ne renseignez aucun détail médical ici. La mairie décidera ensuite, si nécessaire, du statut « cantine sans repas ».', 'periscolaire-registration'); ?></p>
+        <p class="psc-portal-field-help"><?php esc_html_e('Ne renseignez aucun détail médical ici. La mairie décidera ensuite, si nécessaire, du statut « cantine sans repas ».', 'periscolaire-registration'); ?></p>
       </div>
+      <?php $psc_sibling_pickups = Psc_Pickup_Persons::distinct_for_children(array_keys($psc_pickup_map ?? array())); ?>
+      <?php if ($psc_sibling_pickups): ?>
+      <div style="grid-column: 1 / -1;">
+        <label for="psc-new-copy-pickups"><input id="psc-new-copy-pickups" type="checkbox" name="new_copy_pickups" value="1" checked aria-describedby="psc-new-copy-pickups-help" data-testid="add-child-copy-pickups"> <strong style="font-weight:600;"><?php esc_html_e('Reprendre les personnes autorisées de la fratrie', 'periscolaire-registration'); ?></strong></label>
+        <p class="psc-portal-field-help" id="psc-new-copy-pickups-help"><?php
+          echo esc_html(sprintf(
+              /* translators: %s: liste des personnes autorisées (prénom nom), séparées par des virgules */
+              __('Personnes déjà autorisées à récupérer ses frères et sœurs à la garderie du soir : %s. Vous pourrez ensuite modifier sa liste dans « Habilitations ».', 'periscolaire-registration'),
+              implode(', ', array_map(function ($p) { return trim($p->prenom . ' ' . $p->nom); }, $psc_sibling_pickups))
+          ));
+        ?></p>
+      </div>
+      <?php endif; ?>
     </div>
     <button type="submit" class="psc-portal-btn-gold"><?php esc_html_e('Ajouter', 'periscolaire-registration'); ?></button>
   </form>

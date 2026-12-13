@@ -115,7 +115,7 @@ class Psc_Email_Templates {
                 'subject' => __('[{{site}}] Échange à prévoir sur l’alimentation — {{child}}', 'periscolaire-registration'),
                 'body'    => __("La famille de {{child}} demande un échange oral avec le service périscolaire au sujet de l'alimentation. Merci de la contacter ; si nécessaire, activez ensuite le statut « cantine sans repas ». Aucun détail médical n'est transmis par cet e-mail.", 'periscolaire-registration'),
                 'vars'    => array('{{site}}', '{{child}}'),
-                'note'    => __('La description saisie par la famille et les coordonnées de contact sont ajoutées automatiquement.', 'periscolaire-registration'),
+                'note'    => __('Le nom de l’enfant, sa classe et les coordonnées de la famille sont ajoutés automatiquement. Aucun détail médical n’est saisi par la famille.', 'periscolaire-registration'),
             ),
             'reinscription_retrait' => array(
                 'label'   => __('Réinscription retirée par la famille', 'periscolaire-registration'),
@@ -130,6 +130,13 @@ class Psc_Email_Templates {
                 'body'    => __("Une demande d'inscription au service périscolaire vient d'être déposée avec cette adresse e-mail.\n\nPour la transmettre à la mairie, confirmez votre adresse en cliquant sur le bouton ci-dessous.", 'periscolaire-registration'),
                 'vars'    => array('{{site}}'),
                 'note'    => __('Le bouton de confirmation et la durée de validité sont ajoutés automatiquement.', 'periscolaire-registration'),
+            ),
+            'assurance_rejected' => array(
+                'label'   => __('Justificatif d\'assurance refusé', 'periscolaire-registration'),
+                'subject' => __('[{{site}}] Justificatif d\'assurance à remplacer — {{child}}', 'periscolaire-registration'),
+                'body'    => __("La mairie n'a pas pu accepter le justificatif d'assurance scolaire déposé pour {{child}} pour l'année {{annee}}.\n\nDéposez un nouveau justificatif depuis « Mes enfants » dans votre espace famille. Les inscriptions de {{child}} restent bloquées jusqu'à son acceptation.", 'periscolaire-registration'),
+                'vars'    => array('{{site}}', '{{child}}', '{{annee}}'),
+                'note'    => __('Envoyé au titulaire du foyer quand la mairie refuse un justificatif (jamais à une famille désactivée). Le motif du refus et le bouton vers « Mes enfants » sont ajoutés automatiquement.', 'periscolaire-registration'),
             ),
             'request_rejected' => array(
                 'label'   => __('Rejet de demande d\'inscription', 'periscolaire-registration'),
@@ -177,7 +184,11 @@ class Psc_Email_Templates {
                 // Défaut antérieur à la 5.34.0 (cf. get_all()).
                 'retired_bodies' => array("La mairie vous a répondu dans votre espace famille.\n\nAucun contenu n'est reproduit ici : consultez le message directement dans votre espace."),
                 'vars'    => array('{{site}}'),
-                'note'    => __('Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Inclure le texte des messages » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre », qui connecte la famille pendant 72 heures.', 'periscolaire-registration'),
+                'note'    => sprintf(
+                    /* translators: %d: durée de validité du bouton, en heures. */
+                    _n('Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille » (« Voir l’échange » si l’échange est clos), qui connecte la famille pendant %d heure.', 'Ajoutés automatiquement sous ce texte : le sujet et le texte des messages non lus (si « Texte des messages dans les e-mails » est coché dans Réglages ; jamais les pièces jointes), puis le bouton « Répondre dans mon espace famille » (« Voir l’échange » si l’échange est clos), qui connecte la famille pendant %d heures.', max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS)), 'periscolaire-registration'),
+                    max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS))
+                ),
             ),
             'conversation_mairie' => array(
                 'label'   => __('Échange famille — nouveau message d’une famille', 'periscolaire-registration'),

@@ -31,6 +31,12 @@ if (!defined('ABSPATH')) exit;
  *
  * Aucune adresse n'est stockée : elle est relue au moment de l'envoi par
  * l'expéditeur du type d'objet (cf. sender()).
+ *
+ * Horodatage : created_at, updated_at et accepte_at sont en UTC
+ * (gmdate()), par exception à AGENTS §4.1 : ce sont des colonnes
+ * techniques comparées aux seuils de reprise et de purge, eux aussi en
+ * UTC. Les convertir au fuseau du site (get_date_from_gmt()) avant tout
+ * affichage.
  */
 class Psc_Envois {
 
@@ -64,7 +70,7 @@ class Psc_Envois {
     }
 
     public static function cron_schedules($schedules) {
-        $schedules['psc_quart_heure'] = array('interval' => 15 * MINUTE_IN_SECONDS, 'display' => 'Toutes les 15 minutes');
+        $schedules['psc_quart_heure'] = array('interval' => 15 * MINUTE_IN_SECONDS, 'display' => __('Toutes les 15 minutes', 'periscolaire-registration'));
         return $schedules;
     }
 

@@ -17,10 +17,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { APP_BASE, ENGINE, CONTAINER, MAILPIT_API } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
@@ -57,6 +59,7 @@ function cleanup(): void {
     $wpdb->delete(psc_table('school_calendar'), array('label' => 'e2e-menu-choix'));
     require_once ABSPATH.'wp-admin/includes/user.php';
     $u = get_user_by('login', '${AGENT_LOGIN}'); if ($u) wp_delete_user((int) $u->ID);
+    ${purgeAnneeDeTestPhp(S1)}
     echo 'ok';`);
 }
 
@@ -77,7 +80,7 @@ async function expectAccessible(page: Page): Promise<void> {
   const axe = await new AxeBuilder({ page })
     .include('#wpbody-content .wrap')
     .exclude('[data-testid="choix-apercu"]')
-    .withTags(['wcag2a', 'wcag2aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(axe.violations).toEqual([]);
 }
@@ -100,7 +103,8 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     oldCopie = wpCliEval("echo get_option('psc_supplier_cc_email', '');");
     wpCliEval("delete_option('psc_supplier_cc_email'); echo 'ok';");
     // Troisième semaine du classeur fermée au calendrier scolaire (vacances).
-    wpCliEval(`global $wpdb; update_option('psc_supplier_email', '${SUPPLIER_EMAIL}'); update_option('psc_supplier_etablissement', '${ETABLISSEMENT}');
+    wpCliEval(`global $wpdb; ${anneeDeTestPhp(S1)}
+      update_option('psc_supplier_email', '${SUPPLIER_EMAIL}'); update_option('psc_supplier_etablissement', '${ETABLISSEMENT}');
       foreach (array('2090-01-23', '2090-01-24', '2090-01-26', '2090-01-27') as $d) {
         $wpdb->insert(psc_table('school_calendar'), array('jour_date' => $d, 'label' => 'e2e-menu-choix', 'is_closed' => 1, 'source' => 'manual', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));
       }
@@ -238,6 +242,26 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     expect(message!.Attachments[0].FileName).toBe('menus-fournisseur-reponse.xlsx');
     expect(message!.Attachments[0].Size).toBeGreaterThan(1000);
 
+    // Copie du fichier envoyé conservée dans le répertoire privé (MEN-06) :
+    // le suivi la restitue à l'identique, même si l'établissement change.
+    const sent = JSON.parse(wpCliEval(`$row = Psc_Menu_Propositions::get(${propositionId()}); $f = Psc_Menu_Propositions::sent_file($row);
+      echo wp_json_encode(array('prive' => strpos((string) $row->reponse_path, Psc_Menu_Propositions::DIR . '/') === 0, 'md5' => $f ? md5_file($f) : '', 'taille' => $f ? filesize($f) : 0));`));
+    expect(sent.prive).toBe(true);
+    expect(sent.taille).toBe(message!.Attachments[0].Size);
+    wpCliEval("update_option('psc_supplier_etablissement', 'Autre établissement E2E'); echo 'ok';");
+    await expect(page.getByTestId('choix-telecharger')).toHaveText('Télécharger le fichier envoyé');
+    const sentDownloadPromise = page.waitForEvent('download');
+    await page.getByTestId('choix-telecharger').click();
+    const sentDownload = await sentDownloadPromise;
+    expect(sentDownload.suggestedFilename()).toBe('menus-fournisseur-reponse.xlsx');
+    const sentSaved = path.join(mkdtempSync(path.join(tmpdir(), 'psc-choix-')), 'envoye.xlsx');
+    await sentDownload.saveAs(sentSaved);
+    expect(createHash('md5').update(readFileSync(sentSaved)).digest('hex')).toBe(sent.md5);
+    wpCliEval(`update_option('psc_supplier_etablissement', '${ETABLISSEMENT}'); echo 'ok';`);
+    // Sans jeton de sécurité, le contrôleur refuse de servir le fichier.
+    const forged = await page.request.post(`${ADMIN_BASE}/admin-post.php`, { form: { action: 'psc_download_menu_choix', id: String(propositionId()) }, maxRedirects: 0 });
+    expect(forged.headers()['content-type'] ?? '').not.toContain('spreadsheetml');
+
     /* ---------------- 5. Menus remplis, restés brouillons ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_menus&semaine_debut=${S1}`);
     // Chaque plat est rangé dans son type ; un plat complet laisse l'accompagnement vide.
@@ -259,6 +283,29 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     // La liste garde la trace de la réponse.
     await page.goto(CHOIX_URL);
     await expect(page.getByTestId(`choix-ligne-${propositionId()}`)).toContainText('Réponse envoyée, menus remplis');
+  });
+
+  test('un menu déjà envoyé et conservé n’est pas annoncé comme rempli (MEN-10)', async ({ page }) => {
+    // Les deux menus remplis par le scénario précédent sont envoyés aux
+    // familles, puis modifiés : ils diffèrent des choix.
+    wpCliEval(`global $wpdb; foreach (array('${S1}', '${S2}') as $w) { $wpdb->update(psc_table('menus'), array('lundi' => 'Menu modifié e2e', 'lundi_types' => '', 'sent_at' => current_time('mysql')), array('semaine_debut' => $w)); } echo 'ok';`);
+
+    await login(page, 'admin', 'admin');
+    await page.goto(`${CHOIX_URL}&proposition=${propositionId()}`);
+    await expect(page.getByTestId(`choix-menu-etat-${S1}`)).toHaveAttribute('data-etat', 'envoye_different');
+    await expect(page.getByTestId(`choix-menu-etat-${S2}`)).toHaveAttribute('data-etat', 'envoye_different');
+
+    // Remplacement confirmé d'une seule semaine : l'autre reste conservée.
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.getByTestId(`choix-remplacer-${S1}`).click();
+    await expect(page.getByTestId('notice-choix_menus_conserves')).toBeVisible();
+    await expect(page.getByTestId(`choix-menu-etat-${S1}`)).toHaveAttribute('data-etat', 'a_jour');
+    await expect(page.getByTestId(`choix-menu-etat-${S2}`)).toHaveAttribute('data-etat', 'envoye_different');
+
+    await page.getByTestId(`choix-remplacer-${S2}`).click();
+    await expect(page.getByTestId('notice-choix_menus_remplis')).toBeVisible();
+    await expect(page.getByTestId(`choix-menu-etat-${S2}`)).toHaveAttribute('data-etat', 'a_jour');
+    await expectAccessible(page);
   });
 
   test('un fichier qui n\'est pas un classeur est refusé, sans rien enregistrer', async ({ page }) => {

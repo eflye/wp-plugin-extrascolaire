@@ -26,6 +26,8 @@ Préparez l'année scolaire, le calendrier, les tarifs et les messages avant l'o
 
 Suivez les demandes, les absences, les menus et les documents transmis par les familles. Consultez le [Tableau de bord](gestion-quotidienne/tableau-de-bord.md). Les agents de la garderie et de la cantine utilisent l'[écran des intervenants](gestion-quotidienne/ecran-intervenants.md).
 
+Le bouton **Désactiver** de **Périscolaire › Fiches familles** coupe seulement la connexion au portail et les e-mails de la famille (menus, envoi des factures). La famille reste facturée, prélèvements compris, et les repas de ses enfants restent commandés. Pour qu'un enfant quitte le service, utilisez **Marquer sorti** dans **Périscolaire › Enfants** : il disparaît des listes actives et du planning.
+
 ## Facturation
 
 Générez les factures mensuelles et préparez les exports nécessaires au suivi des règlements. Consultez [Factures PDF](facturation/factures-pdf.md).

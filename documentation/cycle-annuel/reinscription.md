@@ -4,6 +4,8 @@
 
 Ouvrez une fenêtre pour que chaque famille confirme la réinscription de ses enfants dans la prochaine [année scolaire](../glossaire.md#annee-scolaire).
 
+La campagne vient d'abord, le [passage de classe](passage-de-classe.md) ensuite : une fois la fenêtre refermée, le récapitulatif du passage reprend la réponse de chaque famille (confirmé, retiré, sans réponse) et n'inscrit d'office que les enfants confirmés.
+
 ## Avant de commencer
 
 Créez l'année cible avec le statut **En préparation** et vérifiez la correspondance des classes. Connectez-vous ensuite avec un rôle autorisé à gérer les réglages.
@@ -16,9 +18,10 @@ Créez l'année cible avec le statut **En préparation** et vérifiez la corresp
 
    ![Écran de réinscription montrant la fenêtre ouverte, les enfants à confirmer et le dépôt d'un nouveau justificatif](../assets/screenshots/reinscription-fenetre.png)
 
-4. Un enfant en fin de cycle est signalé **Fin de cycle périscolaire** et ne peut pas être réinscrit dans l'année cible. Aucune inscription n'est créée pour lui.
-5. Si la famille décoche un enfant, celui-ci n'est pas réinscrit pour l'année cible. S'il avait déjà été réinscrit, il **perd cette inscription** : sa classe et son justificatif d'assurance de l'année cible sont retirés, l'opération est notée dans le **Journal d'audit** et la mairie reçoit l'e-mail **Réinscription retirée par la famille**. La famille peut de nouveau le confirmer tant que la fenêtre reste ouverte. Dans **Périscolaire › Enfants**, le choix **non inscrits à cette année** liste ces enfants pour l'année cible.
-6. Si une famille ne fait rien, aucun enfant ne sort automatiquement du foyer : la mairie retrouve simplement l'absence de réinscription dans le suivi de l'année cible et prend contact si nécessaire.
+4. Un enfant en fin de cycle est signalé **Fin de cycle périscolaire** et ne peut pas être réinscrit dans l'année cible. Un enfant sans classe dans l'année en cours est signalé à part : la famille est invitée à contacter la mairie. Dans les deux cas, la famille n'a pas de case à cocher, aucune inscription n'est créée pour lui et une inscription à l'année cible faite par la mairie reste en place.
+5. Si la famille décoche un enfant, celui-ci n'est pas réinscrit pour l'année cible : sa réponse est notée dans le **Journal d'audit** et il apparaîtra **Retiré par la famille** au passage de classe, avec le choix **Ne pas inscrire** proposé. S'il avait déjà été réinscrit, il **perd cette inscription** : sa classe et son justificatif d'assurance de l'année cible sont retirés, l'opération est notée dans le **Journal d'audit** et la mairie reçoit l'e-mail **Réinscription retirée par la famille**. La famille peut de nouveau le confirmer tant que la fenêtre reste ouverte. Dans **Périscolaire › Enfants**, le choix **non inscrits à cette année** liste ces enfants pour l'année cible.
+6. Si une famille ne fait rien, aucun enfant ne sort automatiquement du foyer : ses enfants apparaissent **Sans réponse** au passage de classe, où la mairie décide pour chacun (une classe ou **Ne pas inscrire**). Prenez contact avec la famille si nécessaire.
+7. Une fois la fenêtre refermée, lancez le [passage de classe](passage-de-classe.md).
 
 ## Résultat attendu
 

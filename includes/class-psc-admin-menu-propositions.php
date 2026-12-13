@@ -34,11 +34,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     /** Code de notice d'une erreur métier (cf. notices()). */
     private static function error_msg($error) {
         $code  = $error->get_error_code();
-        $known = array(
-            'psc_xlsx_format', 'psc_xlsx_taille', 'psc_xlsx_aucune_semaine', 'psc_xlsx_extension',
-            'psc_no_supplier_email', 'psc_aucun_choix', 'psc_fichier_absent', 'psc_mail_failed',
-            'psc_proposition_verrouillee', 'psc_proposition_introuvable',
-        );
+        $known = array_keys(self::notices());
         return in_array($code, $known, true) ? $code : 'choix_erreur';
     }
 
@@ -96,7 +92,16 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
     /** Message après un envoi accepté : fidèle à ce qui est arrivé aux menus. */
     private static function sent_msg($id) {
         $row = Psc_Menu_Propositions::get($id);
-        return $row && $row->statut === Psc_Menu_Propositions::MENUS_REMPLIS ? 'choix_envoyes' : 'choix_envoyes_menus_a_remplir';
+        if (!$row || $row->statut !== Psc_Menu_Propositions::MENUS_REMPLIS) return 'choix_envoyes_menus_a_remplir';
+        return self::menus_conserves($row) ? 'choix_envoyes_menus_conserves' : 'choix_envoyes';
+    }
+
+    /** Vrai si un menu déjà envoyé aux familles diffère des choix (conservé faute de confirmation). */
+    private static function menus_conserves($row) {
+        foreach (Psc_Menu_Propositions::etat_menus($row) as $info) {
+            if ($info['etat'] === 'envoye_different') return true;
+        }
+        return false;
     }
 
     public static function handle_retry() {
@@ -124,17 +129,22 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
 
         $semaine = psc_week_start(psc_post('semaine'));
         $result  = Psc_Menu_Propositions::remplir_menus($row, $semaine ? array($semaine) : array());
-        self::back(in_array('erreur', $result, true) ? 'choix_menus_erreur' : 'choix_menus_remplis', (int) $row->id);
+        if (in_array('erreur', $result, true)) self::back('choix_menus_erreur', (int) $row->id);
+        self::back(self::menus_conserves($row) ? 'choix_menus_conserves' : 'choix_menus_remplis', (int) $row->id);
     }
 
-    /** Sert le fichier du fournisseur rempli avec les choix en cours. */
+    /**
+     * Sert la copie du fichier envoyé au fournisseur (MEN-06) ; à défaut
+     * (proposition antérieure), le fichier rempli régénéré avec les choix.
+     */
     public static function handle_download() {
         self::guard('psc_download_menu_choix');
 
         $row = Psc_Menu_Propositions::get(psc_post_int('id'));
         if (!$row) self::back('psc_proposition_introuvable');
 
-        $file = Psc_Menu_Propositions::build_file($row);
+        $snapshot = Psc_Menu_Propositions::sent_file($row);
+        $file = $snapshot !== '' ? $snapshot : Psc_Menu_Propositions::build_file($row);
         if (is_wp_error($file)) self::back(self::error_msg($file), (int) $row->id);
 
         nocache_headers();
@@ -144,7 +154,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         header('Content-Disposition: attachment; filename="' . Psc_Menu_Propositions::response_name($row) . '"');
         header('Content-Length: ' . (int) filesize($file));
         readfile($file); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        Psc_Menu_Propositions::discard_file($file);
+        if ($snapshot === '') Psc_Menu_Propositions::discard_file($file);
         exit;
     }
 
@@ -164,7 +174,9 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
             'choix_enregistres'       => array('success', __('Choix enregistrés. Rien n’a été envoyé au fournisseur.', 'periscolaire-registration')),
             'choix_envoyes'           => array('success', __('Réponse envoyée au fournisseur. Les menus des semaines choisies ont été remplis ; leur envoi aux familles reste à faire depuis l’onglet Menus.', 'periscolaire-registration')),
             'choix_envoyes_menus_a_remplir' => array('warning', __('Réponse envoyée au fournisseur, mais les menus n’ont pas tous pu être remplis : utilisez « Remplir les menus avec ces choix ».', 'periscolaire-registration')),
+            'choix_envoyes_menus_conserves' => array('warning', __('Réponse envoyée au fournisseur. Un menu au moins, déjà envoyé aux familles, diffère des choix et n’a pas été remplacé : confirmez son remplacement sous la semaine concernée. Les autres menus ont été remplis.', 'periscolaire-registration')),
             'choix_menus_remplis'     => array('success', __('Menus remplis.', 'periscolaire-registration')),
+            'choix_menus_conserves'   => array('warning', __('Menus remplis, sauf un menu au moins déjà envoyé aux familles qui diffère des choix : confirmez son remplacement sous la semaine concernée.', 'periscolaire-registration')),
             'choix_supprime'          => array('success', __('Fichier supprimé. Les menus déjà remplis sont conservés.', 'periscolaire-registration')),
             'choix_fichier_manquant'  => array('error', __('Choisissez le fichier .xlsx reçu du fournisseur avant de valider.', 'periscolaire-registration')),
             'choix_non_envoyes'       => array('error', __('Les menus se remplissent après l’envoi de la réponse au fournisseur.', 'periscolaire-registration')),
@@ -174,6 +186,9 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
             /* translators: %s: taille maximale acceptée, par exemple « 10 Mo ». */
             'psc_xlsx_taille'         => array('error', sprintf(__('Le fichier est vide ou dépasse la taille maximale acceptée (%s).', 'periscolaire-registration'), size_format(self::max_upload()))),
             'psc_xlsx_extension'      => array('error', __('Les extensions PHP Zip et DOM sont requises pour lire ce fichier.', 'periscolaire-registration')),
+            'psc_xlsx_illisible'      => array('error', __('Le fichier n’a pas pu être lu.', 'periscolaire-registration')),
+            'psc_xlsx_ecriture'       => array('error', __('Le fichier rempli n’a pas pu être produit. Réessayez ; si l’erreur persiste, déposez de nouveau le fichier du fournisseur.', 'periscolaire-registration')),
+            'psc_proposition_stockage' => array('error', __('L’enregistrement a échoué : rien n’a été modifié ni envoyé au fournisseur. Réessayez.', 'periscolaire-registration')),
             'psc_xlsx_aucune_semaine' => array('error', __('Aucune semaine de menus n’a été reconnue dans ce fichier. Vérifiez qu’il s’agit bien du fichier de choix des menus du fournisseur.', 'periscolaire-registration')),
             'psc_no_supplier_email'   => array('error', $no_email),
             'psc_aucun_choix'         => array('error', __('Aucun plat n’est retenu : il n’y a rien à répondre au fournisseur.', 'periscolaire-registration')),

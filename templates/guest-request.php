@@ -118,11 +118,11 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
     </div>
 
     <div class="psc-wizard-step" data-wizard-step="1" data-testid="wizard-step-1">
-      <p class="psc-wizard-help"><?php esc_html_e('Renseignez au moins un enfant (nom, prénom). Vous pouvez préciser un régime alimentaire, des allergies et le rythme habituel prévu.', 'periscolaire-registration'); ?></p>
+      <p class="psc-wizard-help"><?php esc_html_e('Renseignez au moins un enfant : prénom, nom, classe et date de naissance sont obligatoires. Vous pouvez préciser son régime alimentaire et demander à la mairie un échange au sujet de son alimentation.', 'periscolaire-registration'); ?></p>
 
 
 
-      <div id="psc-children-list">
+      <div id="psc-children-list" data-max-children="<?php echo (int) Psc_Requests::MAX_CHILDREN; ?>">
         <?php $psc_child_idx = 0; $psc_child_num = 1; include PSC_PATH . 'templates/partials/guest-child-row.php'; ?>
       </div>
       <?php // Modèle des enfants ajoutés en JS : même balisage, mêmes noms de champs (PRA-03). ?>
@@ -153,7 +153,7 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
 
       <div id="psc-sepa-block" class="psc-wizard-sepa-panel" <?php echo $psc_wizard_payment === 'prelevement' ? '' : 'hidden'; ?> data-testid="sepa-panel">
         <div class="psc-wizard-sepa-creditor">
-          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(get_option('psc_billing_org_name', get_bloginfo('name'))); ?>
+          <strong><?php esc_html_e('Créancier :', 'periscolaire-registration'); ?></strong> <?php echo esc_html(psc_billing_org_name()); ?>
           <?php $psc_ics = get_option('psc_billing_org_ics', ''); if ($psc_ics): ?>
           <br><strong><?php esc_html_e('Identifiant créancier SEPA (ICS) :', 'periscolaire-registration'); ?></strong> <?php echo esc_html($psc_ics); ?>
           <?php endif; ?>
@@ -166,7 +166,7 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
           </div>
           <div>
             <label class="psc-portal-field-label" for="psc-sepa-iban"><?php esc_html_e('IBAN', 'periscolaire-registration'); ?></label>
-            <input id="psc-sepa-iban" class="psc-portal-field-underline" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php echo esc_attr__('IBAN invalide : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" maxlength="42" placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX" autocomplete="off">
+            <input id="psc-sepa-iban" class="psc-portal-field-underline" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php echo esc_attr__('IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" maxlength="42" placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX" autocomplete="off">
           </div>
           <div>
             <label class="psc-portal-field-label" for="psc-sepa-bic"><?php esc_html_e('BIC', 'periscolaire-registration'); ?></label>

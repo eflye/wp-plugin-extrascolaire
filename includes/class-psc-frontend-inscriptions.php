@@ -112,9 +112,11 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             wp_send_json_error(array('code' => 'notfound'), 404);
         }
         if (!Psc_Assurances::has_valid((int) $child->id)) {
+            $year_id = Psc_School_Years::active_id();
+            $doc = $year_id ? Psc_School_Years::enrollment((int) $child->id, $year_id) : null;
             wp_send_json_error(array(
                 'code'    => 'assurance_missing',
-                'message' => __('L\'assurance scolaire de cet enfant n\'a pas été fournie pour l\'année en cours. Ajoutez-la depuis « Mes enfants » pour pouvoir déclarer des jours.', 'periscolaire-registration'),
+                'message' => Psc_Assurances::blocking_message(Psc_Assurances::status($doc), (string) $child->prenom),
             ), 403);
         }
         return $child;
@@ -238,9 +240,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         if (preg_match('/^\d{4}-\d{2}$/', $requested) && in_array($requested, $months, true)) {
             return $requested;
         }
-        // Mois courant s'il est dans l'année, sinon le premier.
-        $today = current_time('Y-m');
-        return in_array($today, $months, true) ? $today : $months[0];
+        return self::default_month($year);
     }
 
     /** Libellé lisible d'un mois de l'année ('Septembre 2026'). */
@@ -365,12 +365,15 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
 
         // Regroupement par requête : un clic « Tout / Retirer » touche
         // potentiellement des dizaines de jours — une seule ligne d'audit,
-        // avec le compte en meta, jamais une par jour (cf. cahier des charges).
-        Psc_Audit::log('planning.exception_modifiee', array(
-            'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
-            'meta' => array('jours' => count($dates), 'service' => $service, 'mois' => substr($first, 0, 7), 'statut' => $checked ? 'ajout' : 'retrait'),
-            'resume' => sprintf(__('%d jour(s) modifié(s) en bloc pour le service %s.', 'periscolaire-registration'), count($dates), $service),
-        ));
+        // avec le compte des jours réellement modifiés (verrouillés et
+        // fermés exclus), jamais une par jour (cf. cahier des charges).
+        if ($applied) {
+            Psc_Audit::log('planning.exception_modifiee', array(
+                'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
+                'meta' => array('jours' => count($applied), 'jours_demandes' => count($dates), 'service' => $service, 'mois' => substr($first, 0, 7), 'statut' => $checked ? 'ajout' : 'retrait'),
+                'resume' => sprintf(__('%d jour(s) modifié(s) en bloc pour le service %s.', 'periscolaire-registration'), count($applied), $service),
+            ));
+        }
 
         wp_send_json_success(array(
             'applied' => $applied,
@@ -409,6 +412,8 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             wp_send_json_error(array('code' => 'generic'), 500);
         }
 
+        // Journalisé même « inchangé » (statut en meta) : la capture
+        // générique écrirait sinon une ligne sans détail pour cette action.
         Psc_Audit::log('planning.rythme_modifie', array(
             'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
             'meta' => array(
@@ -616,8 +621,11 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             // Déjà effectivement non déclaré ? Rien à écrire.
             if (!Psc_Planning::is_declared($child_id, $date, $service)) continue;
 
+            // 'added' : retrait écrit sur un jour du rythme ; 'removed' :
+            // ajout ponctuel supprimé, la prestation retombe sur un rythme
+            // qui ne la déclare pas. Les deux annulent.
             $r = Psc_Planning::toggle_exception($child_id, $date, $service, false);
-            if ($r['status'] === 'added') {
+            if (in_array($r['status'], array('added', 'removed'), true)) {
                 $cancelled_by_date[$date][] = $service;
             }
         }

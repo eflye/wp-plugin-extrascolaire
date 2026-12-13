@@ -97,7 +97,7 @@ test.describe('Écrans de la mairie', () => {
     const menuNotice = page.getByTestId('notice-menu-sent-queued');
     await expect(menuNotice).toHaveAttribute('role', 'status');
     await expect(menuNotice).toContainText('1 envoi en cours');
-    const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa']).analyze();
+    const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
   });
 

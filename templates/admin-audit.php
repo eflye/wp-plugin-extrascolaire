@@ -29,12 +29,11 @@ $psc_audit_family_label = function ($id) use ($wpdb) {
 $total_pages = (int) ceil($total / max(1, Psc_Admin_Audit::PER_PAGE));
 
 /** Les exports respectent les filtres actuellement affichés à l'écran. */
-$export_query_args = array_filter($filters, function ($v) { return $v !== '' && $v !== null; });
-unset($export_query_args['page']);
+$export_query_args = Psc_Admin_Audit::filters_to_query($filters);
 $export_csv_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, array('action' => 'psc_audit_export_csv')), admin_url('admin-post.php')), 'psc_audit_export_csv');
 $export_ods_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, array('action' => 'psc_audit_export_ods')), admin_url('admin-post.php')), 'psc_audit_export_ods');
 ?>
-<div class="wrap psc-messages-admin">
+<div class="wrap psc-admin psc-messages-admin">
   <h1><?php esc_html_e('Journal d\'audit', 'periscolaire-registration'); ?></h1>
 
   <?php if ($psc_msg === 'chain_ok'): ?>
@@ -58,6 +57,12 @@ $export_ods_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, arr
     <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Compteur de défaillances du journal remis à zéro.', 'periscolaire-registration'); ?></p></div>
   <?php elseif ($psc_msg === 'retention_saved'): ?>
     <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Durées de rétention enregistrées.', 'periscolaire-registration'); ?></p></div>
+  <?php elseif ($psc_msg === 'retention_refused'): ?>
+    <div class="notice notice-error" role="alert"><p><?php echo esc_html(sprintf(
+        /* translators: %s: comma-separated list of retention levels */
+        __('Durée refusée pour : %s. Saisissez un nombre entier de jours entre 30 et 3 650 ; la valeur précédente est conservée. Les autres durées ont été enregistrées.', 'periscolaire-registration'),
+        implode(', ', array_map(function ($n) use ($niveau_labels) { return isset($niveau_labels[$n]) ? $niveau_labels[$n] : $n; }, $retention_refused))
+    )); ?></p></div>
   <?php endif; ?>
 
   <div class="psc-box">
@@ -94,21 +99,21 @@ $export_ods_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, arr
         <tr>
           <th scope="row"><label for="psc-retention-critique"><?php echo esc_html($niveau_labels['critique']); ?></label></th>
           <td>
-            <input type="number" id="psc-retention-critique" name="retention_critique" min="30" max="3650" value="<?php echo (int) psc_audit_retention_days('critique'); ?>" class="small-text"> <?php esc_html_e('jours', 'periscolaire-registration'); ?>
-            <p class="description"><?php esc_html_e('Suppressions, désactivations, connexions, bancaire, sécurité du journal lui-même.', 'periscolaire-registration'); ?></p>
+            <input type="number" id="psc-retention-critique" name="retention_critique" min="30" max="3650" step="1" required value="<?php echo (int) psc_audit_retention_days('critique'); ?>" class="small-text"> <?php esc_html_e('jours', 'periscolaire-registration'); ?>
+            <p class="description"><?php esc_html_e('Suppressions de fiches (famille, enfant, année, facture), désactivations, génération, rectification et paiement des factures, exports (factures, SEPA, journal), tarifs et réglages, fermetures du calendrier, consultations « en tant que », droits RGPD, habilitations, sécurité du journal lui-même.', 'periscolaire-registration'); ?></p>
           </td>
         </tr>
         <tr>
           <th scope="row"><label for="psc-retention-normal"><?php echo esc_html($niveau_labels['normal']); ?></label></th>
           <td>
-            <input type="number" id="psc-retention-normal" name="retention_normal" min="30" max="3650" value="<?php echo (int) psc_audit_retention_days('normal'); ?>" class="small-text"> <?php esc_html_e('jours', 'periscolaire-registration'); ?>
-            <p class="description"><?php esc_html_e('Créations, modifications courantes, documents, factures.', 'periscolaire-registration'); ?></p>
+            <input type="number" id="psc-retention-normal" name="retention_normal" min="30" max="3650" step="1" required value="<?php echo (int) psc_audit_retention_days('normal'); ?>" class="small-text"> <?php esc_html_e('jours', 'periscolaire-registration'); ?>
+            <p class="description"><?php esc_html_e('Connexions, créations et modifications courantes (familles, enfants, demandes, personnes autorisées), suppression d’une demande, d’un message ou d’un menu, documents, envoi et téléchargement des factures, pointage.', 'periscolaire-registration'); ?></p>
           </td>
         </tr>
         <tr>
           <th scope="row"><label for="psc-retention-volumineux"><?php echo esc_html($niveau_labels['volumineux']); ?></label></th>
           <td>
-            <input type="number" id="psc-retention-volumineux" name="retention_volumineux" min="30" max="3650" value="<?php echo (int) psc_audit_retention_days('volumineux'); ?>" class="small-text"> <?php esc_html_e('jours', 'periscolaire-registration'); ?>
+            <input type="number" id="psc-retention-volumineux" name="retention_volumineux" min="30" max="3650" step="1" required value="<?php echo (int) psc_audit_retention_days('volumineux'); ?>" class="small-text"> <?php esc_html_e('jours', 'periscolaire-registration'); ?>
             <p class="description"><?php esc_html_e('Ajustements de planning au jour le jour (rythme, exceptions) — le volume le plus élevé du journal.', 'periscolaire-registration'); ?></p>
           </td>
         </tr>
@@ -214,7 +219,7 @@ $export_ods_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, arr
           $details    = $item->details ? json_decode($item->details, true) : null;
       ?>
       <tr data-testid="audit-row-<?php echo (int) $item->id; ?>">
-        <td><time datetime="<?php echo esc_attr(mysql2date('c', $item->horodatage)); ?>" title="<?php echo esc_attr($utc_title); ?>"><?php echo esc_html($local_time); ?></time></td>
+        <td><time datetime="<?php echo esc_attr(get_date_from_gmt($item->horodatage, 'c')); ?>" title="<?php echo esc_attr($utc_title); ?>"><?php echo esc_html($local_time); ?></time></td>
         <td>
           <?php echo esc_html(isset($acteur_labels[$item->acteur_type]) ? $acteur_labels[$item->acteur_type] : $item->acteur_type); ?>
           — <?php echo esc_html($item->acteur_libelle); ?>
@@ -292,7 +297,7 @@ $export_ods_url = wp_nonce_url(add_query_arg(array_merge($export_query_args, arr
     <div class="tablenav"><div class="tablenav-pages">
       <span class="displaying-num"><?php echo esc_html(sprintf(_n('%s ligne', '%s lignes', $total, 'periscolaire-registration'), number_format_i18n($total))); ?></span>
       <?php for ($p = 1; $p <= $total_pages; $p++):
-          $page_args = array_filter($filters, function ($v) { return $v !== '' && $v !== null; });
+          $page_args = Psc_Admin_Audit::filters_to_query($filters);
           $page_args['page'] = 'psc_audit';
           $page_args['paged'] = $p;
       ?>

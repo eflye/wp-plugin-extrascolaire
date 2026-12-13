@@ -12,15 +12,15 @@ Connectez-vous avec un rôle autorisé à gérer les réglages. Créez une page 
 
 1. Ouvrez **Périscolaire › Réglages**, rubrique **Listes intervenantes SIDSCM**.
 2. Dans **Page "Accès intervenants"**, laissez **Détection automatique** si une seule page porte le shortcode, ou choisissez la page. Le lien **Espace intervenants** de l'espace familles pointe vers elle.
-3. Dans **Identités intervenantes**, créez une ligne par agent : son **Nom**, son **Code individuel**, une date d'**Expiration** facultative et la case **Actif**. Pour changer un code, saisissez-le dans **Nouveau code (facultatif)** ; laissé vide, le code existant est conservé. Décocher **Actif** retire l'accès de l'agent. Communiquez à chaque agent son code directement, jamais par un e-mail aux familles.
-4. Le **Code d'accès intervenantes SIDSCM** (ancien code partagé) n'est accepté que tant qu'aucune identité n'est enregistrée. Dès qu'une identité existe, seul le code individuel ouvre l'écran. Sans aucun code, personne ne peut déverrouiller la page.
+3. Dans **Identités intervenantes**, créez une ligne par agent : son **Nom**, son **Code individuel**, une date d'**Expiration** facultative et la case **Actif**. Pour changer un code, saisissez-le dans **Nouveau code (facultatif)** ; laissé vide, le code existant est conservé. Pour couper l'accès d'un agent, même en urgence, décochez **Actif** et enregistrez : sa session ouverte tombe aussitôt. Communiquez à chaque agent son code directement, jamais par un e-mail aux familles.
+4. Le **Code d'accès intervenantes SIDSCM** (ancien code partagé) n'est accepté que tant qu'aucune identité n'est enregistrée, et n'est affiché qu'à ce moment-là. Le premier enregistrement d'une identité l'efface : seul le code individuel ouvre ensuite l'écran, y compris si toutes les identités sont supprimées plus tard. Sans aucun code, personne ne peut déverrouiller la page.
 
-Sur la page, l'intervenant choisit son identité dans **Choisir votre identité**, saisit son **Code d'accès**, puis clique sur **Accéder à la liste**. Un code faux affiche « Code incorrect. Réessayez. ». La session reste ouverte 8 heures sur l'appareil ; le bouton **Verrouiller** la ferme avant, par exemple sur une tablette partagée.
+Sur la page, l'intervenant choisit son identité dans **Choisir votre identité**, saisit son **Code d'accès**, puis clique sur **Accéder à la liste**. Un code faux affiche « Code incorrect. Réessayez. » ; après trop d'essais, l'écran indique que l'accès est bloqué pendant une heure, et une page restée ouverte depuis la veille demande d'être rechargée. La session est gardée dans l'onglet ouvert, jamais sur l'appareil : recharger la page, fermer l'onglet ou laisser le téléphone le décharger redemande le code. Sans action pendant 8 heures, elle se ferme d'elle-même. Le bouton **Verrouiller** la ferme avant, par exemple sur une tablette partagée.
 
 ## Lire la liste
 
-1. L'écran **Listes des enfants attendus** s'ouvre en vue **Jour** sur la semaine en cours : un onglet par jour d'école (lundi, mardi, jeudi, vendredi), puis un onglet par service, **Garderie Matin**, **Cantine** et **Garderie Soir**, avec le nombre d'enfants attendus.
-2. Chaque ligne donne le prénom et le nom de l'enfant et son régime (**Standard**, **Sans porc**, **Sans viande**). Un enfant en cantine sans repas porte la mention **Midi sans repas — à ne pas compter dans les couverts** : il apporte son plat.
+1. L'écran **Listes des enfants attendus** s'ouvre en vue **Jour** sur la semaine en cours, à l'onglet du jour (marqué « aujourd'hui »), ou au prochain jour d'école s'il n'y en a pas aujourd'hui : un onglet par jour d'école (lundi, mardi, jeudi, vendredi ; jamais un jour de vacances, un jour férié, un jour fermé ni une date en dehors de l'année scolaire), puis un onglet par service, **Garderie Matin**, **Cantine** et **Garderie Soir**, avec le nombre d'enfants attendus.
+2. Chaque ligne donne le prénom, le nom et la classe de l'enfant ; sur l'onglet **Cantine**, elle porte aussi son régime (**Standard**, **Sans porc**, **Sans viande**). Un enfant en cantine sans repas porte la mention **Midi sans repas — à ne pas compter dans les couverts** : il apporte son plat.
 3. En **Garderie Soir**, le bouton **Autorisés** affiche les personnes autorisées à récupérer l'enfant, avec leur téléphone. Cette liste n'est consultable que pour la semaine en cours.
 4. La vue **Semaine** donne les enfants attendus par jour et par service pour la semaine choisie dans **Semaine à consulter** : la semaine en cours et les huit suivantes. Elle sert à anticiper les effectifs ; le pointage se fait en vue **Jour**.
 
@@ -32,13 +32,13 @@ Les listes viennent du planning déclaré par les familles, corrigé par la mair
 2. Au-dessus de la liste, les compteurs indiquent les présents, les absents et les enfants restant à pointer. Quand plus personne n'est à pointer, l'onglet du service et le bas de la liste affichent **pointage terminé**.
 3. **Tous présents** marque présents, en un geste, tous les enfants encore à pointer. Les enfants déjà marqués absents ne sont pas touchés.
 4. En **Garderie Matin**, l'heure d'**Arrivée** se remplit à l'heure courante au passage en Présent ; en **Garderie Soir**, c'est l'heure de **Départ**. L'heure reste modifiable. Elle s'efface si l'enfant est marqué absent, et n'existe pas pour la cantine.
-5. Si l'enregistrement échoue (connexion coupée), la ligne revient à son état précédent et un message le signale : « Enregistrement impossible : le pointage de … n'a pas été modifié. Vérifiez la connexion et réessayez. »
+5. Si l'enregistrement échoue, la ligne revient à son état précédent et un message en donne la cause : « Enregistrement impossible : le pointage de … n'a pas été modifié. » suivi de « Vérifiez la connexion et réessayez. » (connexion coupée), d'une invitation à verrouiller puis rouvrir l'écran quand la liste n'est plus à jour (jour fermé ou inscription modifiée entre-temps), ou à recharger la page quand elle a expiré.
 
 Le pointage ne sert qu'aux intervenants : il n'entre ni dans la facturation, ni dans la commande fournisseur, ni dans les exports. Il figure dans l'export des données d'une famille, cf. [Données personnelles (RGPD)](../rgpd.md).
 
 ## Joindre les parents en urgence
 
-Sur chaque ligne de la vue **Jour**, pour les trois services, le bouton **Contact d'urgence** affiche à la demande le nom et le rôle de chaque parent (titulaire, second parent) et ses numéros, cliquables pour appeler. Si aucun numéro n'est renseigné, l'écran affiche « Aucun numéro renseigné : contactez la mairie ».
+Sur chaque ligne de la vue **Jour**, pour les trois services, le bouton **Contact d'urgence** affiche à la demande le nom et le rôle de chaque parent (titulaire, second parent) et ses numéros, cliquables pour appeler. Si aucun parent n'a de numéro renseigné, l'écran affiche « Aucun numéro renseigné : contactez la mairie. » ; un parent sans numéro, à côté d'un autre qui en a, est signalé « aucun numéro ».
 
 Les numéros ne sont pas chargés avec la liste : ils ne s'affichent qu'au clic, et chaque consultation est inscrite au **Journal d'audit** avec l'intervenant, l'enfant et la famille. Relisez ce journal périodiquement : une consultation sans urgence se voit.
 

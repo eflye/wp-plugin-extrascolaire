@@ -21,6 +21,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 const CONTAINER_WP_CLI = '/usr/local/bin/wp-cli.phar';
@@ -50,6 +51,7 @@ function cleanup(): void {
     }
     require_once ABSPATH.'wp-admin/includes/user.php';
     $u = get_user_by('login', '${AGENT_LOGIN}'); if ($u) wp_delete_user((int) $u->ID);
+    ${purgeAnneeDeTestPhp(SEMAINE)}
     echo 'ok';`);
 }
 
@@ -62,7 +64,7 @@ async function login(page: Page, user: string, pass: string): Promise<void> {
 }
 
 async function expectAccessible(page: Page): Promise<void> {
-  const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa']).analyze();
+  const axe = await new AxeBuilder({ page }).include('#wpbody-content .wrap').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(axe.violations).toEqual([]);
 }
 
@@ -77,6 +79,7 @@ test.describe.serial('Notes de changement de menus du fournisseur (backoffice)',
     cleanup();
     // Menu de la semaine, déjà envoyé aux familles : la correction ne doit rien renvoyer.
     wpCliEval(`global $wpdb;
+      ${anneeDeTestPhp(SEMAINE)}
       $id = Psc_Menus::save(0, '${SEMAINE}', array('lundi' => "${LUNDI_AVANT}", 'mardi' => "Salade verte\\nGratin de pâtes"));
       $wpdb->update(psc_table('menus'), array('sent_at' => '2090-01-30 10:00:00'), array('id' => (int) $id));
       $u = wp_insert_user(array('user_login' => '${AGENT_LOGIN}', 'user_pass' => '${AGENT_PASSWORD}', 'user_email' => '${AGENT_LOGIN}@example.test', 'role' => 'subscriber'));

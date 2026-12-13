@@ -36,7 +36,7 @@
     }
   },
   "enfant_allergies": {
-    "avant": { "allergies": "aucune", "nom": "Martin" },
-    "apres": { "allergies": "arachides, lait", "nom": "Martin" }
+    "avant": { "food_signal": 0, "allergies": "aucune", "nom": "Martin" },
+    "apres": { "food_signal": 1, "allergies": "arachides, lait", "nom": "Martin" }
   }
 }

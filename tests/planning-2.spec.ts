@@ -272,6 +272,16 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     expect(legacyUsage.planning_v1_url.first_seen).toMatch(/^\d{4}-\d{2}-\d{2} /);
     expect(legacyUsage.planning_v1_url.last_seen).toBe(legacyUsage.planning_v1_url.first_seen);
 
+    // Le raccourci « Annuler un repas » de la messagerie mène au même écran
+    // que le tableau de bord, sans gonfler le compteur de Planning - 1 (RES-10).
+    await page.goto(`${APP_BASE}/?psc_tab=messages&psc_vue=echanges&psc_new=1`);
+    const shortcut = page.getByTestId('conversation-shortcut-planning');
+    await expect(shortcut).toHaveAttribute('href', /psc_tab=cantine2/);
+    await shortcut.click();
+    await expect(page.getByTestId('cantine2-title')).toBeVisible();
+    const afterShortcut = JSON.parse(wpCliEval("echo wp_json_encode(get_option('psc_legacy_usage_counts', array()));"));
+    expect(afterShortcut.planning_v1_url.count).toBe(1);
+
     // Et Planning ne propose plus de bascule : plus de référence à
     // « Planning - 2 » nulle part sur l'écran.
     await page.goto(`${APP_BASE}/?psc_tab=cantine2`);
@@ -369,6 +379,99 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(cell).toHaveClass(/psc-exc-none/);
     await expect(cell).toHaveAttribute('aria-pressed', 'false');
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
+  });
+
+  test('re-rendu après un clic : même infobulle d’échéance et même état que le rendu serveur (RES-07, FAM-11)', async ({ page }) => {
+    const witness = page.getByTestId(`exc-${data.pattern_date}-CANT`);
+    const serverTitle = await witness.getAttribute('title');
+    expect(serverTitle).toMatch(/^Modifiable jusqu/);
+    const lockedCells = page.locator('#psc-exception-body button.psc-exc-cell:disabled[aria-pressed="true"]');
+    const lockedBefore = await lockedCells.count();
+    const lockedGlyphsBefore = await lockedCells.locator('.psc-exc-glyph').allTextContents();
+
+    // Un clic ailleurs redessine toute la grille (planning-2.js).
+    const cell = page.getByTestId(`exc-${data.free_date}-GM`);
+    await cell.click();
+    await expect(cell).toHaveClass(/psc-exc-add/);
+
+    await expect(witness).toHaveAttribute('title', serverTitle!);
+    await expect(lockedCells).toHaveCount(lockedBefore);
+    expect(await lockedCells.locator('.psc-exc-glyph').allTextContents()).toEqual(lockedGlyphsBefore);
+
+    await cell.click();
+    await expect(cell).toHaveClass(/psc-exc-none/);
+  });
+
+  test('statut « cantine sans repas » en cours de mois : colonnes Cantine et Cantine sans repas affichées (RES-08)', async ({ page }) => {
+    const lastDay = wpCliEval(`$d = Psc_School_Year::school_days_in_month('${data.month}'); echo end($d);`);
+    wpCliEval(`Psc_Sans_Repas::set(${data.alice_id}, true, '${lastDay}');`);
+    try {
+      await page.goto(`${APP_BASE}/?psc_tab=cantine2&psc_mois=${data.month}&psc_child=${data.alice_id}`);
+      const grid = page.getByTestId('exception-grid');
+      await expect(grid.locator('thead th[data-service-column="CANT"]').first()).toBeVisible();
+      await expect(grid.locator('thead th[data-service-column="MSR"]').first()).toBeVisible();
+      // Les repas déclarés avant la date du statut restent visibles en Cantine.
+      await expect(page.getByTestId(`exc-${data.pattern_date}-CANT`)).toBeVisible();
+
+      // Même règle après un re-rendu JS (navigation de mois aller-retour).
+      await page.getByTestId('exc-next').click();
+      await page.getByTestId('exc-prev').click();
+      await expect(grid.locator('thead th[data-service-column="CANT"]').first()).toBeVisible();
+      await expect(grid.locator('thead th[data-service-column="MSR"]').first()).toBeVisible();
+    } finally {
+      wpCliEval(`Psc_Sans_Repas::set(${data.alice_id}, false, '2000-01-01');`);
+    }
+  });
+
+  test('Planning - 1 : cocher une unité sur un jour au forfait déclare l’unité, sans vider la journée (RES-09)', async ({ page }) => {
+    const weekday = wpCliEval(`echo date('N', strtotime('${data.pattern_date}'));`);
+    wpCliEval(`Psc_Planning::toggle_pattern(${data.alice_id}, '${data.year_key}', ${weekday}, 'FORF', true);`);
+
+    await page.goto(`${APP_BASE}/?psc_tab=cantine&psc_mois=${data.month}`);
+    const block = page.locator(`.psc-portal-child-block[data-child-id="${data.alice_id}"]`);
+    const forf = block.locator(`.psc-check[data-date="${data.pattern_date}"][data-service="FORF"]`);
+    const gm = block.locator(`.psc-check[data-date="${data.pattern_date}"][data-service="GM"]`);
+    await expect(forf).toBeChecked();
+    await expect(gm).not.toBeChecked();
+
+    await gm.check();
+    await expect(gm).toBeChecked();
+    await expect(forf).not.toBeChecked();
+    await expect(gm).toBeEnabled();
+
+    const declared = (svc: string) =>
+      wpCliEval(`Psc_Planning::flush_cache(); echo Psc_Planning::is_declared(${data.alice_id}, '${data.pattern_date}', '${svc}') ? '1' : '0';`);
+    expect(declared('GM')).toBe('1');
+    expect(declared('FORF')).toBe('0');
+  });
+
+  test('annulation depuis le tableau de bord d’un ajout ponctuel : succès annoncé et mairie prévenue (RES-03)', async ({ page }) => {
+    // Ajout ponctuel (exception value = 1) : l'annuler revient à SUPPRIMER
+    // l'exception (statut « removed »), ce qui doit compter comme une annulation.
+    const cell = page.getByTestId(`exc-${data.free_date}-GM`);
+    await cell.click();
+    await expect(cell).toHaveClass(/psc-exc-add/);
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
+
+    await page.goto(`${APP_BASE}/?psc_tab=dashboard`);
+    await page.getByTestId('absence-trigger').click();
+    await expect(page.getByTestId('absence-modal')).toBeVisible();
+    await page.getByTestId('absence-child-select').selectOption(String(data.alice_id));
+    await page.locator(`#psc-absence-items input[value="${data.free_date}|GM"]`).check();
+    await page.getByTestId('absence-submit').click();
+
+    await expect(page.getByTestId('notice-absence_cancelled')).toBeVisible();
+    await expect(page.getByTestId('notice-absence_invalid')).toHaveCount(0);
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
+    expect(
+      wpCliEval(`echo Psc_Planning::is_declared(${data.alice_id}, '${data.free_date}', 'GM') ? '1' : '0';`)
+    ).toBe('0');
+    const logged = wpCliEval(
+      `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM {$wpdb->prefix}psc_audit_log WHERE action = 'planning.annulation' AND enfant_id = %d", ${data.alice_id}
+      ));`
+    );
+    expect(Number(logged)).toBeGreaterThan(0);
   });
 
   test('Tout / Aucun sur une colonne : le lot suit le même invariant', async ({ page }) => {

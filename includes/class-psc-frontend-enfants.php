@@ -29,23 +29,23 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         if (!$parent) self::parent_form_redirect('auth');
 
         $child_id  = psc_post_int('child_id');
-        $prenom    = psc_post('prenom');
-        $nom       = psc_post('nom');
-        $naissance = psc_valid_date(psc_post('naissance'));
 
-        if ($prenom === '' || $nom === '') self::parent_form_redirect('child_invalid');
-        // Date bien formée mais incohérente (futur, moins de 3 ans au
-        // 1er septembre) : refusée, cf. psc_valid_child_birthdate().
-        if ($naissance && !psc_valid_child_birthdate($naissance)) {
-            self::parent_form_redirect('child_bad_birthdate');
+        // Mêmes règles que la demande publique (psc_validate_child_identity()) :
+        // une date absente ou invalide est refusée, jamais effacée en silence.
+        $identity = psc_validate_child_identity(psc_post('prenom'), psc_post('nom'), psc_post('naissance'));
+        if (!is_array($identity)) {
+            self::parent_form_redirect($identity === 'child_bad_birthdate' ? 'child_bad_birthdate' : 'child_invalid');
         }
+        $prenom    = $identity['prenom'];
+        $nom       = $identity['nom'];
+        $naissance = $identity['date_naissance'];
 
         global $wpdb;
         $t_child = psc_table('children');
         $existing = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM $t_child WHERE id = %d AND parent_id = %d", $child_id, $parent->id
         ));
-        if (!$existing) self::parent_form_redirect('invalid');
+        if (!$existing) self::parent_form_redirect('child_not_found');
 
         $food_signal = !empty($_POST['food_allergy_signal']) ? 1 : 0;
 
@@ -94,7 +94,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // promesse faite au parent ("la mairie vous contactera") n'est
         // tenue par personne.
         if ($food_signal && !$previous_signal) {
-            Psc_Mailer::notify_food_allergy($parent, $child_id, '', null);
+            Psc_Mailer::notify_food_allergy($parent, $child_id);
         }
 
         self::parent_form_redirect('child_updated');
@@ -104,17 +104,14 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_add_child');
         if (!$parent) self::parent_form_redirect('auth');
 
-        $prenom    = psc_post('new_prenom');
-        $nom       = psc_post('new_nom');
-        $classe    = psc_post('new_classe');
-        $naissance = psc_valid_date(psc_post('new_naissance'));
+        $identity = psc_validate_child_identity(psc_post('new_prenom'), psc_post('new_nom'), psc_post('new_naissance'), psc_post('new_classe'));
+        if (!is_array($identity)) self::parent_form_redirect($identity);
+        $prenom    = $identity['prenom'];
+        $nom       = $identity['nom'];
+        $classe    = $identity['classe'];
+        $naissance = $identity['date_naissance'];
         $sans_porc = isset($_POST['new_sans_porc']) ? 1 : 0;
         $vegan     = isset($_POST['new_vegan']) ? 1 : 0;
-
-        if ($prenom === '' || $nom === '') self::parent_form_redirect('child_invalid');
-        if ($naissance && !psc_valid_child_birthdate($naissance)) {
-            self::parent_form_redirect('child_bad_birthdate');
-        }
 
         $food_signal = !empty($_POST['new_food_signal']) ? 1 : 0;
 
@@ -125,15 +122,11 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // de fiche enfant orpheline si le fichier est absent/invalide.
         $file_check = Psc_Assurances::validate_upload(isset($_FILES['new_assurance_file']) ? $_FILES['new_assurance_file'] : null);
         if ($file_check !== true) {
-            $codes = array('too_large' => 'assurance_too_large', 'invalid_type' => 'assurance_invalid_type');
-            self::parent_form_redirect(isset($codes[$file_check]) ? $codes[$file_check] : 'assurance_required');
+            self::parent_form_redirect(Psc_Assurances::upload_error_notice($file_check));
         }
 
-        $allowed = array_keys(Psc_School_Years::classe_options());
-        if (!in_array($classe, $allowed, true)) $classe = '';
-
         $year_id = Psc_School_Years::active_id();
-        if (!$year_id) self::parent_form_redirect('invalid');
+        if (!$year_id) self::parent_form_redirect('child_no_year');
 
         global $wpdb;
         $t_child = psc_table('children');
@@ -143,16 +136,23 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         if ($count >= psc_max_children_per_user()) self::parent_form_redirect('child_limit');
 
         $child_id = self::create_child_with_document((int) $parent->id, array(
-            'nom'                 => mb_substr($nom, 0, 190),
-            'prenom'              => mb_substr($prenom, 0, 190),
-            'date_naissance'      => $naissance ?: null,
+            'nom'                 => $nom,
+            'prenom'              => $prenom,
+            'date_naissance'      => $naissance,
             'sans_porc'           => $sans_porc,
             'vegan'               => $vegan,
             'food_allergy_signal' => $food_signal,
         ), $classe, $year_id, $_FILES['new_assurance_file']);
         if (!$child_id) self::parent_form_redirect('child_add_failed');
 
-        if ($food_signal) Psc_Mailer::notify_food_allergy($parent, $child_id, '', null);
+        if ($food_signal) Psc_Mailer::notify_food_allergy($parent, $child_id);
+
+        if (!empty($_POST['new_copy_pickups'])) {
+            $siblings = array_map(function ($c) { return (int) $c->id; }, self::children_of($parent->id, true));
+            $copy = Psc_Pickup_Persons::copy_from_siblings($child_id, $siblings, 'parent');
+            if ($copy['skipped']) self::parent_form_redirect('child_added_pickups_partial');
+            if ($copy['added']) self::parent_form_redirect('child_added_with_pickups');
+        }
 
         self::parent_form_redirect('child_added');
     }
@@ -177,7 +177,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
         // Le fichier en dernier : store_upload() se défait seul en cas
         // d'échec, et seul un COMMIT refusé peut encore l'orpheliner.
         $ok = $child_id
-            && Psc_School_Years::enroll($child_id, $year_id, $classe, 'inscrit', current_time('mysql'))
+            && Psc_School_Years::enroll($child_id, $year_id, $classe, 'inscrit')
             && Psc_Assurances::store_upload($child_id, $file, $year_id) === true;
         if ($ok && false !== $wpdb->query('COMMIT')) {
             return $child_id;

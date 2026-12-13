@@ -13,40 +13,72 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         add_action('admin_post_psc_send_invoice', array(__CLASS__, 'handle_send_invoice'));
         add_action('admin_post_psc_send_all_invoices', array(__CLASS__, 'handle_send_all_invoices'));
         add_action('admin_post_psc_download_invoice', array(__CLASS__, 'handle_download_invoice'));
+        add_action('admin_post_psc_download_invoice_version', array(__CLASS__, 'handle_download_invoice_version'));
         add_action('admin_post_psc_delete_invoices', array(__CLASS__, 'handle_delete_invoices'));
         add_action('admin_post_psc_download_pain008', array(__CLASS__, 'handle_download_pain008'));
         add_action('admin_post_psc_download_sepa', array(__CLASS__, 'handle_download_sepa'));
     }
 
+    /**
+     * Retour à l'écran Factures sur le mois traité : retomber sur le
+     * premier mois de la liste ferait croire à la mairie que le message
+     * porte sur celui-là.
+     *
+     * @param string $mois Mois validé, ou '' s'il est invalide.
+     */
+    private static function back_to_month($mois, $msg, array $extra = array()) {
+        self::redirect('psc_factures', $msg, $mois !== '' ? array_merge(array('mois' => $mois), $extra) : $extra);
+    }
+
+    /** Mois posté, validé (AAAA-MM), ou ''. */
+    private static function posted_month() {
+        $mois = psc_valid_month(psc_post('mois'));
+        return $mois === false ? '' : $mois;
+    }
+
     public static function handle_payment_received() {
         self::guard('psc_payment_received');
+        $mois = self::posted_month();
         $received = psc_post('received');
-        if (!in_array($received, array('0', '1'), true)) self::redirect('psc_factures', 'invalid');
+        if (!in_array($received, array('0', '1'), true)) self::back_to_month($mois, 'invalid');
         $invoice_id = absint(psc_post('invoice_id'));
         $month = Psc_Invoices::set_payment_received($invoice_id, $received === '1');
-        if (is_wp_error($month)) wp_die(esc_html($month->get_error_message()), '', array('response' => 400));
+        if (is_wp_error($month)) {
+            self::back_to_month($mois, $month->get_error_code() === 'invalid' ? 'payment_invalid' : 'payment_failed');
+        }
         Psc_Audit::log('facture.paiement_enregistre', array(
             'objet_type' => 'facture', 'objet_id' => $invoice_id,
             'apres' => array('paiement_recu' => $received === '1'),
             'resume' => sprintf($received === '1' ? __('Facture #%d marquée payée.', 'periscolaire-registration') : __('Facture #%d marquée non payée.', 'periscolaire-registration'), $invoice_id),
         ));
-        wp_safe_redirect(add_query_arg(array('page' => 'psc_factures', 'mois' => $month, 'psc_msg' => 'payment_saved'), admin_url('admin.php')));
-        exit;
+        self::back_to_month((string) $month, 'payment_saved');
     }
 
     public static function handle_download_general() {
         self::guard('psc_download_general');
-        $month = psc_post('mois');
-        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) self::redirect('psc_factures', 'invalid');
+        $month = self::posted_month();
+        if ($month === '') self::back_to_month('', 'invalid');
         $rows = Psc_Invoices::get_for_month($month);
-        if (!$rows) self::redirect('psc_factures', 'sepa_need_generate');
+        if (!$rows) self::back_to_month($month, 'general_none');
         $stream = fopen('php://temp', 'w+');
-        if (!$stream) self::redirect('psc_factures', 'sepa_failed');
+        if (!$stream) self::back_to_month($month, 'general_failed');
         fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, array('Année', 'Mois', 'Nom', 'Moyen de paiement', 'Montant'), ';', '"', '');
+        fputcsv($stream, array(
+            __('Année', 'periscolaire-registration'),
+            __('Mois', 'periscolaire-registration'),
+            __('N° facture', 'periscolaire-registration'),
+            __('Nom', 'periscolaire-registration'),
+            __('Moyen de paiement', 'periscolaire-registration'),
+            __('Montant', 'periscolaire-registration'),
+        ), ';', '"', '');
         foreach ($rows as $row) {
-            fputcsv($stream, array_map('psc_csv_escape', array(substr($month, 0, 4), substr($month, 5, 2), $row->parent_nom,
-                $row->payment_mode === 'prelevement' ? 'prélèvement' : 'chèque ou espèces', str_replace('.', ',', $row->total))), ';', '"', '');
+            fputcsv($stream, array_map('psc_csv_escape', array(
+                substr($month, 0, 4), substr($month, 5, 2),
+                Psc_Invoices::number((int) $row->id, $month, (int) ($row->version ?? 1)),
+                $row->parent_nom,
+                $row->mode_paiement === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : __('chèque ou espèces', 'periscolaire-registration'),
+                str_replace('.', ',', $row->total),
+            )), ';', '"', '');
         }
         rewind($stream);
         psc_log_download('factures', 'periscolaire/factures/' . $month . '/facturation-' . $month . '.csv');
@@ -68,10 +100,10 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
     public static function handle_delete_invoices() {
         self::guard('psc_delete_invoices');
 
-        $mois = isset($_POST['mois']) ? sanitize_text_field(wp_unslash($_POST['mois'])) : '';
-        $result = Psc_Invoices::delete_month($mois);
+        $mois = self::posted_month();
+        $result = $mois === '' ? new WP_Error('invalid_month', '') : Psc_Invoices::delete_month($mois);
         if (is_wp_error($result)) {
-            self::redirect('psc_factures', 'invalid');
+            self::back_to_month($mois, 'invalid');
         }
 
         Psc_Audit::log('facture.suppression', array(
@@ -97,39 +129,28 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
     public static function handle_download_sepa() {
         self::guard('psc_download_sepa');
 
-        $mois = isset($_POST['mois']) ? sanitize_text_field(wp_unslash($_POST['mois'])) : '';
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
-            self::redirect('psc_factures', 'invalid');
+        $mois = self::posted_month();
+        if ($mois === '') {
+            self::back_to_month('', 'invalid');
         }
 
         $rows = Psc_Invoices::sepa_rows($mois);
         if (is_wp_error($rows)) {
-            // Le mois est préservé dans la redirection : retomber sur le
-            // premier mois de la liste (2029-09 avec les seeds) ferait
-            // croire à la mairie que c'est celui qu'elle a exporté.
-            wp_safe_redirect(add_query_arg(
-                array('page' => 'psc_factures', 'mois' => $mois, 'psc_msg' => $rows->get_error_code() === 'not_generated' ? 'sepa_need_generate' : 'invalid'),
-                admin_url('admin.php')
-            ));
-            exit;
+            self::back_to_month($mois, $rows->get_error_code() === 'not_generated' ? 'sepa_need_generate' : 'invalid');
         }
         if (!$rows) {
-            wp_safe_redirect(add_query_arg(
-                array('page' => 'psc_factures', 'mois' => $mois, 'psc_msg' => 'sepa_none'),
-                admin_url('admin.php')
-            ));
-            exit;
+            self::back_to_month($mois, 'sepa_none');
         }
 
         $tmp = tempnam(get_temp_dir(), 'psc-sepa-');
         if (!$tmp) {
-            self::redirect('psc_factures', 'sepa_failed');
+            self::back_to_month($mois, 'sepa_failed');
         }
         $format = isset($_POST['format']) && $_POST['format'] === 'csv' ? 'csv' : 'ods';
         $built = $format === 'csv' ? Psc_Invoices::build_sepa_csv($tmp, $rows) : Psc_Invoices::build_sepa_ods($tmp, $rows);
         if (is_wp_error($built)) {
             @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-            self::redirect('psc_factures', 'sepa_failed');
+            self::back_to_month($mois, 'sepa_failed');
         }
 
         // Journalisation : mêmes règles que les autres lectures du
@@ -148,17 +169,35 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         exit;
     }
 
-    /** Téléchargement XML privé, sans envoi à la banque ni modification des factures. */
+    /**
+     * Téléchargement XML privé, sans envoi à la banque ni modification du
+     * montant des factures : seule la date d'export des factures transmises
+     * est notée (l'état des comptes les compte alors payées). Les erreurs
+     * bloquantes reviennent sur l'écran Factures, au
+     * mois exporté : leur liste est confiée un court instant à un
+     * transitoire propre à l'utilisateur (références de facture et de
+     * réglage seulement, aucune donnée bancaire).
+     */
     public static function handle_download_pain008() {
         self::guard('psc_download_pain008');
-        $month = psc_post('mois');
+        $month = self::posted_month();
+        if ($month === '') self::back_to_month('', 'invalid');
         $date = psc_post('collection_date');
         $rows = Psc_Invoices::sepa_rows($month);
-        $xml = is_wp_error($rows) ? $rows : Psc_Sepa_Export::build($rows, Psc_Sepa_Export::creditor(), $month, $date);
+        if (is_wp_error($rows)) {
+            self::back_to_month($month, $rows->get_error_code() === 'not_generated' ? 'sepa_need_generate' : 'invalid');
+        }
+        $xml = Psc_Sepa_Export::build($rows, Psc_Sepa_Export::creditor(), $month, $date);
         if (is_wp_error($xml)) {
-            wp_die(nl2br(esc_html($xml->get_error_message())), esc_html__('Export pain.008 impossible', 'periscolaire-registration'), array('response' => 400, 'back_link' => true));
+            set_transient(self::pain008_errors_key(), $xml->get_error_message(), 10 * MINUTE_IN_SECONDS);
+            self::back_to_month($month, 'pain008_invalid');
         }
         $filename = 'prelevements-' . $month . '-' . $date . '-pain008.xml';
+        $exported = array();
+        foreach ($rows as $row) {
+            if ((float) $row['montant'] > 0) $exported[] = (int) $row['invoice_id'];
+        }
+        Psc_Invoices::mark_sepa_exported($exported);
         psc_log_download('prelevements', 'periscolaire/factures/' . $month . '/' . $filename);
         nocache_headers();
         header('Cache-Control: private, no-store, no-cache, must-revalidate');
@@ -170,43 +209,69 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         exit;
     }
 
+    private static function pain008_errors_key() {
+        return 'psc_pain008_errors_' . get_current_user_id();
+    }
+
+    /** Erreurs du dernier export pain.008 refusé, lues une seule fois. */
+    public static function take_pain008_errors() {
+        $errors = get_transient(self::pain008_errors_key());
+        delete_transient(self::pain008_errors_key());
+        return is_string($errors) ? $errors : '';
+    }
+
     public static function handle_generate_invoices() {
         self::guard('psc_generate_invoices');
 
-        $mois = isset($_POST['mois']) ? sanitize_text_field(wp_unslash($_POST['mois'])) : '';
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
-            self::redirect('psc_factures', 'invalid');
+        $mois = self::posted_month();
+        $report = $mois === '' ? new WP_Error('invalid_month', '') : Psc_Invoices::generate_month($mois);
+        if (is_wp_error($report)) {
+            self::back_to_month($mois, 'invalid');
         }
+        $errors = count($report['errors']);
 
-        $count = Psc_Invoices::generate_month($mois);
-        if (is_wp_error($count)) {
-            self::redirect('psc_factures', 'gen_error');
-        }
-
+        // Les échecs sont journalisés par identifiant de famille et code
+        // d'erreur, sans nom ni montant.
         Psc_Audit::log('facture.generation', array(
-            'objet_type' => 'facture', 'meta' => array('mois' => $mois, 'factures' => (int) $count),
-            'resume' => sprintf(__('%d facture(s) générée(s) pour %s.', 'periscolaire-registration'), (int) $count, $mois),
+            'objet_type' => 'facture',
+            'resultat'   => $errors ? 'erreur' : 'succes',
+            'meta'       => array(
+                'mois'                 => $mois,
+                'factures'             => $report['generated'],
+                'inchangees'           => $report['unchanged'],
+                'brouillons_supprimes' => $report['removed'],
+                'rectifiees_a_zero'    => $report['zeroed'],
+                'echecs'               => array_slice($report['errors'], 0, 50),
+            ),
+            'resume' => sprintf(
+                /* translators: 1: nombre de factures générées ou réécrites, 2: mois (AAAA-MM), 3: nombre d'échecs. */
+                __('%1$d facture(s) générée(s) pour %2$s, %3$d échec(s).', 'periscolaire-registration'),
+                $report['generated'], $mois, $errors
+            ),
         ));
 
-        wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_factures', 'mois' => $mois, 'psc_msg' => ($count > 0 ? 'generated' : 'gen_zero')),
-            admin_url('admin.php')
+        $nothing = !$report['generated'] && !$report['unchanged'] && !$report['removed'] && !$report['zeroed'] && !$errors;
+        self::back_to_month($mois, $nothing ? 'gen_zero' : ($errors ? 'gen_partial' : 'generated'), array(
+            'psc_ok' => $report['generated'],
+            'psc_n'  => $report['unchanged'],
+            'psc_ko' => $errors,
+            'psc_rm' => $report['removed'],
+            'psc_st' => $report['zeroed'],
         ));
-        exit;
     }
 
     public static function handle_send_invoice() {
         self::guard('psc_send_invoice');
 
         $invoice_id = psc_post_int('invoice_id');
-        $mois       = isset($_POST['mois']) ? sanitize_text_field(wp_unslash($_POST['mois'])) : '';
+        $mois       = self::posted_month();
         if (!$invoice_id) {
-            self::redirect('psc_factures', 'invalid');
+            self::back_to_month($mois, 'invalid');
         }
 
         $result = Psc_Invoices::send($invoice_id, psc_post('lot'));
         $msg    = is_wp_error($result) ? $result->get_error_code() : 'sent';
-        if ($msg !== 'no_file' && is_wp_error($result)) {
+        if (!in_array($msg, array('sent', 'no_file', 'family_inactive'), true)) {
             $msg = 'mail_failed';
         }
 
@@ -216,34 +281,35 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             'resume' => sprintf(__('Envoi de la facture #%d.', 'periscolaire-registration'), $invoice_id),
         ));
 
-        wp_safe_redirect(add_query_arg(
-            array('page' => 'psc_factures', 'mois' => $mois, 'psc_msg' => $msg),
-            admin_url('admin.php')
-        ));
-        exit;
+        self::back_to_month($mois, $msg);
     }
 
     public static function handle_send_all_invoices() {
         self::guard('psc_send_all_invoices');
 
-        $mois = isset($_POST['mois']) ? sanitize_text_field(wp_unslash($_POST['mois'])) : '';
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois)) {
-            self::redirect('psc_factures', 'invalid');
+        $mois = self::posted_month();
+        if ($mois === '') {
+            self::back_to_month('', 'invalid');
         }
 
         // Un seul lot pour tout l'envoi groupé : soumettre deux fois le même
         // formulaire ne renvoie aucune facture déjà acceptée. Les envois
         // sont réservés ici puis confiés à la tâche psc_envois_lot (cf.
         // Psc_Envois::traiter_lot()) : l'écran n'attend pas le serveur
-        // d'envoi, il affiche les envois en cours.
+        // d'envoi, il affiche les envois en cours. Les familles désactivées
+        // ne reçoivent pas d'e-mail.
         $lot = Psc_Envois::lot(psc_post('lot'));
         $invoices = Psc_Invoices::get_for_month($mois);
         $queued = 0;
+        $skipped = 0;
         foreach ($invoices as $inv) {
-            if (!$inv->sent_at) {
-                Psc_Envois::lancer('facture', (int) $inv->id, $lot, array((int) $inv->parent_id), 0);
-                $queued++;
+            if ($inv->sent_at) continue;
+            if (empty($inv->parent_active)) {
+                $skipped++;
+                continue;
             }
+            Psc_Envois::lancer('facture', (int) $inv->id, $lot, array((int) $inv->parent_id), 0);
+            $queued++;
         }
         // Les premiers envois partent tout de suite (un petit mois se
         // termine dans la requête) ; le reste attend la tâche planifiée.
@@ -255,7 +321,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         // Une ligne pour tout l'envoi groupé, pas une par facture.
         Psc_Audit::log('facture.envoi', array(
             'objet_type' => 'facture',
-            'meta' => array('mois' => $mois, 'lot' => true, 'mises_en_file' => $queued, 'en_cours' => $bilan[Psc_Envois::A_ENVOYER], 'echecs' => $bilan[Psc_Envois::ECHEC]),
+            'meta' => array('mois' => $mois, 'lot' => true, 'mises_en_file' => $queued, 'familles_desactivees' => $skipped, 'en_cours' => $bilan[Psc_Envois::A_ENVOYER], 'echecs' => $bilan[Psc_Envois::ECHEC]),
             'resume' => sprintf(
                 /* translators: 1: mois (AAAA-MM), 2: nombre de factures mises en file d'envoi. */
                 _n('Envoi groupé des factures de %1$s : %2$d facture mise en file d’envoi.', 'Envoi groupé des factures de %1$s : %2$d factures mises en file d’envoi.', $queued, 'periscolaire-registration'),
@@ -265,7 +331,9 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
 
         // Bilan fidèle : « envoyées » seulement si tout est accepté ; sinon
         // le nombre d'envois encore en cours, puis les échecs.
-        if ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) {
+        if ($queued === 0 && $skipped > 0) {
+            $msg = 'sent_none_inactive';
+        } elseif ($bilan['total'] > 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total']) {
             $msg = 'sent_all';
         } elseif ($bilan[Psc_Envois::A_ENVOYER] > 0) {
             $msg = 'sent_all_queued';
@@ -279,6 +347,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
                 'page' => 'psc_factures', 'mois' => $mois,
                 'psc_msg' => $msg,
                 'psc_ok' => $bilan[Psc_Envois::ACCEPTE], 'psc_ko' => $bilan[Psc_Envois::ECHEC], 'psc_n' => $bilan[Psc_Envois::A_ENVOYER],
+                'psc_off' => $skipped,
             ),
             admin_url('admin.php')
         ));
@@ -292,6 +361,16 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $invoice_id = psc_get_int('invoice_id');
         check_admin_referer('psc_download_invoice_' . $invoice_id);
         Psc_Invoices::download($invoice_id);
+    }
+
+    /** Version archivée d'une facture rectifiée, telle que la famille l'a reçue. */
+    public static function handle_download_invoice_version() {
+        if (!current_user_can('psc_manage_billing')) {
+            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
+        }
+        $version_id = psc_get_int('version_id');
+        check_admin_referer('psc_download_invoice_version_' . $version_id);
+        Psc_Invoices::download_version($version_id);
     }
 
     public static function page_comptes_familles() {
@@ -314,7 +393,20 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         $psc_ok = isset($_GET['psc_ok']) ? absint($_GET['psc_ok']) : 0;
         $psc_ko = isset($_GET['psc_ko']) ? absint($_GET['psc_ko']) : 0;
         $psc_n  = isset($_GET['psc_n']) ? absint($_GET['psc_n']) : 0;
+        $psc_rm = isset($_GET['psc_rm']) ? absint($_GET['psc_rm']) : 0;
+        $psc_st = isset($_GET['psc_st']) ? absint($_GET['psc_st']) : 0;
+        $psc_off = isset($_GET['psc_off']) ? absint($_GET['psc_off']) : 0;
         $psc_msg  = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+
+        // Sans ICS, les familles qui activent le prélèvement ne reçoivent
+        // aucun mandat et l'export pain.008 est refusé : le dire ici.
+        $psc_ics_missing = false;
+        if (get_option('psc_billing_org_ics', '') === '') {
+            global $wpdb;
+            $psc_ics_missing = (bool) $wpdb->get_var(
+                'SELECT 1 FROM ' . psc_table('parents') . " WHERE active = 1 AND payment_mode = 'prelevement' LIMIT 1"
+            );
+        }
 
         include PSC_PATH . 'templates/admin-factures.php';
     }

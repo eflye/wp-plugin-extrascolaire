@@ -49,8 +49,12 @@ test.describe('Inscriptions : correction manuelle par la mairie', () => {
   test.beforeAll(() => {
     const out = wp('--require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/seed-planning-2.php', 'seed-planning-2');
     seed = JSON.parse(out.split('\n').map((l) => l.trim()).reverse().find((l) => l.startsWith('{'))!) as Seed;
-    // Premier jour d'école du mois seedé : c'est une case du formulaire.
-    date = php(`$d = Psc_School_Year::school_days_in_month('${seed.month}'); echo $d ? $d[0] : '';`);
+    // Premier jour d'école NON verrouillé du mois seedé : c'est une case du
+    // formulaire, et toggle_pattern() n'y fige rien (sur un jour verrouillé,
+    // il conserve l'état antérieur par des exceptions). Le seed garantit
+    // deux tels jours ; depuis ANN-04, le mois ne commence plus avant la
+    // rentrée, dont le premier jour est verrouillé par l'horloge figée.
+    date = php(`foreach (Psc_School_Year::school_days_in_month('${seed.month}') as $d) { if (!psc_is_locked($d)) { echo $d; break; } }`);
     expect(date, 'aucun jour d’école dans le mois seedé').toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
@@ -99,6 +103,9 @@ test.describe('Inscriptions : correction manuelle par la mairie', () => {
       await page.goto(screen);
       await expect(box('FORF')).toBeChecked();
       await save();
+      // ANN-18 : rien n'a changé, rien n'est annoncé comme envoyé.
+      await expect(page.getByTestId('notice-unchanged')).toBeVisible();
+      await expect(page.getByTestId('notice-saved')).toHaveCount(0);
       expect(exceptions(bob, date), 'aucune exception écrite par un enregistrement sans changement').toEqual([]);
       for (const s of ['GM', 'CANT', 'GS']) expect(declared(bob, date, s), `${s} toujours couvert`).toBe(true);
 
@@ -107,6 +114,7 @@ test.describe('Inscriptions : correction manuelle par la mairie', () => {
       await box('FORF').uncheck();
       await box('CANT').check();
       await save();
+      await expect(page.getByTestId('notice-saved')).toBeVisible();
       expect(declared(bob, date, 'FORF')).toBe(false);
       expect(declared(bob, date, 'CANT'), 'la cantine ajoutée reste déclarée').toBe(true);
       expect(declared(bob, date, 'GM')).toBe(false);

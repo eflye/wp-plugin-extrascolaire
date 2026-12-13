@@ -345,7 +345,8 @@ class Psc_Menu_Notes {
         if (is_wp_error($row)) return $row;
         $date = psc_valid_date((string) $date);
         if (!$date) return new WP_Error('psc_note_jour', __('Indiquez le jour de repas concerné par la note.', 'periscolaire-registration'));
-        $wpdb->update(psc_table('menu_notes'), array('jour_date' => $date, 'updated_at' => current_time('mysql')), array('id' => (int) $row->id), array('%s', '%s'), array('%d'));
+        $written = $wpdb->update(psc_table('menu_notes'), array('jour_date' => $date, 'updated_at' => current_time('mysql')), array('id' => (int) $row->id), array('%s', '%s'), array('%d'));
+        if (false === $written) return new WP_Error('psc_note_stockage', __('L’enregistrement a échoué : rien n’a été modifié.', 'periscolaire-registration'));
         return true;
     }
 
@@ -416,13 +417,16 @@ class Psc_Menu_Notes {
         $data['appliques']   = $appliques;
         $data['menu_envoye'] = !empty($menu->sent_at);
         $now = current_time('mysql');
-        $wpdb->update(
+        $written = $wpdb->update(
             psc_table('menu_notes'),
             array('changements_json' => wp_json_encode($data, JSON_UNESCAPED_UNICODE), 'statut' => self::APPLIQUEE, 'applied_at' => $now, 'updated_at' => $now),
             array('id' => (int) $row->id),
             array('%s', '%s', '%s', '%s'),
             array('%d')
         );
+        if (false === $written) {
+            return new WP_Error('psc_note_non_classee', __('Le menu a été corrigé, mais la note n’a pas pu être marquée comme appliquée.', 'periscolaire-registration'));
+        }
         return count($appliques);
     }
 
@@ -431,7 +435,8 @@ class Psc_Menu_Notes {
         global $wpdb;
         $row = self::modifiable($id);
         if (is_wp_error($row)) return $row;
-        $wpdb->update(psc_table('menu_notes'), array('statut' => self::IGNOREE, 'updated_at' => current_time('mysql')), array('id' => (int) $row->id), array('%s', '%s'), array('%d'));
+        $written = $wpdb->update(psc_table('menu_notes'), array('statut' => self::IGNOREE, 'updated_at' => current_time('mysql')), array('id' => (int) $row->id), array('%s', '%s'), array('%d'));
+        if (false === $written) return new WP_Error('psc_note_stockage', __('L’enregistrement a échoué : rien n’a été modifié.', 'periscolaire-registration'));
         return true;
     }
 

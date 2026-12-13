@@ -29,6 +29,8 @@ if (!defined('WP_CLI') || !WP_CLI) {
     return;
 }
 
+require_once __DIR__ . '/lib-annee-test.php';
+
 WP_CLI::add_command('verify-menu-affiche', function () {
 
     if (!class_exists('Psc_Menus') || !class_exists('Psc_Menu_Affiche')) {
@@ -55,6 +57,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
     $purge = function () use ($wpdb, $t_menu, $t_cal) {
         $wpdb->query("DELETE FROM $t_menu WHERE semaine_debut BETWEEN '2093-03-01' AND '2093-04-10'");
         $wpdb->delete($t_cal, array('label' => 'verify-menu-affiche'));
+        psc_verify_purge_annee_de_test('2093-03-02');
         Psc_School_Calendar::flush_closed_cache();
     };
     $mois = function ($date) { return date_i18n('F', strtotime($date)); };
@@ -72,6 +75,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         $check(Psc_Menu_Affiche::titre_semaine(array()) === '' && Psc_Menu_Affiche::titre_semaine(array('2093-03-02', 'demain')) === '', 'titre : dates invalides acceptées');
 
         /* ---------------- 2. Préparation ---------------- */
+        psc_verify_annee_de_test($s1);
         $check(count(psc_open_days($s1)) === 4 && count(psc_open_days($s4)) === 4, 'préparation : les semaines de test n’ont pas leurs quatre jours de cantine');
         // Menus enregistrés avant les fermetures : un jour fermé après coup
         // garde son texte en base, l'affiche ne doit pas le montrer.

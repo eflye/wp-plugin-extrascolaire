@@ -202,6 +202,37 @@ WP_CLI::add_command('verify-notifications', function () {
         }
     };
 
+    /* FAM-09 : refus d'un justificatif d'assurance, modèle éditable avec le motif. */
+    $sections['FAM-09'] = function () use ($check, &$mails) {
+        $option = Psc_Email_Templates::OPTION;
+        $backup = get_option($option, null);
+        try {
+            $defaults = Psc_Email_Templates::defaults();
+            $check(isset($defaults['assurance_rejected']), 'FAM-09 : modèle « assurance_rejected » absent');
+            $parent = (object) array('id' => 1, 'email' => 'fam09@example.invalid', 'prenom' => 'P', 'nom' => 'N', 'active' => 1);
+            $child  = (object) array('id' => 1, 'prenom' => 'Lina', 'nom' => 'Test');
+
+            delete_option($option);
+            $mails = array();
+            $ok = Psc_Mailer::send_assurance_rejected($parent, $child, '2026-2027', "Attestation <périmée>\nà renouveler");
+            $msg = $mails ? (string) $mails[0]['message'] : '';
+            $check($ok === true && count($mails) === 1 && $mails[0]['to'] === 'fam09@example.invalid', 'FAM-09 : avis de refus non envoyé au titulaire');
+            $check($mails && strpos((string) $mails[0]['subject'], 'Lina Test') !== false, 'FAM-09 : enfant absent du sujet');
+            $check(strpos($msg, 'Attestation &lt;périmée&gt;<br />') !== false, 'FAM-09 : motif absent ou non échappé');
+            $check(strpos($msg, '2026–2027') !== false, 'FAM-09 : année absente du corps');
+            $check(strpos($msg, 'psc_tab=enfants') !== false, 'FAM-09 : bouton vers « Mes enfants » absent');
+
+            update_option($option, array('assurance_rejected' => array('subject' => 'PERSO {{child}}', 'body' => 'CORPS {{annee}}')));
+            $mails = array();
+            Psc_Mailer::send_assurance_rejected($parent, $child, '2026-2027', 'Motif');
+            $check($mails && $mails[0]['subject'] === 'PERSO Lina Test', 'FAM-09 : sujet personnalisé ignoré');
+            $check($mails && strpos((string) $mails[0]['message'], 'CORPS 2026–2027') !== false, 'FAM-09 : corps personnalisé ignoré');
+            $check($mails && strpos((string) $mails[0]['message'], 'Motif') !== false, 'FAM-09 : motif perdu avec un modèle personnalisé');
+        } finally {
+            if ($backup === null) delete_option($option); else update_option($option, $backup);
+        }
+    };
+
     /* RGPD-10/L3 : l'e-mail « nouvelle demande » ne transmet plus le détail des allergies. */
     $sections['RGPD-10/L3'] = function () use ($check, &$mails) {
         $req = (object) array('email' => 'rgpd10@example.invalid', 'prenom' => 'P', 'nom' => 'N', 'telephone' => '', 'message' => '');

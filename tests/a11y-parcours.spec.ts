@@ -134,6 +134,12 @@ test.describe('Accessibilité des parcours essentiels', () => {
     await page.goto(readFormPageUrl());
     await page.locator('body').focus();
     await tabTo(page, '[data-testid="login-email-input"]');
+    // Focus visible malgré la feuille du thème du site, chargée après celle
+    // du plugin (CSS-01) : un contour, pas seulement la couleur du filet.
+    expect(await page.getByTestId('login-email-input').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
+    })).toBe(true);
     await page.keyboard.type('clavier.e2e@example.test');
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-testid^="notice-"]').first()).toBeVisible();

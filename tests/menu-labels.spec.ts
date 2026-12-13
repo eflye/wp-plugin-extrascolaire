@@ -3,6 +3,19 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
+import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
+
+// Semaine réservée : un jour n'est ouvert que dans une année scolaire
+// (RES-06), l'année 2086-2087 est créée puis retirée par le scénario.
+// Même semaine que tests/integration/menu-label-rendering.php.
+const WEEK = '2086-09-16';
+
+function wpEval(code: string): string {
+  return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', 'eval', code], { encoding: 'utf8' });
+}
+
+test.beforeAll(() => { wpEval(anneeDeTestPhp(WEEK)); });
+test.afterAll(() => { wpEval(purgeAnneeDeTestPhp(WEEK)); });
 
 test('labels menus : aperçu local, compteur, logos et rendu partagé', async ({ page }, testInfo) => {
   const root = path.resolve(__dirname, '..');
@@ -13,7 +26,7 @@ test('labels menus : aperçu local, compteur, logos et rendu partagé', async ({
   await page.locator('#user_pass').fill('admin');
   await page.locator('#wp-submit').click();
   await page.waitForURL('**/wp-admin/**');
-  await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_menus&semaine_debut=2026-09-14`);
+  await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_menus&semaine_debut=${WEEK}`);
   const input = page.locator('[data-menu-input]').first();
   await expect(input).toBeVisible();
   await page.locator('[data-menu-input]').evaluateAll(inputs => inputs.forEach(input => { (input as HTMLTextAreaElement).value = ''; }));

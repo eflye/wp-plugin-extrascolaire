@@ -48,7 +48,7 @@ class Psc_Pickup_Persons {
             'removable' => false,
             'id'        => null,
         ));
-        if ((string) $parent->second_parent_prenom !== '' || (string) $parent->second_parent_nom !== '') {
+        if (Psc_Parents::has_second_parent($parent)) {
             $list[] = array(
                 'role'      => __('Parent', 'periscolaire-registration'),
                 'prenom'    => (string) $parent->second_parent_prenom,
@@ -118,7 +118,7 @@ class Psc_Pickup_Persons {
         }
         foreach ((array) $thirds as $p) {
             $out[(int) $p->child_id][] = array(
-                'role'      => $p->lien !== '' ? $p->lien : 'Autre',
+                'role'      => $p->lien !== '' ? $p->lien : __('Autre', 'periscolaire-registration'),
                 'prenom'    => $p->prenom,
                 'nom'       => $p->nom,
                 'telephone' => $p->telephone,
@@ -170,6 +170,82 @@ class Psc_Pickup_Persons {
     protected static function is_valid($clean) {
         return $clean['nom'] !== '' && $clean['prenom'] !== '' && $clean['telephone'] !== ''
             && psc_valid_phone($clean['telephone']) !== false;
+    }
+
+    /**
+     * La même personne (prénom, nom, téléphone normalisé) est-elle déjà
+     * autorisée pour cet enfant ?
+     */
+    public static function is_already_authorized($child_id, $fields) {
+        global $wpdb;
+        $clean = self::sanitize_fields($fields);
+        $key = psc_pickup_person_key($clean['prenom'], $clean['nom'], $clean['telephone']);
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT prenom, nom, telephone FROM ' . psc_table('pickup_persons') . " WHERE child_id = %d AND statut = 'active'",
+            absint($child_id)
+        ));
+        foreach ((array) $rows as $row) {
+            if (psc_pickup_person_key($row->prenom, $row->nom, $row->telephone) === $key) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Personnes autorisées actives d'un ensemble d'enfants, une fois chacune
+     * (la même personne déclarée pour plusieurs enfants n'apparaît qu'une fois).
+     *
+     * @param int[] $child_ids Enfants du même foyer, contrôlés par l'appelant.
+     * @return object[] Lignes pickup_persons, triées par nom puis prénom.
+     */
+    public static function distinct_for_children(array $child_ids) {
+        global $wpdb;
+        $child_ids = array_values(array_unique(array_filter(array_map('intval', $child_ids))));
+        if (!$child_ids) return array();
+        $ph = implode(',', array_fill(0, count($child_ids), '%d'));
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT * FROM ' . psc_table('pickup_persons') . " WHERE child_id IN ($ph) AND statut = 'active' ORDER BY nom, prenom, id",
+            $child_ids
+        ));
+        $out = array();
+        foreach ((array) $rows as $row) {
+            $key = psc_pickup_person_key($row->prenom, $row->nom, $row->telephone);
+            if (!isset($out[$key])) $out[$key] = $row;
+        }
+        return array_values($out);
+    }
+
+    /**
+     * Reprend pour un enfant les personnes autorisées de sa fratrie : une
+     * nouvelle fiche par personne, chacune avec son entrée « ajout » dans
+     * l'historique de cet enfant (via add()). Les fiches de la fratrie ne
+     * sont pas modifiées.
+     *
+     * @param int[] $sibling_ids Enfants du même foyer, contrôlés par l'appelant.
+     * @return array{added:int,skipped:int} skipped : plafond atteint ou échec d'écriture.
+     */
+    public static function copy_from_siblings($child_id, array $sibling_ids, $source = 'parent', $actor_parent_id = null) {
+        $child_id = absint($child_id);
+        $result = array('added' => 0, 'skipped' => 0);
+        if (!$child_id) return $result;
+        $sibling_ids = array_diff(array_map('intval', $sibling_ids), array($child_id));
+        foreach (self::distinct_for_children($sibling_ids) as $person) {
+            $fields = array(
+                'prenom'    => $person->prenom,
+                'nom'       => $person->nom,
+                'lien'      => $person->lien,
+                'telephone' => $person->telephone,
+            );
+            if (self::is_already_authorized($child_id, $fields)) continue;
+            $added = self::add($child_id, $fields, $source, $actor_parent_id);
+            if (is_wp_error($added)) {
+                $result['skipped']++;
+            } else {
+                $result['added']++;
+            }
+        }
+        return $result;
     }
 
     /* ---------------- Écriture (liste courante + historique) ---------------- */
@@ -234,13 +310,17 @@ class Psc_Pickup_Persons {
             return new WP_Error('psc_invalid', __('Nom, prénom et téléphone sont obligatoires.', 'periscolaire-registration'));
         }
 
-        $wpdb->update(
+        $updated = $wpdb->update(
             psc_table('pickup_persons'),
             array_merge($clean, array('updated_at' => current_time('mysql'))),
             array('id' => (int) $person->id),
             array('%s', '%s', '%s', '%s', '%s'),
             array('%d')
         );
+        // L'historique ne décrit jamais une modification qui n'a pas eu lieu.
+        if (false === $updated) {
+            return new WP_Error('psc_failed', __("Échec de l'enregistrement.", 'periscolaire-registration'));
+        }
 
         self::log((int) $person->child_id, (int) $person->id, 'modification', $clean, $source, $actor_parent_id);
         return true;

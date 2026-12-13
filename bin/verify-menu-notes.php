@@ -41,6 +41,8 @@ if (!defined('WP_CLI') || !WP_CLI) {
     return;
 }
 
+require_once __DIR__ . '/lib-annee-test.php';
+
 WP_CLI::add_command('verify-menu-notes', function () {
 
     if (!class_exists('Psc_Menu_Notes') || !class_exists('Psc_Menu_Docx')) {
@@ -72,12 +74,14 @@ WP_CLI::add_command('verify-menu-notes', function () {
         }
         $wpdb->delete($t_cal, array('label' => 'verify-menu-notes'));
         Psc_School_Calendar::flush_closed_cache();
+        psc_verify_purge_annee_de_test($week);
         foreach ($tmp as $file) {
             if (is_file($file)) unlink($file);
         }
         $tmp = array();
     };
     $purge();
+    psc_verify_annee_de_test($week);
 
     // Serveur d'envoi simulé : toute tentative est comptée (aucune n'est attendue).
     $mails = 0;

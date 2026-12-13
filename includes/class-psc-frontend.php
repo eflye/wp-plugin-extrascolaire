@@ -152,7 +152,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'day_closed'        => __("Ce jour n'est pas ouvert aux inscriptions.", 'periscolaire-registration'),
                 'closed'            => __("Aucune période d'inscription n'est ouverte actuellement.", 'periscolaire-registration'),
                 'locked'            => __('Le délai de modification est dépassé pour ce jour. Contactez la mairie.', 'periscolaire-registration'),
-                'assurance_missing' => __('L\'assurance scolaire de cet enfant n\'a pas été fournie pour l\'année en cours. Ajoutez-la depuis « Mes enfants ».', 'periscolaire-registration'),
+                'assurance_missing' => __('L\'assurance scolaire de cet enfant n\'est pas encore acceptée pour l\'année en cours (absente, en attente de validation ou refusée). Consultez « Mes enfants ».', 'periscolaire-registration'),
                 'service_closed'    => __('Cette prestation est fermée ce jour-là. Contactez la mairie.', 'periscolaire-registration'),
                 'service'           => __('Prestation inconnue.', 'periscolaire-registration'),
                 'invalid'           => __('Données invalides.', 'periscolaire-registration'),
@@ -172,7 +172,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'summary_sent'      => __('Récapitulatif envoyé.', 'periscolaire-registration'),
                 'phone'             => __('Téléphone', 'periscolaire-registration'),
                 'insurance_unreadable' => __('Ce fichier est vide ou inaccessible. Enregistrez le PDF dans les fichiers de votre appareil, puis sélectionnez-le à nouveau.', 'periscolaire-registration'),
-                'insurance'         => __('Justificatif d’assurance scolaire (PDF)', 'periscolaire-registration'),
                 'pickup_title'      => __('Personnes autorisées à récupérer cet enfant en fin de garderie du soir (facultatif)', 'periscolaire-registration'),
                 'pickup_add'        => __('+ Ajouter une personne autorisée', 'periscolaire-registration'),
                 'pickup_firstname'  => __('Prénom de la personne autorisée', 'periscolaire-registration'),
@@ -218,12 +217,10 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'exc_bar_month'  => __('ce mois', 'periscolaire-registration'),
                 'recap_year_suffix' => __("sur l'année", 'periscolaire-registration'),
                 'locked_title'   => __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration'),
-                'modifiable_until' => psc_lock_message(current_time('Y-m-d')),
                 'exc_state_pattern' => __('Rythme habituel', 'periscolaire-registration'),
                 'exc_state_add'     => __('Ajout exceptionnel', 'periscolaire-registration'),
                 'exc_state_remove'  => __('Retiré ce jour-là', 'periscolaire-registration'),
                 'exc_state_none'    => __('Non déclaré', 'periscolaire-registration'),
-                'exc_state_locked'  => __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration'),
                 /* translators: %s: nombre d'exceptions du mois (inséré par planning-2.js). */
                 'exc_reset_link'    => __('%s exception(s) ce mois-ci — revenir au rythme', 'periscolaire-registration'),
                 'exc_reset_confirm' => __("Retirer toutes les exceptions de ce mois-ci et revenir au rythme habituel ? Les jours déjà verrouillés ne sont pas touchés.", 'periscolaire-registration'),
@@ -245,19 +242,25 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // défilement).
         wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array('psc-frontend'), PSC_VERSION);
 
-        psc_banking_assets();
+        // Contrôle des IBAN (≈ 70 Ko de règles) : seulement là où un champ
+        // bancaire existe — inscription, ou « Mon profil » d'un foyer qui
+        // n'est pas encore en prélèvement.
+        $psc_current_parent = Psc_Parents::current();
+        if (!$psc_current_parent || ($psc_current_parent->payment_mode ?? 'autre') !== 'prelevement') {
+            psc_banking_assets();
+        }
 
-        if (Psc_Parents::current()) {
+        if ($psc_current_parent) {
             // psc-dialog : sémantique de dialogue des popins du portail
             // (role="dialog", aria-modal, piège de focus, Échap) — cf. les
             // modales de portal.js et le tour de découverte.
             wp_enqueue_script('psc-dialog', PSC_URL . 'assets/js/psc-dialog.js', array(), PSC_VERSION, true);
-            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog', 'psc-banking'), PSC_VERSION, true);
+            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog'), PSC_VERSION, true);
             // Écran Planning - 2 (rythme + exceptions) : re-rendu des zones
             // après chaque écriture AJAX, navigation mois et onglets enfants.
             wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax'), PSC_VERSION, true);
         } else {
-            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array('psc-banking'), PSC_VERSION, true);
+            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array(), PSC_VERSION, true);
         }
     }
 
@@ -272,9 +275,11 @@ class Psc_Frontend extends Psc_Frontend_Base {
      * simplement « Planning ».
      *
      * Quand les DEUX variantes sont exposées, Planning - 1 n'a pas de lien
-     * dans le menu (cantine2 porte la navigation) : l'écran reste accessible
-     * via la bascule de Planning - 2 et son URL directe. d'où le drapeau
-     * 'menu' consommé par portal_tabs_data()/frontend-portal.php.
+     * dans le menu (cantine2 porte la navigation) : l'écran ne reste
+     * accessible que par son URL directe (?psc_tab=cantine), d'où le drapeau
+     * 'menu' consommé par portal_tabs_data()/frontend-portal.php. Aucun lien
+     * du plugin n'y mène, pour que le compteur planning_v1_url ne mesure que
+     * les familles qui l'ouvrent encore d'elles-mêmes.
      */
     protected static function planning_tab_defs() {
         $variants = psc_planning_variants();
@@ -371,35 +376,39 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
 
         if (in_array($psc_msg, array(
-            'child_updated', 'child_added', 'child_invalid', 'child_limit', 'child_bad_birthdate',
+            'child_updated', 'child_added', 'child_added_with_pickups', 'child_invalid', 'child_limit', 'child_bad_birthdate',
+            'child_add_failed', 'child_not_found', 'child_no_year', 'child_incomplete',
             'assurance_uploaded', 'assurance_invalid', 'assurance_upload_failed',
-            'assurance_too_large', 'assurance_invalid_type', 'assurance_required',
+            'assurance_too_large', 'assurance_invalid_type', 'assurance_required', 'assurance_partial',
         ), true)) {
-            if (!in_array(psc_get('psc_tab'), array('cantine', 'cantine2'), true)) $tab = 'enfants';
+            if (!in_array(psc_get('psc_tab'), array('cantine', 'cantine2', 'reinscription'), true)) $tab = 'enfants';
         }
         // Personnes autorisées (ajout foyer, édition et retrait par ligne) :
         // le bloc vit dans l'onglet « Habilitations », les retours y reviennent.
         if (in_array($psc_msg, array(
             'pickup_updated', 'pickup_removed', 'pickup_invalid',
-            'household_pickup_added', 'household_pickup_invalid',
+            'household_pickup_added', 'household_pickup_invalid', 'household_pickup_no_child',
+            'household_pickup_exists', 'household_pickup_partial', 'household_pickup_limit',
+            'household_pickup_failed', 'pickup_failed', 'child_added_pickups_partial',
         ), true)) {
             $tab = 'habilitations';
         }
         if (in_array($psc_msg, array(
-            'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid',
-            'profil_sepa_enabled', 'profil_sepa_reglement_required', 'profil_sepa_missing',
+            'profil_updated', 'profil_updated_email_pending', 'profil_error', 'profil_invalid', 'profil_incomplete',
+            'profil_sepa_enabled', 'profil_sepa_already', 'profil_sepa_reglement_required', 'profil_sepa_missing',
             'profil_sepa_bad_iban', 'profil_sepa_bad_bic', 'profil_sepa_bad_postcode', 'profil_sepa_error',
-            'email_taken', 'email_changed', 'email_change_cancelled',
+            'email_taken', 'email_change_cancelled',
             'email_change_forbidden', 'email_change_relogin', 'email_change_rate',
             'bad_email_token', 'expired_email_token',
             'second_parent_updated', 'second_parent_removed',
             'email_prefs_updated', 'email_prefs_error',
-            'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken',
+            'second_parent_bad_email', 'second_parent_bad_phone', 'second_parent_email_taken', 'second_parent_email_same',
         ), true)) {
             $tab = 'profil';
         }
         if (in_array($psc_msg, array(
             'reinscription_confirmee', 'reinscription_invalid', 'reinscription_required',
+            'reinscription_retiree', 'reinscription_failed',
         ), true)) {
             $tab = 'reinscription';
         }
@@ -476,7 +485,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         return array(
             /* translators: %s: nom de famille */
-            'title'          => $parent->nom !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
+            'title'          => trim((string) $parent->nom) !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
             /* translators: %d: nombre de jours */
             'days_label'     => sprintf(_n('%d jour', '%d jours', $days_count, 'periscolaire-registration'), $days_count),
             'amount_label'   => number_format_i18n($amount, 2),
@@ -565,6 +574,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'second_parent_bad_email'   => array('step' => 0, 'sepa' => false),
             'second_parent_bad_phone'   => array('step' => 0, 'sepa' => false),
             'second_parent_email_taken' => array('step' => 0, 'sepa' => false),
+            'second_parent_email_same'  => array('step' => 0, 'sepa' => false),
             'need_child'               => array('step' => 1, 'sepa' => false),
             'child_incomplete'         => array('step' => 1, 'sepa' => false),
             'child_bad_birthdate'      => array('step' => 1, 'sepa' => false),
@@ -691,6 +701,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $children     = self::children_of($parent->id, true);         // uniquement actifs → planning
         $services = psc_services();
         $invoices = Psc_Invoices::get_for_parent($parent->id);
+        $invoice_versions = Psc_Invoices::sent_versions_for_parent($parent->id);
 
         // Année scolaire et mois affiché (navigation ← →, ?psc_mois=YYYY-MM).
         $psc_year = Psc_School_Year::active();
@@ -720,8 +731,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // Année scolaire : récap fratrie + estimation (frise, cartes,
         // tableau de bord) — un seul lot de résolutions.
         $psc_year_summary = Psc_Planning::year_summary($children);
-        $psc_planning_variant = null;
-        $psc_planning_data = null;
 
         $active_tab       = self::resolve_active_tab($psc_msg);
         $psc_portal_tabs  = self::portal_tabs_data();
@@ -756,32 +765,21 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // navigation d'onglets bascule l'affichage localement (portal.js)
         // SANS recharger la page. Seul le mois affiché est rendu, jamais
         // l'année entière.
+        $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
+        $psc_planning_data = array(
+            'active_child' => 0,
+            'patterns'     => array(),
+            'cells'        => array('dates' => array(), 'cells' => array()),
+        );
         if (!empty($psc_portal_tabs['cantine'])) {
-            $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
             $month_dates = Psc_School_Year::school_days_in_month($psc_month_key);
             Psc_School_Calendar::preload_closed($month_dates);
-            $psc_declared = Psc_Planning::declared_map($child_ids, $month_dates);
-
-            $psc_planning_variant = null;
-            $psc_planning_data = array(
-                'month_dates' => $month_dates,
-                'declared'    => $psc_declared,
-                // Cases « explicites » de la variante 1 : une case cochée =
-                // une ligne stockée (pattern ou exception), le forfait ne
-                // couvrant que sa propre colonne.
-                'explicit'    => Psc_Planning::month_explicit_map($child_ids, $psc_month_key),
-                'active_child' => 0,
-                'patterns'    => array(),
-                'cells'       => array('dates' => array(), 'cells' => array()),
-            );
-
-            // Popin "Annulation prestations" du tableau de bord : les
-            // déclarations à venir (non verrouillées), calculées sur le
-            // reste de l'année scolaire.
-            $psc_planning_data['year_declared'] = Psc_Planning::declared_map(
-                $child_ids,
-                Psc_School_Year::school_days(current_time('Y-m-d'), $psc_year->date_end)
-            );
+            $psc_planning_data['month_dates'] = $month_dates;
+            $psc_planning_data['declared']    = Psc_Planning::declared_map($child_ids, $month_dates);
+            // Cases « explicites » de la variante 1 : une case cochée =
+            // une ligne stockée (pattern ou exception), le forfait ne
+            // couvrant que sa propre colonne.
+            $psc_planning_data['explicit']    = Psc_Planning::month_explicit_map($child_ids, $psc_month_key);
         }
 
         // Écran Planning - 2 (rythme + exceptions) : enfant affiché (onglets).
@@ -806,9 +804,12 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 : array('dates' => array(), 'cells' => array());
         }
 
-        $psc_portal_absence_days = $children ? self::absence_candidates(
+        // Popin « Annulation prestations » du tableau de bord : les
+        // déclarations à venir (non verrouillées) sur le reste de l'année,
+        // quelle que soit la variante de planning exposée.
+        $psc_portal_absence_days = ($children && $psc_year) ? self::absence_candidates(
             $children,
-            isset($psc_planning_data['year_declared']) ? $psc_planning_data['year_declared'] : array()
+            Psc_Planning::declared_map($child_ids, Psc_School_Year::school_days(current_time('Y-m-d'), $psc_year->date_end))
         ) : array();
 
         $psc_portal_reinscription = null;
@@ -816,13 +817,11 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $psc_portal_reinscription = array(
                 'target_year' => Psc_Frontend_Reinscription::reinscription_target_year(),
                 'children'    => array_map(function ($child) {
-                    $classe_actuelle = Psc_School_Years::classe_for($child->id);
-                    $classe_proposee = $classe_actuelle !== '' ? Psc_School_Years::classe_superieure($classe_actuelle) : null;
                     return array(
                         'id'              => $child->id,
                         'name'            => trim($child->prenom . ' ' . $child->nom),
-                        'classe_actuelle' => $classe_actuelle,
-                        'classe_proposee' => $classe_proposee, // null|code classe|'sortie'
+                        'classe_actuelle' => Psc_School_Years::classe_for($child->id),
+                        'classe_proposee' => Psc_School_Years::classe_reinscription($child->id), // null|code classe|'sortie'
                     );
                 }, $children),
             );

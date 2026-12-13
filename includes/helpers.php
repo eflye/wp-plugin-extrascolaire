@@ -33,6 +33,7 @@ foreach (array(
     'ods',
     'pdf',
     'settings',
+    'emails',
     'admin-ui',
     'audit',
     'retention',

@@ -21,7 +21,7 @@ L'**Aperçu** montre la notice exactement telle que les familles la voient, avec
 ## Étapes
 
 1. Ouvrez **Outils › Exporter les données personnelles**, saisissez l'adresse e-mail du responsable, puis lancez la demande. Le plugin ajoute ses données à l'export natif.
-2. Contrôlez l'archive produite : elle contient le profil du foyer, les enfants, la scolarité par année, le planning, les présences et heures pointées (chaque pointage restitué « présent », « absent » ou « à pointer » s'il a été annulé), les personnes autorisées et l'historique de leurs modifications, les factures envoyées, les échanges avec la mairie (texte des messages compris), les demandes d'inscription, les messages de la mairie reçus et les consultations de l'espace famille par la mairie. Le signalement alimentaire est restitué (aucun texte libre d'allergie n'est plus conservé depuis la mise à jour 4.20.0) ; l'IBAN reste partiellement masqué. Si l'adresse saisie est celle du **second parent**, l'archive se limite à ses propres coordonnées, aux enfants et à ses demandes : les coordonnées du titulaire et les factures n'y figurent pas.
+2. Contrôlez l'archive produite : elle contient le profil du foyer, les enfants, la scolarité par année, le planning, les présences et heures pointées (chaque pointage restitué « présent », « absent » ou « à pointer » s'il a été annulé), les personnes autorisées et l'historique de leurs modifications, les factures envoyées (avec leur mode de paiement, le montant reçu et la date de transmission au prélèvement), les échanges avec la mairie (texte des messages compris), les demandes d'inscription, les messages de la mairie reçus et les consultations de l'espace famille par la mairie. Le signalement alimentaire est restitué (aucun texte libre d'allergie n'est plus conservé depuis la mise à jour 4.20.0) ; l'IBAN reste partiellement masqué. Si l'adresse saisie est celle du **second parent**, l'archive se limite à ses propres coordonnées, aux enfants et à ses demandes : les coordonnées du titulaire et les factures n'y figurent pas.
 
    ![Outil WordPress « Exporter les données personnelles » avec le champ d'adresse e-mail et le bouton d'envoi de la demande](assets/screenshots/rgpd-export-wp.png)
 
@@ -37,7 +37,7 @@ L'**Aperçu** montre la notice exactement telle que les familles la voient, avec
 
    Les échanges avec la mairie sont supprimés 395 jours après leur dernier message, **pièces jointes comprises** : le fichier déposé est effacé du disque en même temps que le message, comme lors de la suppression ou de l'effacement d'un foyer.
 
-6. Pour connaître le volume que chaque purge supprimera à son prochain passage, l'administrateur peut produire le rapport de rétention (`Psc_Retention::run()`, en WP-CLI). Ce rapport est une **simulation** : il ne supprime rien. Les purges elles-mêmes tournent chaque jour, chacune sur sa propre tâche planifiée.
+6. Les purges tournent d'elles-mêmes, chacune sur sa propre tâche planifiée. Pour savoir ce que chacune supprimera à son prochain passage, ouvrez **Périscolaire › Maintenance**, section **Conservation des données** : un tableau donne, par catégorie, la durée de conservation, le nombre de lignes concernées et la date de la prochaine exécution. C'est une **simulation** en lecture seule : l'ouverture de la page ne supprime rien et ne déclenche aucune purge.
 
 ## Durées de conservation appliquées
 
@@ -53,6 +53,9 @@ Ces durées sont celles que le plugin applique réellement, chaque jour, sans ac
 | Foyer sans enfant | 400 jours | dernière activité (connexion, facture, message) | Purge des enfants sortis |
 | Échanges avec la mairie, pièces jointes comprises | 395 jours | dernier message | Purge des échanges avec les familles |
 | Consultations de l'espace famille par la mairie | 365 jours | début de la consultation | Nettoyage des consultations « en tant que » |
+| Messages de la mairie (diffusions), avec leurs destinataires, accusés de lecture et pièce jointe si elle ne sert nulle part ailleurs | 1 an | fin de l'année scolaire de l'envoi (année suivante pour un message envoyé entre deux années) | Purge des messages de la mairie |
+| Suivi des envois d'e-mails (identifiants et codes d'erreur, sans contenu) | 13 mois | mise en file de l'envoi | Reprise des envois en attente |
+| Liens de connexion des e-mails de notification (jeton haché) | 72 heures | émission du lien | Nettoyage des demandes d'inscription |
 | Journal d'audit | 1 095 / 365 / 180 jours selon le niveau (critique / normal / volumineux) | action | Purge du journal d'audit |
 | Factures (versions archivées et PDF compris) | 10 ans révolus (réglable, 10 ans minimum) ; jamais réécrites avant | fin de l'année de facturation | Purge des enfants sortis, si **Périscolaire › Réglages › Confidentialité › Conservation des factures** est cochée (désactivée par défaut). Une fiche anonymisée qui ne porte plus ni facture ni enfant est supprimée en même temps. |
 
@@ -68,7 +71,7 @@ Les e-mails de notification des échanges annoncent par défaut un nouveau messa
 
 ## Preuve des règlements approuvés
 
-Chaque acceptation du règlement intérieur ou du règlement du prélèvement enregistre la **version** approuvée : le texte exact affiché à la famille et, s'il était en ligne, une copie privée du PDF complémentaire, avec leur empreinte. Une nouvelle version se crée d'elle-même quand le texte (mise à jour de l'extension) ou le PDF (**Réglages › Documents**) change. Les acceptations passées gardent la leur, qui ne peut plus être supprimée. La version figure dans l'export des données d'une famille. Le circuit de signature et d'archivage du mandat SEPA reste à valider par la mairie.
+Chaque acceptation du règlement intérieur ou du règlement du prélèvement enregistre la **version** approuvée : le texte exact affiché à la famille et, s'il était en ligne, une copie privée du PDF complémentaire, avec leur empreinte. Une nouvelle version se crée d'elle-même quand le texte (mise à jour de l'extension) ou le PDF (**Réglages › Documents**) change. Les acceptations passées gardent la leur, qui ne peut plus être supprimée. La version figure dans l'export des données d'une famille. Un enfant ajouté depuis le portail n'enregistre aucune acceptation pour son année : celle du foyer, donnée à l'inscription, s'applique, et la réinscription suivante recueille la sienne. Le circuit de signature et d'archivage du mandat SEPA reste à valider par la mairie.
 
 ## Ce que le plugin ne décide pas
 

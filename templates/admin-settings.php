@@ -8,9 +8,17 @@ psc_admin_notice_map(array(
     'tarif_deleted' => array('success', __('Tarif à venir supprimé.', 'periscolaire-registration')),
     'tarif_invalid' => array('error', __('Tarif non enregistré : vérifiez la prestation, le montant et la date.', 'periscolaire-registration')),
     'tarif_refused' => array('error', __('Un tarif déjà entré en vigueur ne peut pas être supprimé : il a servi à facturer.', 'periscolaire-registration')),
-    'privacy_refused' => array('error', __('Réglages enregistrés, sauf un champ de la rubrique Confidentialité : une adresse e-mail ou l’adresse de la notice n’est pas valide. La valeur précédente est conservée.', 'periscolaire-registration')),
-    'ics_url_refused' => array('error', __('Réglages enregistrés, sauf l’adresse du calendrier scolaire : elle doit être une adresse web publique (http ou https). L’adresse précédente est conservée.', 'periscolaire-registration')),
 ), $psc_msg);
+
+// Champs refusés au dernier enregistrement (valeur précédente conservée).
+if ($psc_msg === 'refused') {
+    $psc_refused_labels = Psc_Admin_Config::refused_labels(isset($_GET['refus']) ? explode(',', sanitize_text_field(wp_unslash($_GET['refus']))) : array());
+    psc_admin_notice(sprintf(
+        /* translators: %s: list of refused settings fields */
+        __('Réglages enregistrés, sauf ces champs dont la saisie n’est pas valide : %s. Leur valeur précédente est conservée.', 'periscolaire-registration'),
+        $psc_refused_labels ? implode(' ; ', $psc_refused_labels) : __('champ inconnu', 'periscolaire-registration')
+    ), 'error', false, 'settings-refused');
+}
 
 // Codes intervenants refusés au dernier enregistrement (SEC-03) : noms
 // conservés brièvement par Psc_Admin_Config::handle_save_settings().
@@ -23,6 +31,14 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
         implode(', ', array_map('strval', $psc_sidscm_rejected)),
         defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
     ), 'error', true, 'sidscm-code-refused');
+}
+if (get_transient('psc_sidscm_shared_rejected_' . get_current_user_id())) {
+    delete_transient('psc_sidscm_shared_rejected_' . get_current_user_id());
+    psc_admin_notice(sprintf(
+        /* translators: %d: longueur minimale du code. */
+        __('Code d’accès partagé refusé : %d caractères minimum. Le code précédent est conservé.', 'periscolaire-registration'),
+        defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
+    ), 'error', true, 'sidscm-shared-code-refused');
 }
 ?>
 
@@ -135,7 +151,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
 <td>
   <input id="psc-lock" type="number" name="lock_hours" min="0" max="720" step="1"
          value="<?php echo esc_attr(psc_lock_hours()); ?>" class="small-text"> <?php esc_html_e('heures', 'periscolaire-registration'); ?>
-  <p class="description"><?php esc_html_e('48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai peut aussi être ajusté par année scolaire (Périscolaire > Années scolaires).', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('48 heures par défaut. Mettre 0 pour désactiver totalement le verrouillage. Ce délai est enregistré dans l’année scolaire active, dont il est aussi modifiable depuis l’écran Années scolaires.', 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 </table>
@@ -234,8 +250,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
     <?php esc_html_e("Donner accès à l'espace famille dès la confirmation d'adresse e-mail, sans relecture par la mairie", 'periscolaire-registration'); ?>
   </label>
   <p class="description">
-    <?php esc_html_e('Désactivé par défaut : chaque demande reste soumise à la modération de la mairie (Périscolaire', 'periscolaire-registration'); ?>
-    &gt; <?php esc_html_e("Demandes) avant de créer la famille et ses enfants. Si activé, la famille est créée et le parent est connecté immédiatement à son espace dès qu'il confirme son adresse (redirection directe, sans attendre un second e-mail) — les informations saisies ne sont alors jamais relues avant l'ouverture de l'accès.", 'periscolaire-registration'); ?>
+    <?php esc_html_e("Désactivé par défaut : chaque demande reste soumise à la modération de la mairie (Familles › Demandes d'inscription) avant de créer la famille et ses enfants. Si activé, la famille est créée et le parent est connecté immédiatement à son espace dès qu'il confirme son adresse (redirection directe, sans attendre un second e-mail) — les informations saisies ne sont alors jamais relues avant l'ouverture de l'accès.", 'periscolaire-registration'); ?>
   </p>
 </td>
 </tr>
@@ -279,8 +294,7 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
          value="<?php echo esc_attr(get_option('psc_school_calendar_ics_url', '')); ?>"
          placeholder="<?php echo esc_attr(Psc_School_Calendar::ICS_URL); ?>">
   <p class="description">
-      <?php esc_html_e("Laisser vide pour utiliser l'URL par défaut du ministère. Utilisée par le bouton « Charger le calendrier officiel » (Périscolaire", 'periscolaire-registration'); ?>
-      &gt; <?php esc_html_e('Calendrier scolaire).', 'periscolaire-registration'); ?>
+      <?php esc_html_e("Laisser vide pour utiliser l'URL par défaut du ministère. Utilisée par le bouton « Charger le calendrier officiel » (Administration › Année scolaire).", 'periscolaire-registration'); ?>
   </p>
 </td>
 </tr>
@@ -306,8 +320,8 @@ $logo_right_id = (int) get_option('psc_billing_logo_right_id', 0);
 <td>
     <input id="psc-org-name" type="text" name="org_name" class="large-text"
         value="<?php echo esc_attr(get_option('psc_billing_org_name', '')); ?>"
-        placeholder="<?php esc_attr_e('Ex : COURCELLES / MONTGEROULT', 'periscolaire-registration'); ?>">
-    <p class="description"><?php esc_html_e("Affiché en gras et grand dans l'en-tête.", 'periscolaire-registration'); ?></p>
+        placeholder="<?php echo esc_attr(get_bloginfo('name')); ?>" aria-describedby="psc-org-name-help">
+    <p class="description" id="psc-org-name-help"><?php esc_html_e("Affiché en gras et grand dans l'en-tête des factures ; nom du créancier sur le mandat et le fichier de prélèvement. Laissé vide, le nom du site est utilisé.", 'periscolaire-registration'); ?></p>
 </td>
 </tr>
 <tr>
@@ -352,7 +366,7 @@ $logo_right_id = (int) get_option('psc_billing_logo_right_id', 0);
 <tr>
 <th scope="row"><label for="psc-org-iban"><?php esc_html_e('IBAN du compte créancier', 'periscolaire-registration'); ?></label></th>
 <td><input id="psc-org-iban" type="text" name="org_iban" class="large-text" maxlength="42" autocomplete="off"
-    data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide : vérifiez le pays, la longueur et les clés de contrôle.', 'periscolaire-registration'); ?>"
+    data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur et les clés de contrôle.', 'periscolaire-registration'); ?>"
     value="<?php echo esc_attr(psc_decrypt(get_option('psc_billing_org_iban', '')) ?? ''); ?>">
 <p class="description"><?php esc_html_e('Compte de la collectivité à créditer lors des prélèvements. Nécessaire pour l’export pain.008 ; enregistré chiffré.', 'periscolaire-registration'); ?></p></td>
 </tr>
@@ -512,7 +526,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </table>
 
 <h2><?php esc_html_e("Passage d'année : progression des classes", 'periscolaire-registration'); ?></h2>
-<p><?php esc_html_e("Classe suivante proposée pour chaque classe lors d'un passage d'année (Périscolaire", 'periscolaire-registration'); ?> &gt; <?php esc_html_e("Années scolaires). Modifiable ligne par ligne au moment du passage d'année lui-même — cette table ne sert que de proposition par défaut. Utile si l'école a des classes à plusieurs niveaux.", 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e("Classe suivante proposée pour chaque classe lors d'un passage d'année (Administration › Année scolaire). Modifiable ligne par ligne au moment du passage d'année lui-même — cette table ne sert que de proposition par défaut. Utile si l'école a des classes à plusieurs niveaux.", 'periscolaire-registration'); ?></p>
 <table class="form-table">
 <?php foreach (Psc_School_Years::classe_options() as $code => $label): if ($code === '') continue; ?>
 <tr>
@@ -543,10 +557,13 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </table>
 
 <h2><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
+<?php $psc_intervenants = class_exists('Psc_Sidscm') ? Psc_Sidscm::intervenants() : array(); ?>
 <p>
-  <?php esc_html_e("Page publique dédiée pour les intervenants sur le terrain (garderie/cantine), protégée par un simple code d'accès — pas de compte à créer. Insérez le shortcode", 'periscolaire-registration'); ?>
-  <code>[periscolaire_sidscm]</code>
-  <?php esc_html_e("sur une page WordPress dédiée pour l'activer.", 'periscolaire-registration'); ?>
+  <?php echo wp_kses(sprintf(
+      /* translators: %s: shortcode, e.g. [periscolaire_sidscm] */
+      __('Page publique dédiée aux intervenants sur le terrain (garderie, cantine), sans compte WordPress : chaque intervenant la déverrouille avec son identité et son code individuel. Insérez le shortcode %s sur une page WordPress dédiée pour l’activer.', 'periscolaire-registration'),
+      '<code>[periscolaire_sidscm]</code>'
+  ), array('code' => array())); ?>
 </p>
 <table class="form-table">
 <tr>
@@ -562,31 +579,41 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   ));
   ?>
   <p class="description">
-    <?php esc_html_e('Page WordPress contenant le shortcode', 'periscolaire-registration'); ?>
-    <code>[periscolaire_sidscm]</code><?php esc_html_e(', vers laquelle pointe le lien "Espace intervenants" affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'); ?>
+    <?php echo wp_kses(sprintf(
+        /* translators: %s: shortcode, e.g. [periscolaire_sidscm] */
+        __('Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'),
+        '<code>[periscolaire_sidscm]</code>'
+    ), array('code' => array())); ?>
   </p>
 </td>
 </tr>
+<?php if (!$psc_intervenants): ?>
 <tr>
 <th scope="row"><label for="psc-sidscm-code"><?php esc_html_e("Code d'accès intervenantes SIDSCM", 'periscolaire-registration'); ?></label></th>
 <td>
   <input id="psc-sidscm-code" type="text" name="sidscm_access_code" class="regular-text" maxlength="40"
          value="<?php echo esc_attr(get_option('psc_sidscm_access_code', '')); ?>"
-         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off">
-  <p class="description">
-    <?php esc_html_e("Laisser vide désactive complètement l'accès à cette page (personne ne peut la déverrouiller). La comparaison ignore la casse. Ce code n'est pas un mot de passe individuel : communiquez-le directement aux intervenants concernés.", 'periscolaire-registration'); ?>
+         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off"
+         aria-describedby="psc-sidscm-code-help">
+  <p class="description" id="psc-sidscm-code-help">
+    <?php esc_html_e("Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; il est effacé dès la première. Vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse.", 'periscolaire-registration'); ?>
+    <?php
+    /* translators: %d: longueur minimale d'un code d'accès. */
+    echo esc_html(sprintf(__('Un code modifié compte au moins %d caractères.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
+    ?>
   </p>
 </td>
 </tr>
+<?php endif; ?>
 <tr>
 <th scope="row"><?php esc_html_e('Identités intervenantes', 'periscolaire-registration'); ?></th>
 <td>
-  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant ; décocher désactive l’accès. Dès qu’une identité est enregistrée, l’ancien code partagé n’est plus accepté.', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt. Dès qu’une identité est enregistrée, l’ancien code partagé est effacé et n’est plus accepté.', 'periscolaire-registration'); ?></p>
   <p class="description" id="psc-sidscm-code-min"><?php
     /* translators: %d: longueur minimale d'un code intervenant. */
     echo esc_html(sprintf(__('Code individuel : %d caractères minimum.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
   ?></p>
-  <?php $psc_intervenants = class_exists('Psc_Sidscm') ? Psc_Sidscm::intervenants() : array(); foreach ($psc_intervenants as $i => $intervenant): ?>
+  <?php foreach ($psc_intervenants as $i => $intervenant): ?>
     <p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input type="hidden" name="sidscm_intervenants[<?php echo (int) $i; ?>][id]" value="<?php echo esc_attr($intervenant['id']); ?>">
       <input type="text" name="sidscm_intervenants[<?php echo (int) $i; ?>][nom]" value="<?php echo esc_attr($intervenant['nom']); ?>" placeholder="<?php esc_attr_e('Nom', 'periscolaire-registration'); ?>" aria-label="<?php esc_attr_e('Nom de l’intervenant', 'periscolaire-registration'); ?>" maxlength="120">

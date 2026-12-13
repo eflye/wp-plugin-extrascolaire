@@ -5,12 +5,15 @@
 <?php
 psc_admin_notice_map(array(
     'saved'   => array('success', __('Planning mis à jour. Un récapitulatif a été envoyé par e-mail à la famille.', 'periscolaire-registration')),
+    'saved_mail_failed' => array('warning', __('Planning mis à jour, mais l’e-mail de récapitulatif n’a pas pu être envoyé à la famille.', 'periscolaire-registration')),
+    'unchanged' => array('info', __('Aucune modification : le planning de la famille est inchangé, aucun e-mail n’a été envoyé.', 'periscolaire-registration')),
+    'partial' => array('error', __('Certaines cases n’ont pas pu être enregistrées (jour fermé, prestation fermée ou erreur). Vérifiez le planning ci-dessous ; seules les modifications réellement appliquées ont été notifiées à la famille.', 'periscolaire-registration')),
     'invalid' => array('error', __('Paramètres invalides.', 'periscolaire-registration')),
-), $psc_msg);
+), $psc_msg, (string) $psc_msg);
 ?>
 
 <div class="psc-box">
-<p><?php esc_html_e('Sélectionnez une famille et un mois de l\'année scolaire pour consulter ou corriger ses déclarations. Un e-mail de notification est envoyé à la famille à chaque enregistrement. La mairie n\'est pas soumise au délai de 48 h.', 'periscolaire-registration'); ?></p>
+<p><?php esc_html_e('Sélectionnez une famille et un mois de l\'année scolaire pour consulter ou corriger ses déclarations. Un e-mail de notification est envoyé à la famille quand un enregistrement modifie son planning. La mairie n\'est pas soumise au délai de modification.', 'periscolaire-registration'); ?></p>
 <form method="get" class="psc-filters" id="psc-insc-filter">
 <input type="hidden" name="page" value="psc_inscriptions">
 <label><?php esc_html_e('Famille :', 'periscolaire-registration'); ?>
@@ -26,8 +29,15 @@ psc_admin_notice_map(array(
 &nbsp;
 <label><?php esc_html_e('Mois :', 'periscolaire-registration'); ?>
 <select name="mois" onchange="this.form.submit()">
-<?php foreach ($months as $m): ?>
+<?php foreach ($months_by_year as $psc_year_key => $psc_year_months): ?>
+<optgroup label="<?php
+    /* translators: %s: clé d'année scolaire, ex. 2026-2027 */
+    echo esc_attr(sprintf(__('Année scolaire %s', 'periscolaire-registration'), $psc_year_key));
+?>">
+<?php foreach ($psc_year_months as $m): ?>
 <option value="<?php echo esc_attr($m['key']); ?>" <?php selected($mois, $m['key']); ?>><?php echo esc_html($m['label']); ?></option>
+<?php endforeach; ?>
+</optgroup>
 <?php endforeach; ?>
 </select>
 </label>

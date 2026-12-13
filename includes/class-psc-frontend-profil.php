@@ -50,14 +50,29 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             if ($role !== 'titulaire') self::parent_form_redirect('email_change_forbidden');
         }
 
-        // Formats contrôlés ici et pas dans Psc_Parents::update() : la
-        // même méthode écrit les coordonnées depuis l'approbation d'une
-        // demande (données déjà validées à la source) — la rejeter là
-        // rendrait des demandes légitimes inapprovables. Champs
-        // facultatifs : seuls les valeurs renseignées sont contrôlées.
-        $profil_cps = psc_post('profil_code_postal');
-        foreach (array(psc_post('profil_tel_mobile'), psc_post('profil_tel_fixe')) as $profil_tel) {
-            if ($profil_tel !== '' && psc_valid_phone($profil_tel) === false) {
+        // Complétude et formats contrôlés ici et pas dans Psc_Parents::update() :
+        // la même méthode écrit les coordonnées depuis l'approbation d'une
+        // demande et depuis le backoffice (foyers créés par la mairie avec
+        // l'e-mail et le nom seuls). Les téléphones restent facultatifs : seuls
+        // ceux renseignés sont contrôlés, et enregistrés sous la forme
+        // normalisée de psc_valid_phone(), comme celui du second parent.
+        $profil_values = array(
+            'prenom'      => psc_post('profil_prenom'),
+            'nom'         => psc_post('profil_nom'),
+            'adresse'     => psc_post('profil_adresse'),
+            'code_postal' => psc_post('profil_code_postal'),
+            'ville'       => psc_post('profil_ville'),
+        );
+        $profil_missing = psc_profile_missing_fields($profil_values);
+        if ($profil_missing) {
+            self::parent_form_redirect('profil_incomplete', array('psc_champs' => implode(',', $profil_missing)));
+        }
+
+        $profil_cps = $profil_values['code_postal'];
+        $profil_phones = array();
+        foreach (array('mobile' => psc_post('profil_tel_mobile'), 'fixe' => psc_post('profil_tel_fixe')) as $profil_kind => $profil_tel) {
+            $profil_phones[$profil_kind] = $profil_tel !== '' ? psc_valid_phone($profil_tel) : '';
+            if ($profil_phones[$profil_kind] === false) {
                 self::parent_form_redirect('profil_invalid');
             }
         }
@@ -66,13 +81,13 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         }
 
         $result = Psc_Parents::update($parent->id, array(
-            'nom'              => psc_post('profil_nom'),
-            'prenom'           => psc_post('profil_prenom'),
-            'telephone_mobile' => psc_post('profil_tel_mobile'),
-            'telephone_fixe'   => psc_post('profil_tel_fixe'),
-            'adresse'          => psc_post('profil_adresse'),
-            'code_postal'      => psc_post('profil_code_postal'),
-            'ville'            => psc_post('profil_ville'),
+            'nom'              => $profil_values['nom'],
+            'prenom'           => $profil_values['prenom'],
+            'telephone_mobile' => $profil_phones['mobile'],
+            'telephone_fixe'   => $profil_phones['fixe'],
+            'adresse'          => $profil_values['adresse'],
+            'code_postal'      => $profil_values['code_postal'],
+            'ville'            => $profil_values['ville'],
         ));
         if (is_wp_error($result)) self::parent_form_redirect('profil_error');
 
@@ -105,7 +120,7 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_enable_sepa');
         if (!$parent) self::parent_form_redirect('auth');
         if (($parent->payment_mode ?? 'autre') === 'prelevement') {
-            self::parent_form_redirect('profil_sepa_enabled');
+            self::parent_form_redirect('profil_sepa_already');
         }
 
         if (empty($_POST['sepa_reglement_accepted'])) {
@@ -119,7 +134,7 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         if ($titulaire === '') self::parent_form_redirect('profil_sepa_missing');
 
         $iban = psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? ''));
-        if (!$iban) self::parent_form_redirect('profil_sepa_bad_iban');
+        if (!$iban || !psc_iban_in_sepa_zone($iban)) self::parent_form_redirect('profil_sepa_bad_iban');
         $bic = psc_valid_bic(psc_post('sepa_bic'));
         if (!$bic) self::parent_form_redirect('profil_sepa_bad_bic');
         if ($code_postal !== '' && !psc_valid_postcode($code_postal)) {
@@ -167,6 +182,9 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             'resume' => sprintf(__('Prélèvement SEPA activé pour la famille #%d.', 'periscolaire-registration'), (int) $parent->id),
         ));
 
+        if (!$mandate) {
+            Psc_Sepa_Mandate::log_not_generated(array('objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'famille_id' => (int) $parent->id));
+        }
         Psc_Mailer::send_sepa_enabled($parent, $mandate ? array($mandate) : array());
         if ($mandate && file_exists($mandate)) unlink($mandate);
         self::parent_form_redirect('profil_sepa_enabled');
@@ -197,10 +215,12 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
             $codes = array(
                 'psc_bad_second_parent_email'    => 'second_parent_bad_email',
                 'psc_second_parent_email_taken'  => 'second_parent_email_taken',
+                'psc_second_parent_email_same'   => 'second_parent_email_same',
                 'psc_bad_second_parent_phone'    => 'second_parent_bad_phone',
             );
-            self::parent_form_redirect($codes[$result->get_error_code()] ?? 'second_parent_bad_phone');
+            self::parent_form_redirect($codes[$result->get_error_code()] ?? 'profil_error');
         }
+        if (false === $result) self::parent_form_redirect('profil_error');
 
         // Un premier ajout ne retire aucun accès existant : conserver les sessions.
         // Seul le remplacement d’une adresse déjà autorisée impose une révocation.
@@ -221,12 +241,15 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_remove_second_parent');
         if (!$parent) self::parent_form_redirect('auth');
 
-        Psc_Parents::update($parent->id, array(
+        // 0 ligne modifiée vaut succès ; false ou WP_Error : rien n'a été
+        // retiré, les accès restent tels quels.
+        $result = Psc_Parents::update($parent->id, array(
             'second_parent_prenom'    => '',
             'second_parent_nom'       => '',
             'second_parent_email'     => '',
             'second_parent_telephone' => '',
         ));
+        if (false === $result || is_wp_error($result)) self::parent_form_redirect('profil_error');
 
         // Changement d'identité d'accès : la personne retirée peut détenir
         // une session ouverte ou le lien commun encore valable — elles

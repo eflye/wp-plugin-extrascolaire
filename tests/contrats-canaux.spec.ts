@@ -15,7 +15,8 @@ import { APP_BASE, ENGINE, CONTAINER } from '../helpers/env';
 
 const PLUGIN = '/var/www/html/wp-content/plugins/periscolaire-registration';
 
-type Seed = { date: string; forfait: { parent_id: number; child_id: number }; cantine: { parent_id: number; child_id: number } };
+type Famille = { parent_id: number; child_id: number };
+type Seed = { date: string; forfait: Famille; cantine: Famille; sansrepas: Famille };
 
 function wp(...args: string[]): string {
   return execFileSync(ENGINE, ['exec', CONTAINER, 'php', '/usr/local/bin/wp-cli.phar', '--allow-root', '--path=/var/www/html', ...args], { encoding: 'utf8' });
@@ -68,6 +69,27 @@ test.describe.serial('Contrats d’une journée : annulation de la cantine d’u
 
     expect(declared(data.forfait.child_id, data.date)).toEqual({ FORF: true, GM: true, CANT: false, GS: true });
     expect(declared(data.cantine.child_id, data.date).CANT).toBe(false);
+  });
+
+  test('effectifs du calendrier : présence par créneau, forfait compris, midi sans repas précisé (ANN-13)', async ({ page }) => {
+    const data = seed();
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&view=week&week=${data.date}`);
+    const pills = page.locator(`.psc-cal2-day[data-date="${data.date}"] .psc-cal2-pill`);
+    // Forfait : garderies et cantine ; cantine seule ; midi sans repas.
+    await expect(pills.filter({ hasText: /Matin/ })).toHaveText(/\(1\)/);
+    await expect(pills.filter({ hasText: /Cantine/ })).toHaveText(/\(3, dont 1 sans repas\)/);
+    await expect(pills.filter({ hasText: /Soir/ })).toHaveText(/\(1\)/);
+
+    const axe = await new AxeBuilder({ page }).include('#wpbody-content').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test('effectifs du calendrier : illisibles sans session d’administration', async ({ request }) => {
+    const data = seed();
+    const res = await request.get(`${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&view=week&week=${data.date}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(302);
+    expect(res.headers()['location'] ?? '').toContain('wp-login.php');
   });
 
   test('fermeture de la garderie du soir : l’enfant au forfait annoncé à part', async ({ page }) => {

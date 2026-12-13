@@ -15,6 +15,9 @@ if (!defined('ABSPATH')) exit;
  *     modèles d'e-mails relus ;
  *  5. recette : points cochés par la personne qui les a constatés.
  *
+ * Suit, en lecture seule, le rapport de rétention (Psc_Retention::run()) :
+ * ce que chaque purge automatique supprimera à son prochain passage.
+ *
  * L'état déclaratif (sauvegarde, modèles relus, recette) vit dans l'option
  * psc_maintenance, remise à zéro à chaque nouvelle version. Aucune clé de
  * chiffrement n'est jamais enregistrée : générée, elle est affichée une
@@ -73,17 +76,7 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
 
         $steps['sauvegarde'] = array('status' => $state['sauvegarde'] ? 'ok' : 'a_faire', 'stamp' => $state['sauvegarde']);
 
-        $db_version = (string) get_option('psc_db_version');
-        $failed = get_option('psc_migration_failed');
-        $storage = get_option('psc_storage_move_failed');
-        $db_ok = $db_version === Psc_Installer::DB_VERSION && !is_array($failed) && empty($storage);
-        $steps['base'] = array(
-            'status'   => $db_ok ? 'ok' : (is_array($failed) || $storage ? 'bloquant' : 'a_faire'),
-            'version'  => $db_version,
-            'attendue' => Psc_Installer::DB_VERSION,
-            'echec'    => is_array($failed) ? $failed : null,
-            'stockage' => is_array($storage) ? $storage : array(),
-        );
+        $steps['base'] = self::base_step();
 
         $report = Psc_Key_Rotation::run(true);
         $source = psc_encryption_key_source();
@@ -108,6 +101,21 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
         return $steps;
     }
 
+    /** Étape 2 : schéma à jour, sans montée en échec ni documents non déplacés. */
+    protected static function base_step() {
+        $db_version = (string) get_option('psc_db_version');
+        $failed = get_option('psc_migration_failed');
+        $storage = get_option('psc_storage_move_failed');
+        $db_ok = $db_version === Psc_Installer::DB_VERSION && !is_array($failed) && empty($storage);
+        return array(
+            'status'   => $db_ok ? 'ok' : (is_array($failed) || $storage ? 'bloquant' : 'a_faire'),
+            'version'  => $db_version,
+            'attendue' => Psc_Installer::DB_VERSION,
+            'echec'    => is_array($failed) ? $failed : null,
+            'stockage' => is_array($storage) ? $storage : array(),
+        );
+    }
+
     public static function page() {
         if (!current_user_can('psc_manage_config')) {
             wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
@@ -122,6 +130,7 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
         }
         $steps = self::steps();
         $recette_items = self::recette_items();
+        $retention = Psc_Retention::run();
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         $rechiffre = array(
             'n'  => isset($_GET['n']) ? absint($_GET['n']) : 0,
@@ -143,8 +152,8 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
     public static function handle_relancer() {
         self::guard('psc_config_maintenance_relancer');
         Psc_Installer::maybe_upgrade();
-        $ok = get_option('psc_db_version') === Psc_Installer::DB_VERSION && !get_option('psc_migration_failed');
-        self::redirect('psc_maintenance', $ok ? 'base_ok' : 'base_echec');
+        // Même verdict que l'étape 2, documents non déplacés compris.
+        self::redirect('psc_maintenance', self::base_step()['status'] === 'ok' ? 'base_ok' : 'base_echec');
     }
 
     public static function handle_rechiffrer() {

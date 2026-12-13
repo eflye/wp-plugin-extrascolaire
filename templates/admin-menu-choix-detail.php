@@ -258,7 +258,12 @@ echo esc_html(sprintf(__('Choix des plats pour la semaine du %s', 'periscolaire-
         <?php wp_nonce_field('psc_download_menu_choix'); ?>
         <input type="hidden" name="action" value="psc_download_menu_choix">
         <input type="hidden" name="id" value="<?php echo esc_attr($proposition->id); ?>">
+        <?php if (Psc_Menu_Propositions::sent_file($proposition) !== ''): ?>
         <button type="submit" class="button" data-testid="choix-telecharger"><?php esc_html_e('Télécharger le fichier envoyé', 'periscolaire-registration'); ?></button>
+        <?php else: ?>
+        <button type="submit" class="button" data-testid="choix-telecharger" aria-describedby="psc-choix-telecharger-aide"><?php esc_html_e('Régénérer le fichier d’après les choix envoyés', 'periscolaire-registration'); ?></button>
+        <span class="description" id="psc-choix-telecharger-aide"><?php esc_html_e('Le fichier est recomposé avec le nom de l’établissement et le calendrier actuels : il peut différer de la pièce jointe partie si l’un d’eux a changé depuis l’envoi.', 'periscolaire-registration'); ?></span>
+        <?php endif; ?>
     </form>
     <?php
     $psc_a_remplir = false;

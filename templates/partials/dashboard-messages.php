@@ -21,7 +21,7 @@ $messages_url = add_query_arg('psc_tab', 'messages', Psc_Mailer::form_page_url()
   <?php if ($urgent):
       $urgent_url = add_query_arg(array('psc_tab' => 'messages', 'message_id' => (int) $urgent->id), Psc_Mailer::form_page_url());
       $urgent_excerpt = wp_strip_all_tags($urgent->corps);
-      if (function_exists('mb_substr')) $urgent_excerpt = mb_substr($urgent_excerpt, 0, 110); else $urgent_excerpt = substr($urgent_excerpt, 0, 110);
+      $urgent_excerpt = mb_substr($urgent_excerpt, 0, 110);
   ?>
     <div class="psc-dashboard-message-urgent" role="alert">
       <span><?php esc_html_e('Urgent', 'periscolaire-registration'); ?></span>

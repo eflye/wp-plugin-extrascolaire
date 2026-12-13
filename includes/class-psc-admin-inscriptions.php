@@ -23,13 +23,25 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         global $wpdb;
 
         Psc_School_Year::ensure_default();
-        $annee = Psc_School_Year::active();
 
-        // Navigation mois par mois sur l'année scolaire.
-        $months = Psc_School_Year::months();
-        $month_keys = wp_list_pluck($months, 'key');
+        // Navigation mois par mois sur toutes les années enregistrées : les
+        // présences de juin et juillet se corrigent encore quand l'année
+        // suivante couvre déjà la date du jour. L'année affichée (classes
+        // comprises) est celle du mois demandé, sinon l'année courante.
+        $months_by_year = array();
+        foreach (array_reverse(Psc_School_Year::all()) as $row) {
+            $months_by_year[$row->year_key] = Psc_School_Year::months($row->year_key);
+        }
         $mois = isset($_GET['mois']) ? sanitize_text_field(wp_unslash($_GET['mois'])) : '';
-        if (!preg_match('/^\d{4}-\d{2}$/', $mois) || !in_array($mois, $month_keys, true)) {
+        $annee = null;
+        if (preg_match('/^\d{4}-\d{2}$/', $mois)) {
+            foreach (Psc_School_Year::all() as $row) {
+                if (in_array($mois, wp_list_pluck($months_by_year[$row->year_key], 'key'), true)) { $annee = $row; break; }
+            }
+        }
+        if (!$annee) {
+            $annee = Psc_School_Year::active();
+            $month_keys = $annee ? wp_list_pluck($months_by_year[$annee->year_key], 'key') : array();
             $today = current_time('Y-m');
             $mois = in_array($today, $month_keys, true) ? $today : ($month_keys ? $month_keys[0] : '');
         }
@@ -47,7 +59,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         if ($selected_parent && $mois && $annee) {
             $t_child  = psc_table('children');
             $t_cy     = psc_table('child_school_years');
-            $year_id  = Psc_School_Years::active_id();
+            $year_id  = (int) $annee->id;
             $children = $wpdb->get_results($wpdb->prepare(
                 "SELECT c.*, cy.classe AS classe
                  FROM $t_child c
@@ -97,7 +109,7 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
             "SELECT * FROM $t_child WHERE parent_id = %d ORDER BY nom", $parent_id
         ));
         if (empty($children)) {
-            self::redirect_to_inscriptions($parent_id, $mois, 'saved');
+            self::redirect_to_inscriptions($parent_id, $mois, 'unchanged');
         }
 
         $child_ids = array_map(function ($c) { return (int) $c->id; }, $children);
@@ -123,11 +135,13 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
 
         $before = self::declared_keys($child_ids, $dates);
 
-        // La mairie n'est pas soumise au verrou de 48 h.
+        // La mairie n'est pas soumise au délai de modification.
         $displayed = Psc_Planning::month_explicit_map($child_ids, $mois);
+        $failed = 0;
         foreach (psc_correction_writes($displayed, $submitted) as $write) {
             list($cid, $date, $svc, $on) = $write;
-            Psc_Planning::toggle_exception($cid, $date, $svc, $on, true);
+            $r = Psc_Planning::toggle_exception($cid, $date, $svc, $on, true);
+            if (!in_array($r['status'], array('added', 'removed'), true)) $failed++;
         }
 
         // La famille est informée de ce qui a réellement changé dans son
@@ -137,8 +151,9 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         $diff_added   = array_keys(array_diff_key($after, $before));
         $diff_removed = array_keys(array_diff_key($before, $after));
 
+        $mailed = false;
         if ($diff_added || $diff_removed) {
-            Psc_Mailer::send_admin_correction($parent, Psc_School_Year::year_key_for_date($dates[0]), $children, psc_services(), $diff_added, $diff_removed);
+            $mailed = (bool) Psc_Mailer::send_admin_correction($parent, Psc_School_Year::year_key_for_date($dates[0]), $children, psc_services(), $diff_added, $diff_removed);
         }
 
         // Regroupement par requête : la correction porte potentiellement sur
@@ -146,11 +161,18 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
         // (nombre d'ajouts/retraits) en meta plutôt qu'une ligne par triplet.
         Psc_Audit::log('planning.correction_mairie', array(
             'objet_type' => 'planning', 'famille_id' => $parent_id,
-            'meta' => array('mois' => $mois, 'ajouts' => count($diff_added), 'retraits' => count($diff_removed)),
+            'meta' => array('mois' => $mois, 'ajouts' => count($diff_added), 'retraits' => count($diff_removed), 'echecs' => $failed, 'email' => $mailed),
             'resume' => sprintf(__('Correction du planning de %s pour %s (%d ajout(s), %d retrait(s)).', 'periscolaire-registration'), trim($parent->nom . ' ' . $parent->prenom) ?: $parent->email, $mois, count($diff_added), count($diff_removed)),
         ));
 
-        self::redirect_to_inscriptions($parent_id, $mois, 'saved');
+        if ($failed) {
+            $msg = 'partial';
+        } elseif (!$diff_added && !$diff_removed) {
+            $msg = 'unchanged';
+        } else {
+            $msg = $mailed ? 'saved' : 'saved_mail_failed';
+        }
+        self::redirect_to_inscriptions($parent_id, $mois, $msg);
     }
 
     /**
@@ -214,7 +236,6 @@ class Psc_Admin_Inscriptions extends Psc_Admin_Base {
              FROM $t_child c
              INNER JOIN $t_cy cy ON cy.child_id = c.id AND cy.school_year_id = " . (int) $year_id . " AND cy.statut = 'inscrit'
              LEFT JOIN " . psc_table('parents') . " p ON p.id = c.parent_id
-             WHERE p.active = 1
              ORDER BY c.nom, c.prenom"
         );
         if (!$children) {

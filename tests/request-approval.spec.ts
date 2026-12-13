@@ -17,6 +17,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { findLatestMessage } from '../helpers/mailpit';
@@ -108,11 +109,31 @@ async function submitRequest(page: Page, email: string, prenom: string, allergie
   await expect(page.getByTestId('notice-request_sent')).toBeVisible();
 }
 
-async function verifyLink(email: string, page: Page) {
+async function verifyLink(email: string, page: Page): Promise<string> {
   const mail = await findLatestMessage(email, 'Confirmez votre demande');
   const match = mail.Text.match(/https?:\/\/\S*psc_vtoken=[0-9a-f]+/);
   expect(match, 'lien de confirmation introuvable dans le mail').toBeTruthy();
   await page.goto(match![0]);
+  return match![0];
+}
+
+/**
+ * SAU-05 : second passage du lien de confirmation, depuis un navigateur
+ * sans session (le premier passage peut être celui d'une passerelle de
+ * messagerie) — aucun effet, message dédié et formulaire de connexion.
+ */
+async function replayVerifyLink(page: Page, url: string): Promise<void> {
+  const context = await page.context().browser()!.newContext();
+  try {
+    const other = await context.newPage();
+    await other.goto(url);
+    await expect(other.getByTestId('notice-already_verified')).toBeVisible();
+    await expect(other.getByTestId('login-email-input')).toBeVisible();
+    const axe = await new AxeBuilder({ page: other }).include('[data-testid="guest-root"]').withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+  } finally {
+    await context.close();
+  }
 }
 
 test.describe('P0-01 — signalement alimentaire et approbation des demandes', () => {
@@ -123,7 +144,7 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     // approuvées restent 90 jours en base et alourdiraient les écrans).
     wpCliEval(
       `global $wpdb;
-       foreach (array('demande-manuelle.e2e+', 'demande-auto.e2e+', 'demande-rap-proch.e2e+', 'demande-revoc.e2e+', 'profil-sepa.e2e+') as $prefix) {
+       foreach (array('demande-manuelle.e2e+', 'demande-auto.e2e+', 'demande-rap-proch.e2e+', 'demande-revoc.e2e+', 'profil-sepa.e2e+', 'demande-meme.e2e+', 'demande-pris.e2e+', 'pris-ailleurs.e2e+') as $prefix) {
          $like = $prefix . '%@example.test';
          $wpdb->query($wpdb->prepare("DELETE r FROM {$wpdb->prefix}psc_requests r WHERE r.email LIKE %s", $like));
          $ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email LIKE %s", $like));
@@ -144,13 +165,19 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     page.on('dialog', (d) => d.accept());
 
     await submitRequest(page, email, 'Zoé', FOOD_SIGNAL as unknown as string);
-    await verifyLink(email, page);
+    const verifyUrl = await verifyLink(email, page);
+    await expect(page.getByTestId('notice-verified')).toBeVisible();
+    // SAU-05 : le lien rejoué ne transmet pas une seconde fois la demande.
+    await replayVerifyLink(page, verifyUrl);
+    expect(wpCliEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_requests WHERE email = %s AND status = 'pending'", '${email}'));`)).toBe('1');
 
     // Écran mairie : la demande est visible ; aucun détail médical n'est affiché.
     await loginAsAdmin(page);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_requests`);
     const box = page.locator(`.psc-request:has-text("${email}")`);
     await expect(box).toBeVisible();
+    // RED-06 : la classe se corrige dans la liste commune, plus en texte libre.
+    await expect(box.locator('select[name="child_classe_0"]')).toHaveValue('CP');
 
     // La mairie corrige le prénom : l'allergie doit suivre (re-dérivée
     // de la demande par index, jamais écrasée par l'édition).
@@ -172,10 +199,17 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     wpCli(['option', 'update', 'psc_auto_approve_requests', '1']);
 
     await submitRequest(page, email, 'Léo', FOOD_SIGNAL as unknown as string);
-    await verifyLink(email, page);
+    const verifyUrl = await verifyLink(email, page);
 
     // Auto-approbation : le parent arrive directement dans son espace.
     await expect(page.getByTestId('notice-welcome')).toBeVisible();
+
+    // SAU-05 : l'e-mail « compte activé » part aussi, avec un lien d'accès…
+    const activated = await findLatestMessage(email, 'est activé');
+    expect(activated.Text).toMatch(/psc_pid=\d+&psc_token=[0-9a-f]+/);
+    // … et le lien de confirmation rejoué ne crée rien de plus.
+    await replayVerifyLink(page, verifyUrl);
+    expect(wpCliEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${email}'));`)).toBe('1');
 
     expect(childFoodSignal(email, 'Léo')).toBe('1');
 
@@ -227,14 +261,26 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await expect(page.locator('#psc-profile-sepa-titulaire')).toHaveAttribute('required', '');
     await expect(page.locator('#psc-profile-sepa-iban')).toHaveAttribute('required', '');
     await expect(page.locator('#psc-profile-sepa-bic')).toHaveAttribute('required', '');
+    expect(await page.evaluate(() => typeof (window as unknown as { PSC_BANK?: unknown }).PSC_BANK)).toBe('object');
 
     await page.locator('#psc-profile-sepa-iban').fill('FR76 3000 6000 0112 3456 7890 189');
     await page.locator('#psc-profile-sepa-bic').fill('AGRIFRPP882');
     await page.locator('#psc-profile-sepa-same-address').check();
     await page.getByTestId('profil-sepa-accept').check();
+    // Copie du formulaire, pour le renvoyer une fois le prélèvement actif (FAM-19).
+    const sepaForm = await page.getByTestId('profil-sepa-form').evaluate((form: HTMLFormElement) =>
+      Object.fromEntries(Array.from(new FormData(form).entries()).map(([k, v]) => [k, String(v)])));
     await page.getByTestId('profil-sepa-submit').click();
 
     await expect(page.getByTestId('notice-profil_sepa_enabled')).toBeVisible();
+    // FAC-14 : plus de champ bancaire, donc plus de règles IBAN dans la page.
+    // Retour explicite à l'onglet Mon profil : la page qui suit l'envoi
+    // n'y est pas forcément, et ses cartes de paiement y seraient masquées.
+    await page.goto(profileUrl);
+    expect(await page.evaluate(() => typeof (window as unknown as { PSC_BANK?: unknown }).PSC_BANK)).toBe('undefined');
+    const resubmitted = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: sepaForm });
+    expect(resubmitted.url()).toContain('psc_msg=profil_sepa_already');
+    expect(await resubmitted.text()).toContain('était déjà activé');
     await expect(page.getByTestId('profil-payment-prelevement-active')).toBeVisible();
     const stored = JSON.parse(wpCliEval(
       `global $wpdb;
@@ -348,6 +394,71 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
        $e = '${email}';
        echo (string) $wpdb->get_var($wpdb->prepare("SELECT token_hash IS NULL FROM {$wpdb->prefix}psc_parents WHERE email = %s", $e));`
     ).trim().split('\n').pop()).toBe('1');
+  });
+
+  test('RES-05 — second parent avec l’adresse du demandeur : refusé dès le dépôt', async ({ page }) => {
+    const email = `demande-meme.e2e+${Date.now()}@example.test`;
+    await page.goto(readFormPageUrl());
+    await page.locator('#psc-req-email').fill(email);
+    await page.locator('#psc-req-prenom').fill('Famille');
+    await page.locator('#psc-req-nom').fill('TestDemande');
+    await page.locator('#psc-req-tel').fill('06 12 34 56 78');
+    await page.getByTestId('address-toggle').click();
+    await page.locator('#psc-req-adresse').fill('1 rue de la Mairie');
+    await page.locator('#psc-req-cp').fill('95830');
+    await page.locator('#psc-req-ville').fill('Montgeroult');
+    await page.getByTestId('add-second-parent-button').click();
+    await page.locator('#psc-sp-email').fill(email.toUpperCase());
+    await page.getByTestId('wizard-next').click();
+    await page.locator('#psc-cp-0').fill('Ana');
+    await page.locator('#psc-cn-0').fill('TestDemande');
+    await page.locator('#psc-cc-0').selectOption({ label: 'CP' });
+    await page.locator('#psc-cb-0').fill('2020-03-01');
+    await page.getByTestId('wizard-next').click();
+    await page.getByTestId('wizard-next').click();
+    await page.locator('input[name="reglement_accepted"]').check();
+    await page.getByTestId('wizard-submit').click();
+
+    await expect(page.getByTestId('notice-second_parent_email_same')).toBeVisible();
+    expect(wpCliEval(
+      `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_requests WHERE email = %s", '${email}'));`
+    ).split('\n').pop()).toBe('0');
+  });
+
+  test('RES-05 — échec de validation : la cause est affichée, la demande reste en attente', async ({ page }) => {
+    const stamp = Date.now();
+    const email = `demande-pris.e2e+${stamp}@example.test`;
+    const second = `pris-ailleurs.e2e+${stamp}@example.test`;
+    page.on('dialog', (d) => d.accept());
+
+    await submitRequest(page, email, 'Lou', null, second);
+    await verifyLink(email, page);
+    // L'adresse du second parent est prise par un autre foyer entre le
+    // dépôt et la validation.
+    wpCliEval(`Psc_Parents::create('${second}', 'Ailleurs');`);
+
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_requests`);
+    const box = page.locator(`.psc-request:has-text("${email}")`);
+    await box.locator('button:has-text("Valider et donner l\'accès")').click();
+    await expect(page.locator('.notice-error:has-text("second parent est déjà utilisée par un autre foyer")')).toBeVisible();
+    await expect(page.locator(`.psc-request:has-text("${email}")`)).toBeVisible();
+  });
+
+  test('RES-14 — la validation automatique est inscrite au journal', async ({ page }) => {
+    const email = `demande-auto.e2e+${Date.now()}@example.test`;
+    wpCli(['option', 'update', 'psc_auto_approve_requests', '1']);
+    await submitRequest(page, email, 'Max', null);
+    await verifyLink(email, page);
+    await expect(page.getByTestId('notice-welcome')).toBeVisible();
+
+    const row = JSON.parse(wpCliEval(
+      `global $wpdb;
+       $rid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_requests WHERE email = %s ORDER BY id DESC LIMIT 1", '${email}'));
+       $l = $wpdb->get_row($wpdb->prepare("SELECT acteur_type, acteur_libelle FROM {$wpdb->prefix}psc_audit_log WHERE action = 'demande.validation' AND objet_id = %d ORDER BY id DESC LIMIT 1", $rid));
+       echo wp_json_encode($l ? array('type' => $l->acteur_type, 'libelle' => $l->acteur_libelle) : null);`
+    ).split('\n').pop()!);
+    expect(row).toEqual({ type: 'systeme', libelle: 'validation-automatique' });
   });
 
   test('en-têtes : aucune page du plugin ne doit être conservée par un intermédiaire', async ({ request }) => {

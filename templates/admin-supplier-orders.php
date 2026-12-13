@@ -4,7 +4,7 @@
    (cf. Psc_Admin_Cantine::page_supplier_orders()) : ni wrap ni <h1> ici,
    fournis par la page hôte. */
 $psc_notices = array(
-    'sent'                    => array('updated',  __('Commande envoyée au fournisseur.', 'periscolaire-registration')),
+    'sent'                    => array('success',  __('Commande envoyée au fournisseur.', 'periscolaire-registration')),
     'psc_invalid_week'        => array('error',    __('Date de semaine invalide.', 'periscolaire-registration')),
     'psc_no_supplier_email'   => array('error',    current_user_can('psc_manage_config')
         ? __("Aucune adresse e-mail fournisseur n'est configurée. Renseignez-la dans l'onglet Réglages ci-dessus.", 'periscolaire-registration')
@@ -16,15 +16,20 @@ $psc_notices = array(
     'cantine_reason_required' => array('error',    __("Merci d'indiquer un motif.", 'periscolaire-registration')),
     'cantine_none'            => array('warning',  __('Aucune inscription cantine trouvée pour cette classe ce jour-là.', 'periscolaire-registration')),
     'cantine_confirm_needed'  => array('warning',  __('Confirmation nécessaire : des familles ont déjà déclaré cette cantine.', 'periscolaire-registration')),
-    'cantine_dismissed'       => array('updated',  __("Annulation abandonnée, rien n'a été modifié.", 'periscolaire-registration')),
-    'cantine_cancelled'       => array('updated',  __('Cantine annulée pour la classe :', 'periscolaire-registration') . ' ' . $cantine_n . ' ' . __('enfant(s) sans cantine ce jour-là, famille(s) prévenue(s) par e-mail.', 'periscolaire-registration')),
+    'cantine_dismissed'       => array('success',  __("Annulation abandonnée, rien n'a été modifié.", 'periscolaire-registration')),
+    'cantine_cancelled'       => array('success',  __('Cantine annulée pour la classe :', 'periscolaire-registration') . ' ' . $cantine_n . ' ' . __('enfant(s) sans cantine ce jour-là, famille(s) prévenue(s) par e-mail.', 'periscolaire-registration')),
+    'cantine_cancelled_partial' => array('error', sprintf(
+        /* translators: 1: enfants dont la cantine est annulée, 2: retraits non enregistrés, 3: e-mails non envoyés. */
+        __('Annulation incomplète : %1$d enfant(s) sans cantine ce jour-là ; %2$d retrait(s) n’ont pas pu être enregistrés (ces enfants restent inscrits, leurs familles n’ont pas été prévenues) ; %3$d e-mail(s) aux familles n’ont pas pu être envoyés. Relancez l’annulation pour les enfants restants, ou prévenez les familles concernées.', 'periscolaire-registration'),
+        $cantine_n, $cantine_refus, $cantine_mails
+    )),
 );
 psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 ?>
 
 <div class="psc-box">
 <p>
-    <?php esc_html_e("Nombre de repas de cantine et de goûters (garderie du soir) par classe, pour la semaine choisie. L'envoi au fournisseur est toujours manuel — aucun envoi automatique ni planifié.", 'periscolaire-registration'); ?>
+    <?php esc_html_e("Nombre de repas de cantine et de goûters (garderie du soir) par jour et par régime, pour la semaine choisie. L'envoi au fournisseur est toujours manuel — aucun envoi automatique ni planifié.", 'periscolaire-registration'); ?>
 </p>
 <form method="get" style="display:flex;align-items:center;gap:10px;">
     <input type="hidden" name="page" value="psc_supplier_orders">
@@ -82,7 +87,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
 </tr>
 </tfoot>
 </table>
-<p class="description"><?php esc_html_e("Goûters servis à la garderie du soir. Les enfants porteurs d'une allergie alimentaire apportent le leur : ils ne sont pas comptés.", 'periscolaire-registration'); ?></p>
+<p class="description"><?php esc_html_e("Goûters servis à la garderie du soir. Les enfants au statut « cantine sans repas » apportent le leur : ils ne sont pas comptés.", 'periscolaire-registration'); ?></p>
 
 <button type="button" class="button button-primary" data-testid="supplier-send-button" id="psc-sup-send-open">
     &#9993; <?php esc_html_e('Envoyer au fournisseur (', 'periscolaire-registration'); ?><?php echo (int) $preview['total']; ?> <?php esc_html_e('repas +', 'periscolaire-registration'); ?> <?php echo (int) $preview['total_gouters']; ?> <?php esc_html_e('goûters)', 'periscolaire-registration'); ?>

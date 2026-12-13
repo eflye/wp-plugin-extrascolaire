@@ -9,19 +9,26 @@ $psc_notices = array(
     'request_delete_failed' => array('error', __('La suppression de la demande a échoué.', 'periscolaire-registration')),
     'added'       => array('success', __('Famille enregistrée. Vous pouvez maintenant lui envoyer son lien d\'accès.', 'periscolaire-registration')),
     'exists'      => array('error', __('Cette adresse e-mail est déjà enregistrée.', 'periscolaire-registration')),
-    'invalid'     => array('error', __('Adresse e-mail invalide ou famille introuvable.', 'periscolaire-registration')),
+    'invalid'     => array('error', __('Adresse e-mail invalide.', 'periscolaire-registration')),
+    'not_found'   => array('error', __('Famille introuvable : elle a peut-être été supprimée. Actualisez la liste.', 'periscolaire-registration')),
+    'busy'        => array('error', __('Enregistrement momentanément impossible, merci de réessayer.', 'periscolaire-registration')),
+    'save_failed' => array('error', __('Enregistrement impossible : rien n’a été modifié. Réessayez, puis prévenez l’administrateur du site si le problème persiste.', 'periscolaire-registration')),
+    'crypto_failed' => array('error', __('Le chiffrement des données bancaires a échoué : enregistrement refusé.', 'periscolaire-registration')),
+    'crypto_unavailable' => array('error', __('Aucune primitive de chiffrement disponible sur le serveur : enregistrement refusé. Contactez l\'hébergeur (extension sodium ou OpenSSL requise).', 'periscolaire-registration')),
     'link_sent'   => array('success', __("Lien d'accès envoyé.", 'periscolaire-registration')),
     'mail_failed' => array('error', __("L'envoi a échoué. Vérifiez la configuration e-mail du site (une extension SMTP est souvent nécessaire).", 'periscolaire-registration')),
-    'deactivated' => array('success', __('Accès désactivé.', 'periscolaire-registration')),
-    'reactivated' => array('success', __('Accès réactivé.', 'periscolaire-registration')),
+    'deactivated' => array('success', __('Famille désactivée : elle ne peut plus se connecter ni recevoir d’e-mails. Elle reste facturée et les repas de ses enfants restent commandés ; pour qu’un enfant quitte le service, utilisez « Marquer sorti » dans l’écran Enfants.', 'periscolaire-registration')),
+    'reactivated' => array('success', __('Famille réactivée.', 'periscolaire-registration')),
     'updated'     => array('success', __('Informations de la famille mises à jour.', 'periscolaire-registration')),
     'bad_country' => array('error', __('Pays du titulaire invalide : utilisez un code ISO de deux lettres.', 'periscolaire-registration')),
-    'bad_iban'    => array('error', __('IBAN invalide.', 'periscolaire-registration')),
+    'bad_iban'    => array('error', __('IBAN invalide ou hors zone SEPA : le prélèvement est impossible.', 'periscolaire-registration')),
     'bad_bic'     => array('error', __('BIC invalide.', 'periscolaire-registration')),
     'bad_code_postal' => array('error', __('Code postal invalide.', 'periscolaire-registration')),
+    'no_mandate'  => array('error', __('Prélèvement impossible : cette famille n’a pas de mandat SEPA accepté. Rien n’a été enregistré.', 'periscolaire-registration')),
     'family_deleted' => array('success', __('Famille supprimée définitivement, avec ses enfants, inscriptions et justificatifs. Elle n’avait aucune facture à conserver.', 'periscolaire-registration')),
     'family_anonymized' => array('success', __('Famille supprimée : enfants, inscriptions, justificatifs et échanges effacés. Ses factures sont conservées au titre de l’obligation comptable, et la fiche reste dans la liste sous une identité anonymisée pour qu’elles restent rattachées.', 'periscolaire-registration')),
     'impersonation_stopped' => array('success', __('Consultation terminée.', 'periscolaire-registration')),
+    'anonymized_locked' => array('error', __('Cette fiche a été anonymisée à la suppression de la famille : elle ne sert plus qu’à rattacher ses factures conservées et ne peut être ni modifiée ni réactivée.', 'periscolaire-registration')),
 );
 psc_admin_notice_map($psc_notices, $psc_msg); ?>
 
@@ -29,7 +36,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <p>
   <?php esc_html_e('Les familles ne sont', 'periscolaire-registration'); ?>
   <strong><?php esc_html_e('pas', 'periscolaire-registration'); ?></strong>
-  <?php esc_html_e("des comptes WordPress : elles accèdent au formulaire via un lien envoyé par e-mail, sans mot de passe. Enregistrez ici les adresses communiquées par les familles, puis rattachez-leur les enfants dans l'onglet « Enfants ».", 'periscolaire-registration'); ?>
+  <?php esc_html_e("des comptes WordPress : elles accèdent au formulaire via un lien envoyé par e-mail, sans mot de passe. Enregistrez ici les adresses communiquées par les familles, puis rattachez-leur les enfants depuis l'écran « Enfants ».", 'periscolaire-registration'); ?>
 </p>
 </div>
 
@@ -64,11 +71,26 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
 <tr><th scope="row"><label for="psc-edit-ville"><?php esc_html_e('Ville', 'periscolaire-registration'); ?></label></th>
 <td><input id="psc-edit-ville" type="text" name="ville" class="regular-text" maxlength="100"
     value="<?php echo esc_attr($edit_parent->ville ?? ''); ?>"></td></tr>
+<?php if (current_user_can('psc_manage_billing')):
+    $psc_mandate_ok = Psc_Admin_Familles::has_sepa_mandate($edit_parent);
+    $psc_mandate_error = $psc_msg === 'no_mandate'; ?>
 <tr><th scope="row"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></th>
-<td>
+<td><fieldset aria-describedby="psc-edit-payment-mode-help<?php echo $psc_mandate_error ? ' psc-edit-payment-mode-error' : ''; ?>" data-testid="edit-parent-payment-mode"><legend class="screen-reader-text"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></legend>
     <label><input type="radio" name="payment_mode" value="autre" <?php checked(($edit_parent->payment_mode ?? 'autre') !== 'prelevement'); ?>> <?php esc_html_e('Chèque ou espèces', 'periscolaire-registration'); ?></label><br>
-    <label><input type="radio" name="payment_mode" value="prelevement" <?php checked(($edit_parent->payment_mode ?? 'autre') === 'prelevement'); ?>> <?php esc_html_e('Prélèvement automatique (SEPA)', 'periscolaire-registration'); ?></label>
-</td></tr>
+    <label><input type="radio" name="payment_mode" value="prelevement" <?php checked(($edit_parent->payment_mode ?? 'autre') === 'prelevement'); ?><?php echo $psc_mandate_error ? ' aria-invalid="true" autofocus' : ''; ?>> <?php esc_html_e('Prélèvement automatique (SEPA)', 'periscolaire-registration'); ?></label>
+</fieldset>
+<?php if ($psc_mandate_error): ?>
+<p id="psc-edit-payment-mode-error" class="notice notice-error inline" data-testid="edit-parent-no-mandate"><?php esc_html_e('Le prélèvement exige un mandat SEPA accepté par la famille : IBAN, référence unique de mandat (RUM) et date d’acceptation. La famille l’accepte elle-même dans « Mon profil » de son espace (envoyez-lui son lien d’accès si besoin) ; la mairie ne peut pas le faire à sa place.', 'periscolaire-registration'); ?></p>
+<?php endif; ?>
+<p class="description" id="psc-edit-payment-mode-help"><?php echo $psc_mandate_ok
+    /* translators: %s: date d'acceptation du mandat SEPA (jj/mm/aaaa). */
+    ? esc_html(sprintf(__('Mandat SEPA accepté par la famille le %s.', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime((string) $edit_parent->sepa_reglement_accepted_at))))
+    : esc_html__('Aucun mandat SEPA accepté : le prélèvement ne peut être choisi qu’après son acceptation par la famille, dans « Mon profil » de son espace.', 'periscolaire-registration'); ?></p></td></tr>
+<?php else: ?>
+<tr><th scope="row"><?php esc_html_e('Mode de paiement', 'periscolaire-registration'); ?></th>
+<td data-testid="edit-parent-payment-mode-readonly"><?php echo ($edit_parent->payment_mode ?? 'autre') === 'prelevement' ? esc_html__('Prélèvement automatique (SEPA)', 'periscolaire-registration') : esc_html__('Chèque ou espèces', 'periscolaire-registration'); ?>
+<p class="description"><?php esc_html_e('Le mode de paiement n’est modifiable qu’avec l’habilitation « Facturation et prélèvements ».', 'periscolaire-registration'); ?></p></td></tr>
+<?php endif; ?>
 <tr><th scope="row"><?php esc_html_e('Menus de la cantine', 'periscolaire-registration'); ?></th>
 <td><input type="checkbox" id="psc-edit-menu-emails" name="menu_emails" value="1" aria-describedby="psc-edit-menu-emails-help" data-testid="edit-parent-menu-emails" <?php checked((int) ($edit_parent->menu_emails ?? 1), 1); ?>>
 <label for="psc-edit-menu-emails"><?php esc_html_e('Envoyer le menu par e-mail à cette famille', 'periscolaire-registration'); ?></label>
@@ -95,14 +117,14 @@ if (current_user_can('psc_manage_billing')): ?>
 <td><input id="psc-edit-sepa-country" type="text" name="sepa_country" maxlength="2" pattern="[A-Za-z]{2}" required class="small-text" value="<?php echo esc_attr($edit_parent->sepa_country ?? 'FR'); ?>">
 <p class="description"><?php esc_html_e('Code ISO : FR pour la France. Indiquez le pays de l’adresse du titulaire, même si sa banque est à l’étranger.', 'periscolaire-registration'); ?></p></td></tr>
 <tr><th scope="row"><label for="psc-edit-sepa-iban"><?php esc_html_e('IBAN', 'periscolaire-registration'); ?></label></th>
-<td><input id="psc-edit-sepa-iban" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" class="large-text" maxlength="42"
+<td><input id="psc-edit-sepa-iban" type="text" name="sepa_iban" data-bank-validation="iban" data-bank-error="<?php esc_attr_e('IBAN invalide ou hors zone SEPA : vérifiez le pays, la longueur, les caractères et les chiffres de contrôle.', 'periscolaire-registration'); ?>" class="large-text" maxlength="42"
     value="" aria-describedby="psc-edit-sepa-iban-help" placeholder="<?php echo esc_attr($psc_masked_iban !== '' ? $psc_masked_iban : 'FR76 XXXX XXXX XXXX XXXX XXXX XXX'); ?>" autocomplete="off">
 <p class="description" id="psc-edit-sepa-iban-help"><?php echo esc_html($psc_masked_iban !== ''
     /* translators: %s: IBAN masqué */
     ? sprintf(__('IBAN enregistré : %s. Laissez vide pour le conserver ; saisissez un nouvel IBAN pour le remplacer.', 'periscolaire-registration'), $psc_masked_iban)
     : __('Aucun IBAN enregistré.', 'periscolaire-registration')); ?></p></td></tr>
 <tr><th scope="row"><label for="psc-edit-sepa-bic"><?php esc_html_e('BIC', 'periscolaire-registration'); ?></label></th>
-<td><input id="psc-edit-sepa-bic" type="text" name="sepa_bic" class="regular-text" maxlength="11"
+<td><input id="psc-edit-sepa-bic" type="text" name="sepa_bic" data-bank-validation="bic" data-bank-error="<?php esc_attr_e('Le BIC doit contenir 8 ou 11 caractères : 6 lettres, puis 2 ou 5 lettres ou chiffres.', 'periscolaire-registration'); ?>" class="regular-text" maxlength="11"
     value="<?php echo esc_attr($edit_parent->sepa_bic ?? ''); ?>" placeholder="XXXXFRPPXXX"></td></tr>
 <?php if ($psc_masked_iban !== '' || !empty($edit_parent->sepa_bic) || !empty($edit_parent->sepa_titulaire)): ?>
 <tr><th scope="row"><?php esc_html_e('Suppression', 'periscolaire-registration'); ?></th>
@@ -200,7 +222,7 @@ if (current_user_can('psc_manage_billing')): ?>
 <tbody>
 <?php if (empty($parents) && empty($awaiting_confirmation)): ?>
 <tr><td colspan="7"><?php esc_html_e('Aucune famille enregistrée.', 'periscolaire-registration'); ?></td></tr>
-<?php else: foreach ($parents as $p): ?>
+<?php else: foreach ($parents as $p): $psc_anonymized = Psc_Privacy::is_anonymized_parent($p); ?>
 <tr>
 <td><?php echo $p->nom ? esc_html($p->nom) : '—'; ?></td>
 <td><?php echo esc_html($p->email); ?></td>
@@ -213,8 +235,11 @@ if (current_user_can('psc_manage_billing')): ?>
   <?php endif; ?>
 </td>
 <td><?php echo $p->last_login ? esc_html(date_i18n('d/m/Y H:i', strtotime($p->last_login))) : '<em>' . esc_html__('jamais', 'periscolaire-registration') . '</em>'; ?></td>
-<td><?php echo $p->active ? '<span class="psc-active">' . esc_html__('Actif', 'periscolaire-registration') . '</span>' : '<em>' . esc_html__('désactivé', 'periscolaire-registration') . '</em>'; ?></td>
+<td><?php echo $p->active ? '<span class="psc-active">' . esc_html__('Actif', 'periscolaire-registration') . '</span>' : '<em>' . ($psc_anonymized ? esc_html__('anonymisée (factures conservées)', 'periscolaire-registration') : esc_html__('désactivé', 'periscolaire-registration')) . '</em>'; ?></td>
 <td>
+  <?php if ($psc_anonymized): ?>
+  <span class="description"><?php esc_html_e('Aucune action : fiche conservée pour ses factures.', 'periscolaire-registration'); ?></span>
+  <?php else: ?>
   <a href="<?php echo esc_url(add_query_arg(array('page' => 'psc_parents', 'edit' => $p->id), admin_url('admin.php'))); ?>"
      class="button"><?php esc_html_e('Éditer', 'periscolaire-registration'); ?></a>
   <?php if ($p->active): ?>
@@ -230,19 +255,20 @@ if (current_user_can('psc_manage_billing')): ?>
   </form>
   <?php endif; ?>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline"
-        onsubmit="return confirm('<?php echo $p->active ? esc_js(__("Désactiver l'accès de cette famille ?", 'periscolaire-registration')) : esc_js(__('Réactiver cette famille ?', 'periscolaire-registration')); ?>');">
+        onsubmit="return confirm('<?php echo $p->active ? esc_js(__("Désactiver cette famille ? Elle ne pourra plus se connecter ni recevoir d'e-mails (menus, factures). Elle reste facturée, prélèvements compris, et les repas de ses enfants restent commandés. Pour qu'un enfant quitte le service, utilisez plutôt « Marquer sorti » dans l'écran Enfants.", 'periscolaire-registration')) : esc_js(__('Réactiver cette famille ?', 'periscolaire-registration')); ?>');">
     <?php wp_nonce_field('psc_toggle_parent'); ?>
     <input type="hidden" name="action" value="psc_toggle_parent">
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">
     <button class="button"><?php echo $p->active ? esc_html__('Désactiver', 'periscolaire-registration') : esc_html__('Réactiver', 'periscolaire-registration'); ?></button>
   </form>
   <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline"
-        onsubmit="return confirm('<?php echo esc_js(__("Supprimer définitivement cette famille : ses enfants, leurs inscriptions, justificatifs d'assurance, personnes autorisées et factures ? Cette action est irréversible.", 'periscolaire-registration')); ?>');">
+        onsubmit="return confirm('<?php echo esc_js(__("Supprimer définitivement cette famille : ses enfants, leurs inscriptions et déclarations, justificatifs d'assurance, personnes autorisées et échanges ? Ses factures sont conservées, et sa fiche anonymisée s'il en existe. Générez d'abord la facture du mois en cours : les déclarations non encore facturées seront perdues. Cette action est irréversible.", 'periscolaire-registration')); ?>');">
     <?php wp_nonce_field('psc_delete_family'); ?>
     <input type="hidden" name="action" value="psc_delete_family">
     <input type="hidden" name="id" value="<?php echo esc_attr($p->id); ?>">
     <button class="button button-link-delete"><?php esc_html_e('Supprimer', 'periscolaire-registration'); ?></button>
   </form>
+  <?php endif; ?>
 </td>
 </tr>
 <?php endforeach; endif; ?>

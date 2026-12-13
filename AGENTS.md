@@ -19,7 +19,7 @@ Il remplace un calendrier papier trimestriel que les parents remplissaient et qu
 
 **Fonctionnalités en place :** facturation PDF, mandats SEPA, import iCal vacances zone C avec corrections manuelles, workflows de modération, purge RGPD, régimes alimentaires, modèles d'e-mails configurables, annulation / signalement d'absence, menus de cantine, dépôt de documents (attestation d'assurance), tableau de bord secrétaire.
 
-**Statut : en production sur une installation unique** (mairie de Montgeroult). Tout changement de schéma passe par `Psc_Installer` (`DB_VERSION`, DDL cible dans `includes/migrations/schema.php` appliquée par `dbDelta()` et, si des données existantes doivent être transformées, un fichier `includes/migrations/X-Y-Z.php` — classe `Psc_Migration_X_Y_Z::run()`, déclaré dans `Psc_Installer::MIGRATIONS` — couvert par `bin/verify-migrations.php`). La montée n'est garantie que depuis le schéma 4.15.0 (`MIN_UPGRADE_FROM`) ; aucune couche de compatibilité en deçà.
+**Statut : en production sur une installation unique** (mairie de Montgeroult). Tout changement de schéma passe par `Psc_Installer` (`DB_VERSION`, DDL cible dans `includes/migrations/schema.php` appliquée par `dbDelta()` et, si des données existantes doivent être transformées, un fichier `includes/migrations/X-Y-Z.php` — classe `Psc_Migration_X_Y_Z::run()`, déclaré dans `Psc_Installer::STEPS` — couvert par `bin/verify-migrations.php`). La montée n'est garantie que depuis le schéma 4.15.0 (`MIN_UPGRADE_FROM`) ; aucune couche de compatibilité en deçà.
 
 ---
 
@@ -73,7 +73,7 @@ Pour toute fonctionnalité qui touche aux données :
 - Création / mise à jour via `dbDelta()`.
 - Toutes les requêtes passent par `$wpdb->prepare()`.
 - Noms de tables et de colonnes en `snake_case`, en français lorsque le terme métier est français (`autorite_parentale`, `forfait_journee`).
-- Horodatages (`created_at`, `updated_at`…) en heure du site via `current_time('mysql')` ; échéances comparées à `time()` (`expires_at`…) en UTC via `gmdate()`. Affichage au fuseau `Europe/Paris`.
+- Horodatages (`created_at`, `updated_at`…) en heure du site via `current_time('mysql')` ; échéances comparées à `time()` (`expires_at`…, horodatages techniques de la file `psc_envois`) en UTC via `gmdate()`. Affichage au fuseau `Europe/Paris`.
 - Montants stockés en euros (`DECIMAL(10,2)`), calculés en **centimes entiers** (clé `centimes` de `psc_billing_tariffs()`), convertis en euros par `/ 100.0`. Les factures envoyées ne sont jamais recalculées.
 
 ### 4.2 PHP / WordPress
@@ -108,6 +108,7 @@ Chaque écran créé ou modifié (parent **et** admin) respecte le RGAA 4.1 :
 - **Playwright** accompagne chaque fonctionnalité : parcours nominal, cas d'erreur, et **contrôle des droits** (un responsable A tente d'accéder aux données du responsable B → refus attendu).
 - Un test d'accessibilité axe par écran modifié.
 - Données de test créées et nettoyées par les tests eux-mêmes (fixtures dédiées).
+  *État actuel : certains scénarios laissent des traces (passage d'année, factures du mois générées) ; la suite complète suppose une base neuve (`bin/test-stack.sh reset`, cf. `docs/developpement-local.md`).*
 - Lance la suite complète avant de proposer un commit.
 
 ---
@@ -134,8 +135,8 @@ Chaque écran créé ou modifié (parent **et** admin) respecte le RGAA 4.1 :
 <!-- À ADAPTER à l'environnement réel du dépôt -->
 ```bash
 # Environnement local
-# (docker-compose.yml : WordPress, MySQL, Mailpit ; podman sur ce poste)
-podman compose up -d                 # stack de travail (:8080), données conservées
+# (docker-compose.yml : WordPress, MySQL, Mailpit sous profil ; podman sur ce poste)
+MAILPIT_ENABLED=true podman compose --profile mailpit up -d   # stack de travail (:8080), données conservées
 npm run test:local:up                # stack de test jetable (:8081), cf. bin/test-stack.sh
 
 # Tests end-to-end — toujours sur la stack de test : le seed écrase la base visée
@@ -143,8 +144,8 @@ npm run test:local                   # suite complète
 npm run test:local -- tests/<spec>   # un fichier
 npm run verify:local <nom>           # bin/verify-<nom>.php (migrations compris)
 
-# Qualité PHP
-composer phpstan
+# Qualité PHP (Composer n'est ni sur l'hôte ni dans le conteneur ; vendor/ du dépôt)
+podman exec -w /var/www/html/wp-content/plugins/periscolaire-registration plugin-extrascolaire-wordpress-1 php vendor/bin/phpstan analyse --memory-limit=2G
 # Scripts de vérification WP-CLI : bin/verify-*.php (liste dans .github/workflows/e2e.yml)
 ```
 

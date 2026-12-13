@@ -5,7 +5,7 @@
 <?php if (!empty($psc_active_children)): ?>
 <div class="psc-portal-panel psc-portal-panel--wide">
   <div class="psc-portal-panel-title"><?php esc_html_e('Personnes autorisées à récupérer les enfants — garderie du soir', 'periscolaire-registration'); ?></div>
-  <p class="psc-portal-intro"><?php esc_html_e('Ces personnes peuvent venir chercher vos enfants au départ de la', 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e('— cette liste ne concerne ni la cantine ni la garderie du matin. Une personne ajoutée l\'est pour tous vos enfants ; toute modification est conservée dans un historique consultable par la mairie.', 'periscolaire-registration'); ?></p>
+  <p class="psc-portal-intro"><?php esc_html_e('Ces personnes peuvent venir chercher vos enfants au départ de la', 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e('— cette liste ne concerne ni la cantine ni la garderie du matin. Une personne ajoutée l’est pour tous les enfants affichés ci-dessous ; à l’ajout d’un enfant, vous pouvez reprendre la liste de ses frères et sœurs. Toute modification est conservée dans un historique consultable par la mairie.', 'periscolaire-registration'); ?></p>
 
   <button type="button" class="psc-portal-btn-sm" data-pickup-add-all-trigger data-testid="pickup-add-all" aria-label="<?php esc_attr_e('Ajouter une personne autorisée pour tous les enfants', 'periscolaire-registration'); ?>"><?php esc_html_e('+ Ajouter une personne', 'periscolaire-registration'); ?></button>
 
@@ -111,4 +111,8 @@
   }
   echo wp_json_encode($psc_pickup_js_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?></script>
+<?php else: ?>
+<div class="psc-portal-panel" data-testid="habilitations-empty">
+  <p class="psc-portal-intro"><?php esc_html_e('Aucun enfant n’est inscrit cette année. Les personnes autorisées à récupérer un enfant se déclarent ici une fois l’enfant ajouté dans « Mes enfants ».', 'periscolaire-registration'); ?></p>
+</div>
 <?php endif; ?>

@@ -46,7 +46,7 @@
 
       <div class="psc-onboarding-step" data-step="3">
         <p class="psc-portal-modal-title"><?php esc_html_e('Mes enfants', 'periscolaire-registration'); ?></p>
-        <p class="psc-onboarding-text"><?php esc_html_e("Ajoutez un enfant, déposez son justificatif d'assurance scolaire, et déclarez les personnes autorisées à venir le récupérer au départ de la", 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e(' — vous et l\'autre parent y figurez toujours automatiquement.', 'periscolaire-registration'); ?></p>
+        <p class="psc-onboarding-text"><?php esc_html_e("Ajoutez un enfant et déposez son justificatif d'assurance scolaire. Les personnes autorisées à venir le récupérer au départ de la", 'periscolaire-registration'); ?> <strong><?php esc_html_e('garderie du soir', 'periscolaire-registration'); ?></strong> <?php esc_html_e('se déclarent dans l’onglet « Habilitations » — vous et l’autre parent y figurez toujours automatiquement.', 'periscolaire-registration'); ?></p>
       </div>
 
       <div class="psc-onboarding-step" data-step="4">
@@ -98,7 +98,8 @@
 
     <div class="psc-portal-account" data-testid="account-bar">
       <div class="psc-portal-account-label"><?php esc_html_e('Connecté avec', 'periscolaire-registration'); ?></div>
-      <div class="psc-portal-account-email" data-testid="account-email"><?php echo esc_html($parent->email); ?></div>
+      <?php // Identité de la session : le second parent voit sa propre adresse ; rôle inconnu (consultation mairie, ancien cookie) : celle du titulaire. ?>
+      <div class="psc-portal-account-email" data-testid="account-email"><?php echo esc_html(Psc_Parents::session_login_role() === 'second' && !empty($parent->second_parent_email) ? $parent->second_parent_email : $parent->email); ?></div>
       <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('psc_logout'); ?>
         <input type="hidden" name="action" value="psc_logout">
@@ -111,36 +112,47 @@
     <?php
     $psc_notices = array(
         'welcome'           => array('ok',  __('Vous êtes connecté.', 'periscolaire-registration')),
+        'already_verified'  => array('ok',  __('Votre demande d’inscription est déjà confirmée : ce lien a déjà servi.', 'periscolaire-registration')),
         'child_updated'     => array('ok',  __("Informations de l'enfant mises à jour.", 'periscolaire-registration')),
         'child_added'       => array('ok',  __('Enfant ajouté à votre compte.', 'periscolaire-registration')),
-        'child_invalid'     => array('err', __('Merci de renseigner le prénom et le nom.', 'periscolaire-registration')),
+        'child_added_with_pickups' => array('ok', __('Enfant ajouté à votre compte, avec les personnes autorisées de ses frères et sœurs.', 'periscolaire-registration')),
+        /* translators: %d: nombre maximum de personnes autorisées par enfant */
+        'child_added_pickups_partial' => array('err', sprintf(__('Enfant ajouté à votre compte, mais certaines personnes autorisées de ses frères et sœurs n’ont pas pu être reprises (%d personnes au plus par enfant, ou échec d’enregistrement). Vérifiez sa liste ci-dessous.', 'periscolaire-registration'), psc_max_pickup_persons_per_child())),
+        'child_invalid'     => array('err', __('Merci de renseigner le prénom, le nom et la date de naissance de l’enfant.', 'periscolaire-registration')),
+        'child_incomplete'  => array('err', __('Merci de renseigner le prénom, le nom, la classe et la date de naissance de l’enfant.', 'periscolaire-registration')),
+        'child_not_found'   => array('err', __('Enfant introuvable. Rechargez la page.', 'periscolaire-registration')),
+        'child_no_year'     => array('err', __("Aucune année scolaire n'est ouverte : l'enfant n'a pas pu être ajouté. Contactez la mairie.", 'periscolaire-registration')),
         'child_add_failed'  => array('err', __("L'enfant n'a pas pu être ajouté : rien n'a été enregistré. Merci de réessayer.", 'periscolaire-registration')),
         'child_limit'       => array('err', __("Nombre maximum d'enfants atteint.", 'periscolaire-registration')),
         'child_bad_birthdate' => array('err', __('La date de naissance est incohérente : jamais dans le futur, et au moins 3 ans au 1er septembre de l\'année en cours.', 'periscolaire-registration')),
         'absence_cancelled' => array('ok',  __('Absence signalée : la mairie a été prévenue, ces prestations ne seront pas facturées.', 'periscolaire-registration')),
         'absence_invalid'   => array('err', __("Impossible d'annuler ces prestations (délai dépassé, déjà annulées ou sélection invalide). Rechargez la page.", 'periscolaire-registration')),
         'impersonation_readonly' => array('err', __('Mode consultation : aucune modification n’est possible.', 'periscolaire-registration')),
+        'conversation_auth'      => array('err', __('La page n’était plus à jour : votre message n’a pas été envoyé. Rouvrez l’onglet Messages et renvoyez-le.', 'periscolaire-registration')),
 
-        'assurance_uploaded'      => array('ok',  Psc_Assurances::manual_review() ? 'Justificatif enregistré, en attente de validation par la mairie.' : 'Justificatif d’assurance scolaire accepté.'),
+        'assurance_uploaded'      => array('ok',  Psc_Assurances::manual_review() ? __('Justificatif enregistré, en attente de validation par la mairie.', 'periscolaire-registration') : __('Justificatif d’assurance scolaire accepté.', 'periscolaire-registration')),
         'assurance_invalid'       => array('err', __('Enfant introuvable. Rechargez la page.', 'periscolaire-registration')),
         'assurance_upload_failed' => array('err', __("L'envoi du fichier a échoué. Merci de réessayer.", 'periscolaire-registration')),
-        'assurance_too_large'     => array('err', __('Le fichier dépasse la taille maximale autorisée (1 Mo).', 'periscolaire-registration')),
+        /* translators: %s: taille maximale d'un justificatif, ex. « 1 Mo » */
+        'assurance_too_large'     => array('err', sprintf(__('Le fichier dépasse la taille maximale autorisée (%s).', 'periscolaire-registration'), size_format(Psc_Assurances::max_bytes()))),
+        'assurance_partial'       => array('err', __('Le fichier a été transmis de façon incomplète. Sélectionnez-le à nouveau depuis les fichiers de votre appareil, puis renvoyez-le.', 'periscolaire-registration')),
         'assurance_invalid_type'  => array('err', __('Format de fichier non accepté (PDF, JPG ou PNG uniquement).', 'periscolaire-registration')),
         'assurance_required'      => array('err', __("Le justificatif d'assurance scolaire est obligatoire pour ajouter un enfant.", 'periscolaire-registration')),
 
         'profil_updated'               => array('ok',  __('Vos informations ont été mises à jour.', 'periscolaire-registration')),
         'profil_updated_email_pending' => array('ok',  __("Informations mises à jour. Un e-mail de confirmation a été envoyé à votre nouvelle adresse : cliquez sur le lien qu'il contient pour l'activer.", 'periscolaire-registration')),
         'profil_error'                 => array('err', __("Certaines informations n'ont pas pu être enregistrées. Vérifiez votre saisie.", 'periscolaire-registration')),
-        'profil_invalid'               => array('err', __("Certaines informations sont invalides : vérifiez les numéros de téléphone et le code postal.", 'periscolaire-registration')),
+        'profil_incomplete'            => array('err', __('Profil non enregistré : prénom, nom, adresse, code postal et ville sont obligatoires. Complétez les champs signalés.', 'periscolaire-registration')),
+        'profil_invalid'             => array('err', __("Certaines informations sont invalides : vérifiez les numéros de téléphone et le code postal.", 'periscolaire-registration')),
         'profil_sepa_enabled'          => array('ok',  __('Le prélèvement automatique SEPA est activé. Un e-mail de confirmation vous a été envoyé.', 'periscolaire-registration')),
+        'profil_sepa_already'          => array('ok',  __('Le prélèvement automatique SEPA était déjà activé : rien n’a été modifié. Pour changer vos coordonnées bancaires, contactez la mairie.', 'periscolaire-registration')),
         'profil_sepa_reglement_required' => array('err', __('Vous devez accepter le règlement du prélèvement automatique.', 'periscolaire-registration')),
         'profil_sepa_missing'          => array('err', __('Le titulaire du compte est obligatoire.', 'periscolaire-registration')),
-        'profil_sepa_bad_iban'         => array('err', __('L’IBAN renseigné n’est pas valide.', 'periscolaire-registration')),
+        'profil_sepa_bad_iban'         => array('err', __('L’IBAN renseigné n’est pas valide ou n’appartient pas à la zone SEPA (prélèvement impossible).', 'periscolaire-registration')),
         'profil_sepa_bad_bic'          => array('err', __('Le BIC renseigné n’est pas valide.', 'periscolaire-registration')),
         'profil_sepa_bad_postcode'     => array('err', __('Le code postal du titulaire doit contenir 5 chiffres.', 'periscolaire-registration')),
         'profil_sepa_error'            => array('err', __('Le prélèvement automatique n’a pas pu être activé. Vérifiez votre saisie.', 'periscolaire-registration')),
         'email_taken'                  => array('err', __('Cette adresse e-mail est déjà utilisée par une autre famille.', 'periscolaire-registration')),
-        'email_changed'                => array('ok',  __('Votre nouvelle adresse e-mail est confirmée : utilisez-la désormais pour vous connecter.', 'periscolaire-registration')),
         'email_change_cancelled'       => array('ok',  __("Changement d'adresse e-mail annulé.", 'periscolaire-registration')),
         'email_change_forbidden'       => array('err', __("Seul le titulaire du compte peut modifier l'adresse de connexion, depuis une session ouverte avec cette adresse. Aucune modification n'a été enregistrée.", 'periscolaire-registration')),
         'email_change_relogin'         => array('err', __("Pour modifier l'adresse de connexion, reconnectez-vous avec le lien envoyé à cette adresse. Aucune modification n'a été enregistrée.", 'periscolaire-registration')),
@@ -153,6 +165,7 @@
         'reinscription_retiree'   => array('ok',  __('Réinscription mise à jour : les enfants décochés ne sont plus inscrits pour l’année prochaine. La mairie en est informée.', 'periscolaire-registration')),
         'reinscription_failed'    => array('err', __("L'enregistrement a été interrompu. Renvoyez le formulaire : les enfants déjà réinscrits ne seront pas comptés deux fois.", 'periscolaire-registration')),
         'reinscription_required'  => array('err', __("Merci de confirmer le règlement intérieur et de fournir un justificatif d'assurance pour chaque enfant réinscrit.", 'periscolaire-registration')),
+        'reinscription_none'      => array('err', __('Aucun enfant n’a été confirmé : rien n’a été enregistré.', 'periscolaire-registration')),
 
         'pickup_updated' => array('ok',  __('Personne autorisée modifiée.', 'periscolaire-registration')),
         'pickup_removed' => array('ok',  __('Personne retirée de la liste des personnes autorisées.', 'periscolaire-registration')),
@@ -166,13 +179,22 @@
         'second_parent_bad_email'   => array('err', __("L'adresse e-mail du second parent n'est pas valide.", 'periscolaire-registration')),
         'second_parent_bad_phone'   => array('err', __("Le numéro de téléphone du second parent n'est pas valide.", 'periscolaire-registration')),
         'second_parent_email_taken' => array('err', __('Cette adresse e-mail est déjà utilisée par un autre foyer.', 'periscolaire-registration')),
+        'second_parent_email_same'  => array('err', __('L’adresse e-mail du second parent doit être différente de celle du titulaire.', 'periscolaire-registration')),
 
         'household_pickup_added'   => array('ok',  __('Personne autorisée ajoutée (départ de garderie du soir).', 'periscolaire-registration')),
         'household_pickup_invalid' => array('err', __('Nom, prénom et téléphone sont obligatoires, et le numéro de téléphone doit être valide.', 'periscolaire-registration')),
+        'household_pickup_no_child' => array('err', __('Aucun enfant n’est inscrit cette année : ajoutez d’abord un enfant dans « Mes enfants ».', 'periscolaire-registration')),
+        'household_pickup_exists'   => array('ok',  __('Cette personne est déjà autorisée pour tous vos enfants : rien n’a été ajouté.', 'periscolaire-registration')),
+        /* translators: %d: nombre maximum de personnes autorisées par enfant */
+        'household_pickup_partial'  => array('err', sprintf(__('La personne n’a pas été ajoutée pour tous vos enfants : certains ont déjà %d personnes autorisées, ou l’enregistrement a échoué. Vérifiez la liste de chaque enfant ci-dessous.', 'periscolaire-registration'), psc_max_pickup_persons_per_child())),
+        /* translators: %d: nombre maximum de personnes autorisées par enfant */
+        'household_pickup_limit'    => array('err', sprintf(__('Personne non ajoutée : vos enfants ont déjà %d personnes autorisées. Retirez-en une avant d’en ajouter une autre.', 'periscolaire-registration'), psc_max_pickup_persons_per_child())),
+        'household_pickup_failed'   => array('err', __('L’ajout a échoué : rien n’a été enregistré. Merci de réessayer.', 'periscolaire-registration')),
+        'pickup_failed'             => array('err', __('La modification n’a pas pu être enregistrée. Merci de réessayer.', 'periscolaire-registration')),
     );
     // Confirmations : popin auto-masquée (cf. assets/js/frontend.js).
     // Erreurs à corriger : bandeau classique, le temps de lire et d'agir.
-    $psc_toast_messages = array('welcome', 'child_updated', 'child_added', 'absence_cancelled', 'profil_updated', 'profil_sepa_enabled', 'assurance_uploaded', 'household_pickup_added', 'pickup_updated', 'pickup_removed', 'email_prefs_updated');
+    $psc_toast_messages = array('welcome', 'child_updated', 'child_added', 'child_added_with_pickups','absence_cancelled', 'profil_updated', 'profil_sepa_enabled', 'assurance_uploaded', 'household_pickup_added', 'pickup_updated', 'pickup_removed', 'email_prefs_updated');
     if (!empty($psc_msg) && isset($psc_notices[$psc_msg])):
         list($type, $text) = $psc_notices[$psc_msg];
         $is_toast = in_array($psc_msg, $psc_toast_messages, true);

@@ -137,7 +137,7 @@ WP_CLI::add_command('seed-sidscm', function () {
     $monday = psc_week_start(current_time('Y-m-d'));
     $open_days = psc_open_days($monday);
     if (empty($open_days)) {
-        WP_CLI::error("Semaine sans jour ouvert (vacances, calendrier non chargé ?) — le scénario SIDSCM n'a pas de terrain.");
+        WP_CLI::error("Semaine sans jour ouvert (vacances, hors des dates de l'année ?) — le scénario SIDSCM n'a pas de terrain.");
     }
 
     // Déclarations explicites de la semaine courante — l'ancien seed
@@ -148,6 +148,8 @@ WP_CLI::add_command('seed-sidscm', function () {
     // leur état d'avant (non déclaré) — le pointage perdrait deux jours.
     // La seed écrit donc des exceptions AJOUT par jour ouvert, en passant
     // le verrou (elle agit pour la mairie, qui n'y est jamais soumise).
+    // psc_open_days() est bornée aux dates de l'année (RES-06) : un jour
+    // hors année n'est ni listé à l'écran ni déclarable.
     foreach ($open_days as $date) {
         foreach (array('GM', 'CANT', 'GS') as $service) {
             Psc_Planning::toggle_exception($enfant_a_id, $date, $service, true, true);

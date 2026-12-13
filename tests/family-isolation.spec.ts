@@ -27,12 +27,13 @@ function php(code: string): string {
     .trim().split('\n').pop() ?? '';
 }
 
-interface Family { parent: number; child: number; invoice: number; pickup: number; login: string }
+interface Family { parent: number; child: number; invoice: number; version: number; pickup: number; login: string }
 
 function cleanup(): void {
   php(`global $wpdb; foreach (array('${EMAILS.a}','${EMAILS.b}') as $e) {
     $pid=(int)$wpdb->get_var($wpdb->prepare('SELECT id FROM '.psc_table('parents').' WHERE email=%s',$e)); if(!$pid) continue;
     foreach($wpdb->get_results($wpdb->prepare('SELECT id,pdf_path FROM '.psc_table('invoices').' WHERE parent_id=%d',$pid)) as $i){ @unlink(psc_private_path($i->pdf_path)); $wpdb->delete(psc_table('invoices'),array('id'=>(int)$i->id)); }
+    $wpdb->delete(psc_table('invoice_versions'),array('parent_id'=>$pid));
     foreach($wpdb->get_col($wpdb->prepare('SELECT id FROM '.psc_table('children').' WHERE parent_id=%d',$pid)) as $c){
       foreach(array('pattern','exception','pickup_persons','pickup_history','child_school_years') as $t) $wpdb->delete(psc_table($t),array('child_id'=>(int)$c));
       $wpdb->delete(psc_table('children'),array('id'=>(int)$c)); }
@@ -49,9 +50,10 @@ function createFamily(email: string, tag: string): Family {
     if($year) Psc_Assurances::upsert_row($cid,$rel,'assurance.pdf',$year);
     $inv='factures/isolation-'.$pid.'.pdf'; wp_mkdir_p(dirname(psc_private_path($inv))); file_put_contents(psc_private_path($inv),$bytes);
     $wpdb->insert(psc_table('invoices'),array('parent_id'=>$pid,'mois'=>'2089-01','total'=>10,'pdf_path'=>$inv,'created_at'=>$now)); $iid=(int)$wpdb->insert_id;
+    $wpdb->insert(psc_table('invoice_versions'),array('invoice_id'=>$iid,'parent_id'=>$pid,'mois'=>'2089-01','version'=>1,'total'=>9,'pdf_path'=>$inv,'sent_at'=>$now,'created_at'=>$now,'archived_at'=>$now)); $vid=(int)$wpdb->insert_id;
     $wpdb->insert(psc_table('pickup_persons'),array('child_id'=>$cid,'nom'=>'Tiers${tag}','prenom'=>'Mamie','lien'=>'Grand-mère','telephone'=>'0600000000','statut'=>'active','created_at'=>$now,'updated_at'=>$now)); $pk=(int)$wpdb->insert_id;
     $token=bin2hex(random_bytes(32)); $wpdb->update(psc_table('parents'),array('token_hash'=>psc_hash_token($token),'token_expires'=>gmdate('Y-m-d H:i:s',time()+600)),array('id'=>$pid));
-    echo wp_json_encode(array('parent'=>$pid,'child'=>$cid,'invoice'=>$iid,'pickup'=>$pk,'login'=>add_query_arg(array('psc_pid'=>$pid,'psc_token'=>$token),Psc_Mailer::form_page_url())));`));
+    echo wp_json_encode(array('parent'=>$pid,'child'=>$cid,'invoice'=>$iid,'version'=>$vid,'pickup'=>$pk,'login'=>add_query_arg(array('psc_pid'=>$pid,'psc_token'=>$token),Psc_Mailer::form_page_url())));`));
 }
 
 /** Nonces calculés côté serveur : WordPress (utilisateur 0) et jeton famille. */
@@ -125,6 +127,7 @@ test.describe('Isolation entre familles', () => {
     for (const [action, idKey, id] of [
       ['psc_parent_download_assurance', 'child_id', b.child],
       ['psc_parent_download_invoice', 'invoice_id', b.invoice],
+      ['psc_parent_download_invoice_version', 'version_id', b.version],
     ] as const) {
       const res = await req.get(`${POST}?action=${action}&${idKey}=${id}&_wpnonce=${wpNonce(`${action}_${id}`)}`, { maxRedirects: 0 });
       expect((await res.body()).subarray(0, 5).toString(), action).not.toBe('%PDF-');

@@ -17,6 +17,7 @@ function psc_impersonation_action_policy() {
         'psc_menu_week'                          => 'lecture',
         'psc_message_notifications'              => 'lecture',
         'psc_parent_download_invoice'            => 'lecture',
+        'psc_parent_download_invoice_version'    => 'lecture',
         'psc_parent_download_assurance'          => 'lecture',
         'psc_parent_download_conversation_attachment' => 'lecture',
 

@@ -161,6 +161,7 @@ class Psc_Messages {
         if (!$message) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_missing', __('Message introuvable.', 'periscolaire-registration')); }
         if ($message->statut === 'envoye') { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_sent', __('Ce message a déjà été envoyé.', 'periscolaire-registration')); }
         $targets = self::resolve_targets($message->cible_type, json_decode((string) $message->cible_valeur, true));
+        if (!$targets) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_no_target', __('Aucune famille ne correspond à ce ciblage : le message n’a pas été envoyé.', 'periscolaire-registration')); }
         foreach ($targets as $family_id) {
             $wpdb->query($wpdb->prepare('INSERT IGNORE INTO ' . psc_table('message_destinataires') . ' (message_id,family_id,token) VALUES (%d,%d,%s)', (int) $message->id, $family_id, wp_generate_password(32, false, false)));
         }
@@ -168,10 +169,10 @@ class Psc_Messages {
         if ($updated === false) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_db', __('Envoi impossible.', 'periscolaire-registration')); }
         $wpdb->query('COMMIT');
         $channels = json_decode((string) $message->canaux, true);
-        if (!empty($channels['email']) && $targets) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
+        if (!empty($channels['email'])) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
         // Exemplaire de la mairie (Réglages › Notifications) : un seul, au
         // moment où le message passe à « envoyé » — jamais à une relance.
-        if (!empty($channels['email']) && $targets && psc_copie_mairie_enabled('messages')) {
+        if (!empty($channels['email']) && psc_copie_mairie_enabled('messages')) {
             Psc_Mailer::send_family_message_copy($message, count($targets));
         }
         self::log_action('envoi', (int) $message->id, array('destinataires' => count($targets)));
@@ -181,12 +182,18 @@ class Psc_Messages {
     public static function process_email_batch($message_id) {
         global $wpdb;
         $message = self::get($message_id); if (!$message || $message->statut !== 'envoye') return;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT d.*,p.email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT d.*,p.email,p.second_parent_email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
         $failures = 0;
         foreach ($rows as $row) {
-            $ok = is_email($row->email) && Psc_Mailer::send_family_message($message, $row);
+            // Titulaire et second parent (COM-09), un e-mail chacun : la
+            // famille est servie dès qu'une adresse l'a accepté.
+            $emails = psc_family_emails($row, 'diffusion');
+            $ok = false;
+            foreach ($emails as $email) {
+                $ok = Psc_Mailer::send_family_message($message, (object) array('email' => $email, 'token' => $row->token)) || $ok;
+            }
             if (!$ok) $failures++;
-            $wpdb->update(psc_table('message_destinataires'), array('email_statut' => $ok ? 'envoye' : 'echec', 'email_erreur' => $ok ? null : (is_email($row->email) ? 'Échec wp_mail' : 'Adresse invalide')), array('id' => (int) $row->id));
+            $wpdb->update(psc_table('message_destinataires'), array('email_statut' => $ok ? 'envoye' : 'echec', 'email_erreur' => $ok ? null : ($emails ? 'Échec wp_mail' : 'Adresse invalide')), array('id' => (int) $row->id));
         }
         // Un échec isolé n'est pas anormal (adresse invalide déjà connue) ;
         // ce qui mérite l'audit, c'est le lot qui en compte au moins un —
@@ -205,7 +212,19 @@ class Psc_Messages {
     public static function send_scheduled() {
         global $wpdb;
         $ids = $wpdb->get_col($wpdb->prepare('SELECT id FROM ' . psc_table('messages') . ' WHERE statut=%s AND date_envoi_prevue<=%s', 'programme', current_time('mysql')));
-        foreach ($ids as $id) self::send((int) $id);
+        foreach ($ids as $id) {
+            $result = self::send((int) $id);
+            if (!is_wp_error($result) || $result->get_error_code() !== 'psc_message_no_target') continue;
+            // Sans destinataire, le message redevient un brouillon visible
+            // dans la liste plutôt qu'une programmation retentée chaque heure.
+            $wpdb->update(psc_table('messages'), array('statut' => 'brouillon', 'date_envoi_prevue' => null, 'updated_at' => current_time('mysql')), array('id' => (int) $id));
+            Psc_Audit::log('message.envoi', array(
+                'objet_type' => 'message', 'objet_id' => (int) $id, 'resultat' => 'erreur',
+                'meta' => array('programme' => true, 'destinataires' => 0),
+                /* translators: %d: identifiant du message */
+                'resume' => sprintf(__('Envoi programmé du message #%d annulé : aucune famille ne correspond au ciblage, le message est repassé en brouillon.', 'periscolaire-registration'), (int) $id),
+            ));
+        }
     }
 
     public static function ensure_schedule_cron() {
@@ -217,24 +236,78 @@ class Psc_Messages {
         if (!wp_next_scheduled('psc_cleanup_message_receipts')) wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', 'psc_cleanup_message_receipts');
     }
 
-    /** Efface les traces de lecture un an après la fin de leur année scolaire. */
     /**
-     * Efface les accusés de lecture des années closes depuis plus d'un an.
-     * Marqueur psc_receipts_cleaned_until (PERF-12) : une année déjà
-     * traitée n'est plus reparcourue chaque jour.
+     * Limite de conservation des diffusions (COM-02, décision du
+     * 12/12/2026) : fin de la dernière année scolaire terminée depuis plus
+     * d'un an. Toute diffusion envoyée jusqu'à cette date est supprimée ;
+     * une diffusion envoyée entre deux années suit l'année qui la suit.
+     *
+     * @return string|null Date-heure (heure du site), null si aucune année n'a expiré.
      */
-    public static function cleanup_receipts() {
+    public static function retention_cutoff($now = null) {
         global $wpdb;
-        $done_until = (string) get_option('psc_receipts_cleaned_until', '');
-        $years = $wpdb->get_results($wpdb->prepare(
-            'SELECT date_debut,date_fin FROM ' . psc_table('school_years') . ' WHERE date_fin < %s AND date_fin > %s ORDER BY date_fin ASC',
-            gmdate('Y-m-d', strtotime('-1 year')), $done_until !== '' ? $done_until : '0000-00-00'
+        $now = $now === null ? time() : (int) $now;
+        $date_fin = $wpdb->get_var($wpdb->prepare(
+            'SELECT MAX(date_fin) FROM ' . psc_table('school_years') . ' WHERE date_fin < %s',
+            wp_date('Y-m-d', strtotime('-1 year', $now))
         ));
-        foreach ($years as $year) {
-            $ok = $wpdb->query($wpdb->prepare('UPDATE ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . ' m ON m.id=d.message_id SET d.vu_le=NULL,d.vu_canal=NULL,d.accuse_le=NULL WHERE m.date_envoi BETWEEN %s AND %s', $year->date_debut . ' 00:00:00', $year->date_fin . ' 23:59:59'));
-            if ($ok === false) break; // reprise au prochain passage
-            update_option('psc_receipts_cleaned_until', $year->date_fin, false);
+        return $date_fin ? $date_fin . ' 23:59:59' : null;
+    }
+
+    /** Tâche quotidienne psc_cleanup_message_receipts. */
+    public static function handle_purge_cron() {
+        self::purge_expired();
+    }
+
+    /**
+     * Purge quotidienne des diffusions (COM-02) : messages envoyés jusqu'à
+     * retention_cutoff(), avec leurs destinataires et accusés de lecture,
+     * et leur pièce jointe quand elle n'est utilisée nulle part ailleurs.
+     *
+     * @return int Nombre de diffusions supprimées.
+     */
+    public static function purge_expired($now = null, $limit = 200) {
+        global $wpdb;
+        $cutoff = self::retention_cutoff($now);
+        if ($cutoff === null) return 0;
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT id, piece_jointe_id FROM ' . psc_table('messages') . " WHERE statut='envoye' AND date_envoi <= %s ORDER BY id LIMIT %d",
+            $cutoff, max(1, (int) $limit)
+        ));
+        $done = 0; $files = 0;
+        foreach ((array) $rows as $row) {
+            if (!self::delete_rows((int) $row->id)) continue;
+            $done++;
+            if ($row->piece_jointe_id && self::delete_attachment_if_unused((int) $row->piece_jointe_id)) $files++;
         }
+        if ($done) {
+            Psc_Audit::log('systeme.purge', array(
+                'objet_type' => 'message',
+                'meta'       => array('portee' => 'diffusions_expirees', 'messages' => $done, 'pieces_jointes' => $files),
+                /* translators: %d: nombre de messages supprimés */
+                'resume'     => sprintf(_n('%d message de la mairie supprimé un an après la fin de son année scolaire.', '%d messages de la mairie supprimés un an après la fin de leur année scolaire.', $done, 'periscolaire-registration'), $done),
+            ));
+        }
+        return $done;
+    }
+
+    /**
+     * Supprime une pièce jointe de la médiathèque si plus rien ne s'en sert :
+     * ni une autre diffusion, ni une publication (parent, image mise en
+     * avant, lien dans le contenu).
+     */
+    private static function delete_attachment_if_unused($attachment_id) {
+        global $wpdb;
+        $post = get_post($attachment_id);
+        if (!$post || $post->post_type !== 'attachment' || (int) $post->post_parent > 0) return false;
+        if ((int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('messages') . ' WHERE piece_jointe_id = %d', $attachment_id))) return false;
+        if ((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value = %s", (string) $attachment_id))) return false;
+        $file = get_attached_file($attachment_id);
+        if ($file) {
+            $like = '%' . $wpdb->esc_like(wp_basename($file)) . '%';
+            if ((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type <> 'attachment' AND post_content LIKE %s", $like))) return false;
+        }
+        return (bool) wp_delete_attachment($attachment_id, true);
     }
 
     public static function mark_seen($message_id, $family_id, $channel) {
@@ -334,8 +407,12 @@ class Psc_Messages {
     }
 
     public static function delete($message_id) {
-        global $wpdb;
         self::log_action('suppression', $message_id);
+        return self::delete_rows(absint($message_id));
+    }
+
+    private static function delete_rows($message_id) {
+        global $wpdb;
         $wpdb->delete(psc_table('message_destinataires'), array('message_id' => absint($message_id)));
         // Les conversations rattachées à cette diffusion restent : seul le
         // lien vers la diffusion supprimée disparaît (cf. Psc_Conversations).

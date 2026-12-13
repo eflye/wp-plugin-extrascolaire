@@ -152,6 +152,11 @@ test.describe('Échanges familles ↔ mairie', () => {
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_conversations`);
     const conversationsMenuLink = page.locator('#adminmenu').getByRole('link', { name: /Échanges familles/ });
     await expect(conversationsMenuLink.locator('.pending-count')).toHaveText('1');
+    // Feuilles appliquées à cet écran (CSS-03) : encart habillé, filtres
+    // en ligne, « Non lu » en rouge.
+    await expect(page.locator('.psc-box').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('form.psc-message-filters')).toHaveCSS('display', 'flex');
+    await expect(page.locator('.psc-message-danger').first()).toHaveCSS('color', 'rgb(158, 74, 74)');
 
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_conversation&id=${conversationId}`);
     await expect(page.getByRole('heading', { name: 'Une question sur le portail' })).toBeVisible();
@@ -279,7 +284,7 @@ test.describe('Échanges familles ↔ mairie', () => {
     await context.close();
   });
 
-  test('clôture, réouverture par réponse, XSS affiché en texte, validation et anti-doublon', async ({ page }) => {
+  test('clôture, réponse refusée sur un échange clos (COM-13), XSS affiché en texte, validation et anti-doublon', async ({ page }) => {
     seedFamily(EMAIL_A);
     await loginAsFamily(page, EMAIL_A);
     await openEchanges(page);
@@ -310,18 +315,22 @@ test.describe('Échanges familles ↔ mairie', () => {
     await page.locator('#psc-conversation-reply-body').fill('Je clos cet échange.');
     await page.getByRole('button', { name: 'Répondre et clore' }).click();
 
-    // Refonte front : une conversation close masque entièrement la zone de
-    // réponse (« Cet échange est clos. » + lien vers une nouvelle demande) —
-    // le formulaire n'existe plus dans le DOM pour ce cas. La capacité
-    // serveur de réouverture par réponse (Psc_Conversations::reply(), hors
-    // périmètre de cette refonte front) reste néanmoins active : on la
-    // vérifie ci-dessous par requêtes forgées, avec des jetons valides
-    // récupérés sur une seconde conversation ouverte (même doctrine que le
-    // test d'isolation entre foyers ci-dessus — un jeton d'action n'est pas
-    // lié à un identifiant de conversation précis).
+    // Une conversation close n'affiche pas de zone de réponse (« Cet échange
+    // est clos. » + lien vers une nouvelle demande), et le serveur refuse
+    // toute réponse de la famille (COM-13) : vérifié ci-dessous par requêtes
+    // forgées, avec des jetons valides récupérés sur une seconde
+    // conversation ouverte (un jeton d'action n'est pas lié à un
+    // identifiant de conversation précis).
     await page.goto(`${readFormPageUrl()}${readFormPageUrl().includes('?') ? '&' : '?'}psc_tab=messages&psc_vue=echanges&conversation_id=${conversationId}`);
     await expect(page.getByText('Cet échange est clos.', { exact: false })).toBeVisible();
     await expect(page.locator('#psc-conversation-reply-body')).toHaveCount(0);
+
+    // E-mail envoyé après « Répondre et clore » : le bouton ne propose plus de répondre.
+    const mail = JSON.parse(wpEval(`$mails=array();
+      add_filter('pre_wp_mail', function($n,$a) use (&$mails){ $mails[]=$a['message']; return true; }, 10, 2);
+      Psc_Mailer::send_conversation_notification(Psc_Conversations::get(${conversationId}), 'famille');
+      echo wp_json_encode(array('voir'=>$mails && strpos($mails[0],'Voir l’échange')!==false,'repondre'=>$mails && strpos($mails[0],'Répondre dans mon espace famille')!==false));`));
+    expect(mail).toEqual({ voir: true, repondre: false });
 
     const familyIdOfConversation = Number(wpEval(`global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare("SELECT family_id FROM {$wpdb->prefix}psc_conversations WHERE id=%d",${conversationId}));`));
     const scratchId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdOfConversation}, 'Jeton', 'Message pour récupérer un jeton valide.');`));
@@ -331,37 +340,49 @@ test.describe('Échanges familles ↔ mairie', () => {
       wp: (el.elements.namedItem('_wpnonce') as HTMLInputElement).value,
       family: (el.elements.namedItem('psc_nonce') as HTMLInputElement).value,
     }));
+    const countMessages = (id: number) => Number(wpEval(`global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${id}));`));
+
+    // Réponse valide sur l'échange clos : refusée, l'échange reste clos.
+    const closedBefore = countMessages(conversationId);
+    const closedResp = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
+      form: { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: 'Une nouvelle question.', _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family },
+      maxRedirects: 0,
+    });
+    const closedLocation = closedResp.headers()['location'];
+    expect(new URL(closedLocation).searchParams.get('psc_msg')).toBe('psc_conversation_closed');
+    const statut = wpEval(`global $wpdb; echo (string)$wpdb->get_var($wpdb->prepare("SELECT statut FROM {$wpdb->prefix}psc_conversations WHERE id=%d",${conversationId}));`);
+    expect(statut).toBe('close');
+    expect(countMessages(conversationId)).toBe(closedBefore);
+    // Le refus est annoncé sur le fil, avec l'invitation à ouvrir une nouvelle demande.
+    await page.goto(closedLocation);
+    await expect(page.locator('#psc-conversation-reply-error')).toContainText('Cet échange est clos : votre réponse n’a pas été envoyée.');
+    await expect(page.getByRole('link', { name: 'Ouvrir une nouvelle demande' }).first()).toBeVisible();
+    // Le serveur refuse aussi hors du formulaire (appel direct).
+    expect(wpEval(`$r=Psc_Conversations::reply(${conversationId}, 'famille', 'Appel direct.'); echo is_wp_error($r) ? $r->get_error_code() : 'accepte';`)).toBe('psc_conversation_closed');
 
     // Corps vide refusé.
     const emptyResp = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
-      form: { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: '', _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family },
+      form: { action: 'psc_parent_conversation_reply', conversation_id: String(scratchId), corps: '', _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family },
       maxRedirects: 0,
     });
     expect(new URL(emptyResp.headers()['location']).searchParams.get('psc_msg')).toBe('psc_conversation_body');
 
     // Corps trop long refusé.
     const longResp = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
-      form: { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: 'x'.repeat(2001), _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family },
+      form: { action: 'psc_parent_conversation_reply', conversation_id: String(scratchId), corps: 'x'.repeat(2001), _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family },
       maxRedirects: 0,
     });
     expect(new URL(longResp.headers()['location']).searchParams.get('psc_msg')).toBe('psc_conversation_body');
 
-    // Réponse valide : réouvre la conversation close.
-    const dupBody = { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: 'Une nouvelle question.', _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family };
-    await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: dupBody, maxRedirects: 0 });
-    const statut = wpEval(`global $wpdb; echo (string)$wpdb->get_var($wpdb->prepare("SELECT statut FROM {$wpdb->prefix}psc_conversations WHERE id=%d",${conversationId}));`);
-    expect(statut).toBe('ouverte');
-
     // Double soumission identique en moins de 30 secondes : un seul message créé.
-    const before = Number(wpEval(`global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${conversationId}));`));
-    const dupBody2 = { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: 'Message en double.', _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family };
+    const before = countMessages(scratchId);
+    const dupBody2 = { action: 'psc_parent_conversation_reply', conversation_id: String(scratchId), corps: 'Message en double.', _wpnonce: nonceValues.wp, psc_nonce: nonceValues.family };
     // Séquentiel, pas Promise.all : reproduit un double-clic (deux requêtes
     // qui se suivent), pas une vraie collision concurrente au niveau SQL —
     // la garde anti-doublon est un SELECT puis INSERT, pas un verrou.
     await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: dupBody2, maxRedirects: 0 });
     await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, { form: dupBody2, maxRedirects: 0 });
-    const after = Number(wpEval(`global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${conversationId}));`));
-    expect(after - before).toBe(1);
+    expect(countMessages(scratchId) - before).toBe(1);
   });
 
   test('consultation : lecture d’une conversation non lue sans avancer le pointeur, écriture bloquée', async ({ page }) => {
@@ -377,6 +398,14 @@ test.describe('Échanges familles ↔ mairie', () => {
     const pointerAfter = familleDernierLu(conversationId);
     const lastMessageId = wpEval(`global $wpdb; echo (string)$wpdb->get_var($wpdb->prepare("SELECT MAX(id) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${conversationId}));`);
     expect(pointerAfter).not.toBe(lastMessageId);
+
+    // Brouillon de réponse laissé par la famille après un refus : la
+    // consultation ne l'affiche pas et ne le consomme pas (SAC-06).
+    wpEval(`set_transient('psc_conv_reply_draft_${familyIdA}_${conversationId}', 'Brouillon de la famille', 300); echo 'ok';`);
+    await page.reload();
+    await expect(page.locator('body')).not.toContainText('Brouillon de la famille');
+    expect(wpEval(`echo (string) get_transient('psc_conv_reply_draft_${familyIdA}_${conversationId}');`)).toBe('Brouillon de la famille');
+    wpEval(`delete_transient('psc_conv_reply_draft_${familyIdA}_${conversationId}'); echo 'ok';`);
 
     const response = await page.request.post(`${APP_BASE}/wp-admin/admin-post.php`, {
       form: { action: 'psc_parent_conversation_reply', conversation_id: String(conversationId), corps: 'Écriture pendant consultation' },
@@ -397,10 +426,60 @@ test.describe('Échanges familles ↔ mairie', () => {
     expect(firstMail).toBeTruthy();
 
     wpEval(`Psc_Conversations::reply(${conversationId}, 'mairie', 'Seconde réponse rapprochée.', 1); echo 'ok';`);
+    // Le test déclenche l'événement à la main : celui que WP-Cron aurait
+    // consommé reste planifié et doit être retiré pour observer le report.
+    wpEval(`wp_clear_scheduled_hook('psc_conversation_notify', array(${conversationId}, 'famille')); echo 'ok';`);
     notify(conversationId, 'famille'); // moins de 15 minutes après famille_notifie_le : ne doit rien renvoyer de plus.
 
     const after = await countMessages(EMAIL_A, 'Nouveau message de la mairie');
     expect(after - before).toBe(1);
+
+    // La seconde réponse n'est pas perdue : la notification est reportée à
+    // la fin de l'intervalle de regroupement (COM-06).
+    const due = Number(wpEval(`echo (int) wp_next_scheduled('psc_conversation_notify', array(${conversationId}, 'famille'));`));
+    expect(due).toBeGreaterThan(Math.floor(Date.now() / 1000) + 10 * 60);
+    wpEval(`wp_clear_scheduled_hook('psc_conversation_notify', array(${conversationId}, 'famille')); echo 'ok';`);
+  });
+
+  test('réponse avec une pièce jointe refusée : rien n’est envoyé, l’erreur est annoncée et le texte conservé (COM-03, COM-04)', async ({ page }) => {
+    const familyIdA = seedFamily(EMAIL_A);
+    const conversationId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdA}, 'Pièce jointe', 'Bonjour.');`));
+    const count = () => Number(wpEval(`global $wpdb; echo (int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}psc_conversation_messages WHERE conversation_id=%d",${conversationId}));`));
+    const before = count();
+
+    await loginAsFamily(page, EMAIL_A);
+    const base = readFormPageUrl();
+    const threadUrl = `${base}${base.includes('?') ? '&' : '?'}psc_tab=messages&psc_vue=echanges&conversation_id=${conversationId}`;
+    await page.goto(threadUrl);
+    await page.locator('#psc-conversation-reply-body').fill('Ci-joint mon attestation.');
+    await page.locator('#psc-conversation-reply-form input[name="piece_jointe"]').setInputFiles({ name: 'attestation.txt', mimeType: 'text/plain', buffer: Buffer.from('pas un PDF') });
+    await page.getByRole('button', { name: 'Envoyer la réponse' }).click();
+    await page.waitForURL(/psc_msg=conversation_attachment_invalid_type/);
+    await expect(page.locator('#psc-conversation-reply-error')).toContainText('Type de fichier non accepté');
+    await expect(page.locator('#psc-conversation-reply-body')).toHaveValue('Ci-joint mon attestation.');
+    await expect(page.getByTestId('notice-conversation_sent')).toHaveCount(0);
+    expect(count()).toBe(before);
+
+    // Limite de fréquence : le code émis par les deux formulaires a un libellé.
+    await page.goto(`${threadUrl}&psc_msg=psc_conversation_rate_limited`);
+    await expect(page.locator('#psc-conversation-reply-error')).toContainText('Trop de messages envoyés récemment');
+  });
+
+  test('mairie : une réponse refusée n’affiche pas de succès et garde le texte (COM-05)', async ({ page }) => {
+    const familyIdA = seedFamily(EMAIL_A);
+    const conversationId = Number(wpEval(`echo Psc_Conversations::create_by_family(${familyIdA}, 'Notices mairie', 'Bonjour.');`));
+    await loginAsAdmin(page);
+    const url = `${APP_BASE}/wp-admin/admin.php?page=psc_conversation&id=${conversationId}`;
+    for (let i = 0; i < 2; i++) {
+      await page.goto(url);
+      await page.locator('#psc-conversation-reply-body').fill('Réponse envoyée deux fois.');
+      await page.getByRole('button', { name: 'Répondre', exact: true }).click();
+      await page.waitForURL(/psc_msg=/);
+    }
+    await expect(page.getByTestId('notice-conversation-notice')).toHaveClass(/notice-warning/);
+    await expect(page.getByTestId('notice-conversation-notice')).toContainText('déjà d’être envoyé');
+    await expect(page.locator('body')).not.toContainText('Action effectuée.');
+    await expect(page.locator('#psc-conversation-reply-body')).toHaveValue('Réponse envoyée deux fois.');
   });
 
   test('supprime intégralement les conversations et messages d’une famille supprimée', async ({ page }) => {

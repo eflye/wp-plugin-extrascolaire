@@ -71,6 +71,10 @@ class Psc_Planning {
         $excs     = self::load_exceptions(array($child_id), array($date));
         $exc      = isset($excs[$child_id][$date]) ? $excs[$child_id][$date] : array();
         $open     = self::day_open($date);
+        $exits    = self::exits_for(array($child_id));
+        if (psc_after_exit($exits[$child_id], Psc_School_Years::id_for_date($date), $date)) {
+            $open = self::closed_day();
+        }
 
         // Enfant « cantine sans repas » : ses déclarations de cantine valent
         // midi sans repas (cf. psc_cantine_sans_repas_convert()).
@@ -121,6 +125,47 @@ class Psc_Planning {
             'forf_open' => (bool) $forf_open,
         );
         return $cache[$date];
+    }
+
+    /** Journée fermée (même forme que day_open()) : enfant sorti à cette date. */
+    protected static function closed_day() {
+        return array(
+            'day_open'  => false,
+            'services'  => array_fill_keys(array_merge(psc_unit_services(), array(psc_midi_sans_repas_code())), false),
+            'forf_open' => false,
+        );
+    }
+
+    /** Cache par requête des sorties (Psc_School_Years::exits()), vidé à toute écriture des inscriptions. */
+    private static $exit_cache = array();
+
+    /**
+     * Sorties d'une liste d'enfants (cf. psc_after_exit()) : un enfant
+     * sorti n'a plus rien de déclaré après le jour de sa sortie, son rythme
+     * restant en base.
+     */
+    protected static function exits_for(array $child_ids) {
+        static $watching = false;
+        if (!$watching) {
+            $watching = true;
+            Psc_School_Years::on_table_write(array(psc_table('child_school_years')), array(__CLASS__, 'flush_cache'));
+        }
+        $missing = array_values(array_diff($child_ids, array_keys(self::$exit_cache)));
+        if ($missing) {
+            foreach (Psc_School_Years::exits($missing) as $cid => $exit) self::$exit_cache[$cid] = $exit;
+        }
+        $out = array();
+        foreach ($child_ids as $cid) {
+            $out[$cid] = isset(self::$exit_cache[$cid]) ? self::$exit_cache[$cid] : array('sortie' => null, 'inscrit' => array());
+        }
+        return $out;
+    }
+
+    /** Identifiants d'année des dates, calculés une fois par résolution. */
+    protected static function year_ids(array $dates) {
+        $out = array();
+        foreach ($dates as $d) $out[$d] = Psc_School_Years::id_for_date($d);
+        return $out;
     }
 
     /**
@@ -232,6 +277,9 @@ class Psc_Planning {
         $exceptions = self::load_exceptions($child_ids, $dates);
         $open_map   = self::open_map($dates);
         $csr_periods = Psc_Sans_Repas::periods($child_ids);
+        $exits      = self::exits_for($child_ids);
+        $year_ids   = self::year_ids($dates);
+        $closed     = self::closed_day();
 
         // Calculs par DATE une seule fois (clé d'année et jour de semaine) :
         // les boucles ci-dessous parcourent enfant × date × prestation, les
@@ -247,7 +295,7 @@ class Psc_Planning {
         $map = array();
         foreach ($child_ids as $cid) {
             foreach ($dates as $date) {
-                $open = $open_map[$date];
+                $open = psc_after_exit($exits[$cid], $year_ids[$date], $date) ? $closed : $open_map[$date];
                 $weekday = $weekdays[$date];
                 $year_key = $year_keys[$date];
                 $pats = isset($patterns[$cid][$year_key][$weekday]) ? $patterns[$cid][$year_key][$weekday] : array();
@@ -364,6 +412,8 @@ class Psc_Planning {
         $exceptions  = self::load_exceptions(array($child_id), Psc_School_Year::school_days($month_start, $month_end));
         $excs        = isset($exceptions[$child_id]) ? $exceptions[$child_id] : array();
         $open_map    = self::open_map($dates);
+        $exits       = self::exits_for(array($child_id));
+        $year_ids    = self::year_ids($dates);
 
         $cells = array();
         foreach ($dates as $date) {
@@ -378,7 +428,7 @@ class Psc_Planning {
             if ($csr) {
                 list($pats_wd, $exc_d) = psc_cantine_sans_repas_convert($pats_wd, $exc_d);
             }
-            $open    = $open_map[$date];
+            $open    = psc_after_exit($exits[$child_id], $year_ids[$date], $date) ? self::closed_day() : $open_map[$date];
             $forf_exc = array_key_exists($forf, $exc_d) ? (bool) $exc_d[$forf] : null;
             $locked   = psc_is_locked($date);
 
@@ -442,6 +492,13 @@ class Psc_Planning {
             $cells[$date] = array(
                 'weekday'  => $weekday,
                 'locked'   => $locked,
+                // Échéance propre au jour, pour l'infobulle des cases
+                // redessinées par planning-2.js.
+                'lock_message' => $locked ? '' : psc_lock_message($date),
+                // Statut « cantine sans repas » CE jour-là : les colonnes
+                // Cantine / Cantine sans repas de la grille du mois en
+                // dépendent, pas du statut d'aujourd'hui.
+                'sans_repas' => (bool) $csr,
                 'services' => $per_service,
             );
         }
@@ -637,6 +694,9 @@ class Psc_Planning {
         $exceptions = self::load_exceptions($child_ids, $dates);
         $open_map   = self::open_map($dates);
         $csr_periods = Psc_Sans_Repas::periods($child_ids);
+        $exits      = self::exits_for($child_ids);
+        $year_ids   = self::year_ids($dates);
+        $closed_day = self::closed_day();
 
         $map = array();
         foreach ($child_ids as $cid) {
@@ -649,7 +709,7 @@ class Psc_Planning {
                 if ($csr) {
                     list($pats, $exc) = psc_cantine_sans_repas_convert($pats, $exc);
                 }
-                $open = $open_map[$date];
+                $open = psc_after_exit($exits[$cid], $year_ids[$date], $date) ? $closed_day : $open_map[$date];
 
                 foreach (psc_allowed_services() as $svc) {
                     if (self::service_restricted_for_child($cid, $svc, $date)) {
@@ -1043,6 +1103,14 @@ class Psc_Planning {
             $forf_exc = array_key_exists($forf, $exc_d) ? (bool) $exc_d[$forf] : null;
 
             foreach (psc_allowed_services() as $svc) {
+                // Service du midi interdit ce jour-là (CANT sous le statut
+                // « cantine sans repas », MSR hors statut) : declared_map()
+                // le lit toujours faux, la comparaison avec le rythme brut
+                // figeait un retrait que la conversion relisait ensuite
+                // comme l'absence du midi.
+                if (self::service_restricted_for_child($child_id, $svc, $day)) {
+                    continue;
+                }
                 $exc = array_key_exists($svc, $exc_d) ? (bool) $exc_d[$svc] : null;
                 // État qui prévaudrait SANS l'exception de ce triplet :
                 // pattern propre, sinon couverture par le forfait — avec
@@ -1158,6 +1226,9 @@ class Psc_Planning {
      * exceptions du mois pour l'enfant actif. Les jours verrouillés sont
      * exclus : leurs exceptions figent un état déjà transmis à la cantine,
      * les supprimer modifierait rétroactivement des données transmises.
+     * Même cadre que les autres écritures : verrou de l'enfant et
+     * transaction, tout ou rien. Retourne le nombre d'exceptions
+     * supprimées (0 si l'écriture est annulée).
      */
     public static function reset_month_exceptions($child_id, $ym) {
         global $wpdb;
@@ -1168,18 +1239,28 @@ class Psc_Planning {
         $end   = gmdate('Y-m-t', strtotime($start));
         $t_exc = psc_table('exception');
 
+        if (self::begin_child_write($child_id) !== null) return 0;
+
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT id, jour_date FROM $t_exc WHERE child_id = %d AND jour_date BETWEEN %s AND %s",
             $child_id, $start, $end
         ));
-        if (!$rows) return 0;
 
         $deleted = 0;
-        foreach ($rows as $r) {
+        foreach ((array) $rows as $r) {
             if (psc_is_locked($r->jour_date)) continue;
-            $deleted += $wpdb->delete($t_exc, array('id' => $r->id), array('%d'));
+            $n = $wpdb->delete($t_exc, array('id' => $r->id), array('%d'));
+            if (false === $n) {
+                self::abort_write();
+                return 0;
+            }
+            $deleted += (int) $n;
         }
 
+        if (false === $wpdb->query('COMMIT')) {
+            self::abort_write();
+            return 0;
+        }
         self::flush_cache();
         return $deleted;
     }
@@ -1247,6 +1328,7 @@ class Psc_Planning {
     public static function flush_cache() {
         self::$single_cache = array();
         self::$svc_closed_cache = array();
+        self::$exit_cache = array();
         if (class_exists('Psc_Sans_Repas')) Psc_Sans_Repas::flush_cache();
     }
 

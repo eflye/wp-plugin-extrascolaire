@@ -44,7 +44,7 @@ class Psc_Mailer {
         $headers = array('Content-Type: text/html; charset=UTF-8', 'From: ' . self::site_name() . ' <' . get_option('admin_email') . '>');
         $reply = psc_mairie_email();
         if (is_email($reply)) $headers[] = 'Reply-To: ' . $reply;
-        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre), $headers);
+        return wp_mail($recipient->email, $message->titre, self::layout($body, $message->titre, is_email($reply)), $headers);
     }
 
     /**
@@ -57,13 +57,17 @@ class Psc_Mailer {
     }
 
     protected static function site_name() {
-        return wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+        return psc_emetteur_label();
     }
 
     /**
      * Enveloppe un fragment HTML dans le layout e-mail commun.
+     *
+     * @param bool $replies_reach_mairie Le pied annonce que les réponses
+     *                                   parviennent à la mairie (Reply-To) au
+     *                                   lieu de demander de ne pas répondre.
      */
-    protected static function layout($body_html, $title = '') {
+    protected static function layout($body_html, $title = '', $replies_reach_mairie = false) {
         $site_name = self::site_name();
         ob_start();
         include PSC_PATH . 'templates/email/layout.php';
@@ -79,6 +83,21 @@ class Psc_Mailer {
             'From: ' . self::site_name() . ' <' . get_option('admin_email') . '>',
         ), $extra_headers);
         return wp_mail($to, $subject, $html, $headers, $attachments);
+    }
+
+    /**
+     * Avis de fermeture : un e-mail distinct par adresse du foyer
+     * ($fam['emails'], cf. psc_family_emails(…, 'fermeture')), pour que
+     * chaque parent ne voie que sa propre adresse. Réussi dès qu'une
+     * adresse l'a accepté.
+     */
+    private static function send_to_family(array $fam, $subject, $html) {
+        $emails = isset($fam['emails']) ? (array) $fam['emails'] : array($fam['email']);
+        $sent = false;
+        foreach ($emails as $email) {
+            $sent = self::send($email, $subject, $html) || $sent;
+        }
+        return $sent;
     }
 
     /**
@@ -404,10 +423,8 @@ class Psc_Mailer {
     /**
      * Alerte mairie : la famille demande un échange oral sur l'alimentation
      * (aucun détail médical n'est transmis ni stocké par ce parcours).
-     * $previous : valeur précédente (null si aucune) — l'alerte part sur un
-     * contenu nouveau ou modifié, jamais sur une saisie inchangée.
      */
-    public static function notify_food_allergy($parent, $child_id, $allergies, $previous = null) {
+    public static function notify_food_allergy($parent, $child_id) {
         $site = self::site_name();
 
         $child = null;
@@ -426,7 +443,7 @@ class Psc_Mailer {
             '<strong>' . esc_html(__('Enfant :', 'periscolaire-registration')) . '</strong> ' . esc_html($child_name) . '<br>'
             . '<strong>' . esc_html(__('Famille :', 'periscolaire-registration')) . '</strong> ' . esc_html(trim($parent->prenom . ' ' . $parent->nom)) . ' — ' . esc_html($parent->email) . '<br>'
             . '<strong>' . esc_html(__('Classe :', 'periscolaire-registration')) . '</strong> ' . esc_html($child ? Psc_School_Years::classe_for($child->id) : '—') . '<br>'
-            . esc_html(__('Une information de santé a été ajoutée ou modifiée. Consultez la fiche enfant dans le backoffice pour lire le détail après authentification.', 'periscolaire-registration'))
+            . esc_html(__('La famille demande un échange : aucun détail n’est enregistré dans son dossier.', 'periscolaire-registration'))
         );
         $body .= self::warning_box(
             esc_html__('Rappel de la promesse de service : la mairie prend l\'initiative du contact, et aucun menu différencié n\'est proposé — l\'enfant déjeune à la cantine avec son propre repas fourni par la famille.', 'periscolaire-registration')
@@ -571,9 +588,10 @@ class Psc_Mailer {
         $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;margin:16px 0;">';
         $has_content = false;
         $menu_days = array();
+        $served = Psc_Menus::served_days($menu);
         foreach (Psc_Menus::jour_labels() as $key => $label) {
-            $content = trim((string) $menu->$key);
-            if ($content === '') continue;
+            if (!isset($served[$key])) continue;
+            $content = $served[$key];
             $has_content = true;
             $menu_days[] = array('dish' => $content);
             $body .= '<tr>'
@@ -676,7 +694,7 @@ class Psc_Mailer {
      * éditable : modèle « day_closed ». Envoyé par Psc_Envois (type
      * « fermeture », cf. Psc_School_Calendar::deliver_closure()).
      *
-     * @param array  $fam   array('email', 'nom', 'items' => objets child_prenom, child_nom, jour_date, service)
+     * @param array  $fam   array('email', 'emails', 'nom', 'items' => objets child_prenom, child_nom, jour_date, service)
      * @param string $debut Premier jour fermé (Y-m-d).
      * @param string $fin   Dernier jour fermé (Y-m-d).
      * @param string $label Motif de la fermeture.
@@ -717,7 +735,7 @@ class Psc_Mailer {
             . '</tr></thead><tbody>' . $rows . '</tbody></table>'
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -747,7 +765,7 @@ class Psc_Mailer {
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -778,7 +796,7 @@ class Psc_Mailer {
             . self::warning_box(esc_html__('Cette prestation ne sera pas facturée.', 'periscolaire-registration'))
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -816,7 +834,7 @@ class Psc_Mailer {
             . $items_list
             . self::btn(self::form_page_url(), __('Consulter mon planning', 'periscolaire-registration'));
 
-        return self::send($fam['email'], $subject, self::layout($body, $subject));
+        return self::send_to_family($fam, $subject, self::layout($body, $subject));
     }
 
     /**
@@ -908,8 +926,7 @@ class Psc_Mailer {
             if (!empty($c['vegan']))     $badges[] = __('sans viande', 'periscolaire-registration');
             // Alimentation : un simple badge, jamais le détail médical
             // (RGPD-10) — le service prend contact avec la famille, comme
-            // pour notify_food_allergy(). Le détail éventuel (fiches
-            // anciennes) reste consultable dans le backoffice.
+            // pour notify_food_allergy().
             if (!empty($c['food_allergy_signal'])) $badges[] = __('échange alimentation à prévoir', 'periscolaire-registration');
             $children_list .= '<li style="color:#1A1A1A;font-size:14px;margin-bottom:4px;">'
                 . esc_html($c['prenom'] . ' ' . $c['nom'])
@@ -984,28 +1001,34 @@ class Psc_Mailer {
 
         if ($side === 'famille') {
             $family = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . psc_table('parents') . ' WHERE id=%d', (int) $conversation->family_id));
-            if (!$family || !is_email($family->email)) return false;
-            $emails = array($family->email);
-            if (!empty($family->second_parent_email) && is_email($family->second_parent_email) && strcasecmp($family->second_parent_email, $family->email) !== 0) {
-                $emails[] = $family->second_parent_email;
-            }
+            $emails = $family ? psc_family_emails($family, 'echange') : array();
+            if (!$emails) return false;
 
             $subject = Psc_Email_Templates::subject('conversation_famille', array('site' => $site));
             $intro = Psc_Email_Templates::body_html('conversation_famille', array('site' => $site));
             $messages = self::conversation_messages_html($conversation, 'famille');
+            $hours = max(1, (int) round(Psc_Login_Tokens::ttl() / HOUR_IN_SECONDS));
+            // Statut relu à l'envoi : un échange clos ne se répond plus (COM-13).
+            $button = $conversation->statut === 'close'
+                ? __('Voir l’échange', 'periscolaire-registration')
+                : __('Répondre dans mon espace famille', 'periscolaire-registration');
 
             $sent = false;
-            foreach (array_unique($emails) as $email) {
-                // Un lien de connexion par destinataire (72 h) : le bouton
-                // ouvre la conversation sans demander de lien.
+            foreach ($emails as $email) {
+                // Un lien de connexion par destinataire : le bouton ouvre
+                // la conversation sans demander de lien.
                 $token = Psc_Login_Tokens::issue((int) $family->id, $email, Psc_Login_Tokens::MOTIF_ECHANGE, 'conversation:' . (int) $conversation->id);
                 $url = add_query_arg($token ? $args + array('psc_lt' => $token) : $args, self::form_page_url());
                 $body = self::h2(__('Nouveau message de la mairie', 'periscolaire-registration'))
                     . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>'
                     . $messages
-                    . self::btn($url, __('Répondre dans mon espace famille', 'periscolaire-registration'))
+                    . self::btn($url, $button)
                     . '<p style="color:#5A5A5A;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;margin:12px 0 0;">'
-                    . esc_html__('Ce bouton vous connecte directement pendant 72 heures. Ne transférez pas cet e-mail.', 'periscolaire-registration') . '</p>';
+                    . esc_html(sprintf(
+                        /* translators: %d: durée de validité du bouton, en heures. */
+                        _n('Ce bouton vous connecte directement pendant %d heure. Ne transférez pas cet e-mail.', 'Ce bouton vous connecte directement pendant %d heures. Ne transférez pas cet e-mail.', $hours, 'periscolaire-registration'),
+                        $hours
+                    )) . '</p>';
                 $sent = self::send($email, $subject, self::layout($body, $subject)) || $sent;
             }
             return $sent;
@@ -1025,6 +1048,31 @@ class Psc_Mailer {
             . self::btn($admin_link, __('Répondre dans le backoffice', 'periscolaire-registration'));
 
         return self::send($email, $subject, self::layout($body, $subject));
+    }
+
+    /**
+     * Refus d'un justificatif d'assurance par la mairie : avis au titulaire
+     * du foyer, avec le motif saisi à la revue.
+     *
+     * @param object $parent   Foyer de l'enfant.
+     * @param object $child    Ligne wp_psc_children.
+     * @param string $year_key Année scolaire du justificatif (ex. 2026-2027).
+     * @param string $note     Motif du refus, texte brut.
+     */
+    public static function send_assurance_rejected($parent, $child, $year_key, $note) {
+        $vars = array(
+            'site'  => self::site_name(),
+            'child' => trim($child->prenom . ' ' . $child->nom),
+            'annee' => str_replace('-', '–', (string) $year_key),
+        );
+        $subject = Psc_Email_Templates::subject('assurance_rejected', $vars);
+
+        $body = self::h2(__('Justificatif d’assurance à remplacer', 'periscolaire-registration'))
+            . self::intro('assurance_rejected', $vars)
+            . self::warning_box(self::field(__('Motif du refus :', 'periscolaire-registration'), nl2br(esc_html($note))))
+            . self::btn(add_query_arg('psc_tab', 'enfants', self::form_page_url()), __('Déposer un nouveau justificatif', 'periscolaire-registration'));
+
+        return self::send($parent->email, $subject, self::layout($body, $subject));
     }
 
     public static function send_request_rejected($email, $note = '') {

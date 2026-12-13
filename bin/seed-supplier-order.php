@@ -56,7 +56,17 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
         $target->modify('-' . ($dow - 1) . ' days'); // lundi de la semaine du 1er septembre
     }
     $semaine_debut = $target->format('Y-m-d');
-    while (count(psc_open_days($semaine_debut)) < 4) {
+    // psc_open_days() ne voit un jour ouvert qu'une fois l'année créée
+    // (RES-06) : la semaine se choisit d'après les fériés et le calendrier
+    // importé, que l'année figurante reprend.
+    $sans_fermeture = function ($monday) {
+        foreach (Psc_Supplier_Orders::JOUR_OFFSETS as $offset) {
+            $d = gmdate('Y-m-d', strtotime($monday . " +{$offset} days"));
+            if (psc_is_holiday($d) || Psc_School_Calendar::is_closed($d)) return false;
+        }
+        return true;
+    };
+    while (!$sans_fermeture($semaine_debut)) {
         $target->modify('+7 days');
         $semaine_debut = $target->format('Y-m-d');
     }
