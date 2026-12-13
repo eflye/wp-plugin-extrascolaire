@@ -8,14 +8,8 @@
 
     // Chaînes traduites côté serveur (PSC_CAL_V2.i18n, cf.
     // Psc_Admin_Calendar_V2::assets()) : t('cle', args…) remplace les %s
-    // dans l'ordre des arguments.
-    function t(key) {
-        var s = PSC_CAL_V2.i18n[key] || '';
-        for (var i = 1; i < arguments.length; i++) {
-            s = s.replace('%s', arguments[i]);
-        }
-        return s;
-    }
+    // dans l'ordre des arguments — traducteur commun (PscI18n, psc-ajax.js).
+    var t = window.PscI18n.translator(PSC_CAL_V2.i18n);
 
     function svcLabel(code) {
         return (PSC_CAL_V2.services[code] && PSC_CAL_V2.services[code].label) || code;

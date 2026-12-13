@@ -20,6 +20,8 @@ if (!defined('ABSPATH')) exit;
  * tableaux JavaScript, six littéraux en dur). Ajouter une prestation ou
  * changer la composition du forfait imposait de tous les retrouver ; en
  * oublier un ne produisait aucune erreur, seulement une facturation fausse.
+ * Le navigateur la reçoit du serveur (PSC.services, PSC_SIDSCM.services,
+ * PSC_CAL_V2.unit_services), sans copie.
  */
 function psc_unit_services() {
     return array('GM', 'CANT', 'GS');
@@ -91,6 +93,21 @@ function psc_conflicting_services($service) {
         return array(psc_forfait_code());
     }
     return array();
+}
+
+/**
+ * Table complète des exclusions : code => psc_conflicting_services(code),
+ * pour chaque prestation de psc_allowed_services(). Transmise telle quelle
+ * au navigateur (PSC.service_conflicts), qui n'en garde aucune copie.
+ *
+ * @return array<string, string[]>
+ */
+function psc_service_conflicts_map() {
+    $map = array();
+    foreach (psc_allowed_services() as $code) {
+        $map[$code] = array_values(psc_conflicting_services($code));
+    }
+    return $map;
 }
 
 /** Libellés abrégés, pour les en-têtes de colonnes serrées. */

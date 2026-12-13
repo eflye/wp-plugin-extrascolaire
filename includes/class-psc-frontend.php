@@ -147,6 +147,11 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'nonce'        => wp_create_nonce('psc_front'),
             'parent_nonce' => $psc_parent ? psc_parent_nonce('psc_front', $psc_parent->id) : '',
             'read_actions' => Psc_Impersonation::read_actions(),
+            // Prestations et exclusions mutuelles (RED-11) : une seule source,
+            // helpers/services.php, pour planning-2.js (colonnes de la grille)
+            // et frontend.js (cases décochées en cascade).
+            'services'          => psc_allowed_services(),
+            'service_conflicts' => psc_service_conflicts_map(),
             // Chaînes traduites côté serveur, consommées par frontend.js,
             // guest.js et portal.js : les codes d'erreur restent ceux
             // renvoyés par l'AJAX, seuls les libellés passent par ici.
@@ -240,12 +245,14 @@ class Psc_Frontend extends Psc_Frontend_Base {
             // (role="dialog", aria-modal, piège de focus, Échap) — cf. les
             // modales de portal.js et le tour de découverte.
             wp_enqueue_script('psc-dialog', PSC_URL . 'assets/js/psc-dialog.js', array(), PSC_VERSION, true);
-            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog'), PSC_VERSION, true);
+            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog', 'psc-frontend'), PSC_VERSION, true);
             // Écran Planning - 2 (rythme + exceptions) : re-rendu des zones
             // après chaque écriture AJAX, navigation mois et onglets enfants.
-            wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax', 'psc-montants'), PSC_VERSION, true);
+            // psc-frontend en dépendance : il porte window.PSC (services).
+            wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax', 'psc-montants', 'psc-frontend'), PSC_VERSION, true);
         } else {
-            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array(), PSC_VERSION, true);
+            // psc-ajax : traduction commune (window.PscPortail).
+            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array('psc-ajax', 'psc-frontend'), PSC_VERSION, true);
         }
     }
 
@@ -660,7 +667,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
     private static function render() {
         ob_start();
 
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         $parent = Psc_Parents::current();
 
         if (!$parent) {
@@ -690,7 +697,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_months = Psc_School_Year::months();
         $psc_month_keys = wp_list_pluck($psc_months, 'key');
         $psc_month_key = Psc_School_Year::default_month();
-        $requested_month = isset($_GET['psc_mois']) ? sanitize_text_field(wp_unslash($_GET['psc_mois'])) : '';
+        $requested_month = psc_get('psc_mois');
         if (psc_valid_month($requested_month) && in_array($requested_month, $psc_month_keys, true)) {
             $psc_month_key = $requested_month;
         }
@@ -763,7 +770,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // foyer en a. Même raisonnement que le bloc ci-dessus.
         if (!empty($psc_portal_tabs['cantine2']) && !empty($children)) {
             // Enfant affiché (onglets) : ?psc_child= ou le premier.
-            $requested_child = isset($_GET['psc_child']) ? absint($_GET['psc_child']) : 0;
+            $requested_child = psc_get_int('psc_child');
             foreach ($children as $c) {
                 if ((int) $c->id === $requested_child) { $psc_planning_data['active_child'] = $requested_child; break; }
             }

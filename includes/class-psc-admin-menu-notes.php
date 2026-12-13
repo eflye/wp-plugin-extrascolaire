@@ -116,7 +116,7 @@ class Psc_Admin_Menu_Notes extends Psc_Admin_Base {
      * le wrap, le titre et la barre d'onglets).
      */
     public static function render_tab() {
-        $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg     = psc_notice_code();
         $psc_notices = self::notices();
         $id          = psc_get_int('note');
         $note        = $id ? Psc_Menu_Notes::get($id) : null;

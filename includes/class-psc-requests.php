@@ -823,10 +823,7 @@ class Psc_Requests {
     /* ---------------- Modération (backoffice) ---------------- */
 
     public static function handle_approve() {
-        if (!current_user_can('psc_manage_families')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
-        check_admin_referer('psc_approve_request');
+        Psc_Admin_Base::guard('psc_approve_request');
 
         $req = self::get(psc_post_int('id'));
         if (!$req || $req->status !== 'pending') {
@@ -1217,10 +1214,7 @@ class Psc_Requests {
     }
 
     public static function handle_reject() {
-        if (!current_user_can('psc_manage_families')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
-        check_admin_referer('psc_reject_request');
+        Psc_Admin_Base::guard('psc_reject_request');
 
         global $wpdb;
         $req = self::get(psc_post_int('id'));
@@ -1261,10 +1255,7 @@ class Psc_Requests {
     }
 
     public static function handle_delete() {
-        if (!current_user_can('psc_manage_families')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
-        check_admin_referer('psc_delete_request');
+        Psc_Admin_Base::guard('psc_delete_request');
 
         global $wpdb;
         $id = psc_post_int('id');

@@ -135,11 +135,11 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
         $steps = self::steps();
         $recette_items = self::recette_items();
         $retention = Psc_Retention::run();
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         $rechiffre = array(
-            'n'  => isset($_GET['n']) ? absint($_GET['n']) : 0,
-            'il' => isset($_GET['il']) ? absint($_GET['il']) : 0,
-            'er' => isset($_GET['er']) ? absint($_GET['er']) : 0,
+            'n'  => psc_get_int('n'),
+            'il' => psc_get_int('il'),
+            'er' => psc_get_int('er'),
         );
         include PSC_PATH . 'templates/admin-maintenance.php';
     }

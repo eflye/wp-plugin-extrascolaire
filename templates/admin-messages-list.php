@@ -3,7 +3,7 @@
   <h1 class="wp-heading-inline"><?php esc_html_e('Messages aux familles', 'periscolaire-registration'); ?></h1>
   <a href="<?php echo esc_url(admin_url('admin.php?page=psc_message_edit')); ?>" class="page-title-action"><?php esc_html_e('Nouveau message', 'periscolaire-registration'); ?></a>
   <hr class="wp-header-end">
-  <?php psc_admin_notice_map(Psc_Messages_Admin::notices(), isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : ''); ?>
+  <?php psc_admin_notice_map(Psc_Messages_Admin::notices(), psc_notice_code()); ?>
   <div class="psc-message-tiles">
     <div><small><?php esc_html_e('Envoyés cette année', 'periscolaire-registration'); ?></small><strong><?php echo (int) $summary['sent']; ?></strong></div>
     <div><small><?php esc_html_e('Taux de lecture moyen', 'periscolaire-registration'); ?></small><strong><?php echo (int) $summary['rate']; ?> %</strong></div>

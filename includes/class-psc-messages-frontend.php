@@ -43,7 +43,7 @@ class Psc_Messages_Frontend {
     public static function ajax_notifications() {
         check_ajax_referer('psc_message_notifications', 'nonce');
         $parent = Psc_Parents::current();
-        $parent_nonce = isset($_POST['parent_nonce']) ? sanitize_text_field(wp_unslash($_POST['parent_nonce'])) : '';
+        $parent_nonce = psc_post('parent_nonce');
         if (!$parent || !psc_verify_parent_nonce('psc_message_notifications', (int) $parent->id, $parent_nonce)) {
             wp_send_json_error(array('code' => 'auth'), 403);
         }
@@ -64,7 +64,7 @@ class Psc_Messages_Frontend {
 
     public static function data_for_family($family_id, $open_first = true) {
         $messages = Psc_Messages::for_family($family_id);
-        $requested = isset($_GET['message_id']) ? absint($_GET['message_id']) : 0;
+        $requested = psc_get_int('message_id');
         $selected = null;
         foreach ($messages as $message) if ((int) $message->id === $requested) { $selected = $message; break; }
         if ($requested && !$selected) {
@@ -151,7 +151,7 @@ class Psc_Messages_Frontend {
         }
         $parent = Psc_Parents::current();
         if (!$parent || !psc_verify_posted_parent_nonce('psc_message_ack', $parent->id)) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
-        $id = isset($_POST['message_id']) ? absint($_POST['message_id']) : 0;
+        $id = psc_post_int('message_id');
         $owned = false;
         foreach (Psc_Messages::for_family($parent->id) as $message) if ((int) $message->id === $id) { $owned = true; break; }
         if (!$owned) wp_die(esc_html__('Ce message ne vous est pas destiné.', 'periscolaire-registration'), '', array('response' => 403));

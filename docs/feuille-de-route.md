@@ -129,13 +129,13 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | Incohérences fonctionnelles (dont le critique, RES-01) | 144 | 144 | 0 | — |
 | Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 24 | 1 | 6.3, 6.5 |
 | Données personnelles | 13 | 10 | 3 | 6.3, 6.5 |
-| Redondances | 34 | 31 | 3 | 6.4, 6.5 |
+| Redondances | 34 | 34 | 0 | — |
 | Code mort | 17 | 16 | 1 | 6.5 |
 | Outillage | 11 | 11 | 0 | — |
 | Commentaires | 177 | 0 | 177 | 6.6 |
-| **Total** | **421** | **236** | **185** | |
+| **Total** | **421** | **239** | **182** | |
 
-Restent sur le code 8 constats, aucun de gravité haute (INT-13, RED-08 et RED-15 corrigés, OUT-12 clos sans changement : le zip du thème garde son nom, arbitrages du 13/12/2026). Le 13/12/2026 au soir, neuf constats sont corrigés selon les arbitrages de l'utilisateur (SAU-02, SAU-10, SAC-02, SDO-09, ANN-17, COH-11, MEN-13, RGP-14, COM-10) ; SLI-08 est clos sans correction : l'historique git n'est pas réécrit, risque accepté. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
+Restent sur le code 5 constats, aucun de gravité haute. Les factorisations transverses RED-09, RED-11 et RED-12 sont faites le 13/12/2026 ; restes assumés : le paramètre psc_msg des liens de lecture déjà envoyés par e-mail garde son nom, les redirections avec ancre et celles du portail ne passent pas par redirect(), syncAddress, svcLabel et le formatage des dates restent en double entre écrans aux sources différentes (INT-13, RED-08 et RED-15 corrigés, OUT-12 clos sans changement : le zip du thème garde son nom, arbitrages du 13/12/2026). Le 13/12/2026 au soir, neuf constats sont corrigés selon les arbitrages de l'utilisateur (SAU-02, SAU-10, SAC-02, SDO-09, ANN-17, COH-11, MEN-13, RGP-14, COM-10) ; SLI-08 est clos sans correction : l'historique git n'est pas réécrit, risque accepté. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
 
 **Incohérences, traitées les 12 et 13/12/2026** (PR #124 pour RES-01, publié en 5.46.1 ; PR #127 pour les 143 autres) : 120 corrigées directement, OUT-13 (P3-02, section 3) et les 22 qui demandaient un arbitrage, implémentées selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0).
 
@@ -175,7 +175,6 @@ Un lot par domaine et par nature. Chaque référence renvoie au détail (emplace
 
 | Domaine | Nature | Nombre | Effort (S / M / L) | Références |
 |---|---|---|---|---|
-| Redondances transverses | redondances | 3 | 0 / 3 / 0 | [RED-09](audits/2026-12-11/red.md#red-09), [RED-11](audits/2026-12-11/red.md#red-11), [RED-12](audits/2026-12-11/red.md#red-12) |
 
 ### 6.6 Commentaires
 

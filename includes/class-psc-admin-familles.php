@@ -353,8 +353,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
     /** PDF conservé d'une version de règlement, servi depuis le répertoire privé. */
     public static function handle_reglement_pdf() {
-        if (!current_user_can('psc_manage_families')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        check_admin_referer('psc_family_reglement_pdf');
+        self::guard('psc_family_reglement_pdf');
         $version = Psc_Document_Versions::get(psc_get_int('id') ?: psc_post_int('id'));
         if (!$version || !$version->pdf_fichier) wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         $path = psc_private_path($version->pdf_fichier);
@@ -408,7 +407,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // Lu une fois pour toute la liste : le gabarit le relisait par enfant.
         $psc_active_year_id = Psc_School_Year::administrative_id();
         $psc_classe_labels = Psc_School_Years::classe_options();
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
         include PSC_PATH . 'templates/admin-children.php';
     }
 
@@ -530,8 +529,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // serait refusé à l'export, pour tout le lot du mois.
         $psc_edit_iban = $can_billing && empty($_POST['sepa_supprimer']) ? psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? '')) : false;
         if ($psc_edit_iban && !psc_iban_in_sepa_zone($psc_edit_iban)) {
-            wp_safe_redirect(add_query_arg(array('page' => 'psc_parents', 'edit' => $id, 'psc_msg' => 'bad_iban'), admin_url('admin.php')));
-            exit;
+            self::redirect('psc_parents', 'bad_iban', array(), array('edit' => $id));
         }
         // Passage en prélèvement : seulement avec un mandat accepté par la
         // famille (IBAN, référence unique de mandat, date d'acceptation),
@@ -613,7 +611,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             'sepa_country'     => psc_post('sepa_country', 'FR'),
             'sepa_bic'         => psc_post('sepa_bic'),
         );
-        $new_iban = trim(sanitize_text_field(wp_unslash($_POST['sepa_iban'] ?? '')));
+        $new_iban = trim(psc_post('sepa_iban'));
         if ($new_iban !== '') $fields['sepa_iban'] = $new_iban;
         return $fields;
     }
@@ -623,7 +621,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         global $wpdb;
         $parents     = Psc_Parents::all();
         $awaiting_confirmation = Psc_Requests::awaiting_confirmation();
-        $psc_msg     = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg     = psc_notice_code();
         $edit_id     = psc_get_int('edit');
         $edit_parent = $edit_id ? Psc_Parents::get_by_id($edit_id, true) : null;
         if (Psc_Privacy::is_anonymized_parent($edit_parent)) {
@@ -655,7 +653,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             "SELECT COUNT(*) FROM " . psc_table('children') . ' c WHERE c.parent_id = %d AND ' . Psc_School_Years::inscrit_ouvert_sql('c.id'),
             $family_id
         )) : 0;
-        $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
+        $psc_msg = psc_notice_code();
 
         include PSC_PATH . 'templates/admin-impersonate.php';
     }
@@ -666,11 +664,8 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
      * (auto-validation à l'upload, cf. Psc_Frontend_Documents::handle_parent_upload_assurance()).
      */
     public static function handle_download_assurance() {
-        if (!current_user_can('psc_manage_families')) {
-            wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        }
         $child_id = psc_get_int('child_id');
-        check_admin_referer('psc_download_assurance_' . $child_id);
+        self::guard('psc_download_assurance', '_' . $child_id);
 
         $year_id = psc_get_int('school_year_id') ?: Psc_School_Year::administrative_id();
         $doc = $year_id ? Psc_School_Years::enrollment($child_id, $year_id) : null;
