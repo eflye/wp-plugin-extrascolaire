@@ -1,37 +1,18 @@
 (function () {
     'use strict';
 
-    // Messages traduits côté serveur (PSC.i18n, cf. Psc_Frontend::assets())
-    // : les codes restent ceux renvoyés par l'AJAX, seuls les libellés
-    // sont injectés ici.
-    var MESSAGES = PSC.i18n;
-
-    function messageFor(res, fallback) {
-        if (res && res.data && res.data.message) return res.data.message;
-        var code = res && res.data && res.data.code;
-        return MESSAGES[code] || MESSAGES[fallback] || MESSAGES.generic;
-    }
-
-    function post(payload) {
-        var params = { nonce: PSC.nonce, parent_nonce: PSC.parent_nonce || '' };
-        Object.keys(payload).forEach(function (k) { params[k] = payload[k]; });
-        return window.PscAjax.envelope(PSC.ajax_url, params);
-    }
+    // Socle commun du portail (psc-ajax.js) : libellés traduits côté
+    // serveur (PSC.i18n, cf. Psc_Frontend::assets()), appel AJAX avec les
+    // jetons, message d'erreur d'après le code renvoyé.
+    var portail = window.PscPortail;
+    var t = portail.t;
+    var messageFor = portail.messageFor;
+    var post = portail.post;
 
     /* ---------- Cases à cocher ---------- */
 
     function cellNotice(cb, message) {
-        var cell = cb.closest('td');
-        var old = cell.querySelector('.psc-error');
-        if (old) old.remove();
-
-        var span = document.createElement('span');
-        span.className = 'psc-error';
-        span.setAttribute('role', 'alert');
-        span.setAttribute('data-testid', 'toggle-error');
-        span.textContent = message;
-        cell.appendChild(span);
-        setTimeout(function () { span.remove(); }, 7000);
+        portail.notice(cb, message, { within: 'td', testid: 'toggle-error' });
     }
 
     // Totaux du mois (par enfant et fratrie) : fournis par le serveur dans
@@ -40,7 +21,7 @@
     // Aucun calcul de prix côté navigateur : il divergerait de la règle.
     // Montant au format des factures : window.PscMontants (psc-montants.js).
     function totalText(days, amount) {
-        return days + ' ' + (days > 1 ? MESSAGES.days : MESSAGES.day) + ' · ' +
+        return days + ' ' + (days > 1 ? t('days') : t('day')) + ' · ' +
             window.PscMontants.euros(amount);
     }
 
@@ -83,18 +64,7 @@
     /* ---------- Boutons "Tout" par colonne de service ---------- */
 
     function btnNotice(btn, message) {
-        var cell = btn.closest('th');
-        if (!cell) return;
-        var old = cell.querySelector('.psc-error');
-        if (old) old.remove();
-
-        var span = document.createElement('span');
-        span.className = 'psc-error';
-        span.setAttribute('role', 'alert');
-        span.setAttribute('data-testid', 'tout-error');
-        span.textContent = message;
-        cell.appendChild(span);
-        setTimeout(function () { span.remove(); }, 7000);
+        portail.notice(btn, message, { within: 'th', testid: 'tout-error' });
     }
 
     // Jours déclarables (data-dates, calculés côté serveur au chargement)
@@ -121,7 +91,7 @@
         if (!dates.length) return;
         var allChecked = dates.every(function (d) { return targets[d].checked; });
         btn.classList.toggle('psc-tout-btn-all', allChecked);
-        btn.textContent = allChecked ? MESSAGES.remove : MESSAGES.tout;
+        btn.textContent = allChecked ? t('remove') : t('tout');
     }
 
     function recomputeToutButtonsIn(table) {
@@ -187,7 +157,7 @@
             dates.forEach(function (d) { targets[d].checked = previousChecked[d]; });
             btn.disabled = false;
             if (table) recomputeToutButtonsIn(table);
-            btnNotice(btn, MESSAGES.network);
+            btnNotice(btn, t('network'));
         });
     }
 
@@ -328,41 +298,13 @@
             cb.checked = !willBeChecked;
             restoreSiblings();
             if (table) recomputeToutButtonsIn(table);
-            cellNotice(cb, MESSAGES.network);
+            cellNotice(cb, t('network'));
         });
     }
 
     function psc_is_locked_date(date) {
         var cell = document.querySelector('.psc-check[data-date="' + date + '"]');
         return !!(cell && cell.closest('tr') && cell.closest('tr').classList.contains('psc-row-locked'));
-    }
-
-    /* ---------- Bouton de confirmation ---------- */
-
-    function onConfirm(btn, feedback) {
-        btn.disabled = true;
-        var original = btn.textContent;
-        btn.textContent = MESSAGES.sending;
-        feedback.textContent = '';
-        feedback.className = 'psc-confirm-feedback';
-
-        post({ action: 'psc_confirm' }).then(function (res) {
-            btn.disabled = false;
-            btn.textContent = original;
-
-            if (res && res.success) {
-                feedback.className = 'psc-confirm-feedback psc-ok-text';
-                feedback.textContent = (res.data && res.data.message) || MESSAGES.summary_sent;
-            } else {
-                feedback.className = 'psc-confirm-feedback psc-err-text';
-                feedback.textContent = messageFor(res, 'generic');
-            }
-        }).catch(function () {
-            btn.disabled = false;
-            btn.textContent = original;
-            feedback.className = 'psc-confirm-feedback psc-err-text';
-            feedback.textContent = MESSAGES.network;
-        });
     }
 
     // Les formulaires du plan (connexion, inscription, gestion des
@@ -460,7 +402,7 @@
         var btn = document.getElementById('psc-confirm');
         var feedback = document.getElementById('psc-confirm-feedback');
         if (btn && feedback) {
-            btn.addEventListener('click', function () { onConfirm(btn, feedback); });
+            btn.addEventListener('click', function () { portail.confirmation(btn, feedback); });
         }
 
     });
