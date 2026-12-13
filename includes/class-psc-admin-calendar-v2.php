@@ -108,7 +108,7 @@ class Psc_Admin_Calendar_V2 {
             $month      = null;
         } else {
             $month_raw = isset($_GET['month']) ? sanitize_text_field(wp_unslash($_GET['month'])) : '';
-            $month     = preg_match('/^\d{4}-\d{2}$/', $month_raw) ? $month_raw : substr(psc_today(), 0, 7);
+            $month     = psc_valid_month($month_raw) ? $month_raw : substr(psc_today(), 0, 7);
             $dates     = self::month_dates($month);
             $week_start = null;
         }
@@ -168,7 +168,7 @@ class Psc_Admin_Calendar_V2 {
      * effectif déclaré). Les jours d'école sont CALCULÉS (lundi, mardi,
      * jeudi, vendredi, moins vacances et fériés) — plus aucune ligne de
      * calendrier stockée ; les effectifs viennent de la source de vérité
-     * unique (psc_is_declared), en un lot pour toute la grille.
+     * unique (Psc_Planning::is_declared), en un lot pour toute la grille.
      */
     private static function build_days(array $dates) {
         global $wpdb;

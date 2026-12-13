@@ -42,7 +42,7 @@
       </label>
 
       <label class="psc-portal-field-label" for="<?php echo esc_attr($psc_reins_id); ?>-assurance" style="margin-top:12px;"><?php esc_html_e("Nouveau justificatif d'assurance scolaire", 'periscolaire-registration'); ?></label>
-      <input type="file" id="<?php echo esc_attr($psc_reins_id); ?>-assurance" name="assurance_<?php echo esc_attr($c['id']); ?>" accept=".pdf,.jpg,.jpeg,.png" class="psc-portal-field-underline" data-testid="reinscription-assurance-<?php echo esc_attr($c['id']); ?>">
+      <input type="file" id="<?php echo esc_attr($psc_reins_id); ?>-assurance" name="assurance_<?php echo esc_attr($c['id']); ?>" accept="<?php echo esc_attr(Psc_Assurances::accept_attr()); ?>" class="psc-portal-field-underline" data-testid="reinscription-assurance-<?php echo esc_attr($c['id']); ?>">
       <?php endif; ?>
     </fieldset>
     <?php endforeach; ?>

@@ -1,6 +1,6 @@
 # Contrats d'une journée : ce que chaque canal lit du planning
 
-Une journée d'un enfant se décrit par **sa carte de déclarations effectives** `{code => bool}`, calculée par `Psc_Planning::declared_map()` (ou `psc_is_declared()` pour un seul triplet). La carte est déjà résolue :
+Une journée d'un enfant se décrit par **sa carte de déclarations effectives** `{code => bool}`, calculée par `Psc_Planning::declared_map()` (ou `Psc_Planning::is_declared()` pour un seul triplet). La carte est déjà résolue :
 
 - le rythme, les exceptions, les jours fermés et les prestations fermées sont arbitrés ;
 - un forfait déclaré et réalisable rend vrais les créneaux qu'il couvre (GM, CANT, GS) ;
@@ -10,10 +10,10 @@ Aucun canal ne relit `psc_pattern` ou `psc_exception`, et aucun ne réinterprèt
 
 | Contrat | Fonction | Canaux |
 | --- | --- | --- |
-| Prestation déclarée | `declared_map()` / `psc_is_declared()` | Écrans de saisie du portail (état affiché), pointage SIDSCM (enfant attendu à un service), annulations |
+| Prestation déclarée | `declared_map()` / `Psc_Planning::is_declared()` | Écrans de saisie du portail (état affiché), pointage SIDSCM (enfant attendu à un service), annulations |
 | Présence | `psc_day_slots($day)` : GM, CANT ou MSR, GS, dans l'ordre de la journée ; jamais FORF | Avis de fermeture d'un jour ou d'une période, créneaux restants d'un enfant au forfait quand une prestation ferme, effectifs du calendrier mairie (`psc_slot_counts()` ; la pastille Cantine additionne CANT et MSR et précise « dont N sans repas ») |
 | Repas fourni | `psc_day_meal($day)` : cantine (jamais le midi sans repas) | Commande au fournisseur |
-| Prestation facturée | `psc_billing_services($day, $sans_repas, $regle)` : règle 2 (P1-15) | Factures, estimations du portail (`sibling_summary`, `year_summary`), export CSV des inscriptions |
+| Prestation facturée | `psc_billing_services($day, $sans_repas, $regle)` : règle 2 (P1-15) | Factures, estimations du portail (`year_summary`), export CSV des inscriptions |
 
 Les listes de familles concernées par une fermeture (`Psc_School_Calendar::affected_families*`) partagent un même socle, `families_for()`, qui ne diffère que par la lecture appliquée à chaque journée.
 

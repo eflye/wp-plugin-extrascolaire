@@ -6,6 +6,7 @@
 <div class="notice notice-error" role="alert"><p><?php esc_html_e('Cette famille est introuvable ou son accès est désactivé.', 'periscolaire-registration'); ?></p></div>
 <p><a class="button" data-testid="impersonate-back" href="<?php echo esc_url(add_query_arg('page', 'psc_parents', admin_url('admin.php'))); ?>"><?php esc_html_e('Retour aux familles', 'periscolaire-registration'); ?></a></p>
 <?php else:
+    $psc_motif_labels = Psc_Impersonation::admin_motif_labels();
     $psc_detail_error = $psc_msg === 'motif_detail_required';
     $psc_motif_error = $psc_msg === 'motif_invalid';
 ?>
@@ -34,9 +35,9 @@
 <fieldset<?php echo $psc_motif_error ? ' aria-describedby="psc-motif-error"' : ''; ?>>
 <legend><strong><?php esc_html_e('Motif de la consultation', 'periscolaire-registration'); ?></strong></legend>
 <?php if ($psc_motif_error): ?><p id="psc-motif-error" class="notice notice-error" role="alert"><?php esc_html_e('Choisissez un motif de consultation.', 'periscolaire-registration'); ?></p><?php endif; ?>
-<p><label><input type="radio" name="motif_type" value="reclamation" data-testid="impersonate-motif-reclamation" <?php checked(!$psc_detail_error); ?><?php echo $psc_motif_error ? ' autofocus' : ''; ?>> <?php esc_html_e('Problème signalé par la famille', 'periscolaire-registration'); ?></label></p>
-<p><label><input type="radio" name="motif_type" value="verification" data-testid="impersonate-motif-verification"> <?php esc_html_e('Vérification avant de répondre', 'periscolaire-registration'); ?></label></p>
-<p><label><input type="radio" name="motif_type" value="autre" data-testid="impersonate-motif-other" <?php checked($psc_detail_error); ?>> <?php esc_html_e('Autre', 'periscolaire-registration'); ?></label></p>
+<p><label><input type="radio" name="motif_type" value="reclamation" data-testid="impersonate-motif-reclamation" <?php checked(!$psc_detail_error); ?><?php echo $psc_motif_error ? ' autofocus' : ''; ?>> <?php echo esc_html($psc_motif_labels['reclamation']); ?></label></p>
+<p><label><input type="radio" name="motif_type" value="verification" data-testid="impersonate-motif-verification"> <?php echo esc_html($psc_motif_labels['verification']); ?></label></p>
+<p><label><input type="radio" name="motif_type" value="autre" data-testid="impersonate-motif-other" <?php checked($psc_detail_error); ?>> <?php echo esc_html($psc_motif_labels['autre']); ?></label></p>
 </fieldset>
 
 <p>

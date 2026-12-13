@@ -462,7 +462,7 @@ class Psc_Sidscm {
 
     /**
      * L'enfant est-il attendu à ce service ce jour-là ? Source de vérité
-     * unique (psc_is_declared) : la même fonction que la facturation et
+     * unique (Psc_Planning::is_declared) : la même fonction que la facturation et
      * les exports mairie — le forfait qui couvre GM/CANT/GS, les
      * exceptions de retrait et les fermetures y sont déjà arbitrés.
      */
@@ -707,7 +707,7 @@ class Psc_Sidscm {
         $ph_date  = implode(',', array_fill(0, count($dates), '%s'));
 
         // Déclarations de la semaine en un lot : source de vérité unique
-        // (psc_is_declared), jamais l'ancienne table.
+        // (Psc_Planning::is_declared), jamais l'ancienne table.
         $declared = Psc_Planning::declared_map($child_ids, $dates);
 
         $t_att = psc_table('attendance');
@@ -737,7 +737,7 @@ class Psc_Sidscm {
             }
         }
 
-        // Source de vérité unique : la résolution (psc_is_declared) arbitre
+        // Source de vérité unique : la résolution (Psc_Planning::is_declared) arbitre
         // déjà forfait (couvre GM+CANT+GS), exceptions de retrait et
         // fermetures de prestation.
         $expected = function ($child_id, $date, $service) use ($declared) {

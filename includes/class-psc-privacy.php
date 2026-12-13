@@ -553,7 +553,7 @@ class Psc_Privacy {
         );
         if (!empty($request->sepa_iban) && function_exists('psc_decrypt')) {
             $iban = (string) psc_decrypt($request->sepa_iban);
-            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => function_exists('psc_mask_iban') ? psc_mask_iban($iban) : self::mask_iban($iban));
+            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => psc_mask_iban($iban));
         }
         if (!empty($request->sepa_titulaire)) {
             $fields[] = array('name' => __('Titulaire du compte', 'periscolaire-registration'), 'value' => (string) $request->sepa_titulaire);
@@ -873,7 +873,7 @@ class Psc_Privacy {
         // quel, illisible et sans valeur pour elle.
         if (!empty($parent->sepa_iban) && function_exists('psc_decrypt')) {
             $iban = (string) psc_decrypt($parent->sepa_iban);
-            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => function_exists('psc_mask_iban') ? psc_mask_iban($iban) : self::mask_iban($iban));
+            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => psc_mask_iban($iban));
             $fields[] = array('name' => __('BIC', 'periscolaire-registration'), 'value' => (string) $parent->sepa_bic);
             $fields[] = array('name' => __('Titulaire du compte', 'periscolaire-registration'), 'value' => (string) $parent->sepa_titulaire);
             $fields[] = array('name' => __('Référence du mandat SEPA', 'periscolaire-registration'), 'value' => (string) $parent->sepa_mandate_ref);
@@ -949,11 +949,5 @@ class Psc_Privacy {
             );
         }
         return $fields;
-    }
-
-    private static function mask_iban($iban) {
-        $iban = preg_replace('/\s+/', '', (string) $iban);
-        if (strlen($iban) < 8) return str_repeat('•', strlen($iban));
-        return substr($iban, 0, 4) . str_repeat('•', max(0, strlen($iban) - 8)) . substr($iban, -4);
     }
 }

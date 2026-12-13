@@ -12,6 +12,7 @@ if (!class_exists('WP_Error')) {
     }
 }
 require_once __DIR__ . '/../../includes/helpers/banking.php';
+require_once __DIR__ . '/../../includes/helpers/request.php';
 require_once __DIR__ . '/../../includes/class-psc-sepa-export.php';
 $checks = 0;
 $assert = function ($condition, $label) use (&$checks) {

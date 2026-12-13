@@ -1085,6 +1085,9 @@ a.psc-portal-switch-link:focus-visible {
 .psc-portal-field-help { font-size: 12px; color: var(--psc-stone); margin: 6px 0 0; }
 .psc-portal-field-error { font-size: 13px; font-weight: 600; color: #b32d2e; margin: 6px 0 0; }
 .psc-portal-field-underline[aria-invalid="true"] { border-bottom: 2px solid #b32d2e; }
+/* Erreur d'IBAN ou de BIC posée par banking.js (vide tant que le champ est valide). */
+.psc-bank-error { font-size: 13px; font-weight: 600; color: #b32d2e; margin: 6px 0 0; }
+.psc-bank-error:empty { margin: 0; }
 /* Indicateur de focus porté par un contour, pas par la seule couleur d'un
    filet de 1 px (que le thème du site repose d'ailleurs en encre) :
    l'or assombri tient plus de 3:1 sur blanc et sur crème. */

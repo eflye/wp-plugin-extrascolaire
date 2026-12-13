@@ -167,8 +167,7 @@ class Psc_Parents {
         // caractère de tête dit à quelle adresse il a été envoyé
         // (1 : titulaire, 2 : second parent) : le haché couvrant tout le
         // jeton, le modifier le rend invalide. La session ouverte sait
-        // ainsi qui agit (SEC-02, cf. session_login_role()). 65 caractères
-        // hexadécimaux : un jeton antérieur (64) se reconnaît à sa longueur.
+        // ainsi qui agit (SEC-02, cf. session_login_role()).
         $role_prefix = strcasecmp($to_email, (string) $parent->email) === 0 ? '1' : '2';
         $token = $role_prefix . bin2hex(random_bytes(32));
         $wpdb->update(
@@ -317,9 +316,8 @@ class Psc_Parents {
         );
 
         // Adresse de connexion déduite du caractère de tête du jeton
-        // (vérifié plus haut par son haché) ; jeton antérieur de 64
-        // caractères : session sans identité de connexion.
-        $prefix = strlen($token) === 65 ? substr($token, 0, 1) : '';
+        // (vérifié plus haut par son haché).
+        $prefix = substr($token, 0, 1);
         $login_email = $prefix === '1' ? (string) $parent->email : ($prefix === '2' ? (string) $parent->second_parent_email : '');
         self::open_session($parent->id, $login_email);
 
@@ -811,19 +809,7 @@ class Psc_Parents {
         $payload = $parent_id . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
         $value   = $payload . '|' . psc_sign($payload);
 
-        setcookie(
-            psc_session_cookie_name(),
-            $value,
-            array(
-                'expires'  => $expires,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN,
-                'secure'   => is_ssl(),
-                'httponly' => true,   // inaccessible au JavaScript
-                'samesite' => 'Lax',  // limite les requêtes inter-sites
-            )
-        );
-        $_COOKIE[psc_session_cookie_name()] = $value;
+        psc_set_cookie(psc_session_cookie_name(), $value, $expires);
         self::reset_current_cache();
     }
 
@@ -836,19 +822,7 @@ class Psc_Parents {
             psc_revoke_session($session['sid'], $session['expires']);
         }
 
-        setcookie(
-            psc_session_cookie_name(),
-            '',
-            array(
-                'expires'  => time() - 3600,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN,
-                'secure'   => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax',
-            )
-        );
-        unset($_COOKIE[psc_session_cookie_name()]);
+        psc_set_cookie(psc_session_cookie_name(), '', time() - 3600);
         self::reset_current_cache();
     }
 

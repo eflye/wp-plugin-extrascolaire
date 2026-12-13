@@ -42,9 +42,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
 
         global $wpdb;
         $t_child = psc_table('children');
-        $existing = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM $t_child WHERE id = %d AND parent_id = %d", $child_id, $parent->id
-        ));
+        $existing = self::owned_child($child_id, $parent->id);
         if (!$existing) self::parent_form_redirect('child_not_found');
 
         $food_signal = !empty($_POST['food_allergy_signal']) ? 1 : 0;

@@ -100,7 +100,6 @@
 <?php endif; ?>
 
 <?php
-$psc_active_children = array_filter($all_children, function ($c) { return $c->statut === 'actif'; });
 $psc_active_year = Psc_School_Years::active();
 if ($psc_active_year) {
     $psc_assurance_year_label = str_replace('-', '–', $psc_active_year->year_key);
@@ -159,7 +158,7 @@ if ($psc_active_year) {
 
       <div class="psc-portal-file-field">
         <label for="psc-assurance-upload-file" class="psc-portal-file-field-btn"><?php esc_html_e('Choisir un fichier', 'periscolaire-registration'); ?></label>
-        <input type="file" id="psc-assurance-upload-file" name="assurance_file" accept=".pdf,.jpg,.jpeg,.png" required class="psc-portal-file-field-input" data-testid="assurance-upload-file">
+        <input type="file" id="psc-assurance-upload-file" name="assurance_file" accept="<?php echo esc_attr(Psc_Assurances::accept_attr()); ?>" required class="psc-portal-file-field-input" data-testid="assurance-upload-file">
         <span class="psc-portal-file-field-name" data-psc-file-name></span>
       </div>
 
@@ -211,7 +210,7 @@ if ($psc_active_year) {
       </div>
       <div>
         <label class="psc-portal-field-label" for="psc-new-assurance-file"><?php echo esc_html(Psc_Assurances::upload_field_label()); ?></label>
-        <input id="psc-new-assurance-file" type="file" name="new_assurance_file" accept=".pdf,.jpg,.jpeg,.png" required class="psc-portal-field-underline">
+        <input id="psc-new-assurance-file" type="file" name="new_assurance_file" accept="<?php echo esc_attr(Psc_Assurances::accept_attr()); ?>" required class="psc-portal-field-underline">
       </div>
       <div>
         <div class="psc-portal-field-label"><?php esc_html_e('Régime alimentaire', 'periscolaire-registration'); ?></div>
@@ -241,30 +240,3 @@ if ($psc_active_year) {
     <button type="submit" class="psc-portal-btn-gold"><?php esc_html_e('Ajouter', 'periscolaire-registration'); ?></button>
   </form>
 </div>
-<script>
-(function () {
-    'use strict';
-    var toggle = document.getElementById('psc-new-food-allergy-toggle');
-    var field = document.getElementById('psc-new-food-allergy-field');
-    var textarea = document.getElementById('psc-new-food-allergies');
-    var consent = document.getElementById('psc-new-food-allergy-consent');
-    if (!toggle || !field) return;
-    toggle.addEventListener('change', function () {
-        field.hidden = !toggle.checked;
-        if (!toggle.checked) {
-            textarea.value = '';
-            if (consent) consent.checked = false;
-        } else {
-            textarea.required = true;
-            if (consent) consent.required = true;
-        }
-    });
-    var form = toggle.closest('form');
-    form.addEventListener('submit', function (e) {
-        if (!toggle.checked) {
-            textarea.disabled = true;
-            if (consent) consent.disabled = true;
-        }
-    });
-})();
-</script>

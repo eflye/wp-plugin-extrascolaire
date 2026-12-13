@@ -166,11 +166,7 @@ if (current_user_can('psc_manage_billing')): ?>
 <?php if (empty($impersonation_history)): ?>
 <tr><td colspan="5"><?php esc_html_e('Aucune consultation enregistrée.', 'periscolaire-registration'); ?></td></tr>
 <?php else:
-    $psc_motif_labels = array(
-        'reclamation' => __('Problème signalé par la famille', 'periscolaire-registration'),
-        'verification' => __('Vérification avant de répondre', 'periscolaire-registration'),
-        'autre' => __('Autre', 'periscolaire-registration'),
-    );
+    $psc_motif_labels = Psc_Impersonation::admin_motif_labels();
     $psc_end_labels = array(
         'manuel' => __('Terminée manuellement', 'periscolaire-registration'),
         'expiration' => __('Expiration', 'periscolaire-registration'),

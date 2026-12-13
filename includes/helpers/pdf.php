@@ -1,6 +1,7 @@
 <?php
 /**
- * Géométrie d'insertion d'images dans les PDF (FPDF).
+ * PDF du plugin (FPDF) : document A4, encodage du texte, géométrie
+ * d'insertion des images.
  *
  * Chargé par includes/helpers.php.
  */
@@ -64,4 +65,24 @@ function psc_pdf_image_supported($path) {
             return ord($head[24]) <= 8 && ord($head[26]) === 0 && ord($head[27]) === 0 && ord($head[28]) === 0;
     }
     return false;
+}
+
+/** Texte UTF-8 encodé pour FPDF (ISO-8859-1, caractères absents translittérés). */
+function psc_pdf_text($str) {
+    return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', (string) $str);
+}
+
+/**
+ * Document A4 portrait ouvert sur sa première page : marges latérales
+ * données, 15 mm en haut, saut de page automatique à 20 mm du bas.
+ *
+ * @return FPDF
+ */
+function psc_pdf_a4_document($ml, $mr) {
+    require_once PSC_PATH . 'includes/fpdf/fpdf.php';
+    $pdf = new FPDF('P', 'mm', 'A4');
+    $pdf->SetMargins($ml, 15, $mr);
+    $pdf->SetAutoPageBreak(true, 20);
+    $pdf->AddPage();
+    return $pdf;
 }

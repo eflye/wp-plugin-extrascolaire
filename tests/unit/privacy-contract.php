@@ -21,6 +21,7 @@ function sanitize_email($email) { return filter_var((string) $email, FILTER_SANI
 function wp_json_encode($value) { return json_encode($value); }
 
 require __DIR__ . '/../../includes/class-psc-privacy.php';
+require __DIR__ . '/../../includes/helpers/banking.php';
 
 $failures = array();
 $assert = function ($label, $actual, $expected) use (&$failures) {
@@ -38,9 +39,8 @@ $notice = Psc_Privacy::privacy_notice_html('guest');
 $assert('notice échappée', strpos($notice, '&lt;Ville&gt;') !== false, true);
 $assert('notice sans case globale', strpos($notice, 'consentement global') === false, true);
 
-$mask = new ReflectionMethod('Psc_Privacy', 'mask_iban');
-$mask->setAccessible(true);
-$masked = $mask->invoke(null, 'FR7630006000011234567890189');
+// L'export RGPD masque l'IBAN comme les écrans (psc_mask_iban()).
+$masked = psc_mask_iban('FR7630006000011234567890189');
 $assert('IBAN exporté masqué', strpos($masked, 'FR76') === 0 && substr($masked, -4) === '0189' && strpos($masked, '300060') === false, true);
 
 if ($failures) {

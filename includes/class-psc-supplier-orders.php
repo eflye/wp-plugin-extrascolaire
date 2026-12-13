@@ -29,7 +29,7 @@ class Psc_Supplier_Orders {
      * Prestations qui ouvrent droit au goûter, par enfant et par jour.
      * Le goûter est servi à la garderie du soir — un enfant attendu ce
      * jour-là (déclaration directe ou forfait réalisable, cf.
-     * psc_is_declared) en reçoit un. Filtrable : une structure qui sert
+     * Psc_Planning::is_declared) en reçoit un. Filtrable : une structure qui sert
      * aussi (ou seulement) un goûter le matin ajuste la liste ici, sans
      * toucher au reste du comptage.
      */
@@ -40,7 +40,7 @@ class Psc_Supplier_Orders {
     /**
      * Calcule les quantités à commander pour la semaine donnée (n'importe
      * quelle date de la semaine, ramenée au lundi), via la source de vérité
-     * unique (psc_is_declared). Une ligne par jour de service, ventilation
+     * unique (Psc_Planning::is_declared). Une ligne par jour de service, ventilation
      * par régime :
      *
      *   - sans régime particulier → Standard ;
@@ -249,7 +249,7 @@ class Psc_Supplier_Orders {
 
     /**
      * Enfants de la classe attendus au midi pour un jour donné, à la cantine
-     * ou en midi sans repas (source de vérité unique : psc_is_declared) —
+     * ou en midi sans repas (source de vérité unique : Psc_Planning::is_declared) —
      * utilisé pour avertir l'admin avant annulation. ->service : créneau du
      * midi à retirer (CANT, ou MSR pour un enfant « cantine sans repas »,
      * absent lui aussi le jour d'une sortie). ->forfait : l'enfant est au

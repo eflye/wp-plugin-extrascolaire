@@ -25,6 +25,23 @@ class Psc_Assurances {
      */
     const BASE = 'periscolaire/assurances';
 
+    /** Formats acceptés (wp_check_filetype()) : PDF, JPEG, PNG. */
+    const MIMES = array(
+        'pdf'      => 'application/pdf',
+        'jpg|jpeg' => 'image/jpeg',
+        'png'      => 'image/png',
+    );
+
+    /** Extensions acceptées, dérivées de MIMES. */
+    public static function extensions() {
+        return explode('|', implode('|', array_keys(self::MIMES)));
+    }
+
+    /** Valeur de l'attribut accept des champs de dépôt. */
+    public static function accept_attr() {
+        return '.' . implode(',.', self::extensions());
+    }
+
     /**
      * Un enfant a-t-il fourni son assurance scolaire pour l'année scolaire
      * active ? Un document fourni l'an dernier ne compte plus une fois
@@ -188,11 +205,7 @@ class Psc_Assurances {
         if ($file['size'] > $max) {
             return 'too_large';
         }
-        $filetype = wp_check_filetype($file['name'], array(
-            'pdf'      => 'application/pdf',
-            'jpg|jpeg' => 'image/jpeg',
-            'png'      => 'image/png',
-        ));
+        $filetype = wp_check_filetype($file['name'], self::MIMES);
         if (!$filetype['ext']) {
             return 'invalid_type';
         }
@@ -241,11 +254,7 @@ class Psc_Assurances {
         if (!$year) return 'failed';
         $rentree_year = (int) date('Y', strtotime($year->date_debut));
 
-        $filetype = wp_check_filetype($file['name'], array(
-            'pdf'      => 'application/pdf',
-            'jpg|jpeg' => 'image/jpeg',
-            'png'      => 'image/png',
-        ));
+        $filetype = wp_check_filetype($file['name'], self::MIMES);
 
         $rel_dir = self::BASE . '/' . $rentree_year;
         $dir = psc_private_path($rel_dir);
@@ -288,7 +297,7 @@ class Psc_Assurances {
      * et écriture SQL réussies : une panne ne peut pas perdre le document.
      */
     protected static function remove_stale_extensions($dir, $child_id, $keep_ext) {
-        foreach (array('pdf', 'jpg', 'jpeg', 'png') as $ext) {
+        foreach (self::extensions() as $ext) {
             $stale = trailingslashit($dir) . 'child-' . (int) $child_id . '.' . $ext;
             if ($ext !== $keep_ext && file_exists($stale)) @unlink($stale); // phpcs:ignore WordPress.PHP.NoSilencedErrors
         }
@@ -304,7 +313,7 @@ class Psc_Assurances {
      */
     public static function promote_pending($child_id, $abs_source_path, $original_filename) {
         $ext = strtolower(pathinfo($abs_source_path, PATHINFO_EXTENSION));
-        if (!in_array($ext, array('pdf', 'jpg', 'jpeg', 'png'), true)) return false;
+        if (!in_array($ext, self::extensions(), true)) return false;
         // Même contrôle de contenu qu'un dépôt direct : un fichier en
         // attente déposé avant ce contrôle n'est pas rattaché s'il n'est
         // pas un document valide (la zone d'attente est alors conservée).

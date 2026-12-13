@@ -308,18 +308,8 @@ $assert('fiche enfant : date absente (jamais effacée en silence)', psc_validate
 $assert('fiche enfant : date mal formée', psc_validate_child_identity('Léa', 'Martin', '15/03/2019'), 'child_incomplete');
 $assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa', 'Martin', date('Y-m-d', strtotime('+1 year'))), 'child_bad_birthdate');
 
-$ref_18ans = new DateTime(date('Y-m-d'));
-$ref_18ans->modify('-18 years');
-$a18 = $ref_18ans->format('Y-m-d');
-$a18_plus1 = (clone $ref_18ans)->modify('+1 day')->format('Y-m-d');
-
-$assert('naissance adulte : 18 ans aujourd\'hui', psc_valid_adult_birthdate($a18), $a18);
-$assert('naissance adulte : 17 ans -> false', psc_valid_adult_birthdate($a18_plus1), false);
-$assert('naissance adulte : né avant 2000 (pas de plancher d\'année)', psc_valid_adult_birthdate('1976-03-15'), '1976-03-15');
-$assert('naissance adulte : dans le futur -> false', psc_valid_adult_birthdate(date('Y-m-d', strtotime('+1 year'))), false);
-
 /* ---------------------------------------------------------------- */
-/* planning.php — résolution « rythme + exceptions » (psc_is_declared) */
+/* planning.php — résolution « rythme + exceptions » (Psc_Planning::is_declared) */
 /* ---------------------------------------------------------------- */
 /* Les règles PURES du modèle de déclaration (v4) — la partie WordPress
    (lectures en base, verrous, migration) est couverte par
@@ -439,8 +429,6 @@ $assert('conflits : CANT -> FORF + MSR', psc_conflicting_services('CANT'), array
 $assert('conflits : MSR -> CANT + FORF', psc_conflicting_services('MSR'), array('CANT', 'FORF'));
 $assert('conflits : GM -> FORF seul', psc_conflicting_services('GM'), array('FORF'));
 $assert('conflits : GS -> FORF seul', psc_conflicting_services('GS'), array('FORF'));
-$assert('couverture forfait : MSR non couvert', psc_forfait_covers('MSR'), false);
-$assert('couverture forfait : CANT couvert', psc_forfait_covers('CANT'), true);
 
 // 10quater. Enfant flagué « cantine sans repas » (children.cantine_sans_repas,
 //          posée par la mairie) : ses déclarations de cantine valent MSR à la
@@ -699,6 +687,8 @@ $assert('ods : content.xml bien formé malgré une saisie de contrôle', @$psc_d
 /* ---------------------------------------------------------------- */
 /* pdf.php — logos bornés (jamais sous le bloc d'adresse)             */
 /* ---------------------------------------------------------------- */
+// Texte des factures et mandats : ISO-8859-1, translittéré au besoin.
+$assert('pdf : accents en ISO-8859-1', psc_pdf_text('Écoles été'), "\xC9coles \xE9t\xE9");
 // Logo paysage : toute la largeur, hauteur proportionnelle.
 list($lw, $lh) = psc_logo_fit_dimensions(600, 200, 35, 25);
 $assert('logo paysage : largeur = max', $lw, 35.0);

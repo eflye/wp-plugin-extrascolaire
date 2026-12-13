@@ -17,6 +17,18 @@ foreach ($policies as $action => $policy) {
     }
 }
 
+// Socles du portail pendant une consultation : seules les actions
+// « lecture » passent, jamais une écriture ni un outil hors portail.
+$read = Psc_Impersonation::read_actions();
+foreach ($policies as $action => $policy) {
+    if (in_array($action, $read, true) !== ($policy === 'lecture')) {
+        throw new RuntimeException(sprintf('Consultation : %s (%s) mal classée par read_actions().', $action, $policy));
+    }
+}
+if (!in_array('psc_load_month', $read, true) || in_array('psc_toggle_pattern', $read, true)) {
+    throw new RuntimeException('Consultation : lecture refusée ou écriture admise par read_actions().');
+}
+
 $missing = array_diff_key($registered, $policies);
 if ($missing) {
     throw new RuntimeException(

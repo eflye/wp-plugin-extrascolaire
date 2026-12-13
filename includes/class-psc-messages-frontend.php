@@ -13,8 +13,7 @@ class Psc_Messages_Frontend {
 
     public static function assets() {
         $email_view = isset($_GET['psc_msg']) && (isset($_GET['t']) || isset($_COOKIE[self::VIEW_COOKIE]));
-        $post = is_singular() ? get_post() : null;
-        $portal = $post && has_shortcode($post->post_content, 'periscolaire_form') && Psc_Parents::current();
+        $portal = Psc_Frontend::is_portal_page() && Psc_Parents::current();
         if (!$email_view && !$portal) return;
         wp_enqueue_style('psc-messages', PSC_URL . 'assets/css/psc-messages.css', $email_view ? array() : array('psc-portal'), PSC_VERSION);
         // Une consultation restitue les messages tels que la famille les a
@@ -105,14 +104,7 @@ class Psc_Messages_Frontend {
         if (isset($_GET['t'])) {
             $token = sanitize_text_field(wp_unslash($_GET['t']));
             if (!Psc_Messages::recipient($id, $token)) { wp_safe_redirect(Psc_Mailer::form_page_url()); exit; }
-            setcookie(self::VIEW_COOKIE, $id . ':' . $token, array(
-                'expires'  => time() + 10 * MINUTE_IN_SECONDS,
-                'path'     => COOKIEPATH ?: '/',
-                'domain'   => COOKIE_DOMAIN ?: '',
-                'secure'   => is_ssl(),
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ));
+            psc_set_cookie(self::VIEW_COOKIE, $id . ':' . $token, time() + 10 * MINUTE_IN_SECONDS);
             nocache_headers();
             wp_safe_redirect(add_query_arg('psc_msg', $id, home_url('/')));
             exit;

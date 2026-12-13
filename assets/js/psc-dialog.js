@@ -77,7 +77,7 @@
     function open(container, options) {
         options = options || {};
         container.__pscOnEscape = options.onEscape || null;
-        container.__pscReturnFocus = options.returnFocus || document.activeElement;
+        container.__pscReturnFocus = document.activeElement;
         container.hidden = false;
         container.addEventListener('keydown', onKeydown);
         focusInitial(container, options.focus);
