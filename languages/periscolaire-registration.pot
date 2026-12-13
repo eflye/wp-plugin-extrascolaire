@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Périscolaire - Inscriptions 5.46.1\n"
+"Project-Id-Version: Périscolaire - Inscriptions 5.47.0\n"
 "Report-Msgid-Bugs-To: https://github.com/eflye/wp-plugin-extrascolaire/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Mairie de Montgeroult\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-12T23:17:53+00:00\n"
+"POT-Creation-Date: 2026-12-13T10:47:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -3094,7 +3094,7 @@ msgstr ""
 #: includes/class-psc-invoices.php:1224
 #: includes/class-psc-invoices.php:1300
 #: includes/class-psc-menu-propositions.php:705
-#: includes/class-psc-supplier-orders.php:224
+#: includes/class-psc-supplier-orders.php:226
 msgid "L'envoi du mail a échoué."
 msgstr ""
 
@@ -3875,7 +3875,7 @@ msgid "La réponse n’a pas pu être enregistrée : rien n’a été envoyé."
 msgstr ""
 
 #: includes/class-psc-menu-propositions.php:651
-#: includes/class-psc-supplier-orders.php:195
+#: includes/class-psc-supplier-orders.php:197
 msgid "Aucune adresse e-mail fournisseur n'est configurée (Cantine & garderie › Commande fournisseur › Réglages)."
 msgstr ""
 
@@ -5180,10 +5180,10 @@ msgid "Famille #%1$d sans enfant purgée automatiquement (aucune activité depui
 msgstr ""
 
 #: includes/class-psc-sans-repas.php:67
-#: includes/class-psc-school-calendar.php:918
-#: includes/class-psc-school-calendar.php:1017
-#: includes/class-psc-school-calendar.php:1073
-#: includes/class-psc-supplier-orders.php:313
+#: includes/class-psc-school-calendar.php:921
+#: includes/class-psc-school-calendar.php:1020
+#: includes/class-psc-school-calendar.php:1076
+#: includes/class-psc-supplier-orders.php:315
 #: templates/admin-supplier-orders.php:15
 msgid "Date invalide."
 msgstr ""
@@ -5193,113 +5193,113 @@ msgstr ""
 msgid "Enregistrement impossible."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:200
+#: includes/class-psc-school-calendar.php:203
 msgid "Adresse de calendrier refusée : seules les adresses http(s) sont acceptées."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:203
+#: includes/class-psc-school-calendar.php:206
 msgid "Adresse de calendrier refusée : port non autorisé."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:206
+#: includes/class-psc-school-calendar.php:209
 msgid "Adresse de calendrier refusée : identifiants dans l’adresse."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:223
+#: includes/class-psc-school-calendar.php:226
 msgid "Adresse de calendrier refusée : hôte introuvable."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:227
+#: includes/class-psc-school-calendar.php:230
 msgid "Adresse de calendrier refusée : elle désigne un réseau interne."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:299
+#: includes/class-psc-school-calendar.php:302
 msgid "Redirection sans destination."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:305
+#: includes/class-psc-school-calendar.php:308
 #, php-format
 msgid "Le serveur du ministère a répondu %s."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:309
+#: includes/class-psc-school-calendar.php:312
 msgid "Réponse vide."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:312
-#: includes/class-psc-school-calendar.php:328
+#: includes/class-psc-school-calendar.php:315
+#: includes/class-psc-school-calendar.php:331
 msgid "Calendrier trop volumineux : import refusé."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:316
+#: includes/class-psc-school-calendar.php:319
 msgid "Trop de redirections : import refusé."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:325
+#: includes/class-psc-school-calendar.php:328
 msgid "Fichier vide."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:342
+#: includes/class-psc-school-calendar.php:345
 msgid "Aucun jour de fermeture pour la zone C dans ce calendrier."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:352
+#: includes/class-psc-school-calendar.php:355
 msgid "Calendrier refusé : il contient des dates aberrantes."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:356
+#: includes/class-psc-school-calendar.php:359
 msgid "Calendrier refusé : une fermeture continue dépasse 100 jours."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:429
+#: includes/class-psc-school-calendar.php:432
 msgid "Enregistrement du calendrier impossible : rien n’a été modifié."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:455
+#: includes/class-psc-school-calendar.php:458
 msgid "Aucun événement trouvé dans le flux."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:714
+#: includes/class-psc-school-calendar.php:717
 #: includes/class-psc-school-years.php:155
 msgid "Dates invalides."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:748
+#: includes/class-psc-school-calendar.php:751
 msgid "La fermeture n’a pas pu être enregistrée : aucun jour n’a été fermé."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:938
-#: includes/class-psc-school-calendar.php:1085
+#: includes/class-psc-school-calendar.php:941
+#: includes/class-psc-school-calendar.php:1088
 #: templates/admin-annees.php:32
 msgid "La réouverture n’a pas pu être enregistrée."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:941
+#: includes/class-psc-school-calendar.php:944
 #: templates/admin-annees.php:33
 msgid "La fermeture manuelle est levée, mais le jour reste fermé : c’est un jour férié de l’année."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:950
+#: includes/class-psc-school-calendar.php:953
 #: templates/admin-annees.php:34
 msgid "Ce jour est un jour férié de l’année : retirez-le de la liste « Jours fériés à exclure » pour le rouvrir."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:952
+#: includes/class-psc-school-calendar.php:955
 #: templates/admin-annees.php:35
 msgid "Ce jour est en dehors des dates de toute année scolaire."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:954
+#: includes/class-psc-school-calendar.php:957
 #: templates/admin-annees.php:36
 msgid "Le service n’ouvre ni le mercredi ni le week-end."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:1019
-#: includes/class-psc-school-calendar.php:1075
+#: includes/class-psc-school-calendar.php:1022
+#: includes/class-psc-school-calendar.php:1078
 msgid "Prestation invalide."
 msgstr ""
 
-#: includes/class-psc-school-calendar.php:1035
+#: includes/class-psc-school-calendar.php:1038
 msgid "La fermeture n’a pas pu être enregistrée : aucune famille n’a été prévenue."
 msgstr ""
 
@@ -5751,16 +5751,16 @@ msgstr ""
 msgid "Fixe"
 msgstr ""
 
-#: includes/class-psc-supplier-orders.php:210
+#: includes/class-psc-supplier-orders.php:212
 msgid "La commande n’a pas pu être enregistrée : rien n’a été envoyé."
 msgstr ""
 
-#: includes/class-psc-supplier-orders.php:317
+#: includes/class-psc-supplier-orders.php:319
 #: templates/admin-supplier-orders.php:16
 msgid "Merci d'indiquer un motif."
 msgstr ""
 
-#: includes/class-psc-supplier-orders.php:349
+#: includes/class-psc-supplier-orders.php:351
 #: templates/admin-supplier-orders.php:159
 #: templates/admin-supplier-orders.php:209
 msgid "Non renseignée"

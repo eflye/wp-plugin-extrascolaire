@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.46.1
+Stable tag: 5.47.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,19 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.47.0 =
+Schéma de base 4.26.0 (quatre colonnes ajoutées, mise à jour automatique à l'installation ; les factures déjà pointées ou envoyées reçoivent leur montant reçu et leur mode de paiement). Vérifiez l'étape 2 de Périscolaire › Maintenance. Correction des 143 incohérences relevées par l'audit du 11/12/2026, dont 22 selon les arbitrages du 12/12/2026.
+
+* **Factures :** chaque facture garde le mode de paiement en vigueur à son envoi, le montant pointé comme reçu et la date de son export pain.008. L'état des comptes affiche l'écart si une facture est rectifiée après pointage, et une facture en prélèvement n'y est payée qu'après son export pain.008 (les exports CSV et ODS ne comptent pas). Une facture envoyée dont toutes les déclarations ont disparu reçoit une version rectifiée à 0 €. Un foyer ne passe plus en prélèvement sans IBAN, référence de mandat et date d'acceptation. La version reçue par la famille reste consultable après rectification. Une seule numérotation partout (AA-MM-NNN).
+* **Famille désactivée :** elle ne se connecte plus et ne reçoit plus d'e-mails (factures comprises), mais elle reste facturée et ses repas restent commandés. Pour sortir un enfant du service, utilisez « Marquer sorti ».
+* **Enfant sorti et passage d'année :** plus rien n'est déclaré ni facturé après la date de sortie. Le passage d'année n'inscrit que les enfants confirmés pendant la campagne de réinscription ; « Sortie » n'agit que sur l'année suivante. Lancez la campagne de réinscription avant le passage d'année.
+* **Jour ouvert :** une seule règle pour le planning, les factures, les menus, la commande fournisseur et le pointage : bornée aux dates de l'année scolaire, une réouverture manuelle l'emporte sur les vacances. Les pastilles d'effectifs comptent la présence par créneau, forfait compris (« dont N sans repas » sur la cantine).
+* **Familles :** le profil exige nom, adresse, code postal et ville. À l'ajout d'un enfant, les personnes autorisées de la fratrie peuvent être reprises (case cochée par défaut). Un justificatif d'assurance refusé déclenche un e-mail, sur un nouveau modèle modifiable. Le lien de confirmation d'une demande d'inscription peut être rouvert sans effet.
+* **Messages :** le second parent reçoit aussi les diffusions et les avis de fermeture. Les réponses des familles à une diffusion arrivent à la mairie. Une famille ne peut plus répondre à un échange clos. Les diffusions sont supprimées un an après la fin de leur année scolaire. L'en-tête des e-mails affiche le titre du site (Réglages › Général) : vérifiez-le.
+* **Menus :** le classeur renvoyé au fournisseur est conservé tel qu'envoyé, pour le téléchargement et les relances.
+* **Confidentialité :** le rapport des durées de conservation est consultable dans Périscolaire › Maintenance.
+* **Et aussi :** de nombreux messages d'erreur et de succès qui ne correspondaient pas à ce qui s'était passé, des libellés et une documentation remis en accord avec le comportement, des contrôles d'accessibilité complétés.
 
 = 5.46.1 =
 Aucun changement de schéma (4.25.0), aucun réglage à faire. Version corrective.
