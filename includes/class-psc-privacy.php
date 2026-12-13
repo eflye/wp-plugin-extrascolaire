@@ -137,7 +137,7 @@ class Psc_Privacy {
             // Famille jamais validée : seules ses demandes d'inscription
             // existent (RGPD-03).
             $items = self::request_items(array($email_address));
-            if ($items && class_exists('Psc_Audit')) {
+            if ($items) {
                 Psc_Audit::log('privacy.export', array('objet_type' => 'demande', 'meta' => array('demandes' => count($items))));
             }
             return array('data' => $items, 'done' => true);
@@ -150,9 +150,7 @@ class Psc_Privacy {
         $second_only = $requested !== strtolower((string) $parent->email)
             && $parent->second_parent_email && $requested === strtolower((string) $parent->second_parent_email);
 
-        if (class_exists('Psc_Audit')) {
-            Psc_Audit::log('privacy.export', array('famille_id' => (int) $parent->id, 'objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'meta' => array('portee' => $second_only ? 'second_parent' : 'foyer')));
-        }
+        Psc_Audit::log('privacy.export', array('famille_id' => (int) $parent->id, 'objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'meta' => array('portee' => $second_only ? 'second_parent' : 'foyer')));
 
         if ($second_only) return array('data' => self::second_parent_export_items($parent), 'done' => true);
 
@@ -252,42 +250,38 @@ class Psc_Privacy {
     /** Groupes d'export du foyer : factures, échanges, consultations par la mairie. */
     private static function household_export_items($parent) {
         $items = array();
-        if (class_exists('Psc_Invoices')) {
-            foreach (Psc_Invoices::get_for_parent($parent->id) as $invoice) {
-                $items[] = array(
-                    'group_id'    => 'psc-factures',
-                    'group_label' => __('Périscolaire — factures', 'periscolaire-registration'),
-                    'item_id'     => 'psc-facture-' . $invoice->id,
-                    'data'        => self::invoice_fields($invoice),
-                );
-            }
-            // Versions reçues puis remplacées par une rectification.
-            foreach (Psc_Invoices::sent_versions_for_parent($parent->id) as $version) {
-                $items[] = array(
-                    'group_id'    => 'psc-factures',
-                    'group_label' => __('Périscolaire — factures', 'periscolaire-registration'),
-                    'item_id'     => 'psc-facture-' . $version->invoice_id . '-v' . $version->version,
-                    'data'        => array(
-                        array('name' => __('Mois', 'periscolaire-registration'), 'value' => Psc_Invoices::month_label($version->mois)),
-                        array('name' => __('N° facture', 'periscolaire-registration'), 'value' => Psc_Invoices::number((int) $version->invoice_id, $version->mois, (int) $version->version)),
-                        array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $version->total, 2) . ' €'),
-                        array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $version->sent_at),
-                        array('name' => __('Remplacée le', 'periscolaire-registration'), 'value' => (string) $version->archived_at),
-                    ),
-                );
-            }
+        foreach (Psc_Invoices::get_for_parent($parent->id) as $invoice) {
+            $items[] = array(
+                'group_id'    => 'psc-factures',
+                'group_label' => __('Périscolaire — factures', 'periscolaire-registration'),
+                'item_id'     => 'psc-facture-' . $invoice->id,
+                'data'        => self::invoice_fields($invoice),
+            );
+        }
+        // Versions reçues puis remplacées par une rectification.
+        foreach (Psc_Invoices::sent_versions_for_parent($parent->id) as $version) {
+            $items[] = array(
+                'group_id'    => 'psc-factures',
+                'group_label' => __('Périscolaire — factures', 'periscolaire-registration'),
+                'item_id'     => 'psc-facture-' . $version->invoice_id . '-v' . $version->version,
+                'data'        => array(
+                    array('name' => __('Mois', 'periscolaire-registration'), 'value' => Psc_Invoices::month_label($version->mois)),
+                    array('name' => __('N° facture', 'periscolaire-registration'), 'value' => Psc_Invoices::number((int) $version->invoice_id, $version->mois, (int) $version->version)),
+                    array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $version->total, 2) . ' €'),
+                    array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $version->sent_at),
+                    array('name' => __('Remplacée le', 'periscolaire-registration'), 'value' => (string) $version->archived_at),
+                ),
+            );
         }
 
-        if (class_exists('Psc_Conversations')) {
-            foreach (Psc_Conversations::list_for_family($parent->id) as $conversation) {
-                $messages = Psc_Conversations::messages($conversation->id);
-                $items[] = array(
-                    'group_id'    => 'psc-echanges',
-                    'group_label' => __('Périscolaire — échanges avec la mairie', 'periscolaire-registration'),
-                    'item_id'     => 'psc-echange-' . $conversation->id,
-                    'data'        => self::conversation_fields($conversation, $messages),
-                );
-            }
+        foreach (Psc_Conversations::list_for_family($parent->id) as $conversation) {
+            $messages = Psc_Conversations::messages($conversation->id);
+            $items[] = array(
+                'group_id'    => 'psc-echanges',
+                'group_label' => __('Périscolaire — échanges avec la mairie', 'periscolaire-registration'),
+                'item_id'     => 'psc-echange-' . $conversation->id,
+                'data'        => self::conversation_fields($conversation, $messages),
+            );
         }
 
         $consultations = self::impersonation_fields($parent->id);
@@ -446,7 +440,7 @@ class Psc_Privacy {
                 $count++;
                 continue;
             }
-            if (class_exists('Psc_Assurances')) Psc_Assurances::delete_pending_files((int) $request->id);
+            Psc_Assurances::delete_pending_files((int) $request->id);
             $count += (int) $wpdb->delete(psc_table('requests'), array('id' => (int) $request->id), array('%d'));
         }
         return $count;
@@ -551,9 +545,8 @@ class Psc_Privacy {
             array('name' => __('Message', 'periscolaire-registration'), 'value' => (string) $request->message),
             array('name' => __('Mode de paiement', 'periscolaire-registration'), 'value' => (string) $request->payment_mode),
         );
-        if (!empty($request->sepa_iban) && function_exists('psc_decrypt')) {
-            $iban = (string) psc_decrypt($request->sepa_iban);
-            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => function_exists('psc_mask_iban') ? psc_mask_iban($iban) : self::mask_iban($iban));
+        if (!empty($request->sepa_iban)) {
+            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => psc_mask_iban(psc_read_iban($request)));
         }
         if (!empty($request->sepa_titulaire)) {
             $fields[] = array('name' => __('Titulaire du compte', 'periscolaire-registration'), 'value' => (string) $request->sepa_titulaire);
@@ -563,16 +556,12 @@ class Psc_Privacy {
 
     private static function request_children_fields($request) {
         $fields = array();
-        $children = json_decode((string) $request->children_json, true);
-        if (is_array($children)) {
-            foreach (array_values($children) as $i => $c) {
-                if (!is_array($c)) continue;
-                $fields[] = array(
-                    /* translators: %d: rang de l'enfant dans la demande */
-                    'name'  => sprintf(__('Enfant %d', 'periscolaire-registration'), $i + 1),
-                    'value' => trim(($c['prenom'] ?? '') . ' ' . ($c['nom'] ?? '') . ' ' . ($c['date_naissance'] ?? '') . ' ' . ($c['classe'] ?? '')),
-                );
-            }
+        foreach (Psc_Requests::children_of($request) as $i => $c) {
+            $fields[] = array(
+                /* translators: %d: rang de l'enfant dans la demande */
+                'name'  => sprintf(__('Enfant %d', 'periscolaire-registration'), $i + 1),
+                'value' => trim($c['prenom'] . ' ' . $c['nom'] . ' ' . $c['date_naissance'] . ' ' . $c['classe']),
+            );
         }
         return $fields;
     }
@@ -610,7 +599,7 @@ class Psc_Privacy {
             // Visée comme second parent d'une demande, l'adresse n'efface
             // que ses propres champs, pas la demande de l'autre parent.
             $removed = self::forget_requests(array($email_address));
-            if ($removed > 0 && class_exists('Psc_Audit')) {
+            if ($removed > 0) {
                 Psc_Audit::log('privacy.effacement', array('objet_type' => 'demande', 'meta' => array('portee' => 'demandes', 'demandes' => $removed)));
             }
             return array(
@@ -628,12 +617,12 @@ class Psc_Privacy {
 
         if ($is_second_parent_request) {
             $result = self::erase_second_parent($parent);
-            if (class_exists('Psc_Audit')) Psc_Audit::log('privacy.effacement', array('objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'famille_id' => (int) $parent->id, 'meta' => array('portee' => 'second_parent')));
+            Psc_Audit::log('privacy.effacement', array('objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'famille_id' => (int) $parent->id, 'meta' => array('portee' => 'second_parent')));
             return $result;
         }
 
         $result = self::erase_household($parent);
-        if (class_exists('Psc_Audit')) Psc_Audit::log('privacy.effacement', array('objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'famille_id' => (int) $parent->id, 'meta' => array('portee' => 'foyer')));
+        Psc_Audit::log('privacy.effacement', array('objet_type' => 'famille', 'objet_id' => (int) $parent->id, 'famille_id' => (int) $parent->id, 'meta' => array('portee' => 'foyer')));
         return $result;
     }
 
@@ -642,7 +631,7 @@ class Psc_Privacy {
 
         // Journal d'audit : les lignes qui nomment le second parent sont
         // neutralisées, le reste du suivi du foyer est conservé (RGPD-04).
-        if (class_exists('Psc_Audit')) Psc_Audit::forget_second_parent((int) $parent->id);
+        Psc_Audit::forget_second_parent((int) $parent->id);
         self::forget_requests(array($parent->second_parent_email));
 
         $wpdb->update(
@@ -719,7 +708,7 @@ class Psc_Privacy {
      * anonymisée sinon, factures jamais réécrites ni supprimées.
      */
     private static function erase_household($parent) {
-        $result = class_exists('Psc_Admin_Familles') ? Psc_Admin_Familles::delete_family((int) $parent->id) : null;
+        $result = Psc_Admin_Familles::delete_family((int) $parent->id);
         $retained = is_array($result) && $result['invoices_retained'] > 0;
 
         return array(
@@ -770,7 +759,6 @@ class Psc_Privacy {
     }
 
     private static function enrollments_of_child($child_id) {
-        if (!class_exists('Psc_School_Years')) return array();
         $out = array();
         foreach (Psc_School_Years::all() as $year) {
             $enrollment = Psc_School_Years::enrollment($child_id, $year->id);
@@ -787,7 +775,7 @@ class Psc_Privacy {
                     array('name' => __('Version du règlement intérieur acceptée', 'periscolaire-registration'), 'value' => $enrollment->reglement_accepted_at ? Psc_Document_Versions::label($enrollment->reglement_version_id ?? null) : ''),
                     array('name' => __('Justificatif d’assurance déposé', 'periscolaire-registration'), 'value' => $enrollment->assurance_original_filename ? (string) $enrollment->assurance_original_filename : __('Aucun', 'periscolaire-registration')),
                     array('name' => __('Assurance déposée le', 'periscolaire-registration'), 'value' => (string) $enrollment->assurance_uploaded_at),
-                    array('name' => __('Statut de l’assurance', 'periscolaire-registration'), 'value' => class_exists('Psc_Assurances') ? Psc_Assurances::status_label(Psc_Assurances::status($enrollment)) : (string) $enrollment->assurance_status),
+                    array('name' => __('Statut de l’assurance', 'periscolaire-registration'), 'value' => Psc_Assurances::status_label(Psc_Assurances::status($enrollment))),
                 ),
             );
         }
@@ -871,9 +859,8 @@ class Psc_Privacy {
         // c'est bien la donnée de la famille elle-même qui la demande via
         // cet export — on la déchiffre, on ne renvoie jamais le chiffré tel
         // quel, illisible et sans valeur pour elle.
-        if (!empty($parent->sepa_iban) && function_exists('psc_decrypt')) {
-            $iban = (string) psc_decrypt($parent->sepa_iban);
-            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => function_exists('psc_mask_iban') ? psc_mask_iban($iban) : self::mask_iban($iban));
+        if (!empty($parent->sepa_iban)) {
+            $fields[] = array('name' => __('IBAN (partiellement masqué)', 'periscolaire-registration'), 'value' => psc_mask_iban(psc_read_iban($parent)));
             $fields[] = array('name' => __('BIC', 'periscolaire-registration'), 'value' => (string) $parent->sepa_bic);
             $fields[] = array('name' => __('Titulaire du compte', 'periscolaire-registration'), 'value' => (string) $parent->sepa_titulaire);
             $fields[] = array('name' => __('Référence du mandat SEPA', 'periscolaire-registration'), 'value' => (string) $parent->sepa_mandate_ref);
@@ -925,7 +912,7 @@ class Psc_Privacy {
 
     private static function invoice_fields($invoice) {
         return array(
-            array('name' => __('Mois', 'periscolaire-registration'), 'value' => class_exists('Psc_Invoices') ? Psc_Invoices::month_label($invoice->mois) : (string) $invoice->mois),
+            array('name' => __('Mois', 'periscolaire-registration'), 'value' => Psc_Invoices::month_label($invoice->mois)),
             array('name' => __('Montant', 'periscolaire-registration'), 'value' => number_format_i18n((float) $invoice->total, 2) . ' €'),
             array('name' => __('Envoyée le', 'periscolaire-registration'), 'value' => (string) $invoice->sent_at),
             array('name' => __('Mode de paiement', 'periscolaire-registration'), 'value' => ($invoice->payment_mode ?? '') === 'prelevement' ? __('prélèvement', 'periscolaire-registration') : (($invoice->payment_mode ?? '') === 'autre' ? __('chèque ou espèces', 'periscolaire-registration') : '')),
@@ -949,11 +936,5 @@ class Psc_Privacy {
             );
         }
         return $fields;
-    }
-
-    private static function mask_iban($iban) {
-        $iban = preg_replace('/\s+/', '', (string) $iban);
-        if (strlen($iban) < 8) return str_repeat('•', strlen($iban));
-        return substr($iban, 0, 4) . str_repeat('•', max(0, strlen($iban) - 8)) . substr($iban, -4);
     }
 }
