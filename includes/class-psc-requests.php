@@ -233,6 +233,28 @@ class Psc_Requests {
         return $out;
     }
 
+    /**
+     * L'adresse du second parent d'une demande est-elle déjà celle d'un
+     * autre foyer (titulaire ou second parent, actif ou non) ? Le dépôt ne
+     * la refuse pas (SAU-02) : l'écran de validation le signale, et la
+     * validation échouerait (second_parent_email_taken). Le foyer du
+     * demandeur lui-même, s'il existe, n'est pas un conflit : il peut
+     * redéclarer son propre second parent.
+     */
+    public static function second_parent_conflict($req) {
+        global $wpdb;
+        $second = strtolower(trim((string) ($req->second_parent_email ?? '')));
+        if ($second === '') return false;
+        $t = psc_table('parents');
+        $own = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $t WHERE email = %s LIMIT 1", strtolower((string) $req->email)
+        ));
+        return (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM $t WHERE (email = %s OR second_parent_email = %s) AND id <> %d LIMIT 1",
+            $second, $second, $own
+        ));
+    }
+
     /* ---------------- Soumission publique ---------------- */
 
     /**
@@ -276,12 +298,8 @@ class Psc_Requests {
             self::submit_redirect($contact->get_error_code(), $back);
         }
 
-        // Adresse du second parent déjà inscrite : refus différé après la
-        // reconnaissance d'une famille connue, qui peut redéclarer son
-        // propre second parent.
         $second_parent = self::submit_second_parent($email);
-        $second_parent_taken = is_wp_error($second_parent) && $second_parent->get_error_code() === 'second_parent_email_taken';
-        if (is_wp_error($second_parent) && !$second_parent_taken) {
+        if (is_wp_error($second_parent)) {
             self::submit_redirect($second_parent->get_error_code(), $back);
         }
 
@@ -302,9 +320,6 @@ class Psc_Requests {
 
         if (self::submit_silently_accepted($email)) {
             self::submit_redirect('request_sent', $back);
-        }
-        if ($second_parent_taken) {
-            self::submit_redirect('second_parent_email_taken', $back);
         }
 
         $token = bin2hex(random_bytes(32));
@@ -433,9 +448,16 @@ class Psc_Requests {
      * (e-mail/téléphone), s'il est renseigné, fait échouer la soumission
      * plutôt que d'enregistrer une donnée invalide.
      *
+     * Une adresse déjà utilisée par un autre foyer n'est PAS refusée ici
+     * (SAU-02) : le message « déjà utilisée par un autre foyer » disait à
+     * n'importe quel visiteur qu'elle appartient à une famille inscrite.
+     * La demande part comme une autre ; l'écran de validation signale le
+     * conflit à la mairie (second_parent_conflict()), et la validation le
+     * refuse avec une explication (Psc_Parents::create()).
+     *
      * @param string $requester_email Adresse du demandeur, déjà validée.
-     * @return array|WP_Error 'second_parent_bad_email', 'second_parent_email_same',
-     *                        'second_parent_email_taken' ou 'second_parent_bad_phone'.
+     * @return array|WP_Error 'second_parent_bad_email', 'second_parent_email_same'
+     *                        ou 'second_parent_bad_phone'.
      */
     private static function submit_second_parent($requester_email) {
         $prenom = psc_post('second_parent_prenom');
@@ -452,12 +474,6 @@ class Psc_Requests {
             // acceptée ici, la demande ne pourrait jamais être validée.
             if ($email === $requester_email) {
                 return new WP_Error('second_parent_email_same');
-            }
-            // Le second parent se connectera avec cette adresse (cf.
-            // Psc_Parents::get_by_email()) : elle doit être libre, sinon
-            // pointerait vers deux foyers différents selon qui se connecte.
-            if (Psc_Parents::get_by_email($email)) {
-                return new WP_Error('second_parent_email_taken');
             }
         }
 

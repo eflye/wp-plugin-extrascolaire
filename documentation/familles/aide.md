@@ -22,7 +22,9 @@ Seuls les vrais fichiers **PDF, JPG ou PNG** sont acceptés : 1 Mo au plus pour 
 
 ## « Cette adresse e-mail est déjà utilisée par un autre foyer »
 
-Une adresse ne peut être liée qu'à un seul foyer, comme titulaire ou comme second parent. Utilisez une autre adresse, ou contactez la mairie.
+Ce message s'affiche dans **Mon profil**, quand vous ajoutez ou modifiez l'adresse du second parent. Une adresse ne peut être liée qu'à un seul foyer, comme titulaire ou comme second parent. Utilisez une autre adresse, ou contactez la mairie.
+
+Le formulaire de demande d'inscription, lui, ne l'affiche jamais : il ne dit pas si une adresse est déjà connue. Si l'adresse indiquée pour le second parent appartient déjà à un autre foyer, votre demande est bien envoyée ; la mairie le voit en l'examinant et vous contacte.
 
 ## Afficher l'espace en clair
 

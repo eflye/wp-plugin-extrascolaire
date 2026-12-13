@@ -57,6 +57,9 @@
  *    ce code change.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
+ *  - SAU-02 : une adresse de second parent déjà inscrite reçoit la même
+ *    réponse qu'une autre ; le conflit est signalé sur l'écran de
+ *    validation (Psc_Requests::second_parent_conflict()).
  *  - SAU-02 : les e-mails des formulaires publics (lien de connexion,
  *    confirmation d'une demande) partent après la réponse ; avec un relais
  *    SMTP simulé lent, l'écart de temps de réponse entre une adresse
@@ -293,7 +296,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
 
     /** Soumission publique du formulaire d'inscription (anonyme). */
-    $submit_request = function ($nom, $email_key = 'demande', $sepa = false, $after_response = true) use ($run, $emails) {
+    $submit_request = function ($nom, $email_key = 'demande', $sepa = false, $after_response = true, array $extra = array()) use ($run, $emails) {
         wp_set_current_user(0);
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_GET = array();
@@ -327,6 +330,9 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             );
             $_POST['payment_mode'] = 'prelevement';
             $_REQUEST = $_POST;
+        }
+        if ($extra) {
+            $_POST = $_REQUEST = array_merge($_POST, $extra);
         }
         return $run(function () { do_action('admin_post_nopriv_psc_submit_request'); }, $after_response);
     };
@@ -949,6 +955,21 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             $check(!file_exists($f), 'SAU-02 : mandat SEPA temporaire laissé sur le disque');
         }
         remove_filter('pre_wp_mail', $slow_smtp, 1);
+        $mails = array();
+        $_POST = $_REQUEST = array();
+
+        /* ---------- SAU-02 : second parent déjà inscrit, réponse neutre ---------- */
+        // L'adresse d'un autre foyer en second parent ne se distingue plus
+        // d'une adresse libre : la demande part, la mairie voit le conflit.
+        $r = $submit_request('Verifsessions', 'sau02', false, true, array('second_parent_email' => strtoupper($emails['occupant'])));
+        list($conflict_id, ) = $verify_token_of($mails);
+        $check($msg_of($r) === 'request_sent' && count($mails) === 1 && $conflict_id > 0, 'SAU-02 : second parent inscrit ailleurs → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
+        $conflict_req = Psc_Requests::get($conflict_id);
+        $check($conflict_req && $conflict_req->second_parent_email === $emails['occupant'], 'SAU-02 : adresse du second parent non enregistrée dans la demande');
+        $check($conflict_req && Psc_Requests::second_parent_conflict($conflict_req), 'SAU-02 : conflit du second parent non signalé à la mairie');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['sau02'], 'second_parent_email' => 'verify-sessions-libre@example.invalid')), 'SAU-02 : conflit signalé pour une adresse libre');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['titulaire'], 'second_parent_email' => $emails['second'])), 'SAU-02 : le second parent du foyer demandeur lui-même compté en conflit');
+        $check(!Psc_Requests::second_parent_conflict((object) array('email' => $emails['sau02'], 'second_parent_email' => null)), 'SAU-02 : conflit signalé sans second parent');
         $mails = array();
         $_POST = $_REQUEST = array();
 
