@@ -17,13 +17,29 @@ abstract class Psc_Admin_Base {
      * la capacité seule ne suffit pas non plus (elle n'empêche pas le CSRF).
      * La capacité vient de la table explicite psc_capability_map() : une
      * action qui n'y figure pas est refusée à tous (do_not_allow).
+     *
+     * $nonce_suffix sert aux liens signés par objet (« psc_download_invoice_12 ») :
+     * la capacité reste celle de $action, le nonce vérifié est
+     * $action . $nonce_suffix. Publique pour les classes métier qui reçoivent
+     * aussi des actions d'administration (Psc_Requests, Psc_Impersonation).
      */
-    protected static function guard($nonce_action) {
-        $required = psc_required_capability($nonce_action);
+    public static function guard($action, $nonce_suffix = '') {
+        $required = psc_required_capability($action);
         if (!current_user_can($required)) {
             wp_die(esc_html__('Vous n\'avez pas les droits nécessaires.', 'periscolaire-registration'), '', array('response' => 403));
         }
-        check_admin_referer($nonce_action);
+        check_admin_referer($action . $nonce_suffix);
+    }
+
+    /**
+     * Variante AJAX de guard() : même table de capacités, refus en JSON
+     * (403, code « forbidden ») et nonce lu dans le champ « nonce ».
+     */
+    public static function guard_ajax($action) {
+        if (!current_user_can(psc_required_capability($action))) {
+            wp_send_json_error(array('code' => 'forbidden'), 403);
+        }
+        check_ajax_referer($action, 'nonce');
     }
 
     /**

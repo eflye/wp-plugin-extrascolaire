@@ -68,7 +68,7 @@ function psc_domain_capabilities() {
 /**
  * Table explicite action d'administration → capacité métier requise (PRA-02).
  *
- * Chaque action passée à Psc_Admin_Base::guard() figure ici, rattachée au
+ * Chaque action passée à Psc_Admin_Base::guard() ou guard_ajax() figure ici, rattachée au
  * domaine de l'écran qui l'émet. Une action absente est refusée à tous
  * (do_not_allow) : ajouter une action impose de choisir son domaine, au
  * lieu d'hériter d'une capacité déduite de son nom.
