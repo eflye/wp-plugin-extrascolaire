@@ -146,7 +146,6 @@ class Psc_Sidscm {
             // Transmise plutôt que redéclarée côté navigateur : la liste des
             // prestations élémentaires n'a qu'une seule source (psc_unit_services()).
             'services' => psc_unit_services(),
-            'intervenants' => self::public_intervenants(),
             // Libellés affichés par sidscm.js (vues Jour et Semaine) :
             // traduits côté serveur, codes et attributs techniques restent bruts.
             'i18n'     => array(
@@ -611,7 +610,6 @@ class Psc_Sidscm {
         }
         self::require_session();
 
-        global $wpdb;
         $current_week = psc_week_start(current_time('Y-m-d'));
         $weeks = array();
         for ($offset = 0; $offset <= 8; $offset++) {
@@ -632,7 +630,8 @@ class Psc_Sidscm {
             'current_week' => $current_week,
             'weeks' => $weeks,
             'days'       => $open_days,
-            'services'   => psc_services(),
+            // Libellés seuls : l'écran n'a pas l'usage des tarifs.
+            'services'   => self::unit_service_labels(),
             'children'   => array(),
             'attendance' => new stdClass(), // objet vide côté JSON si aucune ligne
             'arrivals'    => new stdClass(),
@@ -652,6 +651,16 @@ class Psc_Sidscm {
         $out['departures'] = $week['departures'] ?: new stdClass();
 
         wp_send_json_success($out);
+    }
+
+    /** @return array<string, array{label: string}> Libellé de chaque prestation élémentaire. */
+    private static function unit_service_labels() {
+        $services = psc_services();
+        $out = array();
+        foreach (psc_unit_services() as $code) {
+            $out[$code] = array('label' => (string) $services[$code]['label']);
+        }
+        return $out;
     }
 
     /**

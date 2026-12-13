@@ -30,7 +30,7 @@
         today: '',     // date du jour (Y-m-d) côté serveur
         activeService: SERVICE_ORDER[0], // première prestation de la journée
         days: {},      // jour => date (Y-m-d), ordre lundi/mardi/jeudi/vendredi
-        services: {},  // code => { label, price }
+        services: {},  // code => { label }
         children: [],  // { id, prenom, nom, classe, diet, GM: [jours], CANT: [jours], GS: [jours] }
         attendance: {}, // "childId|date|service" => 1 (présent) | 0 (absent) ; clé absente = à pointer
         arrivals: {},   // "childId|date|GM" => "HH:MM"
@@ -146,7 +146,7 @@
         }
     }
 
-    function unlock(code, silent) {
+    function unlock(code) {
         var unlocked = false;
         return ajax('psc_sidscm_unlock', { code: code, intervenant_id: els.intervenantId ? els.intervenantId.value : '' }).then(function (data) {
             unlocked = true;
@@ -155,10 +155,8 @@
             els.codeError.hidden = true;
             return fetchData().then(showApp);
         }).catch(function (err) {
-            if (!silent) {
-                els.codeError.textContent = unlockError(err, unlocked);
-                els.codeError.hidden = false;
-            }
+            els.codeError.textContent = unlockError(err, unlocked);
+            els.codeError.hidden = false;
         });
     }
 
@@ -874,7 +872,7 @@
             e.preventDefault();
             var code = els.codeInput.value.trim();
             if (!code || (els.intervenantId && !els.intervenantId.value)) return;
-            unlock(code, false);
+            unlock(code);
         });
 
         els.modeDay.addEventListener('click', function () {

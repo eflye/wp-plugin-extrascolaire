@@ -628,7 +628,13 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   // reprennent qu'un numéro par parent, le mobile).
   const dataResponse = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('psc_sidscm_data'));
   await unlock(page, data);
-  expect(await (await dataResponse).text()).not.toContain('01 30 00 00 00');
+  const dataText = await (await dataResponse).text();
+  expect(dataText).not.toContain('01 30 00 00 00');
+  // Libellés des prestations élémentaires seulement, sans tarifs (INT-14).
+  const services = (JSON.parse(dataText) as { data: { services: Record<string, Record<string, unknown>> } }).data.services;
+  expect(Object.keys(services)).toEqual(['GM', 'CANT', 'GS']);
+  expect(Object.values(services).every((s) => Object.keys(s).join() === 'label')).toBe(true);
+  expect(await page.evaluate(() => 'intervenants' in (window as unknown as { PSC_SIDSCM: object }).PSC_SIDSCM)).toBe(false);
 
   await page.getByTestId(`sidscm-day-${data.first_jour}`).click();
   for (const svc of ['GM', 'CANT', 'GS']) {
