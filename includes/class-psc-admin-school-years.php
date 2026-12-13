@@ -131,7 +131,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $corrections = 0;
         foreach ($staged['plan'] as $row) {
             $key = 'classe_' . $row['child_id'];
-            $classe = isset($_POST[$key]) ? sanitize_text_field(wp_unslash($_POST[$key])) : $row['classe_proposee'];
+            $classe = psc_post($key, $row['classe_proposee']);
             if ($classe === '') {
                 self::redirect_passage('promotion_choix_requis');
             }
@@ -186,8 +186,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $year = Psc_School_Year::active();
         if (!$year) self::redirect_years('year_invalid');
 
-        $start = isset($_POST['date_start']) ? sanitize_text_field(wp_unslash($_POST['date_start'])) : '';
-        $end   = isset($_POST['date_end']) ? sanitize_text_field(wp_unslash($_POST['date_end'])) : '';
+        $start = psc_post('date_start');
+        $end   = psc_post('date_end');
         $lock  = psc_post_int('lock_hours', psc_lock_hours());
 
         // 6 lignes de plages possibles (rarement plus de 4 : Toussaint,
@@ -233,8 +233,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $year = Psc_School_Year::active();
         if (!$year) self::redirect_years('year_invalid');
 
-        $date = isset($_POST['jour_date']) ? sanitize_text_field(wp_unslash($_POST['jour_date'])) : '';
-        $label = isset($_POST['label']) ? sanitize_text_field(wp_unslash($_POST['label'])) : '';
+        $date = psc_post('jour_date');
+        $label = psc_post('label');
         if (!psc_valid_date($date)) self::redirect_years('invalid_date');
         // Les fériés sont lus sous la clé de l'année qui couvre la date :
         // hors des bornes, le jour serait listé ici sans jamais fermer.
@@ -252,7 +252,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $year = Psc_School_Year::active();
         if (!$year) self::redirect_years('year_invalid');
 
-        $date = isset($_POST['jour_date']) ? sanitize_text_field(wp_unslash($_POST['jour_date'])) : '';
+        $date = psc_post('jour_date');
         Psc_School_Year::remove_holiday($year->year_key, $date);
         Psc_Planning::flush_cache();
         self::redirect_years('year_config_saved');

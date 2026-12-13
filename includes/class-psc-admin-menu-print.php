@@ -16,8 +16,8 @@ class Psc_Admin_Menu_Print {
      * @return array array('debut' => Y-m-d, 'fin' => Y-m-d, 'demandee' => bool, 'erreur' => code ou '')
      */
     public static function periode() {
-        $debut = isset($_GET['debut']) ? psc_valid_date(sanitize_text_field(wp_unslash($_GET['debut']))) : false;
-        $fin   = isset($_GET['fin']) ? psc_valid_date(sanitize_text_field(wp_unslash($_GET['fin']))) : false;
+        $debut = psc_valid_date(psc_get('debut'));
+        $fin   = psc_valid_date(psc_get('fin'));
         $demandee = isset($_GET['debut']) || isset($_GET['fin']);
 
         if (!$demandee) {

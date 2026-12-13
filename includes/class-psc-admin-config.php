@@ -22,8 +22,8 @@ class Psc_Admin_Config extends Psc_Admin_Base {
      */
     public static function handle_save_tarif() {
         self::guard('psc_save_tarif');
-        $code = sanitize_text_field(wp_unslash($_POST['code'] ?? ''));
-        $raw = str_replace(',', '.', sanitize_text_field(wp_unslash($_POST['prix'] ?? '')));
+        $code = psc_post('code');
+        $raw = str_replace(',', '.', psc_post('prix'));
         $debut = psc_valid_date(psc_post('debut'));
         if (!preg_match('/^\d+(\.\d{1,2})?$/', $raw) || (float) $raw > 1000 || !$debut) {
             wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=tarif_invalid#psc-tarifs'));
@@ -303,7 +303,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
 
         $conv_delai = psc_post_int('conversations_delai_heures', 48);
         update_option('psc_conversations_delai_heures', max(1, min(240, $conv_delai)));
-        $conv_tel = isset($_POST['conversations_telephone_urgence']) ? sanitize_text_field(wp_unslash($_POST['conversations_telephone_urgence'])) : '';
+        $conv_tel = psc_post('conversations_telephone_urgence');
         update_option('psc_conversations_telephone_urgence', mb_substr(trim($conv_tel), 0, 40));
 
         // psc_supplier_email : déplacé vers Commande fournisseur > Réglages
@@ -318,7 +318,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
      * @param string[] $refused
      */
     private static function save_privacy(array &$refused) {
-        $municipality = isset($_POST['privacy_municipality']) ? sanitize_text_field(wp_unslash($_POST['privacy_municipality'])) : '';
+        $municipality = psc_post('privacy_municipality');
         update_option('psc_privacy_municipality', mb_substr(trim($municipality), 0, 190));
         self::save_optional_email('privacy_dpo_email', 'psc_privacy_dpo_email', $refused);
         self::save_optional_email('privacy_rights_email', 'psc_privacy_rights_email', $refused);

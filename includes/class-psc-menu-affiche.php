@@ -220,7 +220,7 @@ class Psc_Menu_Affiche extends Psc_Admin_Base {
         self::guard('psc_menu_affiche');
 
         $date = function ($key) {
-            return isset($_GET[$key]) ? psc_valid_date(sanitize_text_field(wp_unslash($_GET[$key]))) : false;
+            return psc_valid_date(psc_get($key));
         };
 
         if (isset($_GET['semaine'])) {

@@ -529,8 +529,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // serait refusé à l'export, pour tout le lot du mois.
         $psc_edit_iban = $can_billing && empty($_POST['sepa_supprimer']) ? psc_valid_iban(wp_unslash($_POST['sepa_iban'] ?? '')) : false;
         if ($psc_edit_iban && !psc_iban_in_sepa_zone($psc_edit_iban)) {
-            wp_safe_redirect(add_query_arg(array('page' => 'psc_parents', 'edit' => $id, 'psc_msg' => 'bad_iban'), admin_url('admin.php')));
-            exit;
+            self::redirect('psc_parents', 'bad_iban', array('edit' => $id));
         }
         // Passage en prélèvement : seulement avec un mandat accepté par la
         // famille (IBAN, référence unique de mandat, date d'acceptation),
@@ -612,7 +611,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
             'sepa_country'     => psc_post('sepa_country', 'FR'),
             'sepa_bic'         => psc_post('sepa_bic'),
         );
-        $new_iban = trim(sanitize_text_field(wp_unslash($_POST['sepa_iban'] ?? '')));
+        $new_iban = trim(psc_post('sepa_iban'));
         if ($new_iban !== '') $fields['sepa_iban'] = $new_iban;
         return $fields;
     }

@@ -102,11 +102,11 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
         $view = (isset($_GET['view']) && sanitize_key(wp_unslash($_GET['view'])) === 'week') ? 'week' : 'month';
 
         if ($view === 'week') {
-            $week_param = isset($_GET['week']) ? psc_valid_date(sanitize_text_field(wp_unslash($_GET['week']))) : false;
+            $week_param = psc_valid_date(psc_get('week'));
             $dates      = self::week_dates($week_param ?: psc_today());
             $month      = null;
         } else {
-            $month_raw = isset($_GET['month']) ? sanitize_text_field(wp_unslash($_GET['month'])) : '';
+            $month_raw = psc_get('month');
             $month     = psc_valid_month($month_raw) ? $month_raw : substr(psc_today(), 0, 7);
             $dates     = self::month_dates($month);
         }
