@@ -60,7 +60,7 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     // (RES-06) : la semaine se choisit d'après les fériés et le calendrier
     // importé, que l'année figurante reprend.
     $sans_fermeture = function ($monday) {
-        foreach (Psc_Supplier_Orders::JOUR_OFFSETS as $offset) {
+        foreach (psc_service_jour_offsets() as $offset) {
             $d = gmdate('Y-m-d', strtotime($monday . " +{$offset} days"));
             if (psc_is_holiday($d) || Psc_School_Calendar::is_closed($d)) return false;
         }
@@ -79,7 +79,7 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     $planning_key = Psc_School_Years::key_for_start($semaine_debut);
 
     $jours = array();
-    foreach (Psc_Supplier_Orders::JOUR_OFFSETS as $jour => $offset) {
+    foreach (psc_service_jour_offsets() as $jour => $offset) {
         $jours[$jour] = (clone $target)->modify("+{$offset} days")->format('Y-m-d');
     }
 

@@ -11,10 +11,8 @@ if (!defined('ABSPATH')) exit;
  */
 class Psc_Menus {
 
+    /** Colonnes des jours de service (cf. psc_service_jour_offsets()). */
     const JOURS = array('lundi', 'mardi', 'jeudi', 'vendredi');
-
-    /** Décalage en jours depuis le lundi de la semaine. */
-    const JOUR_OFFSETS = array('lundi' => 0, 'mardi' => 1, 'jeudi' => 3, 'vendredi' => 4);
 
     /**
      * Types de plat, dans l'ordre du service (mêmes clés que

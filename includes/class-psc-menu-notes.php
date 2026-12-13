@@ -31,9 +31,6 @@ class Psc_Menu_Notes {
     /** Marque d'un élément de liste dans le texte conservé. */
     const PUCE = '• ';
 
-    /** Jour de la semaine (ISO) → jour de service ; le mercredi et le week-end n'en sont pas. */
-    const JOURS_ISO = array(1 => 'lundi', 2 => 'mardi', 4 => 'jeudi', 5 => 'vendredi');
-
     public static function statuts() {
         return array(
             self::A_CONFIRMER => __('À confirmer', 'periscolaire-registration'),
@@ -205,8 +202,9 @@ class Psc_Menu_Notes {
         if (!$date) return $ctx;
         $ctx['date']    = $date;
         $ctx['semaine'] = (string) psc_week_start($date);
-        $iso = (int) gmdate('N', strtotime($date));
-        $ctx['jour'] = isset(self::JOURS_ISO[$iso]) ? self::JOURS_ISO[$iso] : '';
+        // Jour de service de la date ; le mercredi et le week-end n'en sont pas.
+        $jour = array_search((int) gmdate('N', strtotime($date)) - 1, psc_service_jour_offsets(), true);
+        $ctx['jour'] = $jour !== false ? (string) $jour : '';
         if ($ctx['jour'] === '' || $ctx['semaine'] === '') return $ctx;
         $open = psc_open_days($ctx['semaine']);
         $ctx['ouvert'] = isset($open[$ctx['jour']]);
