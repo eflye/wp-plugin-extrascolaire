@@ -47,6 +47,12 @@
  *    contiennent ni e-mail ni nom (résumé et libellé d'acteur).
  *  - CPT-09 : désactiver puis réactiver une famille révoque sa session, son
  *    lien de connexion et ses jetons de notification.
+ *  - SAC-05 : déconnexion et annulation du changement d'adresse refusées
+ *    en GET ou sans jeton du portail.
+ *  - SAU-06 : au plus 20 échecs de connexion anonymes journalisés par
+ *    adresse IP et par heure, un seul refus de lien.
+ *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
+ *    consultation n'est close que par sa propre échéance.
  *
  * Usage :
  *   wp --require=bin/verify-sessions-demandes.php verify-sessions-demandes
@@ -673,6 +679,43 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         remove_filter('psc_rate_limit_enabled', '__return_true', 100);
         foreach ($rl_keys as $k) delete_transient('psc_rl_' . md5($k));
         if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
+
+        /* ---------- SAU-09 : cookie famille refusé comme cookie de consultation ---------- */
+        $t_imp = psc_table('impersonations');
+        $imp_set_prop = new ReflectionProperty('Psc_Impersonation', 'active_cache_set');
+        $imp_set_prop->setAccessible(true);
+        $imp_row = function ($expires_in) use ($wpdb, $t_imp, $pid) {
+            $wpdb->insert($t_imp, array('wp_user_id' => 1, 'family_id' => $pid, 'motif_type' => 'verification',
+                'started_at' => current_time('mysql'), 'expires_at' => gmdate('Y-m-d H:i:s', time() + $expires_in)));
+            return (int) $wpdb->insert_id;
+        };
+        $imp_active = function ($cookie) use ($imp_set_prop) {
+            $_COOKIE[Psc_Impersonation::COOKIE_NAME] = $cookie;
+            $imp_set_prop->setValue(null, false);
+            $active = @Psc_Impersonation::active(); // setcookie() sans en-têtes en CLI
+            unset($_COOKIE[Psc_Impersonation::COOKIE_NAME]);
+            $imp_set_prop->setValue(null, false);
+            return $active;
+        };
+        $imp_ended = function ($id) use ($wpdb, $t_imp) {
+            return $wpdb->get_var($wpdb->prepare("SELECT ended_at FROM $t_imp WHERE id = %d", $id)) !== null;
+        };
+        $open_id = $imp_row(1800);
+        // Cookie famille dont l'identifiant de session n'a que des chiffres :
+        // même forme que le cookie de consultation, échéance à 0.
+        $family_payload = $open_id . '|' . (time() + 3600) . '|123456789012345678|0|' . psc_session_login_fingerprint($emails['titulaire']);
+        $imp_active($family_payload . '|' . psc_sign($family_payload));
+        $check(!$imp_ended($open_id), 'SAU-09 : un cookie famille a clos une consultation en cours');
+        // Cookie de consultation échu sur une ligne encore valable : la
+        // ligne n'est pas close par l'échéance du cookie.
+        $imp_payload = $open_id . '|1|' . $pid . '|' . (time() - 10) . '|x';
+        $imp_active($imp_payload . '|' . psc_sign($imp_payload, Psc_Impersonation::SIGN_CONTEXT));
+        $check(!$imp_ended($open_id), 'SAU-09 : ligne de consultation valable close par l’échéance du cookie');
+        $past_id = $imp_row(-60);
+        $imp_payload = $past_id . '|1|' . $pid . '|' . (time() - 10) . '|x';
+        $imp_active($imp_payload . '|' . psc_sign($imp_payload, Psc_Impersonation::SIGN_CONTEXT));
+        $check($imp_ended($past_id), 'SAU-09 : consultation échue non close');
+        $wpdb->query($wpdb->prepare("DELETE FROM $t_imp WHERE id IN (%d, %d)", $open_id, $past_id));
 
         /* ---------- Changement d'adresse refusé ---------- */
         $use_session($pid, $emails['second']);

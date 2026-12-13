@@ -12,6 +12,9 @@ class Psc_Impersonation {
 
     const COOKIE_NAME = 'psc_impersonation';
 
+    /** Contexte de signature du cookie (psc_sign()), distinct du cookie famille. */
+    const SIGN_CONTEXT = 'impersonation';
+
     /** @var object|null Résultat positif mis en cache pour la requête. */
     private static $active_cache = null;
 
@@ -235,7 +238,7 @@ class Psc_Impersonation {
         }
 
         $payload = $id . '|' . $wp_user_id . '|' . $family_id . '|' . $expires . '|' . $session_hash;
-        if (!hash_equals(psc_sign($payload), $signature)) return null;
+        if (!hash_equals(psc_sign($payload, self::SIGN_CONTEXT), $signature)) return null;
 
         return array(
             'id'           => (int) $id,
@@ -273,7 +276,9 @@ class Psc_Impersonation {
         $expired = $cookie['expires'] <= time()
             || ($row && $row->expires_at <= $now_utc);
         if ($expired) {
-            if ($row && !$row->ended_at) self::end((int) $row->id, 'expiration');
+            // Seule l'échéance de la ligne la clôt : celle du cookie, avant
+            // tout contrôle d'utilisateur, ne vaut pas pour la ligne.
+            if ($row && !$row->ended_at && $row->expires_at <= $now_utc) self::end((int) $row->id, 'expiration');
             self::discard_cookie($cache_negative);
             return null;
         }
@@ -391,7 +396,7 @@ class Psc_Impersonation {
         $id = (int) $wpdb->insert_id;
         $session_hash = self::session_hash();
         $payload = $id . '|' . $wp_user_id . '|' . $family_id . '|' . $expires . '|' . $session_hash;
-        self::set_cookie($payload . '|' . psc_sign($payload), $expires);
+        self::set_cookie($payload . '|' . psc_sign($payload, self::SIGN_CONTEXT), $expires);
         self::$active_cache = null;
         self::$active_cache_set = false;
 

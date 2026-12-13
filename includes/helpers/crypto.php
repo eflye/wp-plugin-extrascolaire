@@ -212,7 +212,15 @@ function psc_session_signing_key() {
  * Signe une valeur avec la clé de signature des sessions.
  * Permet de faire confiance au contenu d'un cookie sans stocker de session
  * en base : si la signature ne correspond pas, la valeur a été altérée.
+ *
+ * $context dérive une sous-clé propre à un type de message : deux types de
+ * même forme (cookie famille et cookie de consultation, cinq champs) ne
+ * peuvent alors pas se substituer l'un à l'autre. Sans contexte, la clé
+ * des sessions famille, des empreintes de connexion et des jetons de
+ * désinscription déjà émis.
  */
-function psc_sign($payload) {
-    return hash_hmac('sha256', $payload, psc_session_signing_key());
+function psc_sign($payload, $context = '') {
+    $key = psc_session_signing_key();
+    if ($context !== '') $key .= '|' . $context;
+    return hash_hmac('sha256', $payload, $key);
 }
