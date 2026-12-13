@@ -203,7 +203,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
         </thead>
         <tbody>
           <?php
-          $jours = array(1 => __('Lundi', 'periscolaire-registration'), 2 => __('Mardi', 'periscolaire-registration'), 4 => __('Jeudi', 'periscolaire-registration'), 5 => __('Vendredi', 'periscolaire-registration'));
+          $jours = psc_service_weekday_labels();
           foreach ($jours as $wd => $jour_label): ?>
           <tr>
             <th scope="row"><?php echo esc_html($jour_label); ?></th>

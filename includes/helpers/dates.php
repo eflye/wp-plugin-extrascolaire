@@ -35,13 +35,27 @@ function psc_is_wednesday($date_str) {
     return (int) date('N', strtotime($date_str)) === 3;
 }
 
-function psc_day_label($date_str) {
-    $jours = array(
-        __('Lundi', 'periscolaire-registration'), __('Mardi', 'periscolaire-registration'), __('Mercredi', 'periscolaire-registration'), __('Jeudi', 'periscolaire-registration'),
-        __('Vendredi', 'periscolaire-registration'), __('Samedi', 'periscolaire-registration'), __('Dimanche', 'periscolaire-registration')
+/** Noms des jours de la semaine, traduits, indexés par numéro ISO (1 = lundi … 7 = dimanche). */
+function psc_weekday_labels() {
+    return array(
+        1 => __('Lundi', 'periscolaire-registration'), 2 => __('Mardi', 'periscolaire-registration'),
+        3 => __('Mercredi', 'periscolaire-registration'), 4 => __('Jeudi', 'periscolaire-registration'),
+        5 => __('Vendredi', 'periscolaire-registration'), 6 => __('Samedi', 'periscolaire-registration'),
+        7 => __('Dimanche', 'periscolaire-registration'),
     );
+}
+
+/** Noms des jours de service (lundi, mardi, jeudi, vendredi), indexés par numéro ISO. */
+function psc_service_weekday_labels() {
+    $iso = array();
+    foreach (psc_service_jour_offsets() as $offset) $iso[$offset + 1] = true;
+    return array_intersect_key(psc_weekday_labels(), $iso);
+}
+
+function psc_day_label($date_str) {
+    $jours = psc_weekday_labels();
     $dow = (int) date('N', strtotime($date_str));
-    return isset($jours[$dow - 1]) ? $jours[$dow - 1] : '';
+    return isset($jours[$dow]) ? $jours[$dow] : '';
 }
 
 /**

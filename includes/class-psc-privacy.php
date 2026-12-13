@@ -796,7 +796,9 @@ class Psc_Privacy {
             'SELECT * FROM ' . psc_table('pattern') . ' WHERE child_id = %d ORDER BY school_year, weekday',
             $child_id
         ));
-        $jours = array(1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 0 => 'Dimanche');
+        // Jours traduits, comme le reste de l'export ; 0 = dimanche (numérotation de date('w')).
+        $jours = psc_weekday_labels();
+        $jours[0] = $jours[7];
         foreach ($pattern_rows as $row) {
             $fields[] = array(
                 /* translators: 1: année scolaire, 2: jour de la semaine */

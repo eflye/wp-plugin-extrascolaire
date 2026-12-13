@@ -239,6 +239,13 @@ $assert('mois : un chiffre -> false', psc_valid_month('2026-9'), false);
 $assert('mois : hors bornes -> false', psc_valid_month('1999-12'), false);
 $assert('mois : non chaîne -> false', psc_valid_month(array('2026-10')), false);
 
+// Noms de jours : une seule liste (RED-10), les jours de service en sont un extrait.
+require_once __DIR__ . '/../../includes/helpers/dates.php';
+require_once __DIR__ . '/../../includes/helpers/school-calendar.php';
+$assert('jours de service : lundi, mardi, jeudi, vendredi (numéros ISO)', psc_service_weekday_labels(), array(1 => 'Lundi', 2 => 'Mardi', 4 => 'Jeudi', 5 => 'Vendredi'));
+$assert('libellé du jour : dimanche', psc_day_label('2026-12-13'), 'Dimanche');
+$assert('libellé du jour : lundi', psc_day_label('2026-12-14'), 'Lundi');
+
 // Lecteurs d'entrées (CPT-14) : un tableau renvoie la valeur par défaut,
 // jamais l'enregistrement n° 1. Stubs des trois fonctions WordPress lues.
 if (!function_exists('absint')) {

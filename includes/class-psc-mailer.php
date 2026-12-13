@@ -285,7 +285,7 @@ class Psc_Mailer {
         $body = self::h2(sprintf(__('Votre planning — année scolaire %s', 'periscolaire-registration'), $year_key));
         $body .= '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 12px;">' . $intro . '</p>';
 
-        $jours = array(1 => __('Lundi', 'periscolaire-registration'), 2 => __('Mardi', 'periscolaire-registration'), 4 => __('Jeudi', 'periscolaire-registration'), 5 => __('Vendredi', 'periscolaire-registration'));
+        $jours = psc_service_weekday_labels();
 
         foreach ($children as $child) {
             $cid = (int) $child->id;
