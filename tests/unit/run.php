@@ -852,6 +852,14 @@ $assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' =
 $assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
 
 /* ---------------------------------------------------------------- */
+/* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
+/* ---------------------------------------------------------------- */
+
+preg_match('~\$dir = (dirname\(rtrim\(ABSPATH[^;]*\)) \. \'/psc-private\';~', (string) file_get_contents(__DIR__ . '/../../includes/helpers/files.php'), $psc_default_dir);
+$assert('désinstallation : emplacement privé par défaut repéré dans psc_private_dir()', isset($psc_default_dir[1]), true);
+$assert('désinstallation : emplacement privé par défaut parmi les cibles', isset($psc_default_dir[1]) && strpos((string) file_get_contents(__DIR__ . '/../../uninstall.php'), $psc_default_dir[1] . " . '/psc-private',") !== false, true);
+
+/* ---------------------------------------------------------------- */
 /* core.php — confirmation dans un attribut onclick (SIN-01)          */
 /* ---------------------------------------------------------------- */
 
