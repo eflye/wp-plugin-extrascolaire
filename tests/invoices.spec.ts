@@ -159,10 +159,11 @@ function invoiceCount(): string {
 /** Décompresse les flux du PDF et rend le texte/contenu brut (ISO-8859-1). */
 function pdfContent(path: string): string {
   const buf = readFileSync(path);
+  const text = buf.toString();
   const parts: Buffer[] = [];
   const re = /stream\r?\n/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(buf)) !== null) {
+  while ((m = re.exec(text)) !== null) {
     const start = m.index + m[0].length;
     const end = buf.indexOf('endstream', start);
     if (end === -1) continue;

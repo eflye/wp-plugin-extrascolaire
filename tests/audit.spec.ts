@@ -326,7 +326,7 @@ test.describe('Journal d’audit', () => {
   });
 
   test('planning : une bascule en bloc de plusieurs jours ne produit qu’une seule ligne d’audit', async ({ page }) => {
-    const { familyId, childId } = seedFamilyWithChild(EMAIL_PLANNING);
+    const { childId } = seedFamilyWithChild(EMAIL_PLANNING);
     const dates: string[] = JSON.parse(wpEval(`$y=Psc_School_Year::active();
       $days=array_values(array_filter(Psc_School_Year::school_days($y->date_start,$y->date_end),function($d){return !psc_is_locked($d);}));
       echo wp_json_encode(array_slice($days,0,3));`));

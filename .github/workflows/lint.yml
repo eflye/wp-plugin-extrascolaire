@@ -114,6 +114,11 @@ jobs:
       - name: Lint JavaScript
         run: npx eslint assets/js
 
+      # Playwright retire les types sans les vérifier : sans cette étape,
+      # les scénarios et leurs helpers ne passaient par aucun contrôle.
+      - name: Vérifie les types des scénarios (TypeScript)
+        run: npm run lint:ts
+
       # Le navigateur vient du CDN de Playwright : le 27/10/2026, quatre
       # exécutions ont été annulées au délai du job parce que ce
       # téléchargement a pris 600 à 700 s au lieu de 25 s, scénarios verts.

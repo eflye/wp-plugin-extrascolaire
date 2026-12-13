@@ -406,7 +406,7 @@ test.describe('Messages aux familles', () => {
   });
 
   test('refuse en 403 le message d’une autre famille sans marquer sa lecture', async ({ page }) => {
-    const familyId = seedFamily();
+    seedFamily();
     const otherId = Number(wpEval(`global $wpdb; $wpdb->insert($wpdb->prefix.'psc_parents',array('email'=>'messages-other.e2e@example.test','nom'=>'Autre','prenom'=>'Famille','active'=>1,'created_at'=>current_time('mysql'))); echo $wpdb->insert_id;`));
     const foreign = createAndSend(otherId, 'information', 'MessagesFrontE2E Étranger');
     await loginAsFamily(page);

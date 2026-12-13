@@ -94,6 +94,7 @@ Les deux stacks tournent en même temps ; la stack de test peut rester arrêtée
 | `npm run test:e2e` | Idem sur la stack de travail (`--project=test`). **Écrase la base locale.** |
 | `npm run demo:e2e` | Parcours vidéo `tests/parent-connu.spec.ts` seul (profil `demo`), sur la stack de travail. **Écrase la base locale.** |
 | `npm run lint:js` | ESLint sur `assets/js` |
+| `npm run lint:ts` | Vérification des types des scénarios Playwright et de leurs helpers (`tsc --noEmit`, `tsconfig.json`) |
 | `podman exec -w /var/www/html/wp-content/plugins/periscolaire-registration plugin-extrascolaire-wordpress-1 php vendor/bin/phpstan analyse --memory-limit=2G` | PHPStan niveau 5 ; les constats antérieurs au passage au niveau 5 sont figés dans `phpstan-baseline.neon` (à réduire au fil des chantiers, jamais à étendre) |
 | `podman exec plugin-extrascolaire-wordpress-1 php /var/www/html/wp-content/plugins/periscolaire-registration/tests/unit/run.php` | Tests unitaires sans WordPress |
 | `podman run --rm -v "$PWD:/app:ro" docker.io/library/php:7.4-cli php -l /app/<fichier>` | Syntaxe au plancher PHP 7.4 (le conteneur local est en 8.3) |

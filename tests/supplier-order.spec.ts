@@ -38,9 +38,6 @@ const ADMIN_PASS = 'admin';
 // fournisseur réelle déjà configurée.
 const SUPPLIER_EMAIL = 'e2e-fournisseur@example.test';
 
-// bin/seed-supplier-order.php : adresse fixe de la famille de test.
-const PARENT_EMAIL = 'fournisseur.e2e@example.test';
-
 type Jour = 'lundi' | 'mardi' | 'jeudi' | 'vendredi';
 
 interface SeedResult {
