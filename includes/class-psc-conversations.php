@@ -515,8 +515,8 @@ class Psc_Conversations {
      * message écrit juste après un premier e-mail reste annoncé.
      * La date de dernière notification est mise à jour dans tous les cas
      * après une tentative d'envoi, pour ne jamais relancer en boucle une
-     * adresse en échec (même doctrine que process_email_batch : un échec
-     * wp_mail est journalisé sans bloquer).
+     * adresse en échec (même doctrine que la file Psc_Envois : un échec
+     * wp_mail est consigné sans bloquer ni se relancer seul).
      */
     public static function notify($conversation_id, $side) {
         global $wpdb;

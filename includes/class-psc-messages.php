@@ -169,7 +169,10 @@ class Psc_Messages {
         if ($updated === false) { $wpdb->query('ROLLBACK'); return new WP_Error('psc_message_db', __('Envoi impossible.', 'periscolaire-registration')); }
         $wpdb->query('COMMIT');
         $channels = json_decode((string) $message->canaux, true);
-        if (!empty($channels['email'])) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message->id));
+        // E-mails par la file des envois suivis (COM-10) : réservés ici,
+        // envoyés par la tâche psc_envois_lot, repris par psc_envois_reprise.
+        // Lot propre au message : un second appel ne réserve rien de plus.
+        if (!empty($channels['email'])) Psc_Envois::lancer(self::ENVOI, (int) $message->id, Psc_Envois::lot('envoi-' . (int) $message->id), $targets, 0);
         // Exemplaire de la mairie (Réglages › Notifications) : un seul, au
         // moment où le message passe à « envoyé » — jamais à une relance.
         if (!empty($channels['email']) && psc_copie_mairie_enabled('messages')) {
@@ -179,34 +182,139 @@ class Psc_Messages {
         return array('destinataires' => count($targets));
     }
 
-    public static function process_email_batch($message_id) {
+    /** Type d'objet des e-mails de diffusion dans la file Psc_Envois. */
+    const ENVOI = 'message';
+
+    /** Échecs d'envoi de la requête, par message (cf. deliver()). */
+    private static $failures = array();
+
+    /**
+     * Expéditeur Psc_Envois du type « message » (COM-10) : relit le
+     * destinataire, son jeton et ses adresses, envoie un e-mail au
+     * titulaire et un au second parent (COM-09) et reporte le résultat sur
+     * message_destinataires.email_statut, que lit l'écran de suivi. La
+     * famille est servie dès qu'une adresse a accepté l'e-mail.
+     *
+     * @return true|WP_Error Code d'erreur sans donnée personnelle.
+     */
+    public static function deliver($message_id, $family_id) {
         global $wpdb;
-        $message = self::get($message_id); if (!$message || $message->statut !== 'envoye') return;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT d.*,p.email,p.second_parent_email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id=d.family_id WHERE d.message_id=%d AND d.email_statut=%s ORDER BY d.id LIMIT 50', $message_id, 'non_envoye'));
-        $failures = 0;
-        foreach ($rows as $row) {
-            // Titulaire et second parent (COM-09), un e-mail chacun : la
-            // famille est servie dès qu'une adresse l'a accepté.
-            $emails = psc_family_emails($row, 'diffusion');
-            $ok = false;
-            foreach ($emails as $email) {
-                $ok = Psc_Mailer::send_family_message($message, (object) array('email' => $email, 'token' => $row->token)) || $ok;
-            }
-            if (!$ok) $failures++;
-            $wpdb->update(psc_table('message_destinataires'), array('email_statut' => $ok ? 'envoye' : 'echec', 'email_erreur' => $ok ? null : ($emails ? 'Échec wp_mail' : 'Adresse invalide')), array('id' => (int) $row->id));
+        $message = self::get($message_id);
+        if (!$message || $message->statut !== 'envoye') return new WP_Error('message_absent');
+        $row = $wpdb->get_row($wpdb->prepare(
+            'SELECT d.id, d.token, p.email, p.second_parent_email FROM ' . psc_table('message_destinataires') . ' d LEFT JOIN ' . psc_table('parents') . ' p ON p.id = d.family_id WHERE d.message_id = %d AND d.family_id = %d',
+            (int) $message_id, (int) $family_id
+        ));
+        if (!$row) return new WP_Error('destinataire_absent');
+        $emails = psc_family_emails($row, 'diffusion');
+        $ok = false;
+        foreach ($emails as $email) {
+            $ok = Psc_Mailer::send_family_message($message, (object) array('email' => $email, 'token' => $row->token)) || $ok;
         }
-        // Un échec isolé n'est pas anormal (adresse invalide déjà connue) ;
-        // ce qui mérite l'audit, c'est le lot qui en compte au moins un —
-        // pas une ligne par destinataire, qui noierait le signal.
-        if ($failures > 0) {
+        $wpdb->update(psc_table('message_destinataires'), array('email_statut' => $ok ? 'envoye' : 'echec', 'email_erreur' => $ok ? null : ($emails ? 'Échec wp_mail' : 'Adresse invalide')), array('id' => (int) $row->id));
+        if ($ok) return true;
+        self::count_failure((int) $message_id);
+        return new WP_Error($emails ? 'mail_refuse' : 'adresse_invalide');
+    }
+
+    /**
+     * Un échec isolé n'est pas anormal (adresse invalide déjà connue) ; ce
+     * qui mérite l'audit, c'est le passage qui en compte au moins un : une
+     * ligne par message et par requête, en fin de requête — pas une ligne
+     * par destinataire, qui noierait le signal.
+     */
+    private static function count_failure($message_id) {
+        if (!self::$failures) add_action('shutdown', array(__CLASS__, 'log_failures'));
+        self::$failures[$message_id] = (isset(self::$failures[$message_id]) ? self::$failures[$message_id] : 0) + 1;
+    }
+
+    /** @internal Action shutdown, cf. count_failure(). */
+    public static function log_failures() {
+        foreach (self::$failures as $message_id => $failures) {
             Psc_Audit::log('message.envoi', array(
                 'objet_type' => 'message', 'objet_id' => (int) $message_id, 'resultat' => 'erreur',
-                'meta' => array('lot' => true, 'echecs' => $failures, 'total_lot' => count($rows)),
-                'resume' => sprintf(__('%d échec(s) d’envoi sur le lot d’e-mails du message #%d.', 'periscolaire-registration'), $failures, $message_id),
+                'meta' => array('lot' => true, 'echecs' => (int) $failures),
+                /* translators: 1: nombre d'échecs, 2: identifiant du message */
+                'resume' => sprintf(__('%1$d échec(s) d’envoi sur le lot d’e-mails du message #%2$d.', 'periscolaire-registration'), (int) $failures, (int) $message_id),
             ));
         }
-        $remaining = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND email_statut=%s', $message_id, 'non_envoye'));
-        if ($remaining) wp_schedule_single_event(time() + 30, 'psc_send_message_emails', array((int) $message_id));
+        self::$failures = array();
+    }
+
+    /**
+     * Verse dans la file les destinataires non_envoye d'un message parti
+     * avant le passage par Psc_Envois (cf. reprendre_envois()), sous un lot
+     * propre au message : un second passage ne réserve rien de plus.
+     *
+     * @return int Familles versées.
+     */
+    private static function queue_legacy_rows($message_id) {
+        global $wpdb;
+        $families = array_map('intval', $wpdb->get_col($wpdb->prepare(
+            'SELECT family_id FROM ' . psc_table('message_destinataires') . ' WHERE message_id = %d AND email_statut = %s ORDER BY id',
+            (int) $message_id, 'non_envoye'
+        )));
+        if (!$families) return 0;
+        Psc_Envois::lancer(self::ENVOI, (int) $message_id, Psc_Envois::lot('reprise-' . (int) $message_id), $families, 0);
+        return count($families);
+    }
+
+    /**
+     * Tâche psc_envois_reprise (COM-10) : une diffusion partie avant le
+     * passage par la file Psc_Envois, dont l'envoi a été interrompu, garde
+     * des destinataires non_envoye qu'aucune ligne de la file ne porte.
+     * Ils y sont versés ; la file fait ensuite le reste, reprise comprise.
+     * Une diffusion déjà dans la file n'est pas touchée.
+     *
+     * @return int Diffusions versées dans la file.
+     */
+    public static function reprendre_envois() {
+        global $wpdb;
+        $ids = $wpdb->get_col($wpdb->prepare(
+            'SELECT DISTINCT d.message_id FROM ' . psc_table('message_destinataires') . ' d INNER JOIN ' . psc_table('messages') . ' m ON m.id = d.message_id'
+            . ' WHERE m.statut = %s AND d.email_statut = %s'
+            . ' AND NOT EXISTS (SELECT 1 FROM ' . psc_table('envois') . ' e WHERE e.objet_type = %s AND e.objet_id = d.message_id)'
+            . ' ORDER BY d.message_id LIMIT 20',
+            'envoye', 'non_envoye', self::ENVOI
+        ));
+        $done = 0;
+        foreach ((array) $ids as $id) {
+            $message = self::get((int) $id);
+            $channels = $message ? json_decode((string) $message->canaux, true) : array();
+            if (empty($channels['email'])) continue;
+            if (self::queue_legacy_rows((int) $id)) $done++;
+        }
+        return $done;
+    }
+
+    /** Tâche psc_envois_reprise, cf. reprendre_envois(). */
+    public static function handle_reprise_cron() {
+        self::reprendre_envois();
+    }
+
+    /**
+     * Traite tout de suite les e-mails en attente d'un message, tous lots
+     * confondus (envoi, rappel, relance), par paquets de la file. Reste
+     * branchée sur l'événement psc_send_message_emails, que seules des
+     * diffusions envoyées avant le passage par la file portent encore :
+     * leurs destinataires non_envoye y sont alors versés d'abord.
+     */
+    public static function process_email_batch($message_id) {
+        global $wpdb;
+        $message = self::get($message_id);
+        $channels = $message ? json_decode((string) $message->canaux, true) : array();
+        if (!$message || $message->statut !== 'envoye' || empty($channels['email'])) return;
+        $t = psc_table('envois');
+        if (!(int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE objet_type = %s AND objet_id = %d", self::ENVOI, (int) $message_id))) {
+            self::queue_legacy_rows((int) $message_id);
+        }
+        $lots = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT lot FROM $t WHERE objet_type = %s AND objet_id = %d AND statut = %s AND tentatives = 0",
+            self::ENVOI, (int) $message_id, Psc_Envois::A_ENVOYER
+        ));
+        foreach ((array) $lots as $lot) {
+            Psc_Envois::traiter_lot(self::ENVOI, (string) $lot);
+        }
     }
 
     public static function send_scheduled() {
@@ -327,7 +435,8 @@ class Psc_Messages {
         $total = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d', $message_id));
         $seen = count($rows); $median = null;
         if ($seen) { $middle = (int) floor($seen / 2); $median = $seen % 2 ? (int) $rows[$middle] : (int) round(((int) $rows[$middle - 1] + (int) $rows[$middle]) / 2); }
-        return array('total' => $total, 'vus' => $seen, 'non_lus' => $total - $seen, 'taux' => $total ? (int) round($seen * 100 / $total) : 0, 'delai_median_minutes' => $median);
+        $failed = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND email_statut=%s', $message_id, 'echec'));
+        return array('total' => $total, 'vus' => $seen, 'non_lus' => $total - $seen, 'taux' => $total ? (int) round($seen * 100 / $total) : 0, 'delai_median_minutes' => $median, 'echecs' => $failed);
     }
 
     public static function get_recipients($message_id, $filter = 'tous') {
@@ -395,15 +504,43 @@ class Psc_Messages {
         ));
     }
 
-    public static function resend_unread($message_id) {
+    /**
+     * Rappel aux non-lecteurs : l'e-mail repart vers toutes les familles
+     * qui n'ont pas lu le message, y compris celles qui l'ont déjà reçu.
+     * Un lot par clic ($lot, jeton du formulaire) : une double soumission
+     * ne renvoie rien de plus (cf. Psc_Envois).
+     *
+     * @return int Familles visées.
+     */
+    public static function resend_unread($message_id, $lot = '') {
         global $wpdb;
         $message = self::get($message_id);
         $channels = $message ? json_decode((string) $message->canaux, true) : array();
-        if (!$message || empty($channels['email'])) return 0;
-        $count = $wpdb->query($wpdb->prepare("UPDATE " . psc_table('message_destinataires') . " SET email_statut='non_envoye',email_erreur=NULL WHERE message_id=%d AND vu_le IS NULL", $message_id));
-        if ($count) wp_schedule_single_event(time() + 5, 'psc_send_message_emails', array((int) $message_id));
-        self::log_action('relance', $message_id, array('destinataires' => (int) $count));
-        return (int) $count;
+        if (!$message || $message->statut !== 'envoye' || empty($channels['email'])) return 0;
+        $families = array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT family_id FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND vu_le IS NULL ORDER BY id', (int) $message->id)));
+        if ($families) Psc_Envois::lancer(self::ENVOI, (int) $message->id, Psc_Envois::lot($lot), $families, 0);
+        self::log_action('relance', (int) $message->id, array('portee' => 'non_lecteurs', 'destinataires' => count($families)));
+        return count($families);
+    }
+
+    /**
+     * Relance des seuls échecs d'envoi (COM-10) : les familles dont
+     * l'e-mail n'a pas été accepté (email_statut = 'echec') le reçoivent à
+     * nouveau ; celles dont l'e-mail est déjà parti ne reçoivent rien.
+     * Distincte du rappel aux non-lecteurs (resend_unread()). Un lot par
+     * clic, comme le rappel.
+     *
+     * @return int Familles remises en file.
+     */
+    public static function relancer_echecs($message_id, $lot = '') {
+        global $wpdb;
+        $message = self::get($message_id);
+        $channels = $message ? json_decode((string) $message->canaux, true) : array();
+        if (!$message || $message->statut !== 'envoye' || empty($channels['email'])) return 0;
+        $families = array_map('intval', $wpdb->get_col($wpdb->prepare('SELECT family_id FROM ' . psc_table('message_destinataires') . ' WHERE message_id=%d AND email_statut=%s ORDER BY id', (int) $message->id, 'echec')));
+        if ($families) Psc_Envois::lancer(self::ENVOI, (int) $message->id, Psc_Envois::lot($lot), $families, 0);
+        self::log_action('relance', (int) $message->id, array('portee' => 'echecs', 'destinataires' => count($families)));
+        return count($families);
     }
 
     public static function delete($message_id) {
@@ -414,6 +551,10 @@ class Psc_Messages {
     private static function delete_rows($message_id) {
         global $wpdb;
         $wpdb->delete(psc_table('message_destinataires'), array('message_id' => absint($message_id)));
+        // Suivi des e-mails de la diffusion : sans objet une fois celle-ci
+        // supprimée (deliver() refuserait de toute façon de l'envoyer).
+        $wpdb->delete(psc_table('envois'), array('objet_type' => self::ENVOI, 'objet_id' => absint($message_id)));
+        wp_clear_scheduled_hook('psc_send_message_emails', array(absint($message_id)));
         // Les conversations rattachées à cette diffusion restent : seul le
         // lien vers la diffusion supprimée disparaît (cf. Psc_Conversations).
         $wpdb->update(psc_table('conversations'), array('message_id' => null), array('message_id' => absint($message_id)));

@@ -41,9 +41,11 @@ Depuis la version 5.20.0, l'accès se donne par habilitations sur le profil de c
 
 L'agent n'a pas l'habilitation **Données de santé**. C'est voulu : accordez-la uniquement aux personnes qui en ont besoin pour la sécurité des enfants.
 
-## Un menu, une facture ou une commande fournisseur est indiqué « en échec »
+## Un menu, une facture, une commande fournisseur ou un message est indiqué « en échec »
 
-L'e-mail n'a pas été accepté par le serveur d'envoi. Vérifiez d'abord la messagerie ([Envoi des e-mails (SMTP)](emails-smtp.md)), puis relancez depuis l'écran concerné : **Relancer les échecs** pour un menu, **Envoyer toutes les factures non envoyées** pour les factures, **Relancer l'envoi** pour une commande fournisseur. Seuls les envois en échec repartent, sans doublon.
+L'e-mail n'a pas été accepté par le serveur d'envoi. Vérifiez d'abord la messagerie ([Envoi des e-mails (SMTP)](emails-smtp.md)), puis relancez depuis l'écran concerné : **Relancer les échecs** pour un menu, **Envoyer toutes les factures non envoyées** pour les factures, **Relancer l'envoi** pour une commande fournisseur, **Relancer les échecs d'envoi** sur l'écran de suivi d'un message aux familles. Seuls les envois en échec repartent, sans doublon.
+
+Sur le suivi d'un message, **Relancer les non-lecteurs** est un rappel : il renvoie l'e-mail à toutes les familles qui n'ont pas encore lu le message, y compris celles qui l'ont déjà reçu.
 
 ## Une famille ne parvient pas à déposer son attestation d'assurance
 

@@ -74,4 +74,4 @@ Un domaine du backoffice ouvert à un agent de la mairie (familles, planning, fa
 
 ## Envoi accepté
 
-Un e-mail confié avec succès au serveur d'envoi. « Accepté » ne garantit pas que le message soit arrivé dans la boîte du destinataire. Un envoi en échec se relance depuis l'écran concerné (menus, factures, commande fournisseur).
+Un e-mail confié avec succès au serveur d'envoi. « Accepté » ne garantit pas que le message soit arrivé dans la boîte du destinataire. Un envoi en échec se relance depuis l'écran concerné (menus, factures, commande fournisseur, suivi d'un message aux familles).
