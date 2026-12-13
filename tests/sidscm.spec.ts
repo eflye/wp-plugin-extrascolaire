@@ -131,6 +131,9 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   // Code partagé seul (aucune identité) : pas de liste, l'intro n'en parle pas (INT-06).
   await expect(page.getByTestId('sidscm-intervenant-id')).toHaveCount(0);
   await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Saisissez le code/);
+  // Seule la police est partagée avec le portail famille (CSS-10).
+  await expect(page.locator('link[href*="periscolaire-registration/assets/css/fonts.css"]')).toHaveCount(1);
+  await expect(page.locator('link[href*="periscolaire-registration/assets/css/portal.css"]')).toHaveCount(0);
 
   // Un seul essai erroné : il alimente le seau partagé des mauvais codes
   // (20/h par IP, tous endpoints confondus, cf. Psc_Sidscm::require_code())

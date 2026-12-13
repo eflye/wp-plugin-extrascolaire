@@ -2,8 +2,8 @@
    SIDSCM · Listes intervenantes — page publique dédiée (code d'accès),
    densité "outil de travail" : texte et cases à cocher plus grands que
    côté famille, peu de fioritures, optimisé pour une lecture rapide sur
-   le terrain (y compris tablette). Polices auto-hébergées réutilisées
-   depuis portal.css (dépendance déclarée à l'enqueue), jamais de
+   le terrain (y compris tablette). Police auto-hébergée commune avec le
+   portail (fonts.css, dépendance déclarée à l'enqueue), jamais de
    requête vers Google Fonts.
    =================================================================== */
 

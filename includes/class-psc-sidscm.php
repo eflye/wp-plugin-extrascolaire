@@ -131,11 +131,9 @@ class Psc_Sidscm {
         $post = get_post();
         if (!$post || !has_shortcode($post->post_content, 'periscolaire_sidscm')) return;
 
-        // Dépend de psc-portal uniquement pour réutiliser sa @font-face
-        // auto-hébergée (Public Sans) sans la dupliquer — jamais de requête
-        // vers Google Fonts.
-        wp_enqueue_style('psc-portal', PSC_URL . 'assets/css/portal.css', array(), PSC_VERSION);
-        wp_enqueue_style('psc-sidscm', PSC_URL . 'assets/css/sidscm.css', array('psc-portal'), PSC_VERSION);
+        // Police auto-hébergée (Public Sans), commune avec le portail.
+        wp_enqueue_style('psc-fonts', PSC_URL . 'assets/css/fonts.css', array(), PSC_VERSION);
+        wp_enqueue_style('psc-sidscm', PSC_URL . 'assets/css/sidscm.css', array('psc-fonts'), PSC_VERSION);
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.
         wp_enqueue_script('psc-ajax', PSC_URL . 'assets/js/psc-ajax.js', array(), PSC_VERSION, true);
