@@ -75,7 +75,9 @@ L'option WP-CLI `psc_invoice_debug_delete` est active (`wp option get psc_invoic
 
 ## Pourquoi le journal d'audit signale-t-il un problème ?
 
-Une écriture du journal a échoué ou une action n'est pas classée dans le registre. Cliquez sur **Voir le journal filtré**, vérifiez le fichier de repli `journal-acces.log` (dans le répertoire privé du plugin) et corrigez la cause d'accès à la base ou l'action inconnue avant de remettre le compteur à zéro avec **Remettre le compteur à zéro**.
+Une écriture du journal a échoué, une écriture a eu lieu sans le verrou de chaînage ou une action n'est pas classée dans le registre. Cliquez sur **Voir le journal** (ou **Voir les actions non classées dans le journal**), vérifiez le fichier de repli `journal-acces.log` (dans le répertoire privé du plugin) et corrigez la cause d'accès à la base ou l'action inconnue avant de remettre le compteur à zéro avec **Remettre le compteur à zéro**.
+
+Une écriture sans verrou de chaînage survient quand plusieurs actions sont journalisées au même instant et que l'attente du verrou dépasse deux secondes : la ligne est écrite quand même, mais la vérification de la section **Intégrité** (**Vérifier la chaîne sur les 1 000 dernières entrées**) peut alors signaler une rupture de chaîne qui n'est pas une altération. Tant que l'alerte en signale, une rupture n'est donc pas à elle seule la preuve d'une modification directe en base. **Remettre le compteur à zéro** remet à zéro les écritures en échec, les verrous manqués et la liste des actions non classées ; les valeurs précédentes sont notées dans le journal.
 
 Le fichier de repli ne contient que l'heure (UTC), le code de l'action et un message technique dont les valeurs sont masquées : jamais les détails de l'action. Au-delà de 256 Ko, il est archivé en `journal-acces.log.1`, et la purge quotidienne supprime chaque fichier resté sans écriture pendant la durée de conservation « normal » du journal.
 

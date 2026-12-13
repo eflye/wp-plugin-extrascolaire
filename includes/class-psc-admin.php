@@ -723,26 +723,36 @@ class Psc_Admin extends Psc_Admin_Base {
 
     /**
      * Une défaillance silencieuse du journal d'audit est le pire des cas :
-     * elle doit se voir. Deux signaux distincts, cf. Psc_Audit::log() et
+     * elle doit se voir. Trois signaux distincts, cf. Psc_Audit::log() et
      * Psc_Audit::capture_generic() : des insertions qui échouent
-     * (psc_audit_failures) et des actions absentes du registre
-     * (psc_audit_unknown_actions, journalisées sous 'inconnu.action').
+     * (psc_audit_failures), des verrous de chaînage manqués
+     * (psc_audit_lock_timeouts, ligne écrite sans verrou : la vérification
+     * peut alors signaler une fausse rupture) et des actions absentes du
+     * registre (psc_audit_unknown_actions, journalisées sous 'inconnu.action').
      */
     public static function notice_audit_health() {
         if (!self::notice_allowed('psc_view_audit')) return;
 
         $failures = (int) get_option('psc_audit_failures', 0);
+        $lock_timeouts = (int) get_option('psc_audit_lock_timeouts', 0);
         $unknown = get_option('psc_audit_unknown_actions', array());
         if (!is_array($unknown)) $unknown = array();
         // Une action classée depuis (mise à jour du plugin) n'est plus un
         // angle mort : l'alerte ne la cite plus.
         $unknown = array_values(array_diff($unknown, array_keys(psc_audit_action_registry())));
-        if ($failures === 0 && !$unknown) return;
+        if ($failures === 0 && $lock_timeouts === 0 && !$unknown) return;
         ?>
-        <div class="notice notice-warning">
+        <div class="notice notice-warning" data-testid="audit-health-notice">
             <p><strong><?php esc_html_e('Périscolaire — le journal d’audit signale un problème.', 'periscolaire-registration'); ?></strong></p>
             <?php if ($failures > 0): ?>
             <p><?php echo esc_html(sprintf(_n('%d écriture du journal a échoué (repli sur le fichier journal-acces.log).', '%d écritures du journal ont échoué (repli sur le fichier journal-acces.log).', $failures, 'periscolaire-registration'), $failures)); ?></p>
+            <?php endif; ?>
+            <?php if ($lock_timeouts > 0): ?>
+            <p data-testid="audit-health-lock-timeouts"><?php echo esc_html(sprintf(
+                /* translators: %d: nombre de verrous de chaînage manqués */
+                _n('%d écriture du journal a eu lieu sans le verrou de chaînage (délai dépassé) : la vérification d’intégrité peut signaler une rupture qui n’est pas une altération.', '%d écritures du journal ont eu lieu sans le verrou de chaînage (délai dépassé) : la vérification d’intégrité peut signaler une rupture qui n’est pas une altération.', $lock_timeouts, 'periscolaire-registration'),
+                $lock_timeouts
+            )); ?></p>
             <?php endif; ?>
             <?php if ($unknown): ?>
             <p><?php esc_html_e('Actions non classées dans le registre d’audit (journalisées sous « inconnu.action ») :', 'periscolaire-registration'); ?> <code><?php echo esc_html(implode(', ', $unknown)); ?></code></p>
@@ -756,7 +766,7 @@ class Psc_Admin extends Psc_Admin_Base {
                 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline-block;margin-left:8px;">
                     <?php wp_nonce_field('psc_audit_reset_failures'); ?>
                     <input type="hidden" name="action" value="psc_audit_reset_failures">
-                    <button type="submit" class="button"><?php esc_html_e('Remettre le compteur à zéro', 'periscolaire-registration'); ?></button>
+                    <button type="submit" class="button" data-testid="audit-health-reset"><?php esc_html_e('Remettre le compteur à zéro', 'periscolaire-registration'); ?></button>
                 </form>
             </p>
         </div>
