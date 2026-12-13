@@ -133,7 +133,10 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.
         wp_enqueue_script('psc-ajax', PSC_URL . 'assets/js/psc-ajax.js', array(), PSC_VERSION, true);
-        wp_enqueue_script('psc-frontend', PSC_URL . 'assets/js/frontend.js', array('psc-ajax'), PSC_VERSION, true);
+        // Montants lisibles (RED-15) : pendant JS de psc_format_euros(),
+        // partagé par frontend.js et planning-2.js.
+        wp_register_script('psc-montants', PSC_URL . 'assets/js/psc-montants.js', array(), PSC_VERSION, true);
+        wp_enqueue_script('psc-frontend', PSC_URL . 'assets/js/frontend.js', array('psc-ajax', 'psc-montants'), PSC_VERSION, true);
         // Second jeton, lié à la famille connectée : le nonce WordPress seul
         // est identique pour tous les visiteurs non connectés (cf.
         // psc_parent_nonce()). Vide pour un visiteur non identifié — les
@@ -240,7 +243,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog'), PSC_VERSION, true);
             // Écran Planning - 2 (rythme + exceptions) : re-rendu des zones
             // après chaque écriture AJAX, navigation mois et onglets enfants.
-            wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax'), PSC_VERSION, true);
+            wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax', 'psc-montants'), PSC_VERSION, true);
         } else {
             wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array(), PSC_VERSION, true);
         }
@@ -448,9 +451,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'meta'    => $meta,
                 'summary' => sprintf(
                     /* translators: 1: nombre de jours déclarés, 2: montant en euros. */
-                    _n('%1$d jour déclaré · %2$s €', '%1$d jours déclarés · %2$s €', $child_days, 'periscolaire-registration'),
+                    _n('%1$d jour déclaré · %2$s', '%1$d jours déclarés · %2$s', $child_days, 'periscolaire-registration'),
                     $child_days,
-                    number_format_i18n($child_amount, 2)
+                    psc_format_euros($child_amount)
                 ),
             );
         }
@@ -470,7 +473,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'title'          => trim((string) $parent->nom) !== '' ? sprintf(__('Famille %s', 'periscolaire-registration'), $parent->nom) : __('Bienvenue', 'periscolaire-registration'),
             /* translators: %d: nombre de jours */
             'days_label'     => sprintf(_n('%d jour', '%d jours', $days_count, 'periscolaire-registration'), $days_count),
-            'amount_label'   => number_format_i18n($amount, 2),
+            'amount_label'   => psc_format_euros($amount),
             'next_invoice'   => $next_invoice,
             'menu'           => Psc_Frontend_Menus::menu_days_for_week($current_week),
             'origine_viande' => Psc_Menus::meat_origin(Psc_Menus::get_by_week($current_week)),

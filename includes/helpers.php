@@ -32,6 +32,7 @@ foreach (array(
     'files',
     'ods',
     'pdf',
+    'montants',
     'settings',
     'emails',
     'after-response',

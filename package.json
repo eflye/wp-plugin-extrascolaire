@@ -16,7 +16,8 @@
     "lint:js": "eslint assets/js",
     "lint:ts": "tsc -p tsconfig.json",
     "test:banking": "node tests/unit/banking-browser.cjs",
-    "test:tel-pattern": "node tests/unit/tel-pattern-browser.cjs"
+    "test:tel-pattern": "node tests/unit/tel-pattern-browser.cjs",
+    "test:montants": "node tests/unit/montants-browser.cjs"
   },
   "license": "GPL-2.0-or-later",
   "type": "commonjs",

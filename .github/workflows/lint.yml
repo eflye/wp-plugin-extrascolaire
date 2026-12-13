@@ -159,3 +159,6 @@ jobs:
 
       - name: Teste le motif des téléphones (drapeaux u et v)
         run: npm run test:tel-pattern
+
+      - name: Teste le format des montants côté navigateur (RED-15)
+        run: npm run test:montants

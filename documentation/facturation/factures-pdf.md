@@ -22,6 +22,8 @@ Connectez-vous avec un rôle autorisé à gérer la facturation. Vérifiez que l
 
    ![Écran Factures avec le choix du mois et le bouton Générer / Regénérer les factures de](../assets/screenshots/factures-generer.png)
 
+   Les montants s'écrivent partout comme sur la facture : virgule décimale, espace entre les milliers et symbole après le montant (« 1 234,50 € »), dans les écrans de la mairie, l'espace des familles, les e-mails et l'export des données personnelles. Les exports destinés à un tableur ou à la banque (CSV, ODS, pain.008) gardent leurs montants en nombres.
+
 3. Dans la liste des factures, utilisez **Télécharger** pour contrôler un PDF, puis **Envoyer** ou **Renvoyer** pour une famille précise. Le bouton **Envoyer toutes les factures non envoyées (…)** traite en une fois les factures qui ne sont pas encore parties.
 
    Le message qui suit donne le bilan exact : « Toutes les factures ont été envoyées (n) », ou « n facture(s) envoyée(s), m échec(s) ». Une facture en échec reste **Non envoyée**, avec la mention **Échec du dernier envoi**. Une fois la messagerie vérifiée, cliquez de nouveau sur **Envoyer toutes les factures non envoyées** : seules les factures en échec repartent. Un double clic n'envoie jamais une facture deux fois.

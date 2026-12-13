@@ -50,14 +50,14 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
 <?php foreach ($services as $code => $s): ?>
 <tr data-testid="tarif-row-<?php echo esc_attr($code); ?>">
 <th scope="row"><?php echo esc_html($s['label']); ?> (<?php echo esc_html($code); ?>)</th>
-<td data-testid="tarif-current-<?php echo esc_attr($code); ?>"><?php echo esc_html(number_format_i18n((float) $s['price'], 2)); ?> €</td>
+<td data-testid="tarif-current-<?php echo esc_attr($code); ?>"><?php echo esc_html(psc_format_euros($s['price'])); ?></td>
 <td>
 <?php $psc_history = Psc_Tarifs::ready() ? Psc_Tarifs::history($code) : array(); ?>
 <?php if ($psc_history): ?>
 <ul style="margin:0">
 <?php foreach (array_reverse($psc_history) as $psc_t): ?>
 <li data-testid="tarif-history-<?php echo esc_attr($code); ?>">
-  <?php echo esc_html(number_format_i18n($psc_t['prix_centimes'] / 100, 2)); ?> €
+  <?php echo esc_html(psc_format_euros($psc_t['prix_centimes'] / 100.0)); ?>
   <?php echo esc_html($psc_t['fin'] === null
       ? sprintf(__('à partir du %s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($psc_t['debut'])))
       : sprintf(__('du %1$s au %2$s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($psc_t['debut'])), date_i18n('d/m/Y', strtotime($psc_t['fin'])))); ?>

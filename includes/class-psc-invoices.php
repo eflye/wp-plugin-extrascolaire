@@ -1249,14 +1249,14 @@ class Psc_Invoices {
             'mois'    => $month_label,
             'nom'     => $nom,
             'commune' => $commune,
-            'total'   => number_format((float) $invoice->total, 2, ',', ' ') . ' €',
+            'total'   => psc_format_euros($invoice->total),
         ));
 
         $body_text = Psc_Email_Templates::body_html('invoice', array(
             'mois'    => $month_label,
             'nom'     => $nom,
             'commune' => $commune,
-            'total'   => number_format((float) $invoice->total, 2, ',', ' ') . ' €',
+            'total'   => psc_format_euros($invoice->total),
         ));
 
         $body_html =
@@ -1266,7 +1266,7 @@ class Psc_Invoices {
             . '<p style="color:#1A1A1A;font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;margin:0 0 20px;">' . $body_text . '</p>'
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;">'
             . '<tr><td style="background-color:#F5E7DC;border:1px solid #E5DCC3;border-left:4px solid #E08A5F;padding:16px 18px 16px 14px;font-family:Helvetica,Arial,sans-serif;font-size:14px;color:#1A1A1A;line-height:1.5;">'
-            . '<strong>' . esc_html__('Montant total :', 'periscolaire-registration') . '</strong> ' . esc_html(number_format((float) $invoice->total, 2, ',', ' ')) . ' €'
+            . '<strong>' . esc_html__('Montant total :', 'periscolaire-registration') . '</strong> ' . esc_html(psc_format_euros($invoice->total))
             . '</td></tr></table>';
 
         // Mise en page, en-tête From et envoi : point unique du Mailer.
@@ -1368,12 +1368,14 @@ class Psc_Invoices {
     }
 
     /**
-     * Formate un montant pour une cellule FPDF.
-     * Le signe € est le caractère 0x80 (CP1252) directement — il ne doit pas
-     * passer par iconv() qui ne le reconnaît pas en ISO-8859-1.
+     * Formate un montant pour une cellule FPDF : la chaîne de
+     * psc_format_euros() (RED-15), transcrite en CP1252 octet par octet.
+     * Le signe € y est le caractère 0x80 — il ne doit pas passer par
+     * iconv() qui ne le reconnaît pas en ISO-8859-1 ; l'espace insécable
+     * est 0xA0 dans les deux pages de code.
      */
     private static function price_cell($amount) {
-        return number_format((float) $amount, 2, ',', ' ') . ' ' . chr(128);
+        return strtr(psc_format_euros($amount), array("\u{00A0}" => chr(160), '€' => chr(128)));
     }
 
     /**
