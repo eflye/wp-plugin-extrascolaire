@@ -61,7 +61,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
         // Un enfant n'est actif qu'inscrit à une année : inscrit à l'année
         // active, avec ou sans classe connue.
-        $year_id = Psc_School_Years::active_id();
+        $year_id = Psc_School_Year::administrative_id();
         $ok = $child_id && (!$year_id || Psc_School_Years::enroll($child_id, $year_id, $classe !== '' ? $classe : null, 'inscrit'));
         if (!$ok || false === $wpdb->query('COMMIT')) {
             $wpdb->query('ROLLBACK');
@@ -263,10 +263,10 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
     public static function handle_mark_child_sorti() {
         self::guard('psc_mark_child_sorti');
         $id = psc_post_int('id');
-        $year_id = psc_post_int('school_year_id') ?: Psc_School_Years::active_id();
+        $year_id = psc_post_int('school_year_id') ?: Psc_School_Year::administrative_id();
         $child = self::child_row($id);
         if (!$child) self::redirect('psc_children', 'child_not_found');
-        if (!Psc_School_Years::get($year_id)) self::redirect('psc_children', 'year_not_found');
+        if (!Psc_School_Year::get_by_id($year_id)) self::redirect('psc_children', 'year_not_found');
         if (!Psc_School_Years::mark_sorti($id, $year_id)) self::redirect('psc_children', 'save_failed');
         Psc_Audit::log('enfant.sortie', array('objet_type' => 'enfant', 'objet_id' => $id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
         self::redirect('psc_children', 'marked_sorti');
@@ -309,10 +309,10 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
     public static function handle_mark_child_actif() {
         self::guard('psc_mark_child_actif');
         $id = psc_post_int('id');
-        $year_id = psc_post_int('school_year_id') ?: Psc_School_Years::active_id();
+        $year_id = psc_post_int('school_year_id') ?: Psc_School_Year::administrative_id();
         $child = self::child_row($id);
         if (!$child) self::redirect('psc_children', 'child_not_found');
-        if (!Psc_School_Years::get($year_id)) self::redirect('psc_children', 'year_not_found');
+        if (!Psc_School_Year::get_by_id($year_id)) self::redirect('psc_children', 'year_not_found');
         if (!Psc_School_Years::mark_actif($id, $year_id)) self::redirect('psc_children', 'save_failed');
         Psc_Audit::log('enfant.reactivation', array('objet_type' => 'enfant', 'objet_id' => $id, 'famille_id' => (int) $child->parent_id ?: null, 'enfant_id' => $id, 'meta' => array('annee' => $year_id)));
         self::redirect('psc_children', 'marked_actif');
@@ -370,8 +370,8 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $t_parent = psc_table('parents');
         $t_cy = psc_table('child_school_years');
 
-        $years = Psc_School_Years::all();
-        $selected_year_id = psc_get_int('school_year_id') ?: Psc_School_Years::active_id();
+        $years = Psc_School_Year::all();
+        $selected_year_id = psc_get_int('school_year_id') ?: Psc_School_Year::administrative_id();
         // État de l'enfant POUR L'ANNÉE CHOISIE : inscrit, sorti en cours
         // d'année, ou sans inscription (non réinscrit) ; « tous » sinon.
         $etats = array('inscrit', 'sorti', 'non_inscrit', 'tous');
@@ -406,7 +406,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         // Seules les familles actives peuvent recevoir un enfant (cf. handle_add_child()).
         $parents = array_values(array_filter(Psc_Parents::all(), function ($p) { return (int) $p->active === 1; }));
         // Lu une fois pour toute la liste : le gabarit le relisait par enfant.
-        $psc_active_year_id = Psc_School_Years::active_id();
+        $psc_active_year_id = Psc_School_Year::administrative_id();
         $psc_classe_labels = Psc_School_Years::classe_options();
         $psc_msg = isset($_GET['psc_msg']) ? sanitize_key(wp_unslash($_GET['psc_msg'])) : '';
         include PSC_PATH . 'templates/admin-children.php';
@@ -672,7 +672,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         $child_id = psc_get_int('child_id');
         check_admin_referer('psc_download_assurance_' . $child_id);
 
-        $year_id = psc_get_int('school_year_id') ?: Psc_School_Years::active_id();
+        $year_id = psc_get_int('school_year_id') ?: Psc_School_Year::administrative_id();
         $doc = $year_id ? Psc_School_Years::enrollment($child_id, $year_id) : null;
         if (!$doc || !$doc->assurance_file_path) {
             wp_die(esc_html__('Aucun document pour cette année.', 'periscolaire-registration'), '', array('response' => 404));

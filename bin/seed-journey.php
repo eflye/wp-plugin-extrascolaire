@@ -213,7 +213,7 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
         $date_debut = $fmt((clone $today)->modify('-3 days'));
         $date_fin   = $fmt((clone $today)->modify('+45 days'));
         $config = array(
-            'year_key'          => Psc_School_Years::key_for_start($date_debut),
+            'year_key'          => Psc_School_Year::key_for_start($date_debut),
             'date_debut'      => $date_debut,
             'date_fin'        => $date_fin,
             'parent_email'    => 'famille.dupont@example.com',
@@ -231,7 +231,7 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
 
         $config = array(
             // Clé d'année dérivée de la rentrée, comme pour toute année.
-            'year_key'          => Psc_School_Years::key_for_start($date_debut),
+            'year_key'          => Psc_School_Year::key_for_start($date_debut),
             'date_debut'      => $date_debut,
             'date_fin'        => $date_fin,
             // Domaine .invalid (RFC 2606) : adresse crédible à l'écran mais

@@ -39,7 +39,7 @@ WP_CLI::add_command('seed-channel-contracts', function ($args, $assoc) {
         $wpdb->delete(psc_table('invoices'), array('parent_id' => $pid));
         $wpdb->delete($t_par, array('id' => $pid));
     }
-    $year = Psc_School_Years::get_by_key('2089-2090');
+    $year = Psc_School_Year::get('2089-2090');
     if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
     Psc_Planning::flush_cache();
     if (!empty($assoc['purge'])) {

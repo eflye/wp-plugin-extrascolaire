@@ -41,7 +41,7 @@ try {
     foreach (array($family_id, $other_family_id) as $pid) {
         $wpdb->insert(psc_table('children'), array('parent_id' => $pid, 'nom' => 'Propriete', 'prenom' => 'Enfant', 'created_at' => current_time('mysql')));
         $child_ids[] = (int) $wpdb->insert_id;
-        Psc_School_Years::enroll((int) $wpdb->insert_id, Psc_School_Years::active_id(), 'CE2', 'inscrit', current_time('mysql'));
+        Psc_School_Years::enroll((int) $wpdb->insert_id, Psc_School_Year::administrative_id(), 'CE2', 'inscrit', current_time('mysql'));
     }
 
     $conversation_id = Psc_Conversations::create_by_family($family_id, 'Une question', 'Bonjour la mairie.');

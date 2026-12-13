@@ -96,7 +96,7 @@ test.describe('Écrans Fiches familles et Enfants (audit du 11/12/2026)', () => 
       $pid=(int)$wpdb->insert_id;
       $wpdb->insert($wpdb->prefix.'psc_parents',array('email'=>'${INACTIVE}','nom'=>'AdmFamInactive','active'=>0,'created_at'=>$now));
       $wpdb->insert($wpdb->prefix.'psc_children',array('parent_id'=>$pid,'nom'=>'AdmFamEnfant','prenom'=>'Lou','created_at'=>$now));
-      $cid=(int)$wpdb->insert_id; $y=Psc_School_Years::active_id(); if($y) Psc_School_Years::enroll($cid,$y,null,'inscrit');
+      $cid=(int)$wpdb->insert_id; $y=Psc_School_Year::administrative_id(); if($y) Psc_School_Years::enroll($cid,$y,null,'inscrit');
       echo 'ok';`);
   });
 
@@ -159,7 +159,7 @@ test.describe('Écrans Fiches familles et Enfants (audit du 11/12/2026)', () => 
     await forgeSubmit(page, 'psc_delete_child', 999999999);
     await expect(page).toHaveURL(/psc_msg=child_not_found/);
 
-    test.skip(!wpEval('echo (int) Psc_School_Years::active_id();').match(/^[1-9]/), 'aucune année active sur la stack');
+    test.skip(!wpEval('echo (int) Psc_School_Year::administrative_id();').match(/^[1-9]/), 'aucune année active sur la stack');
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_children`);
     await forgeSubmit(page, 'psc_mark_child_sorti', childId);
     await expect(page).toHaveURL(/psc_msg=marked_sorti/);

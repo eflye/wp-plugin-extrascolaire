@@ -180,16 +180,16 @@ WP_CLI::add_command('verify-performance', function () {
     /* PERF-06 : lectures répétées mémorisées, invalidées à la moindre écriture. */
     $sections['PERF-06'] = function () use ($check) {
         global $wpdb;
-        Psc_School_Years::flush_cache();
-        $a = Psc_School_Years::active();
+        Psc_School_Year::flush_cache();
+        $a = Psc_School_Year::administrative();
         $q = $wpdb->num_queries;
-        for ($i = 0; $i < 5; $i++) Psc_School_Years::active();
+        for ($i = 0; $i < 5; $i++) Psc_School_Year::administrative();
         $check($wpdb->num_queries === $q, 'PERF-06 : année active relue (' . ($wpdb->num_queries - $q) . ' requêtes)');
         if ($a) {
             // Une écriture sur la table (même en SQL direct) invalide la lecture.
             $wpdb->query($wpdb->prepare('UPDATE ' . psc_table('school_years') . ' SET date_fin = date_fin WHERE id = %d', (int) $a->id));
             $q = $wpdb->num_queries;
-            Psc_School_Years::active();
+            Psc_School_Year::administrative();
             $check($wpdb->num_queries === $q + 1, 'PERF-06 : écriture sur school_years sans invalidation');
         }
         $q = $wpdb->num_queries;
@@ -229,7 +229,7 @@ WP_CLI::add_command('verify-performance', function () {
                 $wpdb->delete($t_ch, array('parent_id' => $pid));
                 $wpdb->delete($t_par, array('id' => $pid));
             }
-            $year = Psc_School_Years::get_by_key($year_key);
+            $year = Psc_School_Year::get($year_key);
             if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
             Psc_Planning::flush_cache();
         };

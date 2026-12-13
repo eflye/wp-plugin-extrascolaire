@@ -15,7 +15,7 @@
 export function anneeDeTestPhp(date: string): string {
   return `(function () {
     global $wpdb;
-    $k = Psc_School_Years::key_for_start('${date}');
+    $k = Psc_School_Year::key_for_start('${date}');
     if (Psc_School_Year::get($k)) return;
     $y = (int) substr($k, 0, 4);
     Psc_School_Year::save($k, $y . '-09-01', ($y + 1) . '-07-05', '[]', 48);
@@ -31,8 +31,8 @@ export function anneeDeTestPhp(date: string): string {
 export function purgeAnneeDeTestPhp(date: string): string {
   return `(function () {
     global $wpdb;
-    $k = Psc_School_Years::key_for_start('${date}');
-    $year = Psc_School_Years::get_by_key($k);
+    $k = Psc_School_Year::key_for_start('${date}');
+    $year = Psc_School_Year::get($k);
     if (!$year || $year->statut !== 'archivee') return;
     if ($wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . psc_table('child_school_years') . ' WHERE school_year_id = %d', (int) $year->id))) return;
     Psc_School_Years::delete((int) $year->id);

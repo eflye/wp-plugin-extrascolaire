@@ -76,7 +76,7 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     // patterns des autres familles de test s'appliqueraient à cette
     // semaine lointaine. La config ci-dessous capte ces dates dans une
     // année 'Y-Y+1' où personne d'autre n'a de rythme.
-    $planning_key = Psc_School_Years::key_for_start($semaine_debut);
+    $planning_key = Psc_School_Year::key_for_start($semaine_debut);
 
     $jours = array();
     foreach (psc_service_jour_offsets() as $jour => $offset) {
@@ -155,7 +155,7 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
 
     // Année scolaire "figurante", jamais activée : Psc_Supplier_Orders
     // résout l'année à partir de la semaine demandée
-    // (Psc_School_Years::for_date()) — une année archivée dont les dates
+    // (Psc_School_Year::for_date()) — une année archivée dont les dates
     // couvrent la semaine cible suffit, sans jamais toucher à ce qui est
     // actif pour de vrai sur le site.
     // Une seule ligne porte l'année et son calendrier (4.15.0) : créée
@@ -165,7 +165,7 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     if (is_wp_error($saved)) {
         WP_CLI::error('Création de l\'année scolaire figurante : ' . $saved->get_error_message());
     }
-    $school_year_id = (int) Psc_School_Years::get_by_key($planning_key)->id;
+    $school_year_id = (int) Psc_School_Year::get($planning_key)->id;
     $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => $school_year_id));
     Psc_School_Year::flush_cache();
 

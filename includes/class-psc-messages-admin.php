@@ -283,7 +283,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
         $status = isset($_GET['statut']) ? sanitize_key(wp_unslash($_GET['statut'])) : '';
         $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash($_GET['s'])) : '';
         $messages = Psc_Messages::query(array('statut' => $status, 'search' => $search, 'limit' => 100));
-        $year = Psc_School_Years::active();
+        $year = Psc_School_Year::administrative();
         $summary = array('sent' => 0, 'rate' => 0, 'families' => 0, 'invalid' => 0);
         if ($year) {
             $start = $year->date_debut . ' 00:00:00';
@@ -335,7 +335,7 @@ class Psc_Messages_Admin extends Psc_Admin_Base {
 
     public static function children_label($family_id) {
         global $wpdb;
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT c.prenom,cy.classe FROM ' . psc_table('children') . ' c LEFT JOIN ' . psc_table('child_school_years') . ' cy ON cy.child_id=c.id AND cy.school_year_id=%d WHERE c.parent_id=%d AND cy.statut=%s ORDER BY c.prenom', Psc_School_Years::active_id(), $family_id, 'inscrit'));
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT c.prenom,cy.classe FROM ' . psc_table('children') . ' c LEFT JOIN ' . psc_table('child_school_years') . ' cy ON cy.child_id=c.id AND cy.school_year_id=%d WHERE c.parent_id=%d AND cy.statut=%s ORDER BY c.prenom', Psc_School_Year::administrative_id(), $family_id, 'inscrit'));
         return implode(', ', array_map(function ($r) { return $r->prenom . ($r->classe ? ' (' . $r->classe . ')' : ''); }, $rows));
     }
 }

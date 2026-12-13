@@ -47,7 +47,7 @@ WP_CLI::add_command('verify-document-writes', function () {
     $t_child  = psc_table('children');
     $t_cy     = psc_table('child_school_years');
     $t_req    = psc_table('requests');
-    $original = Psc_School_Years::active_id();
+    $original = Psc_School_Year::administrative_id();
     $base     = psc_private_path(Psc_Assurances::BASE);
     $req_ids  = array();
 
@@ -66,7 +66,7 @@ WP_CLI::add_command('verify-document-writes', function () {
         }
         foreach ($labels as $label) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_years WHERE year_key = %s", $label)) as $id) {
-                if ((int) $id === (int) Psc_School_Years::active_id()) {
+                if ((int) $id === (int) Psc_School_Year::administrative_id()) {
                     $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => (int) $id));
                 }
                 $wpdb->delete($t_cy, array('school_year_id' => (int) $id));

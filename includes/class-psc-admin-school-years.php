@@ -97,7 +97,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         $from_year_id = psc_post_int('from_year_id');
         $to_year_id   = psc_post_int('to_year_id');
         if (!$from_year_id || !$to_year_id || $from_year_id === $to_year_id
-            || !Psc_School_Years::get($from_year_id) || !Psc_School_Years::get($to_year_id)) {
+            || !Psc_School_Year::get_by_id($from_year_id) || !Psc_School_Year::get_by_id($to_year_id)) {
             self::redirect_years('invalid');
         }
 
@@ -212,7 +212,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         if (is_wp_error($updated)) {
             self::redirect_years($updated->get_error_code() === 'invalid' ? 'year_config_invalid' : $updated->get_error_code());
         }
-        $result = Psc_School_Year::save(Psc_School_Years::key_for_start($start), $start, $end, wp_json_encode($ranges), $lock);
+        $result = Psc_School_Year::save(Psc_School_Year::key_for_start($start), $start, $end, wp_json_encode($ranges), $lock);
         if (is_wp_error($result)) {
             self::redirect_years($result->get_error_code() === 'psc_year_save' ? 'year_config_failed' : 'year_config_invalid');
         }
@@ -259,7 +259,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
     }
 
     public static function page_school_years() {        if (!current_user_can('psc_manage_config')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
-        $years = Psc_School_Years::all();
+        $years = Psc_School_Year::all();
 
         // Une seule année par rentrée : une candidate est « déjà créée » dès
         // que sa rentrée a une année, même aux dates légèrement différentes.
@@ -269,7 +269,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
         }
         $candidates = Psc_School_Calendar::candidate_school_years();
         foreach ($candidates as &$c) {
-            $c['exists'] = isset($existing_keys[Psc_School_Years::key_for_start($c['date_debut'])]);
+            $c['exists'] = isset($existing_keys[Psc_School_Year::key_for_start($c['date_debut'])]);
         }
         unset($c);
 
@@ -306,8 +306,8 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
     public static function page_passage_annee() {
         if (!current_user_can('psc_manage_config')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
         $staged = Psc_School_Years::staged_promotion();
-        $from_year = $staged ? Psc_School_Years::get($staged['from_year_id']) : null;
-        $to_year   = $staged ? Psc_School_Years::get($staged['to_year_id']) : null;
+        $from_year = $staged ? Psc_School_Year::get_by_id($staged['from_year_id']) : null;
+        $to_year   = $staged ? Psc_School_Year::get_by_id($staged['to_year_id']) : null;
         $plan      = $staged ? $staged['plan'] : array();
         $classe_options = Psc_School_Years::classe_options();
         $choix_requis   = isset($_GET['psc_msg']) && sanitize_key(wp_unslash($_GET['psc_msg'])) === 'promotion_choix_requis'; // phpcs:ignore WordPress.Security.NonceVerification

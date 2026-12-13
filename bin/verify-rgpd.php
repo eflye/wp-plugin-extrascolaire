@@ -332,7 +332,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $wpdb->update($t_par, array('adresse' => 'AdresseTitulaire' . $tag), array('id' => $fam_h));
         $child_h = $make_child($fam_h, 'Exp' . $tag);
         $wpdb->update($t_child, array('food_allergy_signal' => 1), array('id' => $child_h));
-        $year_h = Psc_School_Years::active_id();
+        $year_h = Psc_School_Year::administrative_id();
         if ($year_h) Psc_School_Years::enroll($child_h, $year_h, 'CE2', 'inscrit', current_time('mysql'));
         $wpdb->insert(psc_table('attendance'), array('child_id' => $child_h, 'jour_date' => '1990-03-05', 'service' => 'GM', 'present' => 1, 'arrival_time' => '07:45:00', 'pointed_at' => '1990-03-05 07:45:00'));
         $now_mysql = current_time('mysql');

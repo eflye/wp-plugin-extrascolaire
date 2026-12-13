@@ -698,7 +698,7 @@ class Psc_Sidscm {
 
         $t_child = psc_table('children');
         // Enfants inscrits à l'année de la semaine affichée.
-        $year_id = Psc_School_Years::id_for_date(reset($open_days));
+        $year_id = Psc_School_Year::id_for_date(reset($open_days));
         $children = $wpdb->get_results("SELECT c.* FROM $t_child c WHERE " . Psc_School_Years::inscrit_sql('c.id', $year_id) . ' ORDER BY c.nom, c.prenom');
         if (empty($children)) return $empty;
 
@@ -1079,7 +1079,7 @@ class Psc_Sidscm {
         $column = self::time_column($service);
         if ($column === null) $time = '';
 
-        $year_id = Psc_School_Years::id_for_date($date);
+        $year_id = Psc_School_Year::id_for_date($date);
         $child_ids = array_map('intval', (array) $wpdb->get_col("SELECT c.id FROM $t_child c WHERE " . Psc_School_Years::inscrit_sql('c.id', $year_id)));
         if (!$child_ids) return array();
 

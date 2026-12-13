@@ -71,7 +71,7 @@ WP_CLI::add_command('verify-channel-contracts', function () {
             $wpdb->delete($t_par, array('id' => $pid));
         }
         $wpdb->query($wpdb->prepare('DELETE FROM ' . psc_table('service_closures') . ' WHERE jour_date LIKE %s', '2087-%'));
-        $year = Psc_School_Years::get_by_key('2087-2088');
+        $year = Psc_School_Year::get('2087-2088');
         if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
         Psc_Planning::flush_cache();
     };

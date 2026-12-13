@@ -130,7 +130,7 @@ WP_CLI::add_command('seed-sidscm', function () {
     }
     // L'écran des intervenants liste les enfants inscrits à l'année de la
     // semaine affichée (le statut est porté par l'année depuis 4.15.0).
-    $week_year_id = Psc_School_Years::id_for_date(current_time('Y-m-d')) ?: (int) $year->id;
+    $week_year_id = Psc_School_Year::id_for_date(current_time('Y-m-d')) ?: (int) $year->id;
     Psc_School_Years::enroll($enfant_a_id, $week_year_id, 'CE1');
     Psc_School_Years::enroll($enfant_b_id, $week_year_id, 'CM1');    // Le même calcul que Psc_Sidscm::ajax_data() : la seed et l'écran
     // voient toujours les mêmes jours, vacances/fériés compris.

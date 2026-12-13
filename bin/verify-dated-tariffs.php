@@ -56,7 +56,7 @@ WP_CLI::add_command('verify-dated-tariffs', function () {
         // Grille d'origine, à l'identique.
         $wpdb->query("DELETE FROM $t_tar");
         foreach ($saved_tarifs as $row) $wpdb->insert($t_tar, $row);
-        $year = Psc_School_Years::get_by_key('2091-2092');
+        $year = Psc_School_Year::get('2091-2092');
         if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
         Psc_Tarifs::flush_cache();
         Psc_Planning::flush_cache();

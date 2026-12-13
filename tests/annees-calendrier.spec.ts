@@ -39,7 +39,7 @@ const CLEANUP = `
   global $wpdb;
   $wpdb->query("DELETE FROM {$wpdb->prefix}psc_school_calendar WHERE jour_date BETWEEN '2079-06-01' AND '2082-08-31'");
   foreach (array('2079-2080', '2081-2082') as $k) {
-    $y = Psc_School_Years::get_by_key($k);
+    $y = Psc_School_Year::get($k);
     if ($y && $y->statut !== 'active') Psc_School_Years::delete((int) $y->id);
     $wpdb->delete($wpdb->prefix . 'psc_holidays', array('year_key' => $k));
   }`;
@@ -163,11 +163,11 @@ test.describe.serial('année scolaire : calendrier et historique', () => {
   test('historique : l’année active ne s’archive pas', async ({ page }) => {
     await loginAsAdmin(page);
     await page.goto(HISTORIQUE);
-    const activeId = wpEval('echo Psc_School_Years::active_id();');
-    const preparationId = wpEval("echo (int) Psc_School_Years::get_by_key('2081-2082')->id;");
+    const activeId = wpEval('echo Psc_School_Year::administrative_id();');
+    const preparationId = wpEval("echo (int) Psc_School_Year::get('2081-2082')->id;");
     await expect(page.getByTestId(`year-archive-${activeId}`)).toHaveCount(0);
     await expect(page.getByTestId(`year-archive-${preparationId}`)).toBeVisible();
-    expect(wpEval('$r = Psc_School_Years::archive(Psc_School_Years::active_id()); echo is_wp_error($r) ? $r->get_error_code() : "ok";')).toBe('active_year_archive');
+    expect(wpEval('$r = Psc_School_Years::archive(Psc_School_Year::administrative_id()); echo is_wp_error($r) ? $r->get_error_code() : "ok";')).toBe('active_year_archive');
   });
 
   test('historique : jour férié hors de l’année refusé, fichier .ics refusé avec son motif', async ({ page }) => {

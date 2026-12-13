@@ -123,7 +123,7 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
             self::parent_form_redirect(Psc_Assurances::upload_error_notice($file_check));
         }
 
-        $year_id = Psc_School_Years::active_id();
+        $year_id = Psc_School_Year::administrative_id();
         if (!$year_id) self::parent_form_redirect('child_no_year');
 
         global $wpdb;

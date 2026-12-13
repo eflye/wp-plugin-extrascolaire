@@ -73,7 +73,7 @@ WP_CLI::add_command('verify-open-day', function () {
             $wpdb->delete($t_par, array('id' => $pid));
         }
         $wpdb->query("DELETE FROM $t_cal WHERE jour_date BETWEEN '2077-08-01' AND '2078-08-31'");
-        $year = Psc_School_Years::get_by_key($year_key);
+        $year = Psc_School_Year::get($year_key);
         if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
         $wpdb->delete(psc_table('holidays'), array('year_key' => $year_key));
         $flush();

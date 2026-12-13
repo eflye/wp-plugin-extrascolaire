@@ -106,7 +106,7 @@ WP_CLI::add_command('verify-document-versions', function () {
             }
             $wpdb->delete(psc_table('parents'), array('id' => $parent_id));
         }
-        $year = Psc_School_Years::get_by_key('2093-2094');
+        $year = Psc_School_Year::get('2093-2094');
         if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
         foreach ($attachments as $id) wp_delete_attachment($id, true);
         update_option($option, $saved_option);

@@ -6,8 +6,9 @@ if (!defined('ABSPATH')) exit;
  *
  * L'unité du portail est l'ANNÉE scolaire — plus aucune notion de trimestre.
  * Depuis 4.15.0, l'année est une seule ligne de psc_school_years, qui porte
- * à la fois le dossier (statut, inscriptions des enfants, cf.
- * Psc_School_Years) et le calendrier lu ici :
+ * à la fois le dossier (statut) et le calendrier. Cette classe est la
+ * seule à lire et écrire cette ligne (ANN-17) ; Psc_School_Years ne garde
+ * que les inscriptions enfant × année et le passage d'année. Colonnes :
  *  - year_key         '2026-2027' (clé unique, format rentrée-année)
  *  - date_debut/fin   exposées ici sous les noms date_start / date_end
  *  - vacation_ranges  JSON [[start, end], …] — vacances de la mairie
@@ -25,12 +26,15 @@ if (!defined('ABSPATH')) exit;
  *
  * Deux règles de sélection, et deux seulement :
  *  - l'année administrative (dossier, classes, enfants inscrits) est celle
- *    au statut 'active' (Psc_School_Years::active()) ;
+ *    au statut 'active' (administrative()) ;
  *  - l'année d'une date (planning, facturation) est celle dont les dates la
- *    couvrent, sinon celle que désigne sa rentrée (year_key_for_date()).
- *    L'année « courante » du planning (active() ci-dessous) est celle qui
- *    couvre aujourd'hui, sinon la plus récente : en juillet, une famille
- *    déclare déjà le rythme de la rentrée.
+ *    couvrent (for_date(), sans repli), sinon l'année « courante » du
+ *    planning (year_key_for_date(), id_for_date()). Celle-ci (active()
+ *    ci-dessous) est celle qui couvre aujourd'hui, sinon la plus récente :
+ *    en juillet, une famille déclare déjà le rythme de la rentrée.
+ *
+ * La rentrée d'une date suit une seule règle, rentree_year() : août
+ * appartient à l'année qui commence (COH-11).
  */
 class Psc_School_Year {
 
@@ -51,9 +55,16 @@ class Psc_School_Year {
 
     /* ---------------- Lectures ---------------- */
 
+    /**
+     * Toutes les années, de la plus récente à la plus ancienne. Seule
+     * lecture de la table (ANN-17) : les autres lectures de la ligne d'année
+     * s'y résolvent. Le cache est vidé à toute écriture sur la table, même
+     * en SQL direct (Psc_School_Years::on_table_write()).
+     */
     public static function all() {
         if (self::$all_cache === null) {
             global $wpdb;
+            self::watch();
             $rows = $wpdb->get_results(
                 'SELECT *, date_debut AS date_start, date_fin AS date_end FROM ' . psc_table('school_years') . ' ORDER BY date_debut DESC'
             );
@@ -62,7 +73,15 @@ class Psc_School_Year {
         return self::$all_cache;
     }
 
-    /** Configuration d'une année par sa clé ('2026-2027'), ou null. */
+    /** Branche l'invalidation du cache sur les écritures de la table (une fois). */
+    private static function watch() {
+        static $done = false;
+        if ($done) return;
+        $done = true;
+        Psc_School_Years::on_table_write(array(psc_table('school_years')), array(__CLASS__, 'flush_cache'));
+    }
+
+    /** Année par sa clé ('2026-2027'), ou null. */
     public static function get($year_key) {
         $year_key = self::sanitize_key($year_key);
         if ($year_key === '') return null;
@@ -70,6 +89,35 @@ class Psc_School_Year {
             if ($row->year_key === $year_key) return $row;
         }
         return null;
+    }
+
+    /** Année par son identifiant, ou null. */
+    public static function get_by_id($id) {
+        $id = absint($id);
+        if (!$id) return null;
+        foreach (self::all() as $row) {
+            if ((int) $row->id === $id) return $row;
+        }
+        return null;
+    }
+
+    /**
+     * Année administrative : celle au statut 'active' (dossier, classes,
+     * enfants inscrits, assurances), ou null (installation neuve). Une seule
+     * à la fois (activate()) ; la plus récemment créée l'emporterait sinon.
+     */
+    public static function administrative() {
+        $found = null;
+        foreach (self::all() as $row) {
+            if ($row->statut === 'active' && (!$found || (int) $row->id > (int) $found->id)) $found = $row;
+        }
+        return $found;
+    }
+
+    /** Identifiant de l'année administrative, 0 sans année active. */
+    public static function administrative_id() {
+        $row = self::administrative();
+        return $row ? (int) $row->id : 0;
     }
 
     /**
@@ -88,25 +136,48 @@ class Psc_School_Year {
         return $rows ? $rows[0] : null;
     }
 
-    /** Configuration couvrant une date (date_start <= date <= date_end), sinon l'année active. */
+    /**
+     * Année dont les dates couvrent la date (date_start <= date <=
+     * date_end), ou null : aucun repli implicite, chaque appelant choisit le
+     * sien (année courante du planning, année administrative).
+     */
     public static function for_date($date) {
         $date = psc_valid_date($date);
-        if (!$date) return self::active();
+        if (!$date) return null;
         foreach (self::all() as $row) {
             if ($row->date_start <= $date && $row->date_end >= $date) return $row;
         }
-        return self::active();
+        return null;
     }
 
     /**
-     * Clé d'année d'une date : la config couvrante si elle existe, sinon la
-     * clé déduite de l'année de rentrée (une date de mars 2027 → '2026-2027').
-     * La dérivation garantit qu'une date hors config retrouve quand même
-     * ses patterns (la migration crée une config par année historisée).
+     * Identifiant de l'année couvrant une date (planning, facturation),
+     * sinon de l'année courante du planning (active()) ; 0 sans aucune
+     * année enregistrée.
+     */
+    public static function id_for_date($date) {
+        $row = self::for_date($date) ?: self::active();
+        return $row ? (int) $row->id : 0;
+    }
+
+    /**
+     * Clé d'année d'une date : l'année couvrante, sinon l'année courante du
+     * planning (active()), sinon — aucune année enregistrée — la clé de sa
+     * rentrée (une date de mars 2027 → '2026-2027').
      */
     public static function year_key_for_date($date) {
-        $row = self::for_date($date);
-        return $row ? $row->year_key : Psc_School_Years::key_for_start($date);
+        $row = self::for_date($date) ?: self::active();
+        return $row ? $row->year_key : self::key_for_start($date);
+    }
+
+    /**
+     * Clé d'une année d'après sa date de début : '2026-2027' pour une
+     * rentrée entre août 2026 et juillet 2027 (rentree_year()), '' pour une
+     * date invalide.
+     */
+    public static function key_for_start($date_debut) {
+        $y = self::rentree_year($date_debut);
+        return $y ? $y . '-' . ($y + 1) : '';
     }
 
     /** Normalise une clé d'année ('2026-2027') ou retourne ''. */
@@ -428,7 +499,7 @@ class Psc_School_Year {
         }
         // La clé nomme la rentrée : des dates d'une autre rentrée
         // désigneraient une autre année.
-        if (Psc_School_Years::key_for_start($date_start) !== $year_key) {
+        if (Psc_School_Year::key_for_start($date_start) !== $year_key) {
             return new WP_Error('year_key_mismatch', __('La date de début ne correspond pas à cette année scolaire.', 'periscolaire-registration'));
         }
 

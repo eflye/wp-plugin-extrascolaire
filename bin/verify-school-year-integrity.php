@@ -37,13 +37,13 @@ WP_CLI::add_command('verify-school-year-integrity', function () {
     $t_child  = psc_table('children');
     $labels   = array('2091-2092', '2092-2093');
     $email    = 'verify-school-year@example.invalid';
-    $original = Psc_School_Years::active_id();
+    $original = Psc_School_Year::administrative_id();
 
     $purge = function () use ($wpdb, $labels, $t_years, $t_cy, $t_parent, $t_child, $email, $original) {
         if ($original) Psc_School_Years::activate($original);
         foreach ($labels as $label) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_years WHERE year_key = %s", $label)) as $id) {
-                if ((int) $id === (int) Psc_School_Years::active_id()) {
+                if ((int) $id === (int) Psc_School_Year::administrative_id()) {
                     $wpdb->update($t_years, array('statut' => 'archivee'), array('id' => (int) $id));
                 }
                 $wpdb->delete($t_cy, array('school_year_id' => (int) $id));
@@ -128,7 +128,7 @@ WP_CLI::add_command('verify-school-year-integrity', function () {
         $purge();
     }
 
-    $check(Psc_School_Years::active_id() === $original, 'année active d’origine non restaurée');
+    $check(Psc_School_Year::administrative_id() === $original, 'année active d’origine non restaurée');
 
     if ($failures) {
         foreach ($failures as $failure) WP_CLI::warning($failure);

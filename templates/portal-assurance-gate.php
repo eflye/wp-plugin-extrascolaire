@@ -4,7 +4,7 @@
 <p><?php esc_html_e('Déposez son justificatif d’assurance scolaire pour l’année en cours.', 'periscolaire-registration'); ?></p>
 <p><?php echo Psc_Assurances::manual_review() ? esc_html__('Son calendrier sera accessible après validation du justificatif par la mairie.', 'periscolaire-registration') : esc_html__('Son calendrier sera accessible dès que le justificatif aura été déposé.', 'periscolaire-registration'); ?></p>
 <?php foreach ($psc_blocked_children as $child):
-    $doc = Psc_School_Years::enrollment($child->id, Psc_School_Years::active_id());
+    $doc = Psc_School_Years::enrollment($child->id, Psc_School_Year::administrative_id());
     $status = Psc_Assurances::status($doc);
 ?>
 <article class="psc-assurance-card" data-assurance-child="<?php echo (int) $child->id; ?>"<?php echo (int) $child->id === (int) $psc_active_child_id ? '' : ' hidden'; ?>>

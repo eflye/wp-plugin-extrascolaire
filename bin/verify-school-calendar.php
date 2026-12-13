@@ -80,7 +80,7 @@ WP_CLI::add_command('verify-school-calendar', function () {
                 $wpdb->delete($t_par, array('id' => $pid));
             }
             $wpdb->query("DELETE FROM $t_cal WHERE jour_date BETWEEN '2085-09-01' AND '2086-07-31'");
-            $year = Psc_School_Years::get_by_key($year_key);
+            $year = Psc_School_Year::get($year_key);
             if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
             Psc_School_Calendar::flush_closed_cache();
             Psc_Planning::flush_cache();
@@ -235,7 +235,7 @@ WP_CLI::add_command('verify-school-calendar', function () {
         $year_key = '2081-2082';
         $cleanup = function () use ($wpdb, $t_cal, $year_key) {
             $wpdb->query("DELETE FROM $t_cal WHERE jour_date BETWEEN '2081-08-01' AND '2082-08-31'");
-            $year = Psc_School_Years::get_by_key($year_key);
+            $year = Psc_School_Year::get($year_key);
             if ($year && $year->statut !== 'active') Psc_School_Years::delete((int) $year->id);
             $wpdb->delete(psc_table('holidays'), array('year_key' => $year_key));
             Psc_School_Calendar::flush_closed_cache();

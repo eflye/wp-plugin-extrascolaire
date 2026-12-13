@@ -14,8 +14,8 @@
  * Contrairement à bin/seed-supplier-order.php, ce seed active
  * délibérément son année "A" (Psc_School_Years::activate()) : le passage
  * d'année et la réinscription lisent tous les deux l'année ACTIVE du site
- * (Psc_School_Years::active() / classe_for() par défaut), il n'existe pas
- * d'équivalent de Psc_School_Years::for_date() pour ces deux parcours —
+ * (Psc_School_Year::administrative() / classe_for() par défaut), il n'existe pas
+ * d'équivalent de Psc_School_Year::for_date() pour ces deux parcours —
  * cf. le commentaire de Psc_Supplier_Orders::compute_counts() pour le cas
  * où une résolution non-active était possible.
  *
@@ -96,7 +96,7 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
     }
 
     foreach (array($config['year_a_debut'], $config['year_b_debut']) as $debut) {
-        $old_year_ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM $t_years WHERE year_key = %s", Psc_School_Years::key_for_start($debut)));
+        $old_year_ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM $t_years WHERE year_key = %s", Psc_School_Year::key_for_start($debut)));
         foreach ($old_year_ids as $year_id) {
             $wpdb->delete($t_cy, array('school_year_id' => $year_id), array('%d'));
             $wpdb->delete($t_years, array('id' => $year_id), array('%d'));
@@ -118,8 +118,8 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
     Psc_School_Years::activate($year_a_id);
 
     $year_b_id = Psc_School_Years::create($config['year_b_debut'], $config['year_b_fin']);
-    $config['year_a_label'] = Psc_School_Years::key_for_start($config['year_a_debut']);
-    $config['year_b_label'] = Psc_School_Years::key_for_start($config['year_b_debut']);
+    $config['year_a_label'] = Psc_School_Year::key_for_start($config['year_a_debut']);
+    $config['year_b_label'] = Psc_School_Year::key_for_start($config['year_b_debut']);
     if (is_wp_error($year_b_id)) {
         WP_CLI::error('Création de l\'année B : ' . $year_b_id->get_error_message());
     }
