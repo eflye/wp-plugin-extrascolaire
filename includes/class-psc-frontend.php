@@ -128,6 +128,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
         self::disable_wp_emoji();
         wp_enqueue_style('psc-frontend', PSC_URL . 'assets/css/frontend.css', array(), PSC_VERSION);
+        // Bascule des espaces (Psc_Espaces), y compris dans le bandeau du thème.
+        wp_enqueue_style('psc-espaces', PSC_URL . 'assets/css/espaces.css', array(), PSC_VERSION);
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.
         wp_enqueue_script('psc-ajax', PSC_URL . 'assets/js/psc-ajax.js', array(), PSC_VERSION, true);

@@ -101,7 +101,10 @@ class Psc_Sidscm {
         return psc_shortcode_page_id('periscolaire_sidscm', 'psc_sidscm_page_id');
     }
 
-    /** URL de la page "Accès intervenants", ou l'accueil du site si introuvable. */
+    /**
+     * URL de la page "Accès intervenants", ou l'accueil du site si
+     * introuvable (la bascule des espaces teste page_id() avant).
+     */
     public static function page_url() {
         $id = self::page_id();
         return $id ? get_permalink($id) : home_url('/');
@@ -159,6 +162,8 @@ class Psc_Sidscm {
         // Police auto-hébergée (Public Sans), commune avec le portail.
         wp_enqueue_style('psc-fonts', PSC_URL . 'assets/css/fonts.css', array(), PSC_VERSION);
         wp_enqueue_style('psc-sidscm', PSC_URL . 'assets/css/sidscm.css', array('psc-fonts'), PSC_VERSION);
+        // Bandeau et bascule des espaces de l'écran de code (Psc_Espaces).
+        wp_enqueue_style('psc-espaces', PSC_URL . 'assets/css/espaces.css', array(), PSC_VERSION);
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.
         wp_enqueue_script('psc-ajax', PSC_URL . 'assets/js/psc-ajax.js', array(), PSC_VERSION, true);

@@ -4,14 +4,8 @@
   <div class="psc-sidscm-lock-screen" id="psc-sidscm-lock" data-testid="sidscm-lock">
     <div class="psc-sidscm-lock-inner">
 
-      <div class="psc-sidscm-lock-masthead">
-        <div class="psc-sidscm-lock-brand-eyebrow"><?php esc_html_e('Service périscolaire', 'periscolaire-registration'); ?></div>
-        <div class="psc-sidscm-lock-nav">
-          <a href="<?php echo esc_url(Psc_Mailer::form_page_url()); ?>" class="psc-sidscm-lock-nav-link" data-testid="sidscm-nav-familles"><?php esc_html_e('Espace familles', 'periscolaire-registration'); ?></a>
-          <div class="psc-sidscm-lock-nav-active" data-testid="sidscm-nav-intervenants"><?php esc_html_e('Espace intervenants', 'periscolaire-registration'); ?></div>
-        </div>
-      </div>
-      <div class="psc-sidscm-lock-hairline"><span class="line"></span><span class="dot"></span><span class="line"></span></div>
+      <?php // Bandeau et bascule des espaces : gabarit partiel commun (INT-13). ?>
+      <?php Psc_Espaces::render('intervenants', true); ?>
 
       <div class="psc-sidscm-lock-card-wrap">
         <div class="psc-sidscm-lock-card">

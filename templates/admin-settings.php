@@ -575,7 +575,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   <p class="description">
     <?php echo wp_kses(sprintf(
         /* translators: %s: shortcode, e.g. [periscolaire_sidscm] */
-        __('Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché sur la page famille. Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'),
+        __('Page WordPress contenant le shortcode %s, vers laquelle pointe le lien « Espace intervenants » affiché en haut de la page famille, avant comme après connexion (le lien est masqué tant qu’aucune page n’est trouvée). Laissez sur détection automatique si une seule page utilise ce shortcode.', 'periscolaire-registration'),
         '<code>[periscolaire_sidscm]</code>'
     ), array('code' => array())); ?>
   </p>
