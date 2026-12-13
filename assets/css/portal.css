@@ -1141,8 +1141,10 @@ a.psc-portal-switch-link:focus-visible {
 
 /* ---- Notices / toast : mêmes classes que frontend.css (comportement JS
    partagé), recolorées pour s'accorder à la palette du portail. ---- */
-.psc-portal .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
-.psc-portal .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
+.psc-portal .psc-notice-ok,
+.psc-guest .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
+.psc-portal .psc-notice-err,
+.psc-guest .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
 .psc-portal .psc-toast-close:hover { background: rgba(0, 0, 0, 0.08); }
 
 /* ---- Responsive : la sidebar bascule en barre horizontale sous 900px
@@ -1574,7 +1576,8 @@ a.psc-portal-switch-link:focus-visible {
     min-width: 0;
     font-size: 12px;
 }
-.psc-wizard-remove-btn {
+.psc-wizard-remove-btn,
+.psc-wizard-remove-pickup-btn {
     background: none;
     border: none;
     color: var(--psc-stone);
@@ -1612,16 +1615,6 @@ a.psc-portal-switch-link:focus-visible {
     cursor: pointer;
 }
 .psc-wizard-add-pickup-btn:disabled { opacity: 0.4; cursor: default; }
-.psc-wizard-remove-pickup-btn {
-    background: none;
-    border: none;
-    color: var(--psc-stone);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-decoration: underline;
-    cursor: pointer;
-    white-space: nowrap;
-}
 
 .psc-wizard-payment-cards { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
 .psc-wizard-payment-card {
@@ -1684,18 +1677,8 @@ a.psc-portal-switch-link:focus-visible {
     margin: 20px 0 0;
 }
 
-/* Champ piège anti-robot : masqué visuellement sans display:none. */
-.psc-guest .psc-hp {
-    position: absolute;
-    left: -9999px;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-}
-
-/* Notices / toast : mêmes classes que frontend.css, recolorées. */
-.psc-guest .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
-.psc-guest .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
+/* Toast et erreurs : mêmes classes que frontend.css, recolorées (notices
+   avec celles du portail). */
 .psc-guest .psc-toast-close:hover { background: rgba(0, 0, 0, 0.08); }
 .psc-guest .psc-error { display: block; font-size: 0.75em; color: #b32d2e; margin-top: 4px; line-height: 1.3; }
 
