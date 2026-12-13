@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Call to function is_array\(\) with list\<mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: includes/class-psc-admin-audit.php
-
-		-
 			message: '#^Call to function method_exists\(\) with ZipArchive and ''setCompressionIndex'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1

@@ -31,7 +31,7 @@ class Psc_Audit {
     public static function init() {
         add_action('admin_init', array(__CLASS__, 'capture_generic'), 0);
         add_action('shutdown', array(__CLASS__, 'finalize_generic'));
-        add_action('psc_purge_audit_log', array(__CLASS__, 'purge_expired'), 10, 0);
+        add_action('psc_purge_audit_log', array(__CLASS__, 'run_daily_purge'), 10, 0);
         self::ensure_crons();
     }
 
@@ -513,8 +513,13 @@ class Psc_Audit {
     /* Conservation, suppression, oubli (étape 6)                          */
     /* ------------------------------------------------------------------ */
 
+    /** Tâche quotidienne psc_purge_audit_log : une action ne renvoie rien. */
+    public static function run_daily_purge() {
+        self::purge_expired();
+    }
+
     /**
-     * Purge quotidienne (P1-11, tâche psc_purge_audit_log) : chaque ligne plus vieille que la durée de
+     * Purge quotidienne (P1-11) : chaque ligne plus vieille que la durée de
      * rétention de SON niveau (options psc_audit_retention_{niveau}, cf.
      * psc_audit_retention_days()) est vidée de son contenu — acteur,
      * résumé, détails, IP, identifiants de famille, d'enfant et d'objet —
