@@ -322,68 +322,44 @@ class Psc_Sidscm {
         return max(0, min(self::SESSION_TTL, $opened + self::SESSION_MAX_LIFETIME - (int) $now));
     }
 
+    /**
+     * Intervenant authentifié par sa session ($token) ou, au
+     * déverrouillage seulement, par son identifiant et son code. Seuls
+     * les intervenants nommés du registre ouvrent l'écran : l'ancien code
+     * partagé a disparu (SAU-10).
+     *
+     * @return array{id: string, nom: string}|false
+     */
     private static function authenticate($token, $id, $code) {
         if ($token !== '') {
             $actor = get_transient(self::session_key($token));
-            // Une session ouverte avec l'ancien code partagé n'a pas d'id :
-            // elle vaut tant qu'aucune identité individuelle n'est
-            // configurée, comme le code lui-même (cf. ci-dessous). Exiger
-            // un id refusait toute requête après le déverrouillage.
-            // Elle meurt aussi quand le code partagé change ou est effacé.
-            $legacy_ok = is_array($actor) && array_key_exists('id', $actor) && $actor['id'] === null && !self::intervenants()
-                && self::shared_code_fingerprint() !== '' && hash_equals(self::shared_code_fingerprint(), (string) ($actor['code_fp'] ?? ''));
             // Le registre est revérifié à chaque appel (SEC-03) : un
-            // intervenant désactivé ou expiré perd sa session
-            // tout de suite, pas au bout de 8 h.
+            // intervenant désactivé ou expiré perd sa session tout de
+            // suite, pas au bout de 8 h. Une session sans identifiant
+            // (ancien code partagé) n'ouvre plus rien.
             $row = is_array($actor) && !empty($actor['id']) ? self::find_active_intervenant($actor['id']) : null;
             // Durée de vie absolue (SAU-10) : le renouvellement à chaque
             // appel ne prolonge jamais une session au-delà de 12 h.
             $ttl = is_array($actor) ? self::session_remaining($actor, time()) : 0;
-            if (is_array($actor) && !empty($actor['nom']) && ($row || $legacy_ok) && $ttl > 0) {
-                if ($row) $actor['nom'] = (string) $row['nom'];
+            if (is_array($actor) && $row && $ttl > 0) {
+                $actor['id'] = (string) $row['id'];
+                $actor['nom'] = (string) $row['nom'];
                 set_transient(self::session_key($token), $actor, $ttl);
                 self::$request_actor = $actor;
                 return $actor;
             }
             if ($actor !== false) delete_transient(self::session_key($token));
         }
-        $rows = self::intervenants();
-        foreach ($rows as $row) {
-            if (!self::is_active($row)) continue;
-            // L'intervenant est désigné (SEC-03) : un code n'est jamais
-            // essayé contre tout le registre. L'écran de déverrouillage
-            // transmet toujours l'identifiant choisi.
-            if ($id === '' || (string) $row['id'] !== $id) continue;
-            if (!empty($row['code_hash']) && wp_check_password($code, $row['code_hash'])) {
-                $actor = array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
-                self::$request_actor = $actor;
-                return $actor;
-            }
-        }
-        // Migration fallback: the legacy shared code is accepted only until
-        // the first individual identity is configured.
-        if (!$rows && self::code_valid($code)) {
-            $actor = array('id' => null, 'nom' => __('écran intervenants (ancien code partagé)', 'periscolaire-registration'), 'code_fp' => self::shared_code_fingerprint());
+        // L'intervenant est désigné (SEC-03) : un code n'est jamais
+        // essayé contre tout le registre. L'écran de déverrouillage
+        // transmet toujours l'identifiant choisi.
+        $row = self::find_active_intervenant($id);
+        if ($row && !empty($row['code_hash']) && wp_check_password((string) $code, $row['code_hash'])) {
+            $actor = array('id' => (string) $row['id'], 'nom' => (string) $row['nom']);
             self::$request_actor = $actor;
             return $actor;
         }
         return false;
-    }
-
-    /** Empreinte du code partagé en vigueur, gardée dans la session ; '' sans code. */
-    private static function shared_code_fingerprint() {
-        $configured = strtoupper(trim((string) get_option('psc_sidscm_access_code', '')));
-        return $configured === '' ? '' : hash_hmac('sha256', $configured, wp_salt('auth'));
-    }
-
-    /**
-     * Aucun code configuré = accès désactivé pour tout le monde (pas de
-     * "code vide accepte tout" par défaut).
-     */
-    protected static function code_valid($submitted) {
-        $configured = trim((string) get_option('psc_sidscm_access_code', ''));
-        if ($configured === '') return false;
-        return hash_equals(strtoupper($configured), strtoupper(trim((string) $submitted)));
     }
 
     /**
@@ -402,7 +378,7 @@ class Psc_Sidscm {
      * ne sert qu'au déverrouillage (ajax_unlock()), seul endroit où les
      * limites d'essais sont vérifiées AVANT le test du code (SAC-01).
      *
-     * @return array{id: string|null, nom: string}|false
+     * @return array{id: string, nom: string}|false
      */
     private static function session_actor() {
         $token = (string) psc_post('session_token');
@@ -415,7 +391,7 @@ class Psc_Sidscm {
      * des limites d'essais du déverrouillage (SAC-01) ; le jeton, tiré au
      * hasard sur 48 caractères, ne se devine pas.
      *
-     * @return array{id: string|null, nom: string}
+     * @return array{id: string, nom: string}
      */
     protected static function require_session() {
         $actor = self::session_actor();
@@ -428,7 +404,7 @@ class Psc_Sidscm {
      * lui, Psc_Audit attribuerait l'action à la session WordPress ou
      * famille ouverte dans le même navigateur.
      *
-     * @param array{id: string|null, nom: string} $actor
+     * @param array{id: string, nom: string} $actor
      */
     private static function audit_actor(array $actor) {
         return array('type' => 'intervenant', 'id' => $actor['id'], 'libelle' => $actor['nom'], 'pour_le_compte_de' => null);

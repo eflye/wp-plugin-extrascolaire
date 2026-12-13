@@ -32,14 +32,6 @@ if (is_array($psc_sidscm_rejected) && $psc_sidscm_rejected) {
         defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
     ), 'error', true, 'sidscm-code-refused');
 }
-if (get_transient('psc_sidscm_shared_rejected_' . get_current_user_id())) {
-    delete_transient('psc_sidscm_shared_rejected_' . get_current_user_id());
-    psc_admin_notice(sprintf(
-        /* translators: %d: longueur minimale du code. */
-        __('Code d’accès partagé refusé : %d caractères minimum. Le code précédent est conservé.', 'periscolaire-registration'),
-        defined('Psc_Sidscm::MIN_CODE_LENGTH') ? (int) Psc_Sidscm::MIN_CODE_LENGTH : 8
-    ), 'error', true, 'sidscm-shared-code-refused');
-}
 ?>
 
 <div class="psc-box" id="psc-tarifs">
@@ -556,7 +548,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
 </tr>
 </table>
 
-<h2><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
+<h2 id="psc-sidscm"><?php esc_html_e('Listes intervenantes SIDSCM', 'periscolaire-registration'); ?></h2>
 <?php $psc_intervenants = class_exists('Psc_Sidscm') ? Psc_Sidscm::intervenants() : array(); ?>
 <p>
   <?php echo wp_kses(sprintf(
@@ -587,28 +579,13 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
   </p>
 </td>
 </tr>
-<?php if (!$psc_intervenants): ?>
-<tr>
-<th scope="row"><label for="psc-sidscm-code"><?php esc_html_e("Code d'accès intervenantes SIDSCM", 'periscolaire-registration'); ?></label></th>
-<td>
-  <input id="psc-sidscm-code" type="text" name="sidscm_access_code" class="regular-text" maxlength="40"
-         value="<?php echo esc_attr(get_option('psc_sidscm_access_code', '')); ?>"
-         placeholder="<?php esc_attr_e('ex : SIDSCM2026', 'periscolaire-registration'); ?>" autocomplete="off"
-         aria-describedby="psc-sidscm-code-help">
-  <p class="description" id="psc-sidscm-code-help">
-    <?php esc_html_e("Ancien code partagé, accepté uniquement tant qu'aucune identité intervenante n'est enregistrée ; il est effacé dès la première. Vide, il n'ouvre rien. Pour retirer l'accès d'un intervenant, décochez Actif sur sa ligne. La comparaison ignore la casse.", 'periscolaire-registration'); ?>
-    <?php
-    /* translators: %d: longueur minimale d'un code d'accès. */
-    echo esc_html(sprintf(__('Un code modifié compte au moins %d caractères.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));
-    ?>
-  </p>
-</td>
-</tr>
-<?php endif; ?>
 <tr>
 <th scope="row"><?php esc_html_e('Identités intervenantes', 'periscolaire-registration'); ?></th>
 <td>
-  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt. Dès qu’une identité est enregistrée, l’ancien code partagé est effacé et n’est plus accepté.', 'periscolaire-registration'); ?></p>
+  <p class="description"><?php esc_html_e('Chaque intervenant dispose d’un identifiant et d’un code individuel : seuls les intervenants actifs ouvrent l’écran. Laisser le code vide conserve le code existant. Pour couper l’accès d’un intervenant, même en urgence, décochez « Actif » et enregistrez : sa session ouverte tombe aussitôt.', 'periscolaire-registration'); ?></p>
+  <?php if (class_exists('Psc_Sidscm') && !Psc_Sidscm::public_intervenants()): ?>
+  <div class="notice notice-warning inline" data-testid="sidscm-aucun-intervenant"><p><?php esc_html_e('Aucun intervenant actif : personne ne peut ouvrir l’écran des intervenants. Créez au moins un intervenant ci-dessous.', 'periscolaire-registration'); ?></p></div>
+  <?php endif; ?>
   <p class="description" id="psc-sidscm-code-min"><?php
     /* translators: %d: longueur minimale d'un code intervenant. */
     echo esc_html(sprintf(__('Code individuel : %d caractères minimum.', 'periscolaire-registration'), (int) (defined('Psc_Sidscm::MIN_CODE_LENGTH') ? Psc_Sidscm::MIN_CODE_LENGTH : 8)));

@@ -148,7 +148,7 @@
 
     function unlock(code) {
         var unlocked = false;
-        return ajax('psc_sidscm_unlock', { code: code, intervenant_id: els.intervenantId ? els.intervenantId.value : '' }).then(function (data) {
+        return ajax('psc_sidscm_unlock', { code: code, intervenant_id: els.intervenantId.value }).then(function (data) {
             unlocked = true;
             state.sessionToken = data.session_token || '';
             state.intervenantId = data.intervenant ? data.intervenant.id : '';
@@ -868,10 +868,13 @@
         els.services = document.getElementById('psc-sidscm-services');
         els.content = document.getElementById('psc-sidscm-content');
 
+        // Sans intervenant actif, l'écran n'a pas de formulaire : rien à
+        // déverrouiller.
+        if (!els.codeForm) return;
         els.codeForm.addEventListener('submit', function (e) {
             e.preventDefault();
             var code = els.codeInput.value.trim();
-            if (!code || (els.intervenantId && !els.intervenantId.value)) return;
+            if (!code || !els.intervenantId || !els.intervenantId.value) return;
             unlock(code);
         });
 

@@ -238,19 +238,11 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         update_option('psc_email_confirmation_ttl_days', max(1, min(30, $email_ttl_days)));
     }
 
-    /** Écran des intervenants : code partagé, intervenants nommés, page. */
+    /** Écran des intervenants : intervenants nommés, page. */
     private static function save_sidscm() {
-        $sidscm_code = isset($_POST['sidscm_access_code']) ? mb_substr(trim(sanitize_text_field(wp_unslash($_POST['sidscm_access_code']))), 0, 40) : '';
-        $previous = (string) get_option('psc_sidscm_access_code', '');
-        // Le champ revient à chaque enregistrement : la longueur minimale
-        // (SEC-03) ne vise qu'un code modifié, un ancien code court reste
-        // valable. Vider le champ reste possible.
-        $min = class_exists('Psc_Sidscm') ? Psc_Sidscm::MIN_CODE_LENGTH : 8;
-        if ($sidscm_code !== $previous && $sidscm_code !== '' && mb_strlen($sidscm_code) < $min) {
-            set_transient('psc_sidscm_shared_rejected_' . get_current_user_id(), 1, 5 * MINUTE_IN_SECONDS);
-        } else {
-            update_option('psc_sidscm_access_code', $sidscm_code);
-        }
+        // L'ancien code partagé n'ouvre plus rien (SAU-10) : sa valeur,
+        // gardée en clair, disparaît au premier enregistrement.
+        delete_option('psc_sidscm_access_code');
         if (class_exists('Psc_Sidscm')) {
             $rows = isset($_POST['sidscm_intervenants']) && is_array($_POST['sidscm_intervenants']) ? wp_unslash($_POST['sidscm_intervenants']) : array();
             update_option('psc_sidscm_intervenants', Psc_Sidscm::sanitize_intervenants($rows));
@@ -261,10 +253,6 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             if ($rejected) {
                 set_transient('psc_sidscm_rejected_' . get_current_user_id(), array_values($rejected), 5 * MINUTE_IN_SECONDS);
             }
-            // Dès qu'une identité existe, l'ancien code partagé n'est plus
-            // accepté : effacé, il ne revient pas en silence si toutes les
-            // identités sont supprimées plus tard.
-            if (Psc_Sidscm::intervenants()) update_option('psc_sidscm_access_code', '');
         }
         update_option('psc_sidscm_page_id', psc_post_int('sidscm_page_id', 0));
         update_option('psc_form_page_id', psc_post_int('form_page_id', 0));

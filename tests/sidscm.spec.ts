@@ -35,6 +35,7 @@ import { wp, runSeed } from '../helpers/wp-cli';
 interface SeedResult {
   page_url: string;
   access_code: string;
+  intervenant_id: string;
   enfant_a_id: number;
   enfant_a_prenom: string;
   enfant_b_id: number;
@@ -47,8 +48,8 @@ interface SeedResult {
  * Jeton de session obtenu comme le fait l'écran : seul le déverrouillage
  * accepte le code, les autres appels exigent la session (SAC-01).
  */
-async function openSession(request: APIRequestContext, ajaxUrl: string, nonce: string, code: string): Promise<string> {
-  const resp = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_unlock', nonce, code, intervenant_id: '' } });
+async function openSession(request: APIRequestContext, ajaxUrl: string, nonce: string, data: SeedResult): Promise<string> {
+  const resp = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_unlock', nonce, code: data.access_code, intervenant_id: data.intervenant_id } });
   const body = (await resp.json()) as { success: boolean; data: { session_token?: string } };
   expect(body.success, 'déverrouillage par le code').toBe(true);
   return body.data.session_token as string;
@@ -105,6 +106,7 @@ function attendanceCount(childId: number, date: string, service: string): number
 async function unlock(page: Page, data: SeedResult): Promise<void> {
   await page.goto(data.page_url);
   await expect(page.getByTestId('sidscm-lock')).toBeVisible();
+  await page.getByTestId('sidscm-intervenant-id').selectOption(data.intervenant_id);
   await page.getByTestId('sidscm-code-input').fill(data.access_code);
   await page.getByTestId('sidscm-code-submit').click();
   await expect(page.getByTestId('sidscm-app')).toBeVisible();
@@ -130,9 +132,14 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   await expect(page.getByTestId('sidscm-root')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeVisible();
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
-  // Code partagé seul (aucune identité) : pas de liste, l'intro n'en parle pas (INT-06).
-  await expect(page.getByTestId('sidscm-intervenant-id')).toHaveCount(0);
-  await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Saisissez le code/);
+  // Seuls les intervenants nommés ouvrent l'écran (SAU-10) : l'identité se
+  // choisit d'abord, et un code sans identité n'est pas envoyé.
+  await expect(page.locator('.psc-sidscm-lock-intro')).toHaveText(/^Sélectionnez votre identité/);
+  await expect(page.getByTestId('sidscm-intervenant-id')).toHaveAttribute('required', '');
+  const noIdentity = page.waitForRequest((r) => (r.postData() ?? '').includes('action=psc_sidscm_unlock'), { timeout: 1_500 }).then(() => true, () => false);
+  await page.getByTestId('sidscm-code-input').fill(data.access_code);
+  await page.getByTestId('sidscm-code-submit').click();
+  expect(await noIdentity, 'code envoyé sans identité choisie').toBe(false);
   // Seule la police est partagée avec le portail famille (CSS-10).
   await expect(page.locator('link[href*="periscolaire-registration/assets/css/fonts.css"]')).toHaveCount(1);
   await expect(page.locator('link[href*="periscolaire-registration/assets/css/portal.css"]')).toHaveCount(0);
@@ -140,15 +147,41 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
   // Un seul essai erroné : il alimente le seau partagé des mauvais codes
   // (20/h par IP, tous endpoints confondus, cf. Psc_Sidscm::require_code())
   // — le scénario n'en consomme qu'un pour ne pas entamer le débit.
+  await page.getByTestId('sidscm-intervenant-id').selectOption(data.intervenant_id);
   await page.getByTestId('sidscm-code-input').fill('CODE-FAUX');
   await page.getByTestId('sidscm-code-submit').click();
   await expect(page.getByTestId('sidscm-code-error')).toBeVisible();
   await expect(page.getByTestId('sidscm-app')).toBeHidden();
 
+  await page.getByTestId('sidscm-intervenant-id').selectOption(data.intervenant_id);
   await page.getByTestId('sidscm-code-input').fill(data.access_code);
   await page.getByTestId('sidscm-code-submit').click();
   await expect(page.getByTestId('sidscm-app')).toBeVisible();
   await expect(page.getByTestId('sidscm-lock')).toBeHidden();
+});
+
+// SAU-10 : l'ancien code partagé a disparu. Sans intervenant actif, l'écran
+// le dit et n'offre aucun formulaire ; une valeur restée dans l'ancienne
+// option n'ouvre rien.
+test('sans intervenant actif — aucun formulaire, l’ancien code partagé n’ouvre rien (SAU-10)', async ({ page, request }) => {
+  const data = seed();
+  const saved = wpCliEval(`echo base64_encode(serialize(get_option('psc_sidscm_intervenants', array())));`);
+  try {
+    wpCliEval(`update_option('psc_sidscm_intervenants', array()); update_option('psc_sidscm_access_code', 'ANCIEN-CODE-PARTAGE'); echo 'ok';`);
+    await page.goto(data.page_url);
+    await expect(page.getByTestId('sidscm-no-intervenant')).toHaveText(/aucun intervenant n’est enregistré/);
+    await expect(page.getByTestId('sidscm-code-form')).toHaveCount(0);
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#wpadminbar').analyze();
+    expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
+
+    const nonce = await page.evaluate(() => (window as unknown as { PSC_SIDSCM: { nonce: string } }).PSC_SIDSCM.nonce);
+    const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
+    const resp = await request.post(ajaxUrl, { form: { action: 'psc_sidscm_unlock', nonce, code: 'ANCIEN-CODE-PARTAGE', intervenant_id: '' } });
+    expect(resp.status()).toBe(403);
+    expect(await resp.json()).toEqual({ success: false, data: { code: 'bad_code' } });
+  } finally {
+    wpCliEval(`update_option('psc_sidscm_intervenants', unserialize(base64_decode('${saved}'))); delete_option('psc_sidscm_access_code'); echo 'ok';`);
+  }
 });
 
 // SAU-10 : « Verrouiller » supprime la session côté serveur ; le jeton
@@ -156,6 +189,7 @@ test('déverrouillage — mauvais code refusé, bon code ouvre la feuille de poi
 test('verrouillage — la session est supprimée côté serveur', async ({ page }) => {
   const data = seed();
   await page.goto(data.page_url);
+  await page.getByTestId('sidscm-intervenant-id').selectOption(data.intervenant_id);
   await page.getByTestId('sidscm-code-input').fill(data.access_code);
   const unlocked = page.waitForResponse((r) => r.url().includes('admin-ajax.php') && (r.request().postData() ?? '').includes('action=psc_sidscm_unlock'));
   await page.getByTestId('sidscm-code-submit').click();
@@ -185,6 +219,7 @@ test('déverrouillage — chaque refus du serveur a son message (INT-02)', async
   const answer = async (status: number, body: string) => {
     await page.unroute('**/admin-ajax.php');
     await page.route('**/admin-ajax.php', (route) => route.fulfill({ status, contentType: 'application/json', body }));
+    await page.getByTestId('sidscm-intervenant-id').selectOption(data.intervenant_id);
     await page.getByTestId('sidscm-code-input').fill('CODE-QUELCONQUE');
     await page.getByTestId('sidscm-code-submit').click();
   };
@@ -516,7 +551,7 @@ test('cohérence jour/service — pointage et heures forgés refusés, aucune li
   expect(nonce).toBeTruthy();
 
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
-  const token = await openSession(request, ajaxUrl, nonce as string, data.access_code);
+  const token = await openSession(request, ajaxUrl, nonce as string, data);
   const forgedToggle = (childId: number, date: string, service: string) =>
     request.post(ajaxUrl, {
       form: {
@@ -579,7 +614,7 @@ test('pointages simultanés (double appui) — tous enregistrés, une seule lign
   // doit répondre succès et la base n'en garder qu'une (écriture atomique
   // de Psc_Sidscm::save_attendance()).
   const ajaxUrl = `${new URL(data.page_url).origin}/wp-admin/admin-ajax.php`;
-  const token = await openSession(request, ajaxUrl, nonce as string, data.access_code);
+  const token = await openSession(request, ajaxUrl, nonce as string, data);
   const responses = await Promise.all(
     Array.from({ length: 4 }, () =>
       request.post(ajaxUrl, {
@@ -673,7 +708,7 @@ test('contact d’urgence — numéros des parents sur demande, sur chaque servi
   const codeOnly = await ask({ code: data.access_code, child_id: String(data.enfant_a_id) });
   expect(codeOnly.status()).toBe(403);
   expect(await codeOnly.text()).not.toContain('06 12');
-  const token = await openSession(request, ajaxUrl, nonce, data.access_code);
+  const token = await openSession(request, ajaxUrl, nonce, data);
   const notExpected = await ask({ session_token: token, child_id: '999999999' });
   expect(await notExpected.json()).toEqual({ success: false, data: { code: 'not_expected' } });
 });
@@ -719,6 +754,7 @@ test('verrouiller — la liste quitte la page et la session serveur est fermée 
   expect(await afterLock.json()).toEqual({ success: false, data: { code: 'auth' } });
 
   // Un nouveau déverrouillage recharge la liste normalement.
+  await page.getByTestId('sidscm-intervenant-id').selectOption(data.intervenant_id);
   await page.getByTestId('sidscm-code-input').fill(data.access_code);
   await page.getByTestId('sidscm-code-submit').click();
   await expect(page.getByTestId('sidscm-app')).toBeVisible();

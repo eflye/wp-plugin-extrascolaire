@@ -53,8 +53,8 @@
  *    adresse IP et par heure, un seul refus de lien.
  *  - SAU-09 : un cookie famille ne vaut pas cookie de consultation ; une
  *    consultation n'est close que par sa propre échéance.
- *  - SAU-10 : une session ouverte avec l'ancien code partagé meurt quand
- *    ce code change ; une session vit au plus 12 h depuis le
+ *  - SAU-10 : l'ancien code partagé et ses sessions n'ouvrent plus rien ;
+ *    une session vit au plus 12 h depuis le
  *    déverrouillage, renouvellements compris.
  *  - SAU-11 : l'incrément d'époque d'un foyer n'efface pas celui d'un
  *    autre écrit entre-temps.
@@ -130,8 +130,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
     $purge_transients();
 
-    // Registre des intervenants : un registre non vide désactive l'ancien
-    // code partagé (SEC-03). Les intervenants de test laissés par un run
+    // Registre des intervenants : seuls les intervenants nommés ouvrent
+    // l'écran (SAU-10). Les intervenants de test laissés par un run
     // interrompu (erreur fatale, qui contourne finally) sont d'abord
     // retirés, puis la valeur d'origine est sauvegardée et restaurée à
     // l'identique en fin de run, y compris sur erreur fatale (shutdown).
@@ -533,17 +533,18 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         delete_transient($rl_key);
         delete_transient('psc_rl_' . md5('sidscm_bad_' . psc_client_ip()));
 
-        // SAU-10 : une session ouverte avec l'ancien code partagé (registre
-        // vide) meurt quand ce code change.
+        // SAU-10 : l'ancien code partagé a disparu. Même registre vide et
+        // valeur restée dans l'ancienne option, il n'ouvre rien ; une
+        // session ouverte avec lui (sans identifiant) est refusée et
+        // supprimée.
         delete_option('psc_sidscm_intervenants');
         update_option('psc_sidscm_access_code', 'Partage-Verif-1');
-        $legacy_actor = $auth->invoke(null, '', '', 'partage-verif-1');
-        $check(is_array($legacy_actor) && $legacy_actor['id'] === null, 'SAU-10 données : code partagé refusé, registre vide');
+        $check($auth->invoke(null, '', '', 'Partage-Verif-1') === false, 'SAU-10 : ancien code partagé accepté, registre vide');
+        $check($auth->invoke(null, '', '', 'partage-verif-1') === false, 'SAU-10 : ancien code partagé accepté sans tenir compte de la casse');
         $legacy_token = wp_generate_password(48, false, false);
-        set_transient($skey->invoke(null, $legacy_token), $legacy_actor + array('opened_at' => time()), HOUR_IN_SECONDS);
-        $check(is_array($auth->invoke(null, $legacy_token, '', '')), 'SAU-10 : session du code partagé refusée');
-        update_option('psc_sidscm_access_code', 'Partage-Verif-2');
-        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session du code partagé valide après changement du code');
+        set_transient($skey->invoke(null, $legacy_token), array('id' => null, 'nom' => 'écran intervenants (ancien code partagé)', 'opened_at' => time()), HOUR_IN_SECONDS);
+        $check($auth->invoke(null, $legacy_token, '', '') === false, 'SAU-10 : session de l’ancien code partagé acceptée');
+        $check(get_transient($skey->invoke(null, $legacy_token)) === false, 'SAU-10 : session de l’ancien code partagé non supprimée');
         delete_transient($skey->invoke(null, $legacy_token));
         if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
         if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
