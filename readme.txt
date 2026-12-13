@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.48.0
+Stable tag: 5.49.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,17 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.49.0 =
+Pas de changement de schéma (4.26.0). **Avant d'installer cette version, créez un intervenant nommé pour chaque agent** (Périscolaire › Réglages, Listes intervenantes SIDSCM) : le code partagé n'ouvre plus l'écran des intervenants. Arbitrages du 13/12/2026 sur l'audit du 11/12/2026.
+
+* **Intervenants :** seuls les intervenants nommés et actifs ouvrent l'écran ; Maintenance signale l'absence d'intervenant actif. Une session dure au plus 12 heures depuis le déverrouillage. Avant connexion, la liste n'affiche que le prénom et l'initiale. Les codes erronés bloquent un intervenant depuis une connexion (10 par heure), puis partout (50 par heure) ; chaque blocage est journalisé et se lève depuis les réglages (« Lever le blocage »).
+* **Inscription :** une adresse de second parent déjà utilisée par un autre foyer n'est plus refusée au formulaire ; la mairie voit le conflit sur l'écran des demandes, et la validation reste refusée tant qu'il dure. Le lien de connexion et l'e-mail de confirmation partent juste après la réponse affichée.
+* **Années scolaires :** le mois d'août appartient partout à l'année qui commence, y compris pour les attestations d'assurance validées en août.
+* **Messages aux familles :** les e-mails passent par la file d'envoi suivie, comme les menus et les factures ; un envoi interrompu reprend seul. Nouveau bouton « Relancer les échecs d'envoi » sur le suivi d'un message.
+* **Menus :** dans la grille de choix du fournisseur, le fond vert suit aussi le pictogramme bio.
+* **Journal d'audit :** l'alerte de santé compte les écritures faites sans verrou de chaînage ; « Remettre le compteur à zéro » les remet aussi à zéro.
+* **Accessibilité :** contrastes des tuiles du suivi des messages, noms accessibles des champs enfants sur l'écran des demandes, lien du règlement souligné.
 
 = 5.48.0 =
 Pas de changement de schéma (4.26.0). Correctifs de sécurité et nettoyage issus de l'audit du 11/12/2026 : 78 constats, dont le dernier de gravité haute.
