@@ -33,10 +33,22 @@ class Psc_Sidscm {
     const SESSION_MAX_LIFETIME = 43200;
     /** Longueur minimale d'un code individuel créé ou modifié (SEC-03). */
     const MIN_CODE_LENGTH = 8;
-    /** Codes erronés tolérés par heure pour un même intervenant (SEC-03). */
-    const BAD_CODES_PER_ID = 10;
+    /**
+     * Codes erronés tolérés par heure pour un même intervenant depuis une
+     * même adresse IP (SAC-02) : au-delà, ce couple est bloqué, pas
+     * l'intervenant sur ses autres appareils.
+     */
+    const BAD_CODES_PER_ID_IP = 10;
+    /**
+     * Plafond par heure pour un même intervenant, toutes adresses IP
+     * confondues (SEC-03, SAC-02) : un vrai blocage, pour qu'un attaquant
+     * changeant d'adresse ne puisse pas éprouver un code indéfiniment.
+     */
+    const BAD_CODES_PER_ID = 50;
     /** Codes erronés tolérés par heure depuis une même adresse IP. */
     const BAD_CODES_PER_IP = 20;
+    /** Blocages en cours et génération des compteurs, par intervenant (SAC-02). */
+    const BLOCKS_OPTION = 'psc_sidscm_blocages';
     private static $request_actor = null;
     /** @var string[] Noms des intervenants dont le nouveau code a été refusé au dernier enregistrement. */
     private static $rejected_codes = array();
@@ -411,15 +423,143 @@ class Psc_Sidscm {
     }
 
     /**
-     * Compte un échec d'authentification : 20 par heure et par IP, et en
-     * plus 10 par heure et par intervenant visé (SEC-03), pour qu'un
-     * attaquant changeant d'adresse IP ne puisse pas éprouver un même
-     * code indéfiniment. Faux si une limite est atteinte.
+     * Compte un échec d'authentification (SAC-02) : 20 par heure et par
+     * adresse IP ; pour un intervenant du registre, 10 par heure depuis
+     * une même adresse (le couple est alors bloqué : un collègue ou un
+     * curieux sur un autre appareil ne bloque plus l'intervenant partout)
+     * et 50 par heure toutes adresses confondues (SEC-03 : la rotation
+     * d'adresse IP reste fermée). Chaque blocage est journalisé une fois
+     * et visible par la mairie, qui peut le lever. Faux si une limite est
+     * atteinte.
      */
     private static function count_bad_code($id) {
         $ok_ip = psc_rate_limit_by_ip('sidscm_bad_', self::BAD_CODES_PER_IP, HOUR_IN_SECONDS);
-        $ok_id = $id === '' || psc_rate_limit('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID, HOUR_IN_SECONDS);
-        return $ok_ip && $ok_id;
+        // Un identifiant inventé n'a pas de compteur propre : il ne
+        // remplirait que l'option des blocages. La limite par IP suffit.
+        $row = $id !== '' ? self::find_intervenant($id) : null;
+        if (!$row) return $ok_ip;
+
+        $ip = psc_rate_limit_ip_key(psc_client_ip());
+        $ok_pair = true;
+        if ($ip !== '') {
+            $pair_key = self::bad_pair_key($id, $ip);
+            $ok_pair = psc_rate_limit($pair_key, self::BAD_CODES_PER_ID_IP, HOUR_IN_SECONDS);
+            if ($ok_pair && psc_rate_limit_reached($pair_key, self::BAD_CODES_PER_ID_IP)) {
+                self::record_block($row, 'appareil', $pair_key);
+            }
+        }
+        $id_key = self::bad_id_key($id);
+        $ok_id = psc_rate_limit($id_key, self::BAD_CODES_PER_ID, HOUR_IN_SECONDS);
+        if ($ok_id && psc_rate_limit_reached($id_key, self::BAD_CODES_PER_ID)) {
+            self::record_block($row, 'toutes_adresses', $id_key);
+        }
+        return $ok_ip && $ok_pair && $ok_id;
+    }
+
+    /**
+     * L'intervenant est-il bloqué depuis cette adresse IP ($ip, clé de
+     * seau de psc_rate_limit_ip_key()) ou partout ? Lecture seule.
+     */
+    private static function is_blocked($id, $ip) {
+        if ($id === '') return false;
+        if (psc_rate_limit_reached(self::bad_id_key($id), self::BAD_CODES_PER_ID)) return true;
+        return $ip !== '' && psc_rate_limit_reached(self::bad_pair_key($id, $ip), self::BAD_CODES_PER_ID_IP);
+    }
+
+    /** Intervenant du registre, actif ou non, ou null. */
+    private static function find_intervenant($id) {
+        foreach (self::intervenants() as $row) {
+            if ((string) $row['id'] === (string) $id) return $row;
+        }
+        return null;
+    }
+
+    /** @return array<string, array{gen?: int, until?: int, portee?: string}> */
+    private static function blocks() {
+        $all = get_option(self::BLOCKS_OPTION, array());
+        return is_array($all) ? array_filter($all, 'is_array') : array();
+    }
+
+    /**
+     * Génération des compteurs d'un intervenant : la lever (unblock())
+     * change les clés de tous ses compteurs, y compris ceux de chaque
+     * adresse IP, qu'on ne saurait énumérer.
+     */
+    private static function block_generation($id) {
+        $all = self::blocks();
+        return isset($all[$id]['gen']) ? (int) $all[$id]['gen'] : 0;
+    }
+
+    private static function bad_id_key($id) {
+        return 'sidscm_bad_id_' . $id . '_' . self::block_generation($id);
+    }
+
+    private static function bad_pair_key($id, $ip) {
+        return 'sidscm_bad_pair_' . $id . '_' . self::block_generation($id) . '_' . $ip;
+    }
+
+    /**
+     * Blocage d'un intervenant : retenu pour l'écran des réglages (fin du
+     * blocage, portée) et journalisé une fois. Ni l'adresse IP ni le code
+     * essayé ne sont retenus ici.
+     *
+     * @param array $row     Intervenant du registre.
+     * @param string $portee 'appareil' (une adresse IP) ou 'toutes_adresses'.
+     */
+    private static function record_block(array $row, $portee, $key) {
+        $id = (string) $row['id'];
+        $window = get_transient('psc_rl_' . md5($key));
+        $until = is_array($window) && !empty($window['expires']) ? (int) $window['expires'] : time() + HOUR_IN_SECONDS;
+        $all = self::blocks();
+        $entry = $all[$id] ?? array();
+        // Un blocage partout en cours l'emporte sur un blocage d'appareil.
+        $global_running = ($entry['portee'] ?? '') === 'toutes_adresses' && (int) ($entry['until'] ?? 0) > time();
+        $entry['portee'] = $global_running ? 'toutes_adresses' : $portee;
+        $entry['until'] = max((int) ($entry['until'] ?? 0), $until);
+        $all[$id] = $entry;
+        update_option(self::BLOCKS_OPTION, $all, false);
+        Psc_Audit::log('intervenant.blocage', array(
+            'resultat' => 'refus',
+            'meta'     => array('intervenant_id' => $id, 'portee' => $portee, 'jusqu_a' => wp_date('Y-m-d H:i', $until)),
+            'resume'   => sprintf(
+                $portee === 'toutes_adresses'
+                    /* translators: %s: nom de l'intervenant */
+                    ? __('Intervenant %s bloqué une heure : trop de codes erronés, toutes connexions confondues.', 'periscolaire-registration')
+                    /* translators: %s: nom de l'intervenant */
+                    : __('Intervenant %s bloqué une heure depuis une connexion : trop de codes erronés.', 'periscolaire-registration'),
+                (string) $row['nom']
+            ),
+        ));
+    }
+
+    /**
+     * Blocage en cours d'un intervenant, pour l'écran des réglages : fin
+     * (horodatage Unix) et portée, ou null.
+     *
+     * @return array{until: int, portee: string}|null
+     */
+    public static function block_status($id) {
+        $all = self::blocks();
+        $entry = $all[(string) $id] ?? array();
+        $until = (int) ($entry['until'] ?? 0);
+        if ($until <= time()) return null;
+        return array('until' => $until, 'portee' => (string) ($entry['portee'] ?? 'appareil'));
+    }
+
+    /**
+     * Lève les blocages d'un intervenant (SAC-02), sur toutes les adresses
+     * IP : ses compteurs repartent à zéro. La limite par adresse IP, qui
+     * ne vise pas un intervenant, n'est pas touchée. Faux si l'intervenant
+     * n'est pas au registre.
+     */
+    public static function unblock($id) {
+        $id = (string) $id;
+        if ($id === '' || !self::find_intervenant($id)) return false;
+        $all = self::blocks();
+        $gen = isset($all[$id]['gen']) ? (int) $all[$id]['gen'] : 0;
+        $all[$id] = array('gen' => $gen + 1);
+        update_option(self::BLOCKS_OPTION, $all, false);
+        return true;
     }
 
     /* ---------------- Cohérence jour/service ---------------- */
@@ -564,11 +704,11 @@ class Psc_Sidscm {
         }
 
         $id = sanitize_key((string) psc_post('intervenant_id'));
-        // Trop d'échecs pour cet intervenant ou depuis cette adresse :
-        // refusé avant même de tester le code (sinon le bon code finirait
-        // par passer).
+        // Trop d'échecs pour cet intervenant (depuis cette adresse ou
+        // partout) ou depuis cette adresse : refusé avant même de tester le
+        // code (sinon le bon code finirait par passer).
         $ip = psc_rate_limit_ip_key(psc_client_ip());
-        if (($id !== '' && psc_rate_limit_reached('sidscm_bad_id_' . $id, self::BAD_CODES_PER_ID))
+        if (self::is_blocked($id, $ip)
             || ($ip !== '' && psc_rate_limit_reached('sidscm_bad_' . $ip, self::BAD_CODES_PER_IP))) {
             wp_send_json_error(array('code' => 'rate'), 429);
         }

@@ -8,6 +8,7 @@ class Psc_Admin_Config extends Psc_Admin_Base {
 
     public static function init() {
         add_action('admin_post_psc_save_settings', array(__CLASS__, 'handle_save_settings'));
+        add_action('admin_post_psc_sidscm_unblock', array(__CLASS__, 'handle_sidscm_unblock'));
         add_action('admin_post_psc_save_tarif', array(__CLASS__, 'handle_save_tarif'));
         add_action('admin_post_psc_delete_tarif', array(__CLASS__, 'handle_delete_tarif'));
         add_action('admin_post_psc_save_email_templates', array(__CLASS__, 'handle_save_email_templates'));
@@ -40,6 +41,32 @@ class Psc_Admin_Config extends Psc_Admin_Base {
             'resume' => sprintf(__('Tarif %1$s : %2$s € à partir du %3$s.', 'periscolaire-registration'), $code, number_format_i18n((float) $raw, 2), date_i18n('d/m/Y', strtotime($debut))),
         ));
         wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=tarif_saved#psc-tarifs'));
+        exit;
+    }
+
+    /**
+     * Levée du blocage d'un intervenant (SAC-02) : après trop de codes
+     * erronés, l'intervenant est bloqué une heure ; la mairie peut le
+     * débloquer sans attendre, sur toutes les connexions.
+     */
+    public static function handle_sidscm_unblock() {
+        self::guard('psc_sidscm_unblock');
+        $id = sanitize_key((string) psc_post('intervenant_id'));
+        $row = null;
+        foreach (Psc_Sidscm::intervenants() as $candidate) {
+            if ((string) $candidate['id'] === $id) { $row = $candidate; break; }
+        }
+        if (!$row || !Psc_Sidscm::unblock($id)) {
+            wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=sidscm_unblock_invalid#psc-sidscm'));
+            exit;
+        }
+        Psc_Audit::log('intervenant.deblocage', array(
+            'objet_type' => 'reglage',
+            'meta' => array('intervenant_id' => $id),
+            /* translators: %s: nom de l'intervenant */
+            'resume' => sprintf(__('Blocage de l’intervenant %s levé.', 'periscolaire-registration'), (string) $row['nom']),
+        ));
+        wp_safe_redirect(admin_url('admin.php?page=psc_settings&psc_msg=sidscm_unblocked#psc-sidscm'));
         exit;
     }
 
