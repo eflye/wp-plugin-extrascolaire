@@ -650,9 +650,8 @@ class Psc_Sidscm {
      * (bin/verify-query-budget.php). Nombre de requêtes indépendant du
      * nombre d'enfants.
      *
-     * Minimisation (RGPD-06) : le texte des allergies et la mention « apporte
-     * son repas » ne partent que pour un enfant attendu au créneau du midi
-     * cette semaine ; les personnes autorisées que pour un enfant attendu
+     * Minimisation (RGPD-06) : le signalement d'allergie et le régime ne
+     * partent que pour un enfant attendu au créneau du midi cette semaine ; les personnes autorisées que pour un enfant attendu
      * en garderie du soir, et seulement si $with_authorized (semaine en
      * cours).
      *
@@ -724,10 +723,6 @@ class Psc_Sidscm {
         foreach ($children as $c) {
             $classe = $classes[(int) $c->id] ?? '';
 
-            $diet_bits = array();
-            if ((int) $c->sans_porc === 1) $diet_bits[] = __('Sans porc', 'periscolaire-registration');
-            if ((int) $c->vegan === 1) $diet_bits[] = __('Sans viande', 'periscolaire-registration');
-
             $per_service = array();
             $has_any = false;
             foreach (psc_allowed_services() as $svc) {
@@ -748,10 +743,19 @@ class Psc_Sidscm {
             // onglet) ; lues en lot après la boucle.
             if ($with_authorized && !empty($per_service['GS'])) $needs_authorized[] = (int) $c->id;
 
-            // Donnée de santé : transmise seulement si l'enfant déjeune
-            // (cantine ou midi sans repas) cette semaine — un intervenant
-            // de garderie n'en a pas l'usage (RGPD-06).
+            // Donnée de santé et régime (« Sans porc » peut révéler une
+            // conviction) : transmis seulement si l'enfant déjeune (cantine
+            // ou midi sans repas) cette semaine — un intervenant de garderie
+            // n'en a pas l'usage (RGPD-06), l'écran ne les montre que sur
+            // l'onglet Cantine.
             $at_lunch = !empty($per_service['CANT']) || !empty($per_service['MSR']);
+            $diet = null;
+            if ($at_lunch) {
+                $diet_bits = array();
+                if ((int) $c->sans_porc === 1) $diet_bits[] = __('Sans porc', 'periscolaire-registration');
+                if ((int) $c->vegan === 1) $diet_bits[] = __('Sans viande', 'periscolaire-registration');
+                $diet = $diet_bits ? implode(', ', $diet_bits) : __('Standard', 'periscolaire-registration');
+            }
             // Plus de texte d'allergies (RGPD-10) : le signalement suffit,
             // le détail relève du PAI. Un enfant qui apporte son repas est en
             // « cantine sans repas » : il figure au midi comme MSR.
@@ -764,7 +768,7 @@ class Psc_Sidscm {
                 'prenom'     => $c->prenom,
                 'nom'        => $c->nom,
                 'classe'     => $classe,
-                'diet'       => $diet_bits ? implode(', ', $diet_bits) : __('Standard', 'periscolaire-registration'),
+                'diet'       => $diet,
                 // Allergie alimentaire : usage critique de la liste cantine,
                 // en priorité et lisible sans déplier (#9E4A4A, cf. sidscm.js).
                 'allergies'  => $allergies !== '' ? $allergies : null,

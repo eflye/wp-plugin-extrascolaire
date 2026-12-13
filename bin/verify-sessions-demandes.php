@@ -30,8 +30,8 @@
  *    est désactivé, code de moins de 8 caractères refusé à la création ou
  *    à la modification (code existant conservé), identifiant obligatoire,
  *    limite d'échecs par intervenant.
- *  - RGPD-06 : liste intervenants — allergies transmises seulement pour un
- *    enfant attendu au midi, personnes autorisées seulement sur demande
+ *  - RGPD-06 : liste intervenants — allergies et régime (INT-05) transmis
+ *    seulement pour un enfant attendu au midi, personnes autorisées seulement sur demande
  *    (semaine en cours).
  *  - SEC-07 : avec une clé hors base, sessions et jetons du portail sont
  *    signés avec elle ; un cookie signé avec le sel en base est refusé.
@@ -509,7 +509,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             $sid_family = Psc_Parents::create($emails['sidscm'], 'Verifsessions', array('second_parent_prenom' => 'Second', 'second_parent_nom' => 'Verifsessions', 'second_parent_telephone' => '0612345678'));
             $t_child = psc_table('children');
             $mk = function ($prenom) use ($wpdb, $t_child, $sid_family) {
-                $wpdb->insert($t_child, array('parent_id' => $sid_family, 'nom' => 'Verifsessions', 'prenom' => $prenom, 'food_allergy_signal' => 1, 'created_at' => current_time('mysql')));
+                $wpdb->insert($t_child, array('parent_id' => $sid_family, 'nom' => 'Verifsessions', 'prenom' => $prenom, 'food_allergy_signal' => 1, 'sans_porc' => 1, 'created_at' => current_time('mysql')));
                 return (int) $wpdb->insert_id;
             };
             $garderie = $mk('Garderie');
@@ -532,6 +532,8 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             if (isset($with[$garderie], $with[$cantine])) {
                 $check($with[$garderie]['allergies'] === null, 'RGPD-06 : allergies transmises pour un enfant de garderie seule');
                 $check(is_string($with[$cantine]['allergies']) && $with[$cantine]['allergies'] !== '', 'RGPD-06 : signalement d’allergie absent pour un enfant de cantine');
+                $check($with[$garderie]['diet'] === null, 'INT-05 : régime transmis pour un enfant de garderie seule');
+                $check(is_string($with[$cantine]['diet']) && $with[$cantine]['diet'] !== '', 'INT-05 : régime absent pour un enfant de cantine');
                 $check(!empty($with[$garderie]['authorized']), 'RGPD-06 : personnes autorisées absentes pour la semaine en cours');
                 $check(empty($with[$cantine]['authorized']), 'RGPD-06 : personnes autorisées transmises hors garderie du soir');
                 $check(empty($without[$garderie]['authorized']), 'RGPD-06 : personnes autorisées transmises hors semaine en cours');
