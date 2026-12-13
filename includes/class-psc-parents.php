@@ -223,7 +223,7 @@ class Psc_Parents {
             && psc_rate_limit('mail_' . strtolower($email), 3, 15 * MINUTE_IN_SECONDS);
 
         if ($ok) {
-            $cible = isset($_POST['psc_cible']) ? sanitize_text_field(wp_unslash($_POST['psc_cible'])) : null;
+            $cible = psc_post('psc_cible', null);
             $cible = Psc_Login_Tokens::conversation_of($cible) ? $cible : null;
             // Après la réponse (SAU-02) : le jeton et l'e-mail ne
             // concernent qu'une adresse inscrite ; faits ici, ils
@@ -546,7 +546,7 @@ class Psc_Parents {
             self::email_cancel_page($title, '<p>' . esc_html__('Trop de tentatives. Réessayez plus tard.', 'periscolaire-registration') . '</p>', 429);
         }
 
-        $token = isset($_POST['psc_email_cancel']) ? sanitize_text_field(wp_unslash($_POST['psc_email_cancel'])) : '';
+        $token = psc_post('psc_email_cancel');
         $key   = self::email_cancel_key($token);
         $data  = preg_match('/\A[a-f0-9]{64}\z/', $token) ? get_transient($key) : false;
         if (!is_array($data) || empty($data['parent_id'])) {
@@ -714,8 +714,8 @@ class Psc_Parents {
         global $wpdb;
 
         $redirect = Psc_Mailer::form_page_url();
-        $token    = isset($_POST['psc_email_token']) ? sanitize_text_field(wp_unslash($_POST['psc_email_token'])) : '';
-        $parent   = self::email_change_target(isset($_POST['psc_pid']) ? absint($_POST['psc_pid']) : 0, $token);
+        $token    = psc_post('psc_email_token');
+        $parent   = self::email_change_target(psc_post_int('psc_pid'), $token);
         if (!is_object($parent)) {
             wp_safe_redirect(add_query_arg('psc_msg', $parent, $redirect));
             exit;

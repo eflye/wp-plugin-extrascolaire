@@ -46,7 +46,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $conversations = self::prepare_conversations($conversations, $children_map, $filtre);
 
         if ($on_echanges_vue) {
-            $requested = isset($_GET['conversation_id']) ? absint($_GET['conversation_id']) : 0;
+            $requested = psc_get_int('conversation_id');
             if ($requested) {
                 $selected = Psc_Conversations::get_for_family($requested, $family_id);
                 if (!$selected) {
@@ -61,7 +61,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
                     if ($reply_draft) delete_transient($reply_draft_key);
                 }
             } else {
-                $reply_message_id = isset($_GET['reply_message_id']) ? absint($_GET['reply_message_id']) : 0;
+                $reply_message_id = psc_get_int('reply_message_id');
                 if ($reply_message_id) {
                     $message = Psc_Messages::get($reply_message_id);
                     $is_recipient = $message && (bool) $wpdb->get_var($wpdb->prepare(
@@ -321,11 +321,11 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_conversation_create');
         if (!$parent) self::parent_form_redirect('conversation_auth');
 
-        $message_id = isset($_POST['message_id']) ? absint($_POST['message_id']) : 0;
+        $message_id = psc_post_int('message_id');
         $sujet = isset($_POST['sujet']) ? wp_unslash($_POST['sujet']) : '';
         $corps = isset($_POST['corps']) ? wp_unslash($_POST['corps']) : '';
         $objet = isset($_POST['objet']) ? sanitize_key(wp_unslash($_POST['objet'])) : '';
-        $enfant_id = isset($_POST['enfant_id']) ? absint($_POST['enfant_id']) : 0;
+        $enfant_id = psc_post_int('enfant_id');
         if ($enfant_id && !self::owned_child($enfant_id, $parent->id)) $enfant_id = 0;
 
         $attachment_check = Psc_Conversations::validate_attachment($_FILES['piece_jointe'] ?? null);
@@ -359,7 +359,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         $parent = self::authed_parent('psc_parent_conversation_reply');
         if (!$parent) self::parent_form_redirect('conversation_auth');
 
-        $conversation_id = isset($_POST['conversation_id']) ? absint($_POST['conversation_id']) : 0;
+        $conversation_id = psc_post_int('conversation_id');
         $conversation = Psc_Conversations::get_for_family($conversation_id, (int) $parent->id);
         if (!$conversation) {
             wp_die(esc_html__('Cette conversation ne vous est pas destinée.', 'periscolaire-registration'), '', array('response' => 403));
@@ -428,7 +428,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
             wp_die(esc_html__('Vous devez être connecté pour accéder à ce document.', 'periscolaire-registration'), '', array('response' => 403));
         }
 
-        $message_id = isset($_GET['message_id']) ? absint($_GET['message_id']) : 0;
+        $message_id = psc_get_int('message_id');
         check_admin_referer('psc_parent_download_conversation_attachment_' . $message_id);
 
         global $wpdb;

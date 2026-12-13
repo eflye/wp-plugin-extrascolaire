@@ -191,7 +191,7 @@ function psc_verify_parent_nonce($action, $parent_id, $nonce) {
 
 /** Jeton du portail reçu en POST (psc_nonce), vérifié pour ce foyer. */
 function psc_verify_posted_parent_nonce($action, $parent_id) {
-    $nonce = isset($_POST['psc_nonce']) ? sanitize_text_field(wp_unslash($_POST['psc_nonce'])) : '';
+    $nonce = psc_post('psc_nonce');
     return psc_verify_parent_nonce($action, $parent_id, $nonce);
 }
 

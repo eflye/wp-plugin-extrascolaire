@@ -35,7 +35,7 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
             self::unsubscribe_page($title, '<p>' . esc_html__('Trop de tentatives. Réessayez plus tard.', 'periscolaire-registration') . '</p>', 429);
         }
 
-        $token  = isset($_GET['t']) ? sanitize_text_field(wp_unslash($_GET['t'])) : '';
+        $token  = psc_get('t');
         $parent = Psc_Menus::parent_from_unsubscribe(absint($_GET['psc_menu_unsub']), $token);
         if (!$parent) {
             self::unsubscribe_page($title, '<p>' . esc_html__('Ce lien de désinscription n’est plus valable (l’adresse e-mail du compte a peut-être changé). Vous pouvez choisir de recevoir ou non les menus depuis « Mon profil » dans votre espace famille.', 'periscolaire-registration') . '</p>' . $portal, 404);
@@ -147,7 +147,7 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
         if ($week_override !== null) {
             $requested = $week_override;
         } else {
-            $requested = isset($_GET['psc_semaine']) ? sanitize_text_field(wp_unslash($_GET['psc_semaine'])) : '';
+            $requested = psc_get('psc_semaine');
         }
         $menu_week = $requested ? psc_week_start($requested) : false;
         if (!$menu_week) {

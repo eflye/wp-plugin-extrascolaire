@@ -690,7 +690,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_months = Psc_School_Year::months();
         $psc_month_keys = wp_list_pluck($psc_months, 'key');
         $psc_month_key = Psc_School_Year::default_month();
-        $requested_month = isset($_GET['psc_mois']) ? sanitize_text_field(wp_unslash($_GET['psc_mois'])) : '';
+        $requested_month = psc_get('psc_mois');
         if (psc_valid_month($requested_month) && in_array($requested_month, $psc_month_keys, true)) {
             $psc_month_key = $requested_month;
         }
@@ -763,7 +763,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // foyer en a. Même raisonnement que le bloc ci-dessus.
         if (!empty($psc_portal_tabs['cantine2']) && !empty($children)) {
             // Enfant affiché (onglets) : ?psc_child= ou le premier.
-            $requested_child = isset($_GET['psc_child']) ? absint($_GET['psc_child']) : 0;
+            $requested_child = psc_get_int('psc_child');
             foreach ($children as $c) {
                 if ((int) $c->id === $requested_child) { $psc_planning_data['active_child'] = $requested_child; break; }
             }
