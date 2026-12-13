@@ -142,11 +142,11 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
             self::back_to_month($mois, 'sepa_none');
         }
 
-        $tmp = tempnam(get_temp_dir(), 'psc-sepa-');
+        $format = isset($_POST['format']) && $_POST['format'] === 'csv' ? 'csv' : 'ods';
+        $tmp = psc_private_temp_file('psc-sepa-', '.' . $format);
         if (!$tmp) {
             self::back_to_month($mois, 'sepa_failed');
         }
-        $format = isset($_POST['format']) && $_POST['format'] === 'csv' ? 'csv' : 'ods';
         $built = $format === 'csv' ? Psc_Invoices::build_sepa_csv($tmp, $rows) : Psc_Invoices::build_sepa_ods($tmp, $rows);
         if (is_wp_error($built)) {
             @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors

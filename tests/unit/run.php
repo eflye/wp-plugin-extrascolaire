@@ -689,6 +689,12 @@ $assert('ods : nom de feuille échappé', strpos($xml, 'table:name="Prélèvemen
 $assert('ods : racine document-content présente', strpos($xml, '<office:document-content') !== false, true);
 $xml_lb = psc_ods_content_xml('Feuille', array('H'), array(array("ligne1\nligne2")));
 $assert('ods : retour à la ligne -> text:line-break', strpos($xml_lb, '<text:line-break/>') !== false, true);
+// SIN-02 : un caractère de contrôle saisi par une famille ne casse plus le XML.
+$assert('ods : caractères de contrôle retirés', psc_ods_escape_text("Dup\x01ont\x0b\x1fé\tX"), "Duponté\tX");
+$assert('ods : UTF-8 invalide -> vide', psc_ods_escape_text("Andr\xC3"), '');
+$xml_ctrl = psc_ods_content_xml('Feuille', array('H'), array(array("Dup\x01ont\x0bX")));
+$psc_dom = new DOMDocument();
+$assert('ods : content.xml bien formé malgré une saisie de contrôle', @$psc_dom->loadXML($xml_ctrl), true);
 
 /* ---------------------------------------------------------------- */
 /* pdf.php — logos bornés (jamais sous le bloc d'adresse)             */
@@ -817,6 +823,11 @@ $pdf_cases = array(
     'faux flux dans une chaîne : examiné'     => array($pdf_doc(array("3 0 obj\n<< /Length 18 /T (>>\nstream\n) /JS (x) (\nendstream) >>\nendobj\n")), true),
     'faux flux après un commentaire : examiné' => array($pdf_doc(array("3 0 obj\n<< /Length 6 % >>\nstream\n/JS (\nendstream\nendobj\n")), true),
     'sans aucun flux ni marqueur'             => array($pdf_doc(array($catalog)), false),
+    // SFI-03 : noms encodés #xx, décodés par les lecteurs.
+    'JavaScript en nom encodé #xx'            => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /#4AavaScript /#4AS (x) >> '))), true),
+    'Launch en nom encodé #xx'                => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /OpenAction << /S /L#61unch /F (x) >> '))), true),
+    'EmbeddedFile en nom encodé #xx'          => array($pdf_doc(array($pdf_obj(1, ' /Names << /Embedded#46ile 9 0 R >> '))), true),
+    '# dans une chaîne, sans nom actif'       => array($pdf_doc(array($pdf_obj(1, ' /Type /Catalog /Title (Police #4AS) '))), false),
 );
 foreach ($pdf_cases as $label => list($body, $expected)) {
     $checks++;
@@ -855,6 +866,73 @@ $assert('paiement : prélèvement non exporté, dû', $pay(array('mode_paiement'
 $assert('paiement : prélèvement à 0 €, soldé sans export', $pay(array('mode_paiement' => 'prelevement', 'total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
 $assert('paiement : prélèvement exporté, payé', $pay(array('mode_paiement' => 'prelevement', 'sepa_exported_at' => '2026-11-01 09:00:00')), array('cents' => 5000, 'paid' => 5000, 'due' => 0, 'received' => null, 'ecart' => 0));
 $assert('paiement : facture à 0 €, soldée', $pay(array('total' => '0.00')), array('cents' => 0, 'paid' => 0, 'due' => 0, 'received' => null, 'ecart' => 0));
+
+/* ---------------------------------------------------------------- */
+/* FPDF — définitions de polices livrées (SLI-06)                     */
+/* ---------------------------------------------------------------- */
+
+// AddFont() charge famille + style + '.json' : chaque fichier doit porter
+// ce nom-là et se décoder, sinon SetFont() lève une exception.
+$psc_fonts = glob(__DIR__ . '/../../includes/fpdf/font/*.json');
+$assert('polices FPDF : Helvetica livrée', in_array('helvetica.json', array_map('basename', $psc_fonts), true), true);
+foreach ($psc_fonts as $psc_font) {
+    $psc_def = json_decode((string) file_get_contents($psc_font), true);
+    $assert(basename($psc_font) . ' : nom famille + style attendu', (bool) preg_match('/^(courier|helvetica|times|symbol|zapfdingbats)(b|i|bi)?\.json$/', basename($psc_font)), true);
+    $assert(basename($psc_font) . ' : définition JSON avec un nom', is_array($psc_def) && !empty($psc_def['name']), true);
+}
+
+/* ---------------------------------------------------------------- */
+/* mu-plugins — garde d'accès direct en première instruction (SLI-07) */
+/* ---------------------------------------------------------------- */
+
+foreach (glob(__DIR__ . '/../../mu-plugins/*.php') as $psc_mu) {
+    $psc_code = '';
+    foreach (token_get_all((string) file_get_contents($psc_mu)) as $psc_tok) {
+        if (is_array($psc_tok) && in_array($psc_tok[0], array(T_OPEN_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE), true)) continue;
+        $psc_code .= is_array($psc_tok) ? $psc_tok[1] : $psc_tok;
+        if (strlen($psc_code) >= 32) break;
+    }
+    $assert('mu-plugins/' . basename($psc_mu) . ' : garde ABSPATH en tête', strpos($psc_code, "if(!defined('ABSPATH'))exit;") === 0, true);
+}
+
+/* ---------------------------------------------------------------- */
+/* Paquet — chaque dossier livré porte un index.php (SLI-11)          */
+/* ---------------------------------------------------------------- */
+
+// Mêmes dossiers que le cp de release.yml : sur un serveur qui liste les
+// répertoires, un index.php vide évite d'exposer les noms de fichiers.
+$psc_root = realpath(__DIR__ . '/../..');
+$psc_shipped = array($psc_root);
+foreach (array('includes', 'templates', 'assets', 'languages') as $psc_top) {
+    $psc_shipped[] = $psc_root . '/' . $psc_top;
+    $psc_it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($psc_root . '/' . $psc_top, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+    foreach ($psc_it as $psc_entry) {
+        if ($psc_entry->isDir()) $psc_shipped[] = $psc_entry->getPathname();
+    }
+}
+foreach ($psc_shipped as $psc_dir) {
+    $assert('index.php présent : ' . (substr($psc_dir, strlen($psc_root)) ?: '/'), is_file($psc_dir . '/index.php'), true);
+}
+
+/* ---------------------------------------------------------------- */
+/* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
+/* ---------------------------------------------------------------- */
+
+preg_match('~\$dir = (dirname\(rtrim\(ABSPATH[^;]*\)) \. \'/psc-private\';~', (string) file_get_contents(__DIR__ . '/../../includes/helpers/files.php'), $psc_default_dir);
+$assert('désinstallation : emplacement privé par défaut repéré dans psc_private_dir()', isset($psc_default_dir[1]), true);
+$assert('désinstallation : emplacement privé par défaut parmi les cibles', isset($psc_default_dir[1]) && strpos((string) file_get_contents(__DIR__ . '/../../uninstall.php'), $psc_default_dir[1] . " . '/psc-private',") !== false, true);
+
+/* ---------------------------------------------------------------- */
+/* core.php — confirmation dans un attribut onclick (SIN-01)          */
+/* ---------------------------------------------------------------- */
+
+require_once __DIR__ . '/../../includes/helpers/core.php';
+
+$psc_onclick = psc_confirm_onclick("Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
+// Seuls les guillemets qui délimitent la chaîne JSON subsistent ; esc_attr() les encode.
+$assert('confirm onclick : aucun caractère réinterprétable dans la chaîne', (bool) preg_match('/[&<>\'"]/', substr($psc_onclick, strlen('return confirm("'), -3)), false);
+$assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_onclick, strlen('return confirm('), -2)), "Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
+$assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
 
 /* ---------------------------------------------------------------- */
 /* Feuilles CSS — accolades équilibrées                               */

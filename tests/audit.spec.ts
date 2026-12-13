@@ -400,6 +400,10 @@ test.describe('Journal d’audit', () => {
     await expect(page.locator('.tablenav-pages')).toBeVisible();
     const auditRows = page.getByRole('table', { name: /Journal d’audit du plugin/ }).locator('tbody').first().locator(':scope > tr');
     await expect(auditRows).toHaveCount(50);
+    // SDO-08 : la consultation garde la trace d'une recherche, jamais son texte.
+    const consultation = latestAuditRow('audit.consultation');
+    expect(String(consultation?.details ?? '')).not.toContain(marker);
+    expect(String(consultation?.details ?? '')).toContain('"recherche":true');
 
     await page.locator('.tablenav-pages a.button').last().click();
     await expect(auditRows).toHaveCount(12);

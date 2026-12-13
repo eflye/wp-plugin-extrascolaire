@@ -166,6 +166,26 @@ WP_CLI::add_command('verify-pickup-history', function ($args, $assoc_args) {
     $assert("séquence complète de l'historique", $all_actions, array('ajout', 'modification', 'retrait'));
 
     /* ---------------------------------------------------------------- */
+    /* 4. FAM-08 : action d'une famille — le libellé nominatif reste      */
+    /*    dans pickup_history, jamais dans le résumé du journal d'audit. */
+    /* ---------------------------------------------------------------- */
+
+    WP_CLI::log("Vérification du résumé d'audit d'une action famille…");
+
+    $family_person = Psc_Pickup_Persons::add($child_id, array(
+        'nom' => 'Martin', 'prenom' => 'Paul', 'telephone' => '0622222222', 'lien' => '',
+    ), 'parent', $parent_id);
+    $assert('add() par la famille réussit', is_int($family_person) && $family_person > 0, true);
+    $hist4 = $latest_history();
+    $assert("pickup_history nomme le responsable", $hist4 && strpos((string) $hist4->acteur_label, $email) !== false, true);
+    $audit_resume = (string) $wpdb->get_var($wpdb->prepare(
+        'SELECT resume FROM ' . psc_table('audit_log') . " WHERE action = 'personne_autorisee.creation' AND objet_id = %d ORDER BY id DESC LIMIT 1",
+        $family_person
+    ));
+    $assert("résumé d'audit présent", $audit_resume !== '', true);
+    $assert("résumé d'audit sans e-mail ni nom du responsable", strpos($audit_resume, $email) === false && strpos($audit_resume, 'Vérification') === false, true);
+
+    /* ---------------------------------------------------------------- */
     /* Nettoyage                                                          */
     /* ---------------------------------------------------------------- */
 

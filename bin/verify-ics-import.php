@@ -120,6 +120,13 @@ WP_CLI::add_command('verify-ics-import', function () {
             'fermeture de 150 jours' => array('https://calendrier.test/long.ics', array(
                 'https://calendrier.test/long.ics' => array(200, $ics(array(array($year . '0101', $year . '0531', $label)))),
             )),
+            // SFI-10 : refusés avant tout développement jour par jour.
+            'événement de plusieurs siècles' => array('https://calendrier.test/siecles.ics', array(
+                'https://calendrier.test/siecles.ics' => array(200, $ics(array(array('00010101', '99991231', $label)))),
+            )),
+            'date impossible' => array('https://calendrier.test/impossible.ics', array(
+                'https://calendrier.test/impossible.ics' => array(200, $ics(array(array($year . '1345', $year . '1350', $label)))),
+            )),
             'réponse d’erreur' => array('https://calendrier.test/500.ics', array(
                 'https://calendrier.test/500.ics' => array(500, 'Erreur'),
             )),

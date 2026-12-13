@@ -373,17 +373,23 @@ class Psc_Pickup_Persons {
      * demande, sans session live) — ce parent précis, ou à défaut
      * l'utilisateur WordPress connecté (mairie). Le libellé est figé dans
      * l'historique au moment de l'action : un changement de nom/e-mail
-     * ultérieur du compte ne réécrit jamais une entrée passée.
+     * ultérieur du compte ne réécrit jamais une entrée passée. Il nomme le
+     * responsable dont la session a agi, second parent compris ; il reste
+     * propre à pickup_history et n'entre jamais dans le journal d'audit.
      */
     protected static function resolve_actor($source, $parent_id_override = null) {
         if ($source === 'parent') {
             $parent = $parent_id_override ? Psc_Parents::get_by_id($parent_id_override) : Psc_Parents::current();
+            $label = 'Famille';
+            if ($parent) {
+                $label = !$parent_id_override && Psc_Parents::session_login_role() === 'second'
+                    ? trim($parent->second_parent_prenom . ' ' . $parent->second_parent_nom) . ' (' . $parent->second_parent_email . ')'
+                    : trim($parent->prenom . ' ' . $parent->nom) . ' (' . $parent->email . ')';
+            }
             return array(
                 'parent_id'  => $parent ? (int) $parent->id : null,
                 'wp_user_id' => null,
-                'label'      => $parent
-                    ? trim($parent->prenom . ' ' . $parent->nom) . ' (' . $parent->email . ')'
-                    : 'Famille',
+                'label'      => $label,
             );
         }
 
@@ -432,10 +438,9 @@ class Psc_Pickup_Persons {
             'objet_type' => 'personne_autorisee', 'objet_id' => $person_id,
             'famille_id' => $child ? (int) $child->parent_id : null, 'enfant_id' => $child_id,
             'meta' => array('pickup_history_id' => $history_id),
-            'resume' => sprintf(
-                $action === 'ajout' ? __('Personne autorisée ajoutée (%s).', 'periscolaire-registration') : ($action === 'retrait' ? __('Personne autorisée retirée (%s).', 'periscolaire-registration') : __('Personne autorisée modifiée (%s).', 'periscolaire-registration')),
-                $actor['label']
-            ),
+            // Sans le libellé nominatif de l'acteur (RGPD-04) : le journal
+            // identifie déjà la session qui agit dans acteur_libelle.
+            'resume' => $action === 'ajout' ? __('Personne autorisée ajoutée.', 'periscolaire-registration') : ($action === 'retrait' ? __('Personne autorisée retirée.', 'periscolaire-registration') : __('Personne autorisée modifiée.', 'periscolaire-registration')),
         ));
     }
 }

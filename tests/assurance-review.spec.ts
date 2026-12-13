@@ -63,6 +63,10 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     expect(doc.status()).toBe(200);
     expect(doc.headers()['content-type']).toContain('application/pdf');
     expect((await doc.body()).toString()).toContain('%PDF');
+    // SDO-03 : le téléchargement est rattaché à l'enfant et au foyer, donc
+    // visible dans leur journal filtré.
+    expect(wp('eval', `global $wpdb; $r = $wpdb->get_row("SELECT enfant_id, famille_id FROM " . psc_table('audit_log') . " WHERE action = 'assurance.telechargement' ORDER BY id DESC LIMIT 1"); echo $r ? $r->enfant_id . '/' . $r->famille_id : '';`))
+      .toBe(`${data.chloe_id}/${data.parent_id}`);
     // Une famille ne peut pas emprunter l'URL de téléchargement réservée à la mairie.
     expect([400, 403]).toContain((await page.request.get(docUrl!)).status());
     await ap.screenshot({ path: testInfo.outputPath('assurance-mairie.png'), fullPage: true });

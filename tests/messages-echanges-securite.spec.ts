@@ -115,6 +115,9 @@ test.describe('Pièce jointe d’une famille visible côté mairie (PRA-04)', ()
     const response = await page.request.get(href ?? '');
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain('%PDF-1.4 messages e2e');
+    // SDO-03 : une seule ligne par téléchargement, rattachée au foyer.
+    expect(wpEval(`global $wpdb; echo implode(',', $wpdb->get_col($wpdb->prepare("SELECT COALESCE(famille_id, 0) FROM " . psc_table('audit_log') . " WHERE action = 'conversation.piece_jointe_telechargement' AND objet_id = %d", ${conversationId})));`))
+      .toBe(wpEval(`global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT family_id FROM {$wpdb->prefix}psc_conversations WHERE id = %d", ${conversationId}));`));
     const axe = await new AxeBuilder({ page }).include('.psc-conversation-thread').analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
   });

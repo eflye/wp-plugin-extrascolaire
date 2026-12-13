@@ -213,7 +213,15 @@ WP_CLI::add_command('verify-rgpd', function () {
         $fam_b = $make_family('b');
         $family_ids[] = $fam_b;
         $make_child($fam_b, 'Leo' . $tag);
+        // SDO-08 : le lien d'annulation d'un changement d'adresse garde
+        // l'ancienne adresse en clair ; il disparaît avec le foyer.
+        add_filter('pre_wp_mail', '__return_true');
+        $change = Psc_Parents::request_email_change($fam_b, 'nouvelle-' . $tag . '@example.test');
+        remove_filter('pre_wp_mail', '__return_true');
+        $cancel_keys = get_transient('psc_email_cancel_idx_' . $fam_b);
+        $check($change === true && is_array($cancel_keys) && count($cancel_keys) === 1 && get_transient($cancel_keys[0]) !== false, 'SDO-08 : lien d’annulation non indexé par foyer');
         $res = Psc_Admin_Familles::delete_family($fam_b);
+        $check(is_array($cancel_keys) && $cancel_keys && get_transient($cancel_keys[0]) === false && get_transient('psc_email_cancel_idx_' . $fam_b) === false, 'SDO-08 : lien d’annulation conservé après la suppression du foyer');
         $check(is_array($res) && $res['children_purged'] === 1, 'RGPD-04 delete_family : enfant non purgé');
         $check($mentions($tag) === 0, 'RGPD-04 delete_family : identité écrite au journal');
         $check($verify() === null, 'RGPD-04 delete_family : chaîne invalide');

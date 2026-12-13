@@ -330,7 +330,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
             <input type="hidden" name="mois" value="<?php echo esc_attr($selected_mois); ?>">
             <?php wp_nonce_field('psc_send_invoice'); ?>
             <button type="submit" class="button button-small <?php echo $inv->sent_at ? '' : 'button-primary'; ?>"
-                    onclick="return confirm('<?php echo esc_js(__('Envoyer la facture à', 'periscolaire-registration')); ?> <?php echo esc_js($inv->parent_email); ?> ?');">
+                    onclick="<?php echo esc_attr(psc_confirm_onclick(__('Envoyer la facture à', 'periscolaire-registration') . ' ' . $inv->parent_email . ' ?')); ?>">
                 &#9993; <?php echo $inv->sent_at ? esc_html__('Renvoyer', 'periscolaire-registration') : esc_html__('Envoyer', 'periscolaire-registration'); ?>
             </button>
         </form>

@@ -49,8 +49,17 @@ WP_CLI::add_command('verify-rate-limit', function () {
     $purge();
     $server = $_SERVER;
 
+    // SLI-05 : l'état signalé par Périscolaire › Maintenance suit le filtre.
+    add_filter('psc_rate_limit_enabled', '__return_false', 99);
+    $steps = class_exists('Psc_Admin_Maintenance') ? Psc_Admin_Maintenance::steps() : null;
+    remove_filter('psc_rate_limit_enabled', '__return_false', 99);
+    $check(psc_rate_limit('verify_rl_quota', 0, 60) === true, 'limitation coupée : une requête est refusée');
+    $check($steps && $steps['reglages']['checks']['limitation'] === false && $steps['reglages']['status'] === 'a_faire', 'limitation coupée non signalée par la maintenance');
+
     // Comportement de production : limitation active.
     add_filter('psc_rate_limit_enabled', '__return_true', 99);
+    $steps = class_exists('Psc_Admin_Maintenance') ? Psc_Admin_Maintenance::steps() : null;
+    $check($steps && $steps['reglages']['checks']['limitation'] === true, 'limitation active signalée coupée par la maintenance');
 
     try {
         // 1. Quota tenu puis refusé.

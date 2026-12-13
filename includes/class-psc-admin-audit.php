@@ -111,7 +111,7 @@ class Psc_Admin_Audit {
         // fois par requête, sans les résultats affichés (les filtres
         // suffisent à documenter ce qui a été consulté).
         Psc_Audit::log('audit.consultation', array(
-            'meta'   => array('filtres' => array_diff_key($filters, array('page' => true))),
+            'meta'   => array('filtres' => self::logged_filters($filters, array('page'))),
             'resume' => __('Consultation du journal d’audit.', 'periscolaire-registration'),
         ));
 
@@ -280,6 +280,20 @@ class Psc_Admin_Audit {
      * avec le reste du journal, qui privilégie la trace de l'intention à la
      * confirmation de son achèvement complet.
      */
+    /**
+     * Filtres recopiés dans la ligne de consultation ou d'export. La
+     * recherche libre n'y figure que par sa présence : un nom tapé par
+     * l'agent survivrait sinon, dans une ligne sans famille, à l'effacement
+     * du foyer.
+     */
+    private static function logged_filters(array $filters, array $omit) {
+        $logged = array_diff_key($filters, array_flip($omit));
+        if (array_key_exists('recherche', $logged)) {
+            $logged['recherche'] = $logged['recherche'] !== '';
+        }
+        return $logged;
+    }
+
     private static function log_export($format, array $filters, $count, $resultat = 'succes') {
         Psc_Audit::log('audit.export', array(
             'resultat' => $resultat,
@@ -288,7 +302,7 @@ class Psc_Admin_Audit {
                 'lignes'  => $count,
                 'du'      => $filters['du'],
                 'au'      => $filters['au'],
-                'filtres' => array_diff_key($filters, array('page' => true, 'du' => true, 'au' => true)),
+                'filtres' => self::logged_filters($filters, array('page', 'du', 'au')),
             ),
             'resume' => sprintf(
                 /* translators: 1: format (csv/ods), 2: number of rows */

@@ -720,13 +720,13 @@ class Psc_Conversations {
      * méthode ne fait que streamer un chemin déjà autorisé, comme
      * Psc_Assurances::stream().
      */
-    public static function stream_attachment($rel_path, $filename) {
+    public static function stream_attachment($rel_path, $filename, array $context = array()) {
         $path = psc_private_path($rel_path);
         if (!$rel_path || !file_exists($path)) {
             wp_die(esc_html__('Fichier introuvable.', 'periscolaire-registration'));
         }
 
-        psc_log_download('conversation_attachment', $rel_path);
+        psc_log_download('conversation_attachment', $rel_path, $context);
 
         $filetype = wp_check_filetype($path);
         nocache_headers();

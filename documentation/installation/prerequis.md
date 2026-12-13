@@ -21,6 +21,7 @@ Vous devez pouvoir administrer le site WordPress, installer une extension et con
     - L'image Docker officielle `wordpress` (Apache) active `mod_remoteip`, qui lit déjà l'en-tête `X-Forwarded-For` d'un proxy sur un réseau privé : rien à faire.
     - Sinon (nginx et PHP-FPM, Apache sans `mod_remoteip`), déclarez dans `wp-config.php` l'en-tête posé par le proxy : `define( 'PSC_CLIENT_IP_HEADER', 'HTTP_X_FORWARDED_FOR' );`. Le plugin en lit le dernier maillon, celui que le proxy ajoute ; si plusieurs proxys se succèdent, ajoutez `define( 'PSC_TRUSTED_PROXIES', 2 );` (leur nombre). Ne déclarez pas cette constante sans proxy : l'en-tête serait alors fourni par le visiteur lui-même.
     - Pour vérifier, exportez le journal d'audit (**Périscolaire › Journal d'audit**) après quelques connexions depuis des réseaux différents : la colonne `ip` doit montrer des adresses différentes, pas toujours la même adresse privée.
+9. Laissez le type d'environnement WordPress à **production** (valeur par défaut) : ne posez ni la constante ni la variable d'environnement `WP_ENVIRONMENT_TYPE` à `local` ou `development`, valeurs réservées aux postes de développement et aux tests. Elles coupent la limitation de fréquence des formulaires publics (essais de codes des intervenants, demandes de lien de connexion, demandes d'inscription). **Périscolaire › Maintenance** le signale à l'étape des réglages.
 
 ## Résultat attendu
 

@@ -10,7 +10,7 @@
  *    binaire contient par hasard un marqueur « /JS » ;
  *  - faux PDF, image renommée, fichier vide, dépassement, erreurs
  *    d'upload, fichier tronqué, image indécodable, PDF porteur de
- *    JavaScript ou de fichiers embarqués : refusés ;
+ *    JavaScript ou de fichiers embarqués, même en noms encodés #xx : refusés ;
  *  - un dépôt refusé ne détruit pas l'ancien justificatif ;
  *  - un justificatif en attente invalide n'est pas rattaché, et reste en
  *    zone d'attente ;
@@ -101,6 +101,9 @@ WP_CLI::add_command('verify-document-validation', function () {
         $big = $pdf . str_repeat(' ', MB_IN_BYTES) . "\n%%EOF\n";
         $js_pdf = str_replace('/Type /Catalog', '/Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert(1)) >>', $pdf);
         $embedded_pdf = str_replace('/Type /Catalog', '/Type /Catalog /Names << /EmbeddedFiles 9 0 R >> /EmbeddedFile', $pdf);
+        // SFI-03 : mêmes marqueurs écrits en noms encodés #xx.
+        $js_hex_pdf = str_replace('/Type /Catalog', '/Type /Catalog /OpenAction << /S /#4AavaScript /#4AS (app.alert(1)) >>', $pdf);
+        $launch_hex_pdf = str_replace('/Type /Catalog', '/Type /Catalog /OpenAction << /S /L#61unch /F (calc) >>', $pdf);
         $refused = array(
             'faux PDF (texte renommé)'       => array($upload('attestation.pdf', $put('faux.pdf', "Ceci n'est pas un PDF.\n%%EOF")), 'invalid_type'),
             'PNG renommé en .pdf'            => array($upload('attestation.pdf', $put('png.pdf', $png)), 'invalid_type'),
@@ -110,6 +113,8 @@ WP_CLI::add_command('verify-document-validation', function () {
             'JPEG indécodable'               => array($upload('attestation.jpg', $put('casse.jpg', "\xFF\xD8\xFF\xE0" . str_repeat("\x00", 200))), 'invalid_type'),
             'PDF avec JavaScript'            => array($upload('attestation.pdf', $put('js.pdf', $js_pdf)), 'invalid_type'),
             'PDF avec fichier embarqué'      => array($upload('attestation.pdf', $put('embarque.pdf', $embedded_pdf)), 'invalid_type'),
+            'PDF avec JavaScript encodé #xx' => array($upload('attestation.pdf', $put('js-hex.pdf', $js_hex_pdf)), 'invalid_type'),
+            'PDF avec lancement encodé #xx'  => array($upload('attestation.pdf', $put('launch-hex.pdf', $launch_hex_pdf)), 'invalid_type'),
             'extension non acceptée'         => array($upload('attestation.docx', $put('doc.docx', $pdf)), 'invalid_type'),
             'fichier vide'                   => array($upload('attestation.pdf', $put('vide.pdf', '')), 'partial'),
             'dépassement réel'               => array($upload('attestation.pdf', $put('gros.pdf', $big)), 'too_large'),

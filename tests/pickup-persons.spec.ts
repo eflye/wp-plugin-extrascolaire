@@ -460,4 +460,36 @@ test('ajout d’un enfant — reprise des personnes autorisées de la fratrie (F
   }
 });
 
+test('retrait — un nom contenant une entité reste du texte dans la confirmation (SIN-01)', async ({ page }) => {
+  const data = seed();
+  // Charge du constat : avec esc_js() dans l'attribut onclick, l'entité
+  // « &#92; » décodée par le navigateur refermait la chaîne et exécutait alert(1).
+  const prenom = "\\'+alert(1));//";
+  const nom = "&#92;'+alert(2));//";
+
+  await loginAsFamily(page, data.living_parent_email, data.living_parent_id);
+  await page.getByTestId('portal-nav-habilitations').click();
+  await page.getByTestId('pickup-add-all').click();
+  await page.locator('#psc-pickup-prenom').fill(prenom);
+  await page.locator('#psc-pickup-nom').fill(nom);
+  await page.locator('#psc-pickup-telephone').fill('0600000004');
+  await page.getByTestId('pickup-submit').click();
+  await expect(page.getByTestId('notice-household_pickup_added')).toBeVisible();
+
+  const dialogs: { type: string; message: string }[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push({ type: dialog.type(), message: dialog.message() });
+    void dialog.dismiss();
+  });
+  const row = page.getByTestId(`pickup-table-${data.living_child_id}`).locator('tr', { hasText: 'alert(1)' });
+  await row.getByRole('button', { name: 'Retirer' }).click();
+
+  await expect.poll(() => dialogs.length).toBe(1);
+  expect(dialogs[0].type).toBe('confirm');
+  expect(dialogs[0].message).toContain(`${prenom} ${nom}`);
+  // Confirmation refusée : la personne reste habilitée, aucun autre dialogue.
+  await expect(row).toHaveCount(1);
+  expect(dialogs.map((d) => d.type)).toEqual(['confirm']);
+});
+
 });

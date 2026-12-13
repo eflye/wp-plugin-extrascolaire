@@ -94,10 +94,17 @@ class Psc_Sidscm {
         return $post && has_shortcode($post->post_content, 'periscolaire_sidscm');
     }
 
-    /** template_redirect : en-têtes privés sur la page de l'écran intervenants. */
+    /**
+     * template_redirect : en-têtes privés sur la page de l'écran
+     * intervenants, qui n'a pas non plus à être indexée (elle sert à tout
+     * visiteur la liste des intervenants actifs).
+     */
     public static function private_headers() {
         if (self::page_has_shortcode()) {
             Psc_Frontend::send_private_headers();
+            if (!headers_sent()) {
+                header('X-Robots-Tag: noindex, nofollow', true);
+            }
         }
     }
 

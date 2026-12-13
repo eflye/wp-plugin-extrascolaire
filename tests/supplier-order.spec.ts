@@ -152,6 +152,8 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     const modal = page.getByTestId('supplier-send-modal');
     await expect(modal).toBeVisible();
     await expect(page.getByTestId('supplier-modal-subject')).toContainText(`${expected.total} repas`);
+    // SIN-04 : aperçu isolé de l'origine wp-admin (pas d'allow-same-origin).
+    await expect(page.getByTestId('supplier-modal-iframe')).toHaveAttribute('sandbox', 'allow-scripts');
     const previewFrame = page.frameLocator('[data-testid="supplier-modal-iframe"]');
     await expect(previewFrame.locator('body')).toContainText(`Total semaine ${expected.totaux.standard} ${expected.totaux.sans_porc} ${expected.totaux.vegetarien} ${expected.totaux.midi} ${expected.totaux.gouter}`);
     await expect(previewFrame.locator('body')).toContainText('Végétarien');
@@ -213,6 +215,7 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
 
     await historyRow.locator('summary').click();
     await expect(historyRow.locator('[data-testid^="supplier-history-subject-"]')).toContainText(`${expected.total} repas`);
+    await expect(page.locator('[data-testid^="supplier-history-iframe-"]').first()).toHaveAttribute('sandbox', 'allow-scripts');
     const frame = page.frameLocator('[data-testid^="supplier-history-iframe-"]').first();
     // Le contenu archivé est le rendu autonome : ligne Total semaine
     // complète (ventilation par régime + goûters).

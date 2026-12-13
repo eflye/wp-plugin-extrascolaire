@@ -459,7 +459,10 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
             wp_die(esc_html__('Ce document ne vous est pas destiné.', 'periscolaire-registration'), '', array('response' => 403));
         }
 
-        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom);
+        Psc_Conversations::stream_attachment($message->piece_jointe_path, $message->piece_jointe_nom, array(
+            'objet_id' => (int) $message->conversation_id, 'famille_id' => (int) $parent->id,
+            'meta' => array('message_id' => (int) $message->id),
+        ));
     }
 
     private static function redirect_conversation_error($family_id, $message_id, $sujet, $corps, $error_code, $objet = '', $enfant_id = 0) {

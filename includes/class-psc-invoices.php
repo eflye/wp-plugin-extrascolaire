@@ -763,7 +763,10 @@ class Psc_Invoices {
             wp_die(esc_html__('Fichier PDF introuvable.', 'periscolaire-registration'), '', array('response' => 404));
         }
 
-        psc_log_download('facture', $version->pdf_path);
+        psc_log_download('facture', $version->pdf_path, array(
+            'objet_id' => (int) $version->invoice_id, 'famille_id' => (int) $version->parent_id,
+            'meta' => array('version' => (int) $version->version),
+        ));
 
         $slug     = sanitize_file_name($version->parent_nom ?: $version->parent_email);
         $filename = 'facture-' . $version->mois . '-v' . (int) $version->version . '-' . $slug . '.pdf';
@@ -1316,7 +1319,7 @@ class Psc_Invoices {
 
         // Le PDF quitte le répertoire privé : c'est ici, au point de
         // service unique, que l'accès est journalisé (cf. psc_log_download()).
-        psc_log_download('facture', $invoice->pdf_path);
+        psc_log_download('facture', $invoice->pdf_path, array('objet_id' => (int) $invoice->id, 'famille_id' => (int) $invoice->parent_id));
 
         $slug     = sanitize_file_name($invoice->parent_nom ?: $invoice->parent_email);
         $filename = 'facture-' . $invoice->mois . '-' . $slug . '.pdf';

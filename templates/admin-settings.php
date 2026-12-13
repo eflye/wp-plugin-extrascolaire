@@ -646,8 +646,11 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
             frame.on('select', function() {
                 var att = frame.state().get('selection').first().toJSON();
                 document.getElementById(targetId).value = att.id;
-                document.getElementById(previewId).innerHTML =
-                    '<img src="' + att.url + '" style="max-height:60px;max-width:120px;">';
+                var img = document.createElement('img');
+                img.src = att.url;
+                img.style.maxHeight = '60px';
+                img.style.maxWidth = '120px';
+                document.getElementById(previewId).replaceChildren(img);
             });
             frame.open();
         });
@@ -660,8 +663,12 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
             frame.on('select', function() {
                 var att = frame.state().get('selection').first().toJSON();
                 document.getElementById(targetId).value = att.id;
-                document.getElementById(previewId).innerHTML =
-                    '<a href="' + att.url + '" target="_blank" rel="noopener">' + att.filename + '</a>';
+                var link = document.createElement('a');
+                link.href = att.url;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = att.filename;
+                document.getElementById(previewId).replaceChildren(link);
             });
             frame.open();
         });
@@ -669,7 +676,7 @@ $doc_rp_id = (int) get_option('psc_doc_reglement_prelevement_id', 0);
     document.querySelectorAll('.psc-media-remove').forEach(function(btn) {
         btn.addEventListener('click', function() {
             document.getElementById(this.dataset.target).value = '';
-            document.getElementById(this.dataset.preview).innerHTML = '';
+            document.getElementById(this.dataset.preview).replaceChildren();
         });
     });
 })();

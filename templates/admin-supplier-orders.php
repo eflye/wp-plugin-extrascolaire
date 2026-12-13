@@ -107,8 +107,15 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
             <strong><?php esc_html_e('Sujet :', 'periscolaire-registration'); ?></strong>
             <span data-testid="supplier-modal-subject"><?php echo esc_html($email_preview ? $email_preview['subject'] : ''); ?></span>
         </p>
+        <?php
+        // Aperçus d'e-mails : sandbox sans allow-same-origin, le document a
+        // une origine opaque et n'atteint jamais la session wp-admin.
+        // allow-scripts reste nécessaire à l'analyse axe des écrans (un
+        // cadre sans script la fait échouer) ; aucun e-mail n'en contient.
+        ?>
         <iframe title="<?php esc_attr_e('Aperçu de l’e-mail qui sera envoyé', 'periscolaire-registration'); ?>"
                 data-testid="supplier-modal-iframe"
+                sandbox="allow-scripts"
                 srcdoc="<?php echo esc_attr($email_preview ? $email_preview['html'] : ''); ?>"
                 style="width:100%;height:420px;border:1px solid #dcdcde;margin-top:8px;background:#fff;"></iframe>
         <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
@@ -266,6 +273,7 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
             <p><strong><?php esc_html_e('Sujet :', 'periscolaire-registration'); ?></strong> <span data-testid="supplier-history-subject-<?php echo esc_attr($h->id); ?>"><?php echo esc_html($h->email_subject); ?></span></p>
             <iframe title="<?php esc_attr_e("Contenu de l'e-mail de la commande du", 'periscolaire-registration'); ?> <?php echo esc_attr(date_i18n('d/m/Y', strtotime($h->semaine_debut))); ?>"
                     data-testid="supplier-history-iframe-<?php echo esc_attr($h->id); ?>"
+                    sandbox="allow-scripts"
                     srcdoc="<?php echo esc_attr($h->email_body); ?>"
                     style="width:100%;max-width:700px;height:420px;border:1px solid #dcdcde;margin-top:8px;"></iframe>
         </details>
