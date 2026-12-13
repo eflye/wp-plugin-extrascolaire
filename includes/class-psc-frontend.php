@@ -245,13 +245,14 @@ class Psc_Frontend extends Psc_Frontend_Base {
             // (role="dialog", aria-modal, piège de focus, Échap) — cf. les
             // modales de portal.js et le tour de découverte.
             wp_enqueue_script('psc-dialog', PSC_URL . 'assets/js/psc-dialog.js', array(), PSC_VERSION, true);
-            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog'), PSC_VERSION, true);
+            wp_enqueue_script('psc-portal', PSC_URL . 'assets/js/portal.js', array('psc-ajax', 'psc-dialog', 'psc-frontend'), PSC_VERSION, true);
             // Écran Planning - 2 (rythme + exceptions) : re-rendu des zones
             // après chaque écriture AJAX, navigation mois et onglets enfants.
             // psc-frontend en dépendance : il porte window.PSC (services).
             wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax', 'psc-montants', 'psc-frontend'), PSC_VERSION, true);
         } else {
-            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array(), PSC_VERSION, true);
+            // psc-ajax : traduction commune (window.PscPortail).
+            wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array('psc-ajax', 'psc-frontend'), PSC_VERSION, true);
         }
     }
 
