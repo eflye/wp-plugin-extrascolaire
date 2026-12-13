@@ -861,7 +861,7 @@ class Psc_Parents {
     /**
      * Qui a ouvert la session famille courante (SEC-02) : 'titulaire'
      * (adresse `email` du foyer), 'second' (`second_parent_email`) ou ''
-     * — pas de session, consultation par la mairie, cookie antérieur sans
+     * — pas de session, consultation par la mairie, session ouverte sans
      * identité, ou adresse de connexion qui n'est plus celle du foyer.
      * Recalculé à chaque appel à partir des adresses actuelles.
      *
@@ -921,12 +921,9 @@ class Psc_Parents {
      * Isolé ici parce que la déconnexion a besoin de l'identifiant de
      * session sans avoir à charger le foyer.
      *
-     * Les cookies émis avant l'introduction de cet identifiant n'ont que
-     * trois champs. Ils restent acceptés — leur signature est vérifiée de
-     * la même façon, ils ne sont donc pas forgeables — le temps qu'ils
-     * s'éteignent d'eux-mêmes : les refuser déconnecterait toutes les
-     * familles à la mise à jour, pour une fenêtre qui se referme seule en
-     * moins de douze heures. Ils ne sont simplement pas révocables.
+     * Seul le format courant est lu : les formats antérieurs (3, 4 et 5
+     * champs) sont échus depuis le déploiement de SEC-07, une session ne
+     * vivant que douze heures.
      *
      * @return array{parent_id:string,expires:int,sid:string,epoch:int,login:string}|null
      */
@@ -937,34 +934,11 @@ class Psc_Parents {
         $raw   = sanitize_text_field(wp_unslash($_COOKIE[$name]));
         $parts = explode('|', $raw);
 
-        $login = '';
-        if (count($parts) === 6) {
-            // Format courant : pid|expires|sid|epoch|login|signature, où
-            // login est l'empreinte de l'adresse de connexion (SEC-02).
-            list($pid, $expires, $sid, $epoch, $login, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
-        } elseif (count($parts) === 5) {
-            // Cookies antérieurs à l'identité de connexion : valides, mais
-            // sans identité (session_login_role() vaut '') — il faut se
-            // reconnecter pour changer l'adresse de connexion.
-            list($pid, $expires, $sid, $epoch, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch;
-        } elseif (count($parts) === 4) {
-            // Cookies antérieurs à l'époque de session (sans époque, sans
-            // révocation durable) : époque 0. Ils restent acceptés le
-            // temps qu'ils s'éteignent d'eux-mêmes (12 h) ou jusqu'au
-            // premier incrément du foyer — cf. psc_session_epoch().
-            list($pid, $expires, $sid, $sig) = $parts;
-            $payload = $pid . '|' . $expires . '|' . $sid;
-            $epoch   = '0';
-        } elseif (count($parts) === 3) {
-            list($pid, $expires, $sig) = $parts;
-            $payload = $pid . '|' . $expires;
-            $sid     = '';
-            $epoch   = '0';
-        } else {
-            return null;
-        }
+        // pid|expires|sid|epoch|login|signature, où login est l'empreinte
+        // de l'adresse de connexion (SEC-02).
+        if (count($parts) !== 6) return null;
+        list($pid, $expires, $sid, $epoch, $login, $sig) = $parts;
+        $payload = $pid . '|' . $expires . '|' . $sid . '|' . $epoch . '|' . $login;
 
         if (!hash_equals(psc_sign($payload), $sig)) return null;
         if ((int) $expires < time()) return null;

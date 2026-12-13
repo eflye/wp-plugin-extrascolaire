@@ -40,7 +40,7 @@ class Psc_Frontend_Profil extends Psc_Frontend_Base {
         // L'adresse de connexion du titulaire ne se change que depuis une
         // session ouverte par cette adresse (SEC-02) : le second parent ne
         // peut pas évincer le titulaire, et une session sans identité de
-        // connexion (cookie antérieur) doit d'abord se reconnecter. Contrôle
+        // connexion doit d'abord se reconnecter. Contrôle
         // fait avant toute écriture : rien n'est enregistré en cas de refus.
         $new_email = strtolower(sanitize_email(psc_post('profil_email')));
         $email_changes = $new_email && $new_email !== strtolower((string) $parent->email);

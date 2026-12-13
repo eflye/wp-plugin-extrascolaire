@@ -98,7 +98,7 @@
 
     <div class="psc-portal-account" data-testid="account-bar">
       <div class="psc-portal-account-label"><?php esc_html_e('Connecté avec', 'periscolaire-registration'); ?></div>
-      <?php // Identité de la session : le second parent voit sa propre adresse ; rôle inconnu (consultation mairie, ancien cookie) : celle du titulaire. ?>
+      <?php // Identité de la session : le second parent voit sa propre adresse ; rôle inconnu (consultation mairie, session sans identité) : celle du titulaire. ?>
       <div class="psc-portal-account-email" data-testid="account-email"><?php echo esc_html(Psc_Parents::session_login_role() === 'second' && !empty($parent->second_parent_email) ? $parent->second_parent_email : $parent->email); ?></div>
       <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('psc_logout'); psc_parent_nonce_field('psc_logout'); ?>
