@@ -70,64 +70,59 @@ class Psc_Planning {
         $pats     = isset($patterns[$child_id][$year_key][$weekday]) ? $patterns[$child_id][$year_key][$weekday] : array();
         $excs     = self::load_exceptions(array($child_id), array($date));
         $exc      = isset($excs[$child_id][$date]) ? $excs[$child_id][$date] : array();
-        $open     = self::day_open($date);
         $exits    = self::exits_for(array($child_id));
-        if (psc_after_exit($exits[$child_id], Psc_School_Years::id_for_date($date), $date)) {
-            $open = self::closed_day();
-        }
+        $open     = psc_after_exit($exits[$child_id], Psc_School_Years::id_for_date($date), $date)
+            ? self::closed_day()
+            : self::open_map(array($date))[$date];
 
-        // Enfant « cantine sans repas » : ses déclarations de cantine valent
-        // midi sans repas (cf. psc_cantine_sans_repas_convert()).
-        $csr = self::cantine_sans_repas_on($child_id, $date);
-        if ($csr) {
-            list($pats, $exc) = psc_cantine_sans_repas_convert($pats, $exc);
-        }
-
-        $value = psc_resolve_declaration(
-            $service_code === psc_forfait_code(),
-            !empty($pats[$service_code]),
-            array_key_exists($service_code, $exc) ? (bool) $exc[$service_code] : null,
-            !empty($pats[psc_forfait_code()]),
-            array_key_exists(psc_forfait_code(), $exc) ? (bool) $exc[psc_forfait_code()] : null,
-            $open['day_open'],
-            $service_code === psc_forfait_code() ? true : $open['services'][$service_code],
-            $open['forf_open'],
-            self::midi_slot($service_code, $pats, $exc, $csr)
-        );
+        list($declared) = self::resolve_day($child_id, $date, $pats, $exc, $open, self::cantine_sans_repas_on($child_id, $date), array($service_code));
+        $value = (bool) $declared[$service_code];
 
         self::$single_cache[$key] = $value;
         return $value;
     }
 
-    /** Jour d'école + fermetures de prestations d'une date, avec cache statique. */
-    protected static function day_open($date) {
-        static $cache = array();
-        if (isset($cache[$date])) return $cache[$date];
-
-        $day_open = Psc_School_Year::is_school_day($date);
-        $closed   = $day_open ? Psc_School_Calendar::closed_services_for_date($date) : array();
-        $services = array();
-        foreach (psc_unit_services() as $svc) {
-            $services[$svc] = !in_array($svc, $closed, true);
+    /**
+     * Déclarations effectives d'un enfant un jour donné : préparation et
+     * arbitrage communs aux lectures (is_declared, declared_map,
+     * month_state, month_explicit_map). Entrées : rythme du jour de
+     * semaine, exceptions du jour, ouverture (open_map() ou closed_day())
+     * et statut « cantine sans repas » de l'enfant ce jour-là — ses
+     * déclarations de cantine valent alors midi sans repas
+     * (cf. psc_cantine_sans_repas_convert()).
+     *
+     * @return array{0: array<string, bool|null>, 1: array, 2: array}
+     *         [prestation => déclarée, null si elle est interdite à
+     *         l'enfant ce jour-là], rythme et exceptions après conversion.
+     */
+    private static function resolve_day($child_id, $date, array $pats, array $exc, array $open, $csr, array $services) {
+        if ($csr) {
+            list($pats, $exc) = psc_cantine_sans_repas_convert($pats, $exc);
         }
-        // « Midi sans repas » suit le jour d'école mais pas les fermetures
-        // de la cantine : l'enfant apporte son repas, la fermer parce que la
-        // cantine ferme n'aurait pas de sens (et elle n'est pas fermable
-        // depuis l'agenda pour l'instant).
-        $services[psc_midi_sans_repas_code()] = $day_open;
-        // Le forfait est indivisible : bloqué dès qu'une seule de ses
-        // composantes est fermée, puisqu'on ne peut pas en facturer une partie.
-        $forf_open = $day_open && !array_intersect(psc_unit_services(), $closed);
-
-        $cache[$date] = array(
-            'day_open'  => $day_open,
-            'services'  => $services,
-            'forf_open' => (bool) $forf_open,
-        );
-        return $cache[$date];
+        $forf     = psc_forfait_code();
+        $forf_exc = array_key_exists($forf, $exc) ? (bool) $exc[$forf] : null;
+        $declared = array();
+        foreach ($services as $svc) {
+            if (self::service_restricted_for_child($child_id, $svc, $date)) {
+                $declared[$svc] = null;
+                continue;
+            }
+            $declared[$svc] = psc_resolve_declaration(
+                $svc === $forf,
+                !empty($pats[$svc]),
+                array_key_exists($svc, $exc) ? (bool) $exc[$svc] : null,
+                !empty($pats[$forf]),
+                $forf_exc,
+                $open['day_open'],
+                $svc === $forf ? true : $open['services'][$svc],
+                $open['forf_open'],
+                self::midi_slot($svc, $pats, $exc, $csr)
+            );
+        }
+        return array($declared, $pats, $exc);
     }
 
-    /** Journée fermée (même forme que day_open()) : enfant sorti à cette date. */
+    /** Journée fermée (même forme que open_map()) : enfant sorti à cette date. */
     protected static function closed_day() {
         return array(
             'day_open'  => false,
@@ -271,7 +266,6 @@ class Psc_Planning {
         if (!$child_ids || !$dates) return array();
 
         $services = $services ?: psc_allowed_services();
-        $forf = psc_forfait_code();
 
         $patterns   = self::load_patterns($child_ids);
         $exceptions = self::load_exceptions($child_ids, $dates);
@@ -300,32 +294,11 @@ class Psc_Planning {
                 $year_key = $year_keys[$date];
                 $pats = isset($patterns[$cid][$year_key][$weekday]) ? $patterns[$cid][$year_key][$weekday] : array();
                 $exc  = isset($exceptions[$cid][$date]) ? $exceptions[$cid][$date] : array();
-                $forf_exc = array_key_exists($forf, $exc) ? (bool) $exc[$forf] : null;
-
-                // Enfant « cantine sans repas » CE JOUR-LÀ : cantine
-                // convertie en MSR (cf. psc_cantine_sans_repas_convert()).
+                // Statut « cantine sans repas » CE JOUR-LÀ.
                 $csr = psc_period_contains($csr_periods[$cid] ?? array(), $date);
-                if ($csr) {
-                    list($pats, $exc) = psc_cantine_sans_repas_convert($pats, $exc);
-                    $forf_exc = array_key_exists($forf, $exc) ? (bool) $exc[$forf] : null;
-                }
-
-                foreach ($services as $svc) {
-                    if (self::service_restricted_for_child($cid, $svc, $date)) {
-                        $map[$cid][$date][$svc] = false;
-                        continue;
-                    }
-                    $map[$cid][$date][$svc] = psc_resolve_declaration(
-                        $svc === $forf,
-                        !empty($pats[$svc]),
-                        array_key_exists($svc, $exc) ? (bool) $exc[$svc] : null,
-                        !empty($pats[$forf]),
-                        $forf_exc,
-                        $open['day_open'],
-                        $svc === $forf ? true : $open['services'][$svc],
-                        $open['forf_open'],
-                        self::midi_slot($svc, $pats, $exc, $csr)
-                    );
+                list($declared) = self::resolve_day($cid, $date, $pats, $exc, $open, $csr, $services);
+                foreach ($declared as $svc => $value) {
+                    $map[$cid][$date][$svc] = $value === null ? false : $value;
                 }
             }
         }
@@ -378,7 +351,11 @@ class Psc_Planning {
             foreach (psc_unit_services() as $svc) {
                 $services[$svc] = !in_array($svc, $closed, true);
             }
-            // Indépendance des fermetures cantine, cf. day_open().
+            // « Midi sans repas » suit le jour d'école mais pas les fermetures
+            // de la cantine : l'enfant apporte son repas, la fermer parce que
+            // la cantine ferme n'aurait pas de sens. Le forfait est
+            // indivisible : bloqué dès qu'une seule de ses composantes est
+            // fermée, puisqu'on ne peut pas en facturer une partie.
             $services[psc_midi_sans_repas_code()] = $day_open;
             $map[$d] = array(
                 'day_open'  => $day_open,
@@ -418,23 +395,23 @@ class Psc_Planning {
         $cells = array();
         foreach ($dates as $date) {
             $weekday = (int) date('N', strtotime($date));
-            $pats_wd = isset($pats[$weekday]) ? $pats[$weekday] : array();
-            $exc_d   = isset($excs[$date]) ? $excs[$date] : array();
+            $open    = psc_after_exit($exits[$child_id], $year_ids[$date], $date) ? self::closed_day() : $open_map[$date];
             // Enfant « cantine sans repas » : l'écran montre ce qui est
             // facturé. Sa cantine (rythme ou exception) vaut midi sans
             // repas ; sans la conversion, la case cantine restait fermée et
             // la case midi sans repas vide, alors que le midi était facturé.
             $csr = self::cantine_sans_repas_on($child_id, $date);
-            if ($csr) {
-                list($pats_wd, $exc_d) = psc_cantine_sans_repas_convert($pats_wd, $exc_d);
-            }
-            $open    = psc_after_exit($exits[$child_id], $year_ids[$date], $date) ? self::closed_day() : $open_map[$date];
-            $forf_exc = array_key_exists($forf, $exc_d) ? (bool) $exc_d[$forf] : null;
+            list($declared_day, $pats_wd, $exc_d) = self::resolve_day(
+                $child_id, $date,
+                isset($pats[$weekday]) ? $pats[$weekday] : array(),
+                isset($excs[$date]) ? $excs[$date] : array(),
+                $open, $csr, psc_allowed_services()
+            );
             $locked   = psc_is_locked($date);
 
             $per_service = array();
-            foreach (psc_allowed_services() as $svc) {
-                if (self::service_restricted_for_child($child_id, $svc, $date)) {
+            foreach ($declared_day as $svc => $declared) {
+                if ($declared === null) {
                     $per_service[$svc] = array(
                         'declared' => false,
                         'origin' => 'none',
@@ -445,17 +422,6 @@ class Psc_Planning {
                     continue;
                 }
                 $exc = array_key_exists($svc, $exc_d) ? (bool) $exc_d[$svc] : null;
-                $declared = psc_resolve_declaration(
-                    $svc === $forf,
-                    !empty($pats_wd[$svc]),
-                    $exc,
-                    !empty($pats_wd[$forf]),
-                    $forf_exc,
-                    $open['day_open'],
-                    $svc === $forf ? true : $open['services'][$svc],
-                    $open['forf_open'],
-                    self::midi_slot($svc, $pats_wd, $exc_d, $csr)
-                );
                 // Origine lisible : l'EXCEPTION prime sur le pattern — un
                 // retrait exceptionnel sur un jour du rythme doit rester
                 // visible comme tel (glyphe –, bordure pointillée), sinon la
@@ -627,15 +593,13 @@ class Psc_Planning {
                 $weekday = (int) date('N', strtotime($date));
                 $pats = isset($patterns[$cid][$year_key][$weekday]) ? $patterns[$cid][$year_key][$weekday] : array();
                 $exc  = isset($exceptions[$cid][$date]) ? $exceptions[$cid][$date] : array();
+                $open = psc_after_exit($exits[$cid], $year_ids[$date], $date) ? $closed_day : $open_map[$date];
                 // Même conversion que month_state() : l'écran montre ce qui est facturé.
                 $csr = psc_period_contains($csr_periods[$cid] ?? array(), $date);
-                if ($csr) {
-                    list($pats, $exc) = psc_cantine_sans_repas_convert($pats, $exc);
-                }
-                $open = psc_after_exit($exits[$cid], $year_ids[$date], $date) ? $closed_day : $open_map[$date];
+                list($declared_day, $pats, $exc) = self::resolve_day($cid, $date, $pats, $exc, $open, $csr, psc_allowed_services());
 
-                foreach (psc_allowed_services() as $svc) {
-                    if (self::service_restricted_for_child($cid, $svc, $date)) {
+                foreach ($declared_day as $svc => $declared) {
+                    if ($declared === null) {
                         $map[$cid][$date][$svc] = array(
                             'explicit' => false,
                             'declared' => false,
@@ -650,17 +614,6 @@ class Psc_Planning {
                     // rythme doit décocher la case, sinon l'écran montrerait
                     // « déclaré » ce que la facturation ne compte pas.
                     $explicit = $exc_val !== null ? $exc_val : !empty($pats[$svc]);
-                    $declared = psc_resolve_declaration(
-                        $svc === $forf,
-                        !empty($pats[$svc]),
-                        $exc_val,
-                        !empty($pats[$forf]),
-                        array_key_exists($forf, $exc) ? (bool) $exc[$forf] : null,
-                        $open['day_open'],
-                        $svc === $forf ? true : $open['services'][$svc],
-                        $open['forf_open'],
-                        self::midi_slot($svc, $pats, $exc, $csr)
-                    );
                     $map[$cid][$date][$svc] = array(
                         'explicit' => (bool) $explicit,
                         'declared' => (bool) $declared,
@@ -714,7 +667,6 @@ class Psc_Planning {
 
         global $wpdb;
         $t_exc = psc_table('exception');
-        $msr   = psc_midi_sans_repas_code();
 
         $decision = self::exception_decision($child_id, $date, $service_code, (bool) $on, $pats, $day_exceptions, $forf_exception);
         if ($decision === false) {
@@ -915,8 +867,6 @@ class Psc_Planning {
 
         global $wpdb;
         $t_pat = psc_table('pattern');
-        $t_exc = psc_table('exception');
-        $forf  = psc_forfait_code();
 
         // Toute l'écriture — exclusivités, rythme, gel des jours verrouillés,
         // purge — se fait sous le verrou de l'enfant et dans une transaction :
