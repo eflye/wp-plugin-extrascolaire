@@ -1,10 +1,9 @@
 <?php if (!defined('ABSPATH')) exit; ?>
 <?php
 /**
- * Planning — rythme + exceptions (maquette Family Portal v3, écran
- * « Cantine & Garderie »).
+ * Planning — rythme + exceptions (écran « Cantine & Garderie »).
  *
- * Quatre zones de haut en bas :
+ * Cinq zones de haut en bas :
  *  a. Frise de l'année : onze boutons (Sept. → Juil.), chacun affichant le
  *     nombre de jours déclarés pour toute la fratrie — le contrôle de
  *     complétude (un mois à « 0 j » saute aux yeux) ; estimation annuelle à

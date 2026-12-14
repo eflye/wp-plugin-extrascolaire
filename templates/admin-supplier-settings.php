@@ -2,10 +2,9 @@
 <?php
 /* Rendu comme onglet « Réglages » de la page « Commande fournisseur »
    (cf. Psc_Admin_Cantine::page_supplier_orders()) : ni wrap ni <h1> ici,
-   fournis par la page hôte. Champ déplacé tel quel depuis Réglages
-   (réorganisation du menu, §6) — même option (psc_supplier_email), même
-   validation, seule l'action d'enregistrement change
-   (cf. Psc_Admin_Cantine::handle_save_supplier_settings()). */
+   fournis par la page hôte. Adresse du fournisseur, copie à la mairie et
+   nom de l'établissement, enregistrés par
+   Psc_Admin_Cantine::handle_save_supplier_settings(). */
 $psc_notices = array(
     'settings_saved' => array('success', __('Réglages enregistrés.', 'periscolaire-registration')),
 );
@@ -16,7 +15,7 @@ psc_admin_notice_map($psc_notices, $psc_msg);
 <h2><?php esc_html_e('Fournisseur de repas', 'periscolaire-registration'); ?></h2>
 <?php if (!current_user_can('psc_manage_config')): ?>
 <?php /* L'enregistrement exige psc_manage_config (psc_save_supplier_settings) :
-         un agent « présences » voit l'adresse sans formulaire voué au refus. */ ?>
+         un agent « présences » voit les réglages sans formulaire voué au refus. */ ?>
 <table class="form-table">
 <tr>
 <th scope="row"><?php esc_html_e('Adresse du fournisseur', 'periscolaire-registration'); ?></th>

@@ -63,8 +63,9 @@
         'second_parent_bad_phone'   => array('err', __('Le numéro de téléphone du second parent n\'est pas valide.', 'periscolaire-registration')),
         'second_parent_email_same'  => array('err', __('L’adresse e-mail du second parent doit être différente de la vôtre.', 'periscolaire-registration')),
     );
-    // Confirmations : popin auto-masquée (cf. assets/js/frontend.js).
-    // Erreurs de connexion : bandeau classique en haut de page.
+    // Confirmations et liens de connexion invalides ou expirés (bad_token,
+    // expired_token) : popin auto-masquée (cf. assets/js/frontend.js).
+    // Autres erreurs : bandeau classique en haut de page.
     // Erreurs du wizard d'inscription (need_child, bad_iban, ...) :
     // affichées DANS le wizard lui-même (cf. templates/guest-request.php)
     // plutôt qu'ici, tout en haut — sinon le message n'a aucun lien visuel

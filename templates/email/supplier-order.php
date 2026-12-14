@@ -1,11 +1,11 @@
 <?php if (!defined('ABSPATH')) exit; ?>
 <?php
 /**
- * E-mail « Commande fournisseur » — rendu autonome (maquette Email
- * Commande Fournisseur.dc.html) : carte blanche 600px sur fond sable, un
- * seul tableau une ligne par jour de service, ventilation par régime sous
- * un chapeau « Repas de midi » (colspan), Total midi accentué, goûters
- * détachés, total semaine, pied de mail configurable.
+ * E-mail « Commande fournisseur » — rendu autonome : carte blanche 600px
+ * sur fond sable, un seul tableau une ligne par jour de service,
+ * ventilation par régime sous un chapeau « Repas de midi » (colspan),
+ * Total midi accentué, goûters détachés, total semaine, pied de mail
+ * configurable.
  *
  * CSS inline uniquement, tableaux imbriqués, attributs align en complément
  * de text-align, role="presentation" sur les tableaux de mise en page —

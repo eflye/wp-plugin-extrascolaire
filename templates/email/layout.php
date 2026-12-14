@@ -12,10 +12,9 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAF6F1;padding:32px 16px;">
 <tr><td align="center">
 
-  <!-- Conteneur principal : coins droits partout, pas d'ombre ni de dégradé -->
+  <?php /* Conteneur principal : coins droits partout, pas d'ombre ni de dégradé. */ ?>
   <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;">
 
-    <!-- En-tête -->
     <tr>
       <td style="background-color:#24405C;padding:22px 32px;">
         <p style="margin:0;color:#E08A5F;font-family:Helvetica,Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:0.28em;text-transform:uppercase;">
@@ -24,7 +23,7 @@
       </td>
     </tr>
 
-    <!-- Titre -->
+    <?php // Objet repris en titre, sans le préfixe « [{{site}}] » des modèles : le bandeau porte déjà l'émetteur. ?>
     <?php $psc_email_title = preg_replace('/^\[[^\]]+\]\s*/', '', (string) $title); ?>
     <?php if ($psc_email_title !== ''): ?>
     <tr>
@@ -36,14 +35,12 @@
     </tr>
     <?php endif; ?>
 
-    <!-- Corps -->
     <tr>
       <td style="background-color:#ffffff;padding:20px 32px 32px;font-family:Helvetica,Arial,sans-serif;color:#1A1A1A;font-size:14px;line-height:1.5;">
-        <?php echo $body_html; // Already escaped in each template ?>
+        <?php echo $body_html; // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par chaque modèle ?>
       </td>
     </tr>
 
-    <!-- Pied de page -->
     <tr>
       <td style="background-color:#FAF6F1;padding:18px 32px;border-top:1px solid #E5DCC3;">
         <p style="margin:0;color:#8B8279;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;">

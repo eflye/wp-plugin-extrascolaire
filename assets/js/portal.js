@@ -173,8 +173,6 @@
         bindLinks();
     }
 
-    /* ---------- Popin "Annulation prestations" ---------- */
-
     function initAbsenceModal() {
         var trigger = document.getElementById('psc-absence-trigger');
         var overlay = document.getElementById('psc-absence-modal');
@@ -192,12 +190,10 @@
         overlay.querySelectorAll('[data-absence-close]').forEach(function (btn) {
             btn.addEventListener('click', close);
         });
-        // Clic sur le fond (pas sur le contenu de la popin) : ferme aussi.
         overlay.addEventListener('click', function (e) {
             if (e.target === overlay) close();
         });
 
-        // Liste des prestations annulables dépend de l'enfant choisi.
         var childSelect = document.getElementById('psc-absence-child');
         var itemsList   = document.getElementById('psc-absence-items');
         var itemsError  = document.getElementById('psc-absence-items-error');
@@ -241,8 +237,6 @@
         }
     }
 
-    /* ---------- Popin "Corriger les informations" (Mes enfants) ---------- */
-
     function initChildEditModal() {
         var overlay = document.getElementById('psc-child-edit-modal');
         var dataEl  = document.getElementById('psc-child-edit-data');
@@ -283,8 +277,6 @@
             if (e.target === overlay) close();
         });
     }
-
-    /* ---------- Popin d'envoi du justificatif d'assurance (Mes enfants) ---------- */
 
     function initAssuranceUploadModal() {
         var overlay = document.getElementById('psc-assurance-upload-modal');
@@ -331,8 +323,6 @@
             fileName.textContent = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
         });
     }
-
-    /* ---------- Popin "Personne autorisée à récupérer" (Habilitations) ---------- */
 
     function initPickupPersonModal() {
         var overlay = document.getElementById('psc-pickup-modal');
@@ -414,8 +404,6 @@
         });
     }
 
-    /* ---------- Mon profil : passage au prélèvement SEPA ---------- */
-
     function initProfileSepa() {
         var card = document.getElementById('psc-profile-pm-prelevement');
         var currentCard = document.getElementById('psc-profile-pm-autre');
@@ -453,8 +441,6 @@
             syncAddress();
         }
     }
-
-    /* ---------- Popin de découverte (première connexion) ---------- */
 
     function initOnboardingTour() {
         var overlay = document.getElementById('psc-onboarding-overlay');

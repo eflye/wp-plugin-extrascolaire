@@ -9,7 +9,7 @@
 
   <button type="button" class="psc-portal-btn-sm" data-pickup-add-all-trigger data-testid="pickup-add-all" aria-label="<?php esc_attr_e('Ajouter une personne autorisée pour tous les enfants', 'periscolaire-registration'); ?>"><?php esc_html_e('+ Ajouter une personne', 'periscolaire-registration'); ?></button>
 
-  <?php $psc_parent_rows = Psc_Pickup_Persons::parent_entries($parent); // requête unique : les deux parents sont les mêmes pour chaque enfant ?>
+  <?php $psc_parent_rows = Psc_Pickup_Persons::parent_entries($parent); // calculé une fois : les deux parents valent pour tous les enfants ?>
   <?php foreach ($psc_active_children as $c): $psc_pickups = $psc_pickup_map[$c->id] ?? array(); ?>
   <div class="psc-portal-pickup-child-block" data-testid="pickup-child-block-<?php echo esc_attr($c->id); ?>">
     <h3 class="psc-portal-pickup-child-name"><?php echo esc_html($c->prenom . ' ' . $c->nom); ?></h3>

@@ -1,11 +1,8 @@
 /**
- * Sémantique de dialogue pour les popins du plugin — RGAA 7.1 / 7.3.
- *
- * Les popins étaient de simples blocs affichés/masqués : aucun rôle de
- * dialogue, aucun aria-modal, et le focus restait derrière la popin — un
- * lecteur d'écran continuait à lire la page masquée, et la navigation
- * clavier traversait le fond. Tout ce qu'une popin modale doit faire est
- * concentré ici ; chaque écran se contente de deux appels :
+ * Sémantique de dialogue pour les popins du portail famille (portal.js)
+ * — RGAA 7.1 / 7.3. Sans elle, un lecteur d'écran continuerait à lire la
+ * page masquée et la navigation clavier traverserait le fond. Les modales
+ * de l'administration n'y passent pas. Deux appels suffisent :
  *
  *   PscDialog.open(overlay, { focus: '#champ-initial', onEscape: fn });
  *   PscDialog.close(overlay);

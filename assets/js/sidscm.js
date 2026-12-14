@@ -21,11 +21,11 @@
         activeService: SERVICE_ORDER[0], // première prestation de la journée
         days: {},      // jour => date (Y-m-d), ordre lundi/mardi/jeudi/vendredi
         services: {},  // code => { label }
-        children: [],  // { id, prenom, nom, classe, diet, GM: [jours], CANT: [jours], GS: [jours] }
+        children: [],  // { id, prenom, nom, classe, diet, allergies, GM, CANT, MSR, GS: [jours], authorized: [...] }, cf. Psc_Sidscm
         attendance: {}, // "childId|date|service" => 1 (présent) | 0 (absent) ; clé absente = à pointer
         arrivals: {},   // "childId|date|GM" => "HH:MM"
         departures: {}, // "childId|date|GS" => "HH:MM"
-        authExpanded: {}, // childId => bool, replié par défaut, survit aux re-rendus (checkbox, départ...)
+        authExpanded: {}, // childId => bool, replié par défaut, survit aux re-rendus (pointage, heure...)
         // Contact d'urgence : numéros des parents chargés à la demande
         // (journalisés côté serveur), gardés en mémoire jusqu'au verrouillage.
         contactsExpanded: {}, // childId => bool
@@ -61,8 +61,6 @@
         var s = state.services[code];
         return s && s.label ? s.label : code;
     }
-
-    /* ---------------- AJAX ---------------- */
 
     function ajax(action, params) {
         var all = {
@@ -113,8 +111,6 @@
             default: return t('err_network');
         }
     }
-
-    /* ---------------- Déverrouillage ---------------- */
 
     function showApp() {
         els.lock.hidden = true;
@@ -184,8 +180,6 @@
         els.codeInput.value = '';
         showLock();
     }
-
-    /* ---------------- Données ---------------- */
 
     function fetchData(week) {
         els.modeDay.disabled = true;
@@ -399,8 +393,6 @@
         });
     }
 
-    /* ---------------- Rendu ---------------- */
-
     function countExpected(svc) {
         var day = state.activeDay;
         return state.children.filter(function (c) {
@@ -487,7 +479,8 @@
     /**
      * Lecture seule : aucune action de gestion sur cet écran, uniquement
      * la consultation de la liste à jour (parents + éventuel second parent
-     * + tiers ajoutés côté famille) — la gestion reste dans "Mon profil".
+     * + tiers ajoutés côté famille) — la gestion se fait dans l'onglet
+     * Habilitations du portail famille.
      */
     function renderAuthPanel(c) {
         // Les personnes autorisées ne sont transmises que pour la semaine
@@ -838,8 +831,6 @@
             renderWeekView();
         }
     }
-
-    /* ---------------- Initialisation ---------------- */
 
     document.addEventListener('DOMContentLoaded', function () {
         var root = document.getElementById('psc-sidscm-root');

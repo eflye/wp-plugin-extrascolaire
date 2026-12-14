@@ -66,7 +66,7 @@ a.psc-espaces-item:focus-visible {
 .psc-espaces-hairline .line { flex: 1; height: 1px; background: var(--psc-rule, rgba(36, 64, 92, 0.22)); }
 .psc-espaces-hairline .dot { width: 6px; height: 6px; background: var(--psc-gold, #E08A5F); transform: rotate(45deg); flex: none; }
 
-/* Portail connecté (maquette Family Portal v2) : la seule navigation, en
+/* Portail connecté : la seule navigation, en
    ligne, alignée à droite au-dessus du contenu. */
 .psc-espaces--compact {
     justify-content: flex-end;

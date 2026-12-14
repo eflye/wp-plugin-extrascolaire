@@ -219,7 +219,7 @@
     ?>
 
     <?php
-    // Bascule Espaces (maquette Family Portal v2, vue « Vue famille connectée ») :
+    // Bascule Espaces :
     // gabarit partiel commun (Psc_Espaces, INT-13), sans sur-titre ni filet,
     // en haut à droite de la colonne de contenu.
     Psc_Espaces::render('familles', false);
