@@ -4,10 +4,10 @@ if (!defined('ABSPATH')) exit;
 /**
  * Menus de cantine : une ligne par semaine (identifiée par son lundi),
  * saisie par la mairie et poussée aux familles par e-mail sur action
- * manuelle de l'admin — jamais automatique, jamais de cron. Le routage
- * HTTP (nonces, permissions, redirections) vit dans Psc_Admin, comme pour
- * Psc_Invoices et Psc_Requests ; cette classe ne fait que la logique
- * métier.
+ * manuelle de l'admin, jamais d'elle-même ; l'acheminement suit la file
+ * Psc_Envois (la suite d'un gros lot part par tâche planifiée). Le
+ * routage HTTP (nonces, permissions, redirections) vit dans
+ * Psc_Admin_Cantine ; cette classe ne fait que la logique métier.
  */
 class Psc_Menus {
 
@@ -525,10 +525,6 @@ class Psc_Menus {
         return $result !== false && !is_wp_error($result);
     }
 
-    /**
-     * Envoie le menu à toutes les familles concernées et marque sent_at.
-     * Renvoie le nombre d'e-mails effectivement envoyés.
-     */
     /**
      * Envoie le menu aux familles actives, par lot suivi destinataire par
      * destinataire (cf. Psc_Envois) : un double clic ne renvoie rien, un
