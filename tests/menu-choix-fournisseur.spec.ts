@@ -116,7 +116,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
   test('dépôt du classeur, choix, vérification, envoi puis remplissage des menus', async ({ page }) => {
     await login(page, 'admin', 'admin');
 
-    /* ---------------- 0. Réglage : copie à la mairie ---------------- */
+    // Réglage : copie à la mairie
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&tab=reglages`);
     const copie = page.getByLabel('Copie à la mairie');
     await expect(copie).toHaveValue('');
@@ -134,7 +134,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await expect(page.locator('#psc-supplier-mail')).toHaveValue(SUPPLIER_EMAIL);
     await expectAccessible(page);
 
-    /* ---------------- 1. Dépôt ---------------- */
+    // Dépôt
     await page.goto(CHOIX_URL);
     await expect(page.getByRole('heading', { name: 'Déposer le fichier du fournisseur' })).toBeVisible();
     await expectAccessible(page);
@@ -149,7 +149,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     // La feuille d'information, sans menu, est signalée et laissée de côté.
     await expect(page.getByTestId('choix-feuilles-ignorees')).toContainText('Informations');
 
-    /* ---------------- 2. Choix ---------------- */
+    // Choix
     // Semaine fermée au calendrier : rien à choisir ; le mercredi n'est jamais proposé.
     await expect(page.getByTestId(`choix-semaine-${S3}`)).toContainText('Aucun jour de cantine');
     await expect(page.getByTestId(`choix-semaine-${S3}`).locator('input[type="radio"]')).toHaveCount(0);
@@ -186,7 +186,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     // Enregistrer n'envoie rien et ne remplit aucun menu.
     expect(wpCliEval(`echo Psc_Menus::get_by_week('${S1}') ? 'menu' : 'aucun';`)).toBe('aucun');
 
-    /* ---------------- 3. Vérification avant envoi ---------------- */
+    // Vérification avant envoi
     await page.getByTestId('choix-verifier').click();
     await expect(detail).toHaveAttribute('data-etape', 'envoi');
     await expect(page.getByTestId('choix-destinataire')).toHaveText(SUPPLIER_EMAIL);
@@ -209,7 +209,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     await download.saveAs(saved);
     expect(readFileSync(saved).subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004');
 
-    /* ---------------- 4. Envoi ---------------- */
+    // Envoi
     await page.getByTestId('choix-confirmer').click();
     await expect(page.getByTestId('notice-choix_envoyes')).toBeVisible();
     await expect(detail).toHaveAttribute('data-etape', 'suivi');
@@ -257,7 +257,7 @@ test.describe.serial('Choix des menus du fournisseur (backoffice)', () => {
     const forged = await page.request.post(`${ADMIN_BASE}/admin-post.php`, { form: { action: 'psc_download_menu_choix', id: String(propositionId()) }, maxRedirects: 0 });
     expect(forged.headers()['content-type'] ?? '').not.toContain('spreadsheetml');
 
-    /* ---------------- 5. Menus remplis, restés brouillons ---------------- */
+    // Menus remplis, restés brouillons
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_menus&semaine_debut=${S1}`);
     // Chaque plat est rangé dans son type ; un plat complet laisse l'accompagnement vide.
     await expect(page.locator('#psc-menu-lundi-entree')).toHaveValue('Velouté de légumes (chaud)');
