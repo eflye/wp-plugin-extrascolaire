@@ -13,9 +13,9 @@
  *     le scénario durcit précisément ce cas : l'ajout exceptionnel doit y
  *     être refusé, le retrait et le retour au rythme doivent passer) ;
  *   - la configuration d'année scolaire du planning (ensure_default) ;
- *   - un « mois de travail » : le premier mois de l'année qui compte au
- *     moins cinq jours d'école, avec deux dates non verrouillées :
- *     pattern_date (CANT posé par le rythme) et free_date (aucune
+ *   - un « mois de travail » : le premier mois offrant, parmi les jours
+ *     d'école non verrouillés à venir, un lundi (pattern_date, CANT posé
+ *     par le rythme) et un jour d'école postérieur (free_date, aucune
  *     déclaration). Le mois courant peut tomber hors période (été) — le
  *     seed ne fait jamais d'hypothèse sur la date d'exécution.
  *
