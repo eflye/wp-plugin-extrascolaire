@@ -15,8 +15,6 @@ class Psc_School_Years {
 
     const TRANSIENT_PROMOTION = 'psc_pending_promotion';
 
-    /* ---------------- Mémoïsation des lectures (PERF-06) ---------------- */
-
     /** Inscriptions mémorisées : ["child:year" => ligne|null]. */
     private static $enrollments = array();
 
@@ -69,8 +67,6 @@ class Psc_School_Years {
         self::on_table_write(array(psc_table('school_years'), psc_table('child_school_years')), array(__CLASS__, 'flush_cache'));
     }
 
-    /* ---------------- Inscription enfant x année ---------------- */
-
     /** Ligne d'inscription d'un enfant pour une année (année active par défaut). */
     public static function enrollment($child_id, $school_year_id = null) {
         global $wpdb;
@@ -89,11 +85,10 @@ class Psc_School_Years {
         return self::$enrollments[$key];
     }
 
-    /** Classe d'un enfant pour une année (année active par défaut), ou ''. */
     /**
      * Classes d'une liste d'enfants pour une année (active par défaut), en
      * UNE requête : [child_id => classe]. Les listes (SIDSCM, exports)
-     * appelaient classe_for() enfant par enfant.
+     * l'utilisent plutôt que classe_for() enfant par enfant.
      */
     public static function classes_for(array $child_ids, $school_year_id = null) {
         global $wpdb;
@@ -112,6 +107,7 @@ class Psc_School_Years {
         return $out;
     }
 
+    /** Classe d'un enfant pour une année (année active par défaut), ou ''. */
     public static function classe_for($child_id, $school_year_id = null) {
         $row = self::enrollment($child_id, $school_year_id);
         return $row && $row->classe ? $row->classe : '';
@@ -159,11 +155,9 @@ class Psc_School_Years {
         return false !== $wpdb->insert($t_cy, $data, $format);
     }
 
-    /* ---------------- Statut de l'enfant, année par année ---------------- */
-
     /**
      * Condition SQL « l'enfant $child_column est inscrit (et pas sorti) à
-     * l'année $year_id » — le seul sens d'« enfant actif » depuis 4.15.0.
+     * l'année $year_id » — le seul sens d'« enfant actif ».
      * $year_id est un entier, interpolé tel quel ; 0 ne correspond à rien.
      */
     public static function inscrit_sql($child_column, $year_id) {
@@ -303,7 +297,7 @@ class Psc_School_Years {
      * Supprime toutes les inscriptions d'une année avec leurs justificatifs
      * d'assurance, quand l'année elle-même est supprimée
      * (Psc_School_Year::delete()) : classe, statut et justificatif sont à
-     * cette année précise, même principe que Psc_Admin::purge_child().
+     * cette année précise, même principe que Psc_Admin_Familles::purge_child().
      */
     public static function delete_year_enrollments($school_year_id) {
         global $wpdb;
@@ -322,8 +316,6 @@ class Psc_School_Years {
         }
         $wpdb->delete($t_cy, array('school_year_id' => $school_year_id), array('%d'));
     }
-
-    /* ---------------- Passage d'année ---------------- */
 
     /** Choix du passage d'année qui n'inscrivent pas l'enfant à l'année cible. */
     const PROMOTION_SANS_INSCRIPTION = array('sortie', 'non_inscrit');
@@ -361,7 +353,7 @@ class Psc_School_Years {
      * classe par défaut ; un enfant retiré par sa famille se voit proposer
      * « non_inscrit », un enfant en fin de cycle « sortie », et un enfant
      * sans réponse aucun choix : la mairie décide ('' = à choisir). La
-     * classe suggérée (classe_suggeree) suit self::classe_progression(), ou
+     * classe suggérée (classe_suggeree) suit self::classe_superieure(), ou
      * la date de naissance (self::classe_for_birthdate()) quand la classe
      * actuelle est inconnue. N'écrit rien en base — cf. apply_promotion().
      *
@@ -509,9 +501,9 @@ class Psc_School_Years {
         return $count;
     }
 
-    /* ---------------- Staging (récapitulatif avant confirmation) ---------------- */
-    /* Même mécanique que Psc_Admin::pending_close_key() pour la fermeture
-       d'un jour de calendrier : on stocke le plan proposé, on ne l'exécute
+    /* Récapitulatif avant confirmation : même mécanique que
+       Psc_Admin_School_Years::pending_close_key() pour la fermeture d'un
+       jour de calendrier — le plan proposé est stocké, et n'est exécuté
        qu'après confirmation explicite de la mairie. */
 
     public static function stage_promotion($from_year_id, $to_year_id, $plan) {
@@ -530,14 +522,6 @@ class Psc_School_Years {
     public static function clear_staged_promotion() {
         delete_transient(self::TRANSIENT_PROMOTION);
     }
-
-    /* ------------------------------------------------------------------
-     * Niveaux de classe et progression d'une année sur l'autre
-     *
-     * Déplacées depuis helpers.php : ce sont des règles d'année scolaire,
-     * au même titre que le passage d'année qui les consomme
-     * (build_promotion_plan() juste au-dessus).
-     * ------------------------------------------------------------------ */
 
     /**
      * Liste ordonnée des niveaux scolaires pour les menus déroulants.
