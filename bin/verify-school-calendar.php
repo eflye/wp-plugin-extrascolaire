@@ -121,6 +121,7 @@ WP_CLI::add_command('verify-school-calendar', function () {
             $queries = $wpdb->num_queries;
             $r = Psc_School_Calendar::close_range($debut, $fin, 'Vérif fermeture');
             $check(!is_wp_error($r) && $r['days'] === 12, 'PERF-01 : ' . (is_wp_error($r) ? $r->get_error_code() : $r['days']) . ' jours au lieu de 12');
+            // Correction manuelle prioritaire : la plage fermée est marquée manual.
             $closed = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t_cal WHERE jour_date BETWEEN '$debut' AND '$fin' AND is_closed = 1 AND source = 'manual'");
             $check($closed === 12, "PERF-01 : $closed jours marqués fermés au lieu de 12");
             $check(Psc_School_Calendar::is_closed($debut), 'PERF-01 : jour non vu fermé (cache)');
@@ -146,7 +147,6 @@ WP_CLI::add_command('verify-school-calendar', function () {
             $autoload = $wpdb->get_var($wpdb->prepare("SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", 'psc_fermeture_' . $oid));
             $check(in_array($autoload, array('no', 'off'), true), 'PERF-01 : fermeture conservée en option chargée d\'office');
 
-            // Correction manuelle prioritaire : la plage fermée est marquée manual.
             // Un renvoi via Psc_Envois (relance) relit la fermeture conservée.
             $wpdb->update($t_env, array('statut' => Psc_Envois::ECHEC), array('objet_type' => 'fermeture', 'objet_id' => $oid));
             $mails = array();
