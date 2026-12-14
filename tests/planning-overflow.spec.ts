@@ -77,7 +77,7 @@ test.describe('Planning : aucun débordement horizontal (spéc v4, test 7)', () 
       await expect(page.getByTestId('cantine2-title')).toBeVisible();
       await expectNoHorizontalOverflow(page, `Planning - 2 @ ${width}px`);
 
-      // Mes enfants : 7 colonnes dont un champ libre (allergies).
+      // Mes enfants : tableau le plus large du portail.
       await page.goto(APP_BASE + '/?psc_tab=enfants');
       await expect(page.getByTestId('enfants-title')).toBeVisible();
       await expectNoHorizontalOverflow(page, `Mes enfants @ ${width}px`);
