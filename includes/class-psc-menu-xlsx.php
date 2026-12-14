@@ -53,10 +53,6 @@ class Psc_Menu_Xlsx {
         'juillet' => 7, 'aout' => 8, 'septembre' => 9, 'octobre' => 10, 'novembre' => 11, 'decembre' => 12,
     );
 
-    /* ------------------------------------------------------------------ */
-    /* Lecture                                                              */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Lit les propositions du fournisseur.
      *
@@ -408,10 +404,6 @@ class Psc_Menu_Xlsx {
         return false;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Mentions des plats (pictogrammes)                                    */
-    /* ------------------------------------------------------------------ */
-
     /** Mention qu'annonce un intitulé de la légende du fournisseur, sinon ''. */
     private static function legend_label($text) {
         $key = self::key($text);
@@ -528,6 +520,7 @@ class Psc_Menu_Xlsx {
         $images = self::relations($zip, $drawing);
 
         // Hauteur des lignes, pour descendre du coin de l'image à son centre.
+        // 15 points : hauteur par défaut d'Excel quand sheetFormatPr ne la donne pas.
         $default = 15.0;
         $format  = $sheet->getElementsByTagNameNS(self::NS_MAIN, 'sheetFormatPr')->item(0);
         if ($format instanceof DOMElement && (float) $format->getAttribute('defaultRowHeight') > 0) $default = (float) $format->getAttribute('defaultRowHeight');
@@ -538,6 +531,8 @@ class Psc_Menu_Xlsx {
 
         // Largeur des colonnes : un pictogramme posé au bord droit d'une
         // colonne déborde sur la suivante, celle du plat qu'il signale.
+        // 8,43 caractères : largeur par défaut d'Excel. Une plage <col> peut
+        // couvrir 16 384 colonnes : 200 suffisent largement à un menu.
         $default_width = 8.43;
         if ($format instanceof DOMElement && (float) $format->getAttribute('defaultColWidth') > 0) $default_width = (float) $format->getAttribute('defaultColWidth');
         $widths = array();
@@ -567,6 +562,8 @@ class Psc_Menu_Xlsx {
                 }
             }
             if (!isset($from['col'], $from['row']) || !isset($images[$embed])) continue;
+            // Marche vers la cellule qui porte le centre de l'image, bornée
+            // à 50 lignes ou colonnes contre une ancre aberrante.
             $row    = $from['row'] + 1;
             $offset = (isset($from['rowOff']) ? $from['rowOff'] : 0) + $height / 2;
             for ($i = 0; $i < 50; $i++) {
@@ -691,7 +688,9 @@ class Psc_Menu_Xlsx {
                 if ($jour === '') continue;
                 $label = $images[$picto['img']];
                 // Un pictogramme « végétarien » resté sur un plat qui n'a pas
-                // le fond des plats végétariens est un reste de copie.
+                // le fond des plats végétariens est un reste de copie. Les
+                // fonds 0 et 1 sont réservés par Excel (aucun, gris 12,5 %) :
+                // seul un fond à partir de 2 est une vraie couleur, donc une preuve.
                 if ($label === 'vege' && $fond_vege > 1) {
                     $fond = isset($semaine['fonds'][$picto['row']][$semaine['cols'][$jour]]) ? $semaine['fonds'][$picto['row']][$semaine['cols'][$jour]] : 0;
                     if ($fond !== $fond_vege) continue;
@@ -793,10 +792,6 @@ class Psc_Menu_Xlsx {
         return $monday;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Remplissage                                                          */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Écrit des textes dans une copie du fichier d'origine.
      *
@@ -892,10 +887,6 @@ class Psc_Menu_Xlsx {
         $cell->appendChild($is);
         return true;
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Outils                                                               */
-    /* ------------------------------------------------------------------ */
 
     /** Texte d'une cellule : espaces insécables et répétés réduits, extrémités nettoyées. */
     public static function clean($text) {

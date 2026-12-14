@@ -60,8 +60,6 @@ class Psc_Mailer {
     }
 
     /**
-     * Enveloppe un fragment HTML dans le layout e-mail commun.
-     *
      * @param bool $replies_reach_mairie Le pied annonce que les réponses
      *                                   parviennent à la mairie (Reply-To) au
      *                                   lieu de demander de ne pas répondre.
@@ -74,7 +72,7 @@ class Psc_Mailer {
     }
 
     /**
-     * Envoi HTML avec repli texte brut dans les en-têtes.
+     * Envoi HTML seul (aucune partie texte), expéditeur au nom du site.
      */
     protected static function send($to, $subject, $html, $attachments = array(), $extra_headers = array()) {
         $headers = array_merge(array(
@@ -145,10 +143,6 @@ class Psc_Mailer {
         );
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Styles réutilisables (inline CSS)                                   */
-    /* ------------------------------------------------------------------ */
-
     protected static function btn($url, $label) {
         return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">'
             . '<tr><td style="background-color:#E08A5F;padding:14px 32px;">'
@@ -192,10 +186,6 @@ class Psc_Mailer {
         return '<th scope="col" style="background-color:#F5E7DC;color:#24405C;padding:7px 10px;text-align:' . $align . ';border:1px solid #E5DCC3;">'
             . esc_html($label) . '</th>';
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Lien de connexion parent                                             */
-    /* ------------------------------------------------------------------ */
 
     public static function send_login_link($to_email, $url, $context = 'login') {
         $site    = self::site_name();
@@ -268,10 +258,6 @@ class Psc_Mailer {
         return self::send($old_email, $subject, self::layout($body, $subject));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Récapitulatif planning                                               */
-    /* ------------------------------------------------------------------ */
-
     /**
      * « Valider et recevoir mon planning » : récapitulatif ANNUEL.
      * Contenu : rythme habituel de chaque enfant (la grille posée pour
@@ -298,7 +284,6 @@ class Psc_Mailer {
             $body .= '<div style="margin:24px 0;">';
             $body .= '<h3 style="font-size:15px;font-family:Georgia,\'Times New Roman\',serif;font-weight:bold;color:#24405C;margin:0 0 10px;padding:8px 12px;background-color:#F5E7DC;">' . $child_label . '</h3>';
 
-            // Rythme habituel.
             $pats = isset($patterns[$cid][$year_key]) ? $patterns[$cid][$year_key] : array();
             $has_pattern = false;
             $rhythm_rows = '';
@@ -326,7 +311,6 @@ class Psc_Mailer {
                 $body .= '<p style="color:#8B8279;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun rythme habituel déclaré : chaque jour est déclaré à l\'unité.', 'periscolaire-registration') . '</p>';
             }
 
-            // Écarts à venir pour cet enfant.
             $child_exceptions = isset($upcoming[$cid]) ? $upcoming[$cid] : array();
             $body .= '<p style="font-size:13px;font-weight:bold;color:#1A1A1A;margin:0 0 6px;">' . esc_html(__('Écarts à venir', 'periscolaire-registration')) . '</p>';
             if ($child_exceptions) {
@@ -350,7 +334,6 @@ class Psc_Mailer {
                 $body .= '<p style="color:#8B8279;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun écart à venir : les mois à venir suivent le rythme habituel.', 'periscolaire-registration') . '</p>';
             }
 
-            // Estimation annuelle de cet enfant.
             $year_child = isset($summary['year']['per_child'][$cid]) ? $summary['year']['per_child'][$cid] : array('days' => 0, 'amount' => 0.0);
             $body .= '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:13px;margin-bottom:8px;">'
                 . '<tr style="border-top:2px solid #24405C;">'
@@ -360,7 +343,6 @@ class Psc_Mailer {
             $body .= '</div>';
         }
 
-        // Total famille.
         $body .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;"><tr><td style="background-color:#24405C;padding:14px 20px;">'
             . '<p style="margin:0;color:#ffffff;font-size:16px;font-weight:bold;">'
             /* translators: %s: montant en euros */
@@ -478,7 +460,6 @@ class Psc_Mailer {
 
     /**
      * Rendu HTML du tableau de diff (ajouts / suppressions).
-     * Partagé entre le récap parent et la correction admin.
      */
     private static function _build_diff_table($diff_added, $diff_removed, $child_index, $services) {
         if (empty($diff_added) && empty($diff_removed)) {
@@ -528,10 +509,6 @@ class Psc_Mailer {
 
         return $html . '</tbody></table>';
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Menu de cantine hebdomadaire                                         */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Un seul menu, identique pour toutes les familles (les préférences
@@ -613,10 +590,6 @@ class Psc_Mailer {
         return array('subject' => $subject, 'body' => $body);
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Commande fournisseur (cantine)                                        */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Envoie un sujet et un HTML déjà construits (commande fournisseur
      * enregistrée avant son envoi, cf. Psc_Supplier_Orders::deliver() ; réponse
@@ -652,7 +625,7 @@ class Psc_Mailer {
      * backoffice (le bouton « Envoyer au fournisseur » affiche d'abord
      * l'e-mail qui va partir).
      *
-     * Rendu autonome (maquette Email Commande Fournisseur.dc.html) : carte
+     * Rendu autonome, hors layout commun : carte
      * blanche 600px, un seul tableau une ligne par jour de service,
      * ventilation par régime sous un chapeau « Repas de midi », Total midi
      * accentué, goûters détachés, total semaine, pied de mail configurable.
@@ -778,7 +751,7 @@ class Psc_Mailer {
     /**
      * Prévient une famille qu'une seule prestation (garderie matin, cantine
      * ou garderie soir — pas une classe entière) a été fermée pour un jour
-     * précis, à l'échelle de toute la structure (calendrier scolaire v2).
+     * précis, à l'échelle de toute la structure.
      * $fam : array('email'=>, 'nom'=>, 'items'=> [objets avec child_nom, child_prenom]).
      */
     public static function send_service_closed($fam, $date_str, $service_label, $label) {
@@ -866,10 +839,6 @@ class Psc_Mailer {
         return self::send(psc_mairie_email(), $subject, self::layout($body, $subject));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Demandes d'inscription                                               */
-    /* ------------------------------------------------------------------ */
-
     public static function send_request_verification($email, $url, $attachments = array()) {
         $site    = self::site_name();
         $subject = Psc_Email_Templates::subject('request_verify', array('site' => $site));
@@ -953,10 +922,6 @@ class Psc_Mailer {
 
         return self::send(psc_mairie_email(), $subject, self::layout($body, $subject));
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Conversations privées famille ↔ mairie                               */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Texte des messages non lus, pour l'e-mail de notification d'un

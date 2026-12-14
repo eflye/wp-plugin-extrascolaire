@@ -76,6 +76,7 @@ class Psc_Messages {
         $target_value = self::normalize_target_value($target, isset($data['cible_valeur']) ? $data['cible_valeur'] : null);
         $channels = isset($data['canaux']) && is_array($data['canaux']) ? $data['canaux'] : array();
         $scheduled = !empty($data['date_envoi_prevue']) ? str_replace('T', ' ', sanitize_text_field($data['date_envoi_prevue'])) : null;
+        // Champ datetime-local : AAAA-MM-JJTHH:MM, sans secondes.
         if ($scheduled && strlen($scheduled) === 16) $scheduled .= ':00';
         if ($status === 'programme' && (!$scheduled || strtotime($scheduled) === false)) return new WP_Error('psc_message_schedule', __('Date de programmation invalide.', 'periscolaire-registration'));
         $attachment_id = !empty($data['piece_jointe_id']) ? absint($data['piece_jointe_id']) : 0;

@@ -49,17 +49,16 @@ class Psc_Parents {
         add_action('admin_post_psc_cancel_email_change_link', array(__CLASS__, 'handle_cancel_email_change_link'));
     }
 
-    /* ---------------- Accès aux données ---------------- */
-
     /**
      * Résout un e-mail vers son foyer — celui du titulaire (colonne
      * `email`) ou celui du second parent facultatif (`second_parent_email`) :
-     * les deux donnent accès au même compte/session, cf. Psc_Parents::init()
-     * et send_login_link() plus bas. `email` porte une contrainte UNIQUE en
-     * base, mais pas `second_parent_email` — c'est pourquoi toute écriture
-     * sur l'un ou l'autre champ (create(), update(), validation de
-     * Psc_Requests::handle_submit()) doit revérifier ici qu'aucun autre
-     * foyer ne l'utilise déjà, sous peine d'ambiguïté entre deux comptes.
+     * les deux donnent accès au même compte/session, cf. send_login_link()
+     * plus bas. Chaque colonne est unique en base, mais aucun index
+     * n'interdit qu'une même adresse soit titulaire d'un foyer et second
+     * parent d'un autre : toute écriture sur l'un ou l'autre champ
+     * revérifie donc qu'aucun autre foyer ne l'utilise déjà
+     * (email_in_use(), sous identity_lock()), sous peine d'ambiguïté entre
+     * deux comptes.
      */
     public static function get_by_email($email) {
         global $wpdb;
@@ -141,14 +140,14 @@ class Psc_Parents {
         ));
     }
 
-    /* ---------------- Envoi du lien ---------------- */
-
     /**
      * Génère un jeton et envoie le lien de connexion.
      *
-     * Renvoie toujours true côté appelant, même si l'adresse est inconnue :
-     * répondre différemment permettrait à un tiers de découvrir quelles
-     * familles sont inscrites au service (énumération). Depuis un
+     * Renvoie true pour une adresse inconnue, sinon le résultat de l'envoi.
+     * Les formulaires publics n'exploitent jamais ce retour et affichent le
+     * même message quelle que soit l'adresse : répondre différemment
+     * permettrait à un tiers de découvrir quelles familles sont inscrites
+     * (énumération). Seul l'écran de la mairie le lit. Depuis un
      * formulaire public, l'appel attend la fin de la réponse
      * (psc_after_response()) : sa durée, elle, dépend de l'adresse.
      */
@@ -249,8 +248,6 @@ class Psc_Parents {
         wp_safe_redirect(add_query_arg('psc_msg', 'link_sent', $back));
         exit;
     }
-
-    /* ---------------- Consommation du jeton ---------------- */
 
     /**
      * Si l'URL contient un jeton valide, ouvre la session et retire le
@@ -400,8 +397,6 @@ class Psc_Parents {
         wp_safe_redirect(add_query_arg(Psc_Login_Tokens::landing_args($row), Psc_Mailer::form_page_url()));
         exit;
     }
-
-    /* ---------------- Changement d'adresse e-mail ---------------- */
 
     /**
      * L'e-mail sert d'identifiant de connexion (lien magique) : un
@@ -793,8 +788,6 @@ class Psc_Parents {
         exit;
     }
 
-    /* ---------------- Session ---------------- */
-
     /**
      * Public : appelée aussi par Psc_Requests::maybe_verify() pour ouvrir
      * la session tout de suite après une validation automatique de
@@ -838,9 +831,10 @@ class Psc_Parents {
 
     /**
      * Parent actuellement connecté, ou null.
-     * La validité est recalculée à chaque appel : signature, expiration,
-     * puis existence effective du parent en base (un parent désactivé par
-     * la mairie perd immédiatement l'accès).
+     * La validité est recalculée à chaque requête HTTP (signature,
+     * expiration, puis existence effective du parent en base : un parent
+     * désactivé par la mairie perd l'accès dès la requête suivante), puis
+     * mémorisée ; reset_current_cache() l'oublie quand la session change.
      */
     public static function current() {
         if (self::$current_cache !== false) return self::$current_cache;
@@ -990,8 +984,6 @@ class Psc_Parents {
         wp_safe_redirect(add_query_arg('psc_msg', 'logged_out', Psc_Mailer::form_page_url()));
         exit;
     }
-
-    /* ---------------- Administration ---------------- */
 
     public static function create($email, $nom = '', $extra = array()) {
         global $wpdb;

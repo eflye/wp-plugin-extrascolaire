@@ -347,7 +347,7 @@ class Psc_Impersonation {
         return $family_id;
     }
 
-    /** Redirection PRG vers le futur écran de confirmation. */
+    /** Redirection PRG vers l'écran de confirmation (Psc_Admin_Familles::page_impersonate()). */
     private static function confirmation_error($family_id, $code) {
         Psc_Admin_Base::redirect('psc_impersonate', sanitize_key($code), array(), array('family_id' => absint($family_id)));
     }
