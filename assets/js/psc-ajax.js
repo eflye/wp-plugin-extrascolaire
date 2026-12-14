@@ -1,11 +1,9 @@
 /**
- * Appels AJAX WordPress — mécanique commune à tous les écrans.
- *
- * Chacun des quatre écrans portait son propre enrobage de fetch(), et ils
- * ne traitaient pas l'échec de la même façon : l'un absorbait une réponse
- * illisible en un code générique, un autre levait une exception, les deux
- * derniers se contentaient de res.json(). Un même incident réseau
- * produisait donc trois comportements selon la page.
+ * Appels AJAX WordPress des écrans famille, intervenants et calendrier
+ * d'administration (frontend, portal, planning-2, sidscm,
+ * admin-calendar-v2), pour qu'une même panne y produise le même échec.
+ * psc-message-notifications.js garde son propre fetch() : interrogation
+ * en arrière-plan, dont l'échec reste silencieux.
  *
  * Trois garanties, ici, quelle que soit la panne :
  *
@@ -20,10 +18,7 @@
  *
  * Deux formes sont proposées parce que les écrans en attendent deux :
  * envelope() rend toujours { success, data } et ne rejette jamais ;
- * data() rend directement data et rejette si le serveur a refusé. Les
- * unifier de force aurait imposé de réécrire tous les appelants sans rien
- * gagner — c'est la façon de signaler l'échec qui devait converger, pas
- * la façon d'appeler.
+ * data() rend directement data et rejette si le serveur a refusé.
  */
 (function () {
     'use strict';
@@ -89,8 +84,7 @@
             method: 'POST',
             body: body,
             credentials: 'same-origin',
-            // Permet au serveur de reconnaître un appel AJAX ; deux des
-            // quatre écrans l'omettaient.
+            // Permet au serveur de reconnaître un appel AJAX.
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         }).then(function (res) {
             return res.json().then(function (json) {
