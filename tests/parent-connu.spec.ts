@@ -22,23 +22,17 @@ import { installDemoOverlay, spotlight, subtitle, carton } from '../helpers/demo
 import { installMouseHelper } from '../helpers/mouse-helper';
 import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 
-/**
- * Page portant le formulaire, lue dans le résultat du peuplement : c'est
- * l'extension elle-même qui la résout, la même que celle de ses liens de
- * connexion. Un ?page_id= codé en dur ne valait que pour l'installation de
- * développement où ce numéro avait été relevé — sur un site fraîchement
- * installé la page en porte un autre, et le scénario ouvrait une page vide.
- */
+/** Page portant le formulaire (cf. readFormPageUrl()). */
 const appPage = () => readFormPageUrl();
 
-// includes/helpers.php:psc_services() — valeurs par défaut. Pas exposées
-// par le contrat de sortie de bin/seed-journey.php (qui documente
-// open_day/locked_day/mois/parent/enfants, pas les tarifs) : à faire
-// évoluer ensemble si psc_service_prices est un jour surchargé en base.
+// Tarifs par défaut (includes/helpers/services.php:psc_default_service_prices()).
+// Pas exposés par le contrat de sortie de bin/seed-journey.php (qui documente
+// open_day/locked_day/mois/parent/enfants, pas les tarifs) : à revoir si la
+// grille datée en vigueur (Psc_Tarifs) diffère des tarifs par défaut.
 const SERVICE_PRICES = { GM: 1.85, CANT: 5.8, GS: 4.7, FORF: 11.7 } as const;
 
 const JOURS_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-/** Reproduit includes/helpers.php:psc_day_label() + date_i18n('d/m/Y', ...) côté Node. */
+/** Reproduit includes/helpers/dates.php:psc_day_label() + date_i18n('d/m/Y', ...) côté Node. */
 function dayLabelFr(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
@@ -47,8 +41,6 @@ function dayLabelFr(iso: string): string {
 }
 
 const monthKeyOf = (iso: string) => iso.slice(0, 7);
-
-/* ------------------------------------------------------------------ */
 
 test('parent déjà connu — de la connexion au récapitulatif', async ({ page, context, browser }, testInfo) => {
   const profile = testInfo.project.name === 'demo' ? 'demo' : 'test';
@@ -62,7 +54,7 @@ test('parent déjà connu — de la connexion au récapitulatif', async ({ page,
   }
   const openDay = seed.open_day;
   const lockedDay = seed.locked_day;
-  // fixtures.md : le parcours ne déclare que le premier enfant (index 0
+  // journeys/parent-connu.md, § fixtures : le parcours ne déclare que le premier enfant (index 0
   // dans la boucle $children, triée par prénom) — dérivé du seed, jamais
   // un "0" en dur.
   const childIndex = seed.enfants[0].index;
@@ -252,9 +244,9 @@ test('parent déjà connu — de la connexion au récapitulatif', async ({ page,
     }
   );
 
-  /* ---------------- 05b-ouverture-onglet-planning (v2 portail) ---------------- */
-  // Depuis la refonte en portail à onglets, la connexion atterrit sur le
-  // Tableau de bord — le calendrier n'est plus visible par défaut, il faut
+  /* ---------------- 05b-ouverture-onglet-planning ---------------- */
+  // La connexion atterrit sur le Tableau de bord — le calendrier n'est
+  // pas visible par défaut, il faut
   // d'abord ouvrir l'onglet "Planning" (bascule cliente, aucun
   // rechargement de page — cf. assets/js/portal.js).
   await playScene(
@@ -273,8 +265,8 @@ test('parent déjà connu — de la connexion au récapitulatif', async ({ page,
     }
   );
 
-  /* ---------------- 06-ouverture-du-mois (v5 planning annuel) ---------------- */
-  // Depuis la v5, le planning porte sur l'année scolaire et ne rend que le
+  /* ---------------- 06-ouverture-du-mois ---------------- */
+  // Le planning porte sur l'année scolaire et ne rend que le
   // mois affiché : on ouvre le mois de open_day par l'URL (?psc_mois=), la
   // navigation mois par mois étant rendue côté serveur.
   const openMonth = monthKeyOf(openDay);
