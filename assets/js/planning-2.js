@@ -77,8 +77,6 @@
         });
     }
 
-    /* ---------- Rendu ---------- */
-
     // Colonnes du midi de la grille du mois : d'après le statut « cantine
     // sans repas » de chacun de ses jours (les deux si le mois est à
     // cheval), à défaut d'après le statut du jour.
@@ -123,6 +121,8 @@
                 }
                 var price = cell.querySelector('.psc-exc-price');
                 if (price) price.textContent = euro(columns[svc].price);
+                // appendChild déplace la cellule existante : les colonnes
+                // suivent l'ordre de `order` (MSR à la place de CANT).
                 row.appendChild(cell);
             });
         });
@@ -185,6 +185,8 @@
     }
 
     function dayShortLabel(date) {
+        // Midi local : une date seule serait lue en UTC et pourrait
+        // basculer sur la veille selon le fuseau.
         var d = new Date(date + 'T12:00:00');
         var key = DAY_ABBR[d.getDay()];
         var dd = ('0' + d.getDate()).slice(-2);
@@ -267,7 +269,7 @@
         });
 
         // Boutons « Mois entier » : Tout / Aucun selon l'état de la colonne,
-        // portée = mois affiché, jours non verrouillés (maquette v3).
+        // portée = mois affiché, jours non verrouillés.
         table.querySelectorAll('.psc-exc-tout').forEach(function (btn) {
             var svc = btn.dataset.service;
             var dates = [];
@@ -308,7 +310,6 @@
     function renderRecap(state) {
         if (!state) return;
 
-        // Onglets : classe + jours du mois par enfant.
         document.querySelectorAll('.psc-child-tab').forEach(function (tab) {
             var cid = tab.dataset.childTab;
             var row = state.per_child && state.per_child[cid];
@@ -318,7 +319,6 @@
             if (el && row && child) el.textContent = child.classe + ' · ' + row.month_days + ' j. ' + t('exc_bar_month');
         });
 
-        // Blocs récapitulatifs : mois et année par enfant.
         Object.keys(state.per_child || {}).forEach(function (cid) {
             var row = state.per_child[cid];
             var monthEl = document.querySelector('[data-recap-month="' + cid + '"]');
@@ -407,8 +407,6 @@
         return { seq: navSeq, child: shownChild };
     }
 
-    /* ---------- Interactions ---------- */
-
     function flashNote(message) {
         var el = document.getElementById('psc-apply-siblings-feedback');
         if (!el) return;
@@ -490,7 +488,6 @@
         var dates = (btn.dataset.dates || '').split(',').filter(Boolean);
         if (!dates.length || btn.disabled) return;
 
-        // Tout / Aucun : portée = mois affiché, jours non verrouillés.
         var willCheck = btn.dataset.state !== 'all';
         var ctx = writeContext();
         btn.disabled = true;
@@ -577,7 +574,6 @@
             if (res && res.success) {
                 window.PSC_DATA_STALE = true;
                 applyState(res.data.state);
-                // Les patterns de TOUS les enfants ont changé.
                 if (res.data.state && res.data.state.all_patterns) {
                     boot.patterns = res.data.state.all_patterns;
                 }
@@ -590,8 +586,6 @@
             flashNote(t('network'));
         });
     }
-
-    /* ---------- Navigation (mois, onglets enfants) ---------- */
 
     function monthShift(delta) {
         var idx = -1;
