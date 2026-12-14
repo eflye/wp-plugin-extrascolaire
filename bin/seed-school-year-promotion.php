@@ -6,7 +6,7 @@
  *   wp --require=bin/seed-school-year-promotion.php seed-school-year-promotion
  *
  * Purge puis recrée les données identifiées par l'adresse e-mail des deux
- * parents de test et le libellé des deux années scolaires de test :
+ * parents de test et la clé des deux années scolaires de test :
  * réexécutable N fois sans jamais dupliquer de parent, d'enfant ou
  * d'inscription. Ne touche à aucune autre donnée du site (jamais de
  * TRUNCATE).
@@ -22,7 +22,7 @@
  * Toute année en statut "preparation" préexistante est archivée avant
  * création de l'année "B" : Psc_Frontend_Reinscription::reinscription_target_year() lit
  * la plus récente en préparation site-wide (campagne unique par
- * conception, comme un seul trimestre/année actif) — sans ce nettoyage, un
+ * conception, comme une seule année active) — sans ce nettoyage, un
  * résidu d'un run précédent ou d'un autre test pourrait devenir la cible
  * au lieu de l'année "B" de ce seed.
  *
@@ -168,7 +168,7 @@ WP_CLI::add_command('seed-school-year-promotion', function ($args, $assoc_args) 
     ));
 
     // Fenêtre de réinscription toujours ouverte au moment du run (large
-    // marge, comme les fenêtres de trimestre des autres seeds).
+    // marge).
     update_option('psc_reinscription_debut', $fmt((clone $today)->modify('-30 days')));
     update_option('psc_reinscription_fin', $fmt((clone $today)->modify('+30 days')));
 

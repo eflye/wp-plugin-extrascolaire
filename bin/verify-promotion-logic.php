@@ -15,8 +15,8 @@
  * Usage :
  *   wp --require=bin/verify-promotion-logic.php verify-promotion-logic
  *
- * Toutes les données créées (années, enfants, parent) sont scopées par un
- * préfixe de libellé dédié, purgées avant ET après le run : ne laisse rien
+ * Toutes les données créées (années, enfants, parent) sont scopées par des
+ * clés d'année et un e-mail dédiés, purgées avant ET après le run : ne laisse rien
  * derrière lui, contrairement aux seed-*.php destinés à Playwright.
  * N'active jamais les années créées (Psc_School_Year::activate() est
  * volontairement évité) : ce script ne doit jamais perturber l'année
@@ -58,10 +58,6 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
         }
     };
 
-    /* ---------------------------------------------------------------- */
-    /* Purge (avant ET après, idempotent — mêmes principes que seed-*.php) */
-    /* ---------------------------------------------------------------- */
-
     $purge = function () use ($wpdb, $t_parent, $t_child, $t_years, $t_cy, $year_keys, $parent_email) {
         $parent_id = $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_parent WHERE email = %s", $parent_email));
         if ($parent_id) {
@@ -84,11 +80,8 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
     WP_CLI::log('Purge préalable…');
     $purge();
 
-    /* ---------------------------------------------------------------- */
-    /* Fixtures : deux années (ni l'une ni l'autre activée), un parent    */
-    /* fictif, cinq enfants couvrant les cas limites.                    */
-    /* ---------------------------------------------------------------- */
-
+    // Fixtures : deux années (ni l'une ni l'autre activée), un parent
+    // fictif, cinq enfants couvrant les cas limites.
     $from_debut = '2097-09-01';
     $from_fin   = '2098-07-03';
     $to_debut   = '2098-09-01';
@@ -153,10 +146,7 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
         'resume' => 'verify-promotion-logic',
     ));
 
-    /* ---------------------------------------------------------------- */
-    /* build_promotion_plan() — progression par défaut                   */
-    /* ---------------------------------------------------------------- */
-
+    // build_promotion_plan() — progression par défaut
     WP_CLI::log('Vérification de build_promotion_plan() (progression par défaut)…');
 
     $plan = Psc_School_Years::build_promotion_plan($from_year_id, $to_year_id);
@@ -193,10 +183,7 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
         'CP'
     );
 
-    /* ---------------------------------------------------------------- */
-    /* apply_promotion() — choix requis, puis correction manuelle        */
-    /* ---------------------------------------------------------------- */
-
+    // apply_promotion() — choix requis, puis correction manuelle
     WP_CLI::log('Vérification de apply_promotion() (choix requis, override manuel)…');
 
     $refus = Psc_School_Years::apply_promotion($to_year_id, $plan);
@@ -231,10 +218,7 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
     $retire_from = Psc_School_Years::enrollment($child_ids['retire'], $from_year_id);
     $assert("Enfant retiré : toujours inscrit à l'année en cours", $retire_from ? $retire_from->statut : null, 'inscrit');
 
-    /* ---------------------------------------------------------------- */
-    /* ANN-03 — rien de déclaré après la date de sortie, rythme gardé    */
-    /* ---------------------------------------------------------------- */
-
+    // ANN-03 — rien de déclaré après la date de sortie, rythme gardé
     WP_CLI::log('Vérification du planning après une sortie…');
 
     $from_key = $year_keys[0];
@@ -267,10 +251,6 @@ WP_CLI::add_command('verify-promotion-logic', function ($args, $assoc_args) {
         $sorti_enrollment,
         null
     );
-
-    /* ---------------------------------------------------------------- */
-    /* Nettoyage                                                          */
-    /* ---------------------------------------------------------------- */
 
     WP_CLI::log('Nettoyage…');
     $purge();
