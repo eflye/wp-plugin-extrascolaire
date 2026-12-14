@@ -16,10 +16,12 @@
 #   bin/test-stack.sh down               détruit conteneurs ET volumes
 #   bin/test-stack.sh reset              down puis up : base neuve, comme la CI
 #
-# Les étapes d'installation reproduisent .github/workflows/e2e.yml : même
-# ordre, même utilisateur (www-data), même page d'accueil. `up` est
-# idempotent — relancé sur une stack déjà installée, il ne fait que
-# vérifier qu'elle répond. Les suites supposent une base neuve (la CI en
+# Les étapes d'installation reproduisent .github/workflows/e2e.yml (même
+# ordre, même utilisateur www-data, même page d'accueil). `up` est
+# idempotent : sur une stack déjà installée, il vérifie seulement qu'elle répond.
+#
+# L'aide (commande inconnue) affiche les lignes 2 à 21 ci-dessus : à garder
+# en phase avec cet en-tête. Les suites supposent une base neuve (la CI en
 # part toujours) : certains scénarios laissent des traces (passage
 # d'année, factures du mois) qui font échouer le passage suivant — d'où
 # `reset` avant une suite complète.
