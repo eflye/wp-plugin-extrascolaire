@@ -121,13 +121,8 @@ jobs:
       - name: Vérifie les types des scénarios (TypeScript)
         run: npm run lint:ts
 
-      # Le navigateur vient du CDN de Playwright : le 27/10/2026, quatre
-      # exécutions ont été annulées au délai du job parce que ce
-      # téléchargement a pris 600 à 700 s au lieu de 25 s, scénarios verts.
-      # Il est donc mis en cache par version de @playwright/test, et
-      # sauvegardé dès l'installation (restore + save explicites) pour
-      # qu'un échec ultérieur du job ne fasse pas perdre le cache. Seules
-      # les dépendances système (apt, miroirs Ubuntu) restent à installer.
+      # Navigateur mis en cache par version de @playwright/test, comme dans
+      # e2e.yml (raison détaillée là-bas).
       - name: Version de Playwright
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
