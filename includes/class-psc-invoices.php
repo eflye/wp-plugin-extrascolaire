@@ -75,9 +75,8 @@ class Psc_Invoices {
             $child_parent[(int) $c->id] = (int) $c->parent_id;
         }
 
-        // Toutes les déclarations du mois, en un lot : les déclarations
-        // viennent de la source de vérité unique (Psc_Planning::is_declared /
-        // Psc_Planning::declared_map) — jamais de l'ancienne table.
+        // Toutes les déclarations du mois, résolues en un lot par
+        // Psc_Planning::declared_map().
         $dates = Psc_School_Year::school_days_in_month($mois);
         $declared = ($dates && $child_ids) ? Psc_Planning::declared_map($child_ids, $dates) : array();
 
@@ -259,7 +258,6 @@ class Psc_Invoices {
 
         $t_child = psc_table('children');
 
-        // All children of this parent (shown in PDF even with 0 registrations)
         $children = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM $t_child WHERE parent_id = %d ORDER BY nom, prenom",
             $parent_id
@@ -268,10 +266,9 @@ class Psc_Invoices {
     }
 
     /**
-     * Déclarations du mois, source de vérité unique : Psc_Planning::is_declared
-     * (rythme habituel + exceptions, jours d'école calculés), puis règle
-     * de facturation unique (psc_billing_services). La résolution déjà
-     * faite par generate_month() est réutilisée quand elle est fournie.
+     * Déclarations du mois de la famille (Psc_Planning::declared_map) ; la
+     * résolution déjà faite par generate_month() est réutilisée quand elle
+     * est fournie.
      *
      * @param int[]      $child_ids
      * @param array|null $declared_all declared_map de tout le mois, ou null.
@@ -1170,8 +1167,8 @@ class Psc_Invoices {
     }
 
     /**
-     * Retourne une facture par son ID (avec nom et email famille).
-     * mode_paiement : mode figé à l'envoi, à défaut celui du foyer.
+     * Facture avec nom et e-mail de la famille. mode_paiement : mode figé à
+     * l'envoi, à défaut celui du foyer.
      */
     public static function get($invoice_id) {
         global $wpdb;
@@ -1289,7 +1286,8 @@ class Psc_Invoices {
     }
 
     /**
-     * Streame le PDF pour téléchargement admin.
+     * Sert le PDF, à la mairie comme au portail famille. Ne contrôle aucun
+     * droit : l'appelant a vérifié la capability ou l'appartenance au foyer.
      */
     public static function download($invoice_id) {
         $invoice = self::get($invoice_id);
@@ -1346,8 +1344,6 @@ class Psc_Invoices {
         list($year, $month) = explode('-', $mois . '-01');
         return ($mois_fr[$month] ?? $month) . ' ' . $year;
     }
-
-    /* ------------------------------------------------------------------ */
 
     private static function pdf_path($mois, $parent_id) {
         return psc_private_path(
@@ -1433,13 +1429,15 @@ class Psc_Invoices {
     }
 
     /**
-     * @param object   $parent     Row from wp_psc_parents
-     * @param string   $mois       YYYY-MM
-     * @param object[] $children   All children of this parent
-     * @param array    $grid       $grid[service_code][child_id] = count
-     * @param array    $services   Lignes de compute_lines() (code, label, centimes)
-     * @param string   $path       Absolute filesystem path for the PDF
-     * @param int      $invoice_id Used to build the invoice number YY-MM-NNN
+     * @param object   $parent     Ligne psc_parents.
+     * @param string   $mois       AAAA-MM
+     * @param object[] $children   Tous les enfants du foyer.
+     * @param array    $grid       grid[clé de ligne « code|prix »][child_id] = nombre.
+     * @param array    $services   Lignes ordonnées de compute_lines(), indexées
+     *                             par la même clé (code, label, centimes).
+     * @param string   $path       Chemin absolu du PDF à écrire.
+     * @param int      $invoice_id Sert au numéro de facture (cf. number()).
+     * @param int      $version    Version de la facture (suffixe -Rn).
      * @return true|WP_Error
      */
     private static function build_pdf($parent, $mois, $children, $grid, $services, $path, $invoice_id, $version = 1) {
@@ -1453,7 +1451,6 @@ class Psc_Invoices {
             /* translators: 1: ville de la mairie, 2: date en toutes lettres. */
             __('%1$s, le %2$s', 'periscolaire-registration'), $org['city'], $date_fr)) : psc_pdf_text($date_fr);
 
-        // Margins: left=20, right=20 → usable = 170mm
         $ml = 20;
         $mr = 20;
         $pw = 210 - $ml - $mr; // 170
@@ -1563,7 +1560,6 @@ class Psc_Invoices {
 
         $pdf->SetY(max($pdf->GetY(), $y_hdr + $logo_drawn_h) + 4);
 
-        // Séparateur horizontal
         $pdf->SetDrawColor(0, 0, 0);
         $pdf->SetLineWidth(0.3);
         $pdf->Line($ml, $pdf->GetY(), 210 - $mr, $pdf->GetY());
@@ -1611,7 +1607,6 @@ class Psc_Invoices {
     private static function pdf_reference($pdf, $invoice_num, $month_label, $ml, $pw) {
         $pdf->SetFont('Helvetica', 'B', 10);
         $pdf->SetTextColor(0, 0, 0);
-        // "FACTURE N°" en noir, numéro en rouge (comme le PDF de référence)
         $pdf->SetX($ml);
         $pdf->Write(5, psc_pdf_text(__('FACTURE N°', 'periscolaire-registration') . ' '));
         $pdf->SetTextColor(180, 30, 30);
@@ -1636,7 +1631,6 @@ class Psc_Invoices {
     private static function pdf_table($pdf, $children, $grid, $services, $ml) {
         $cw = array(91, 28, 28, 23); // somme = 170
 
-        // En-tête bi-ligne avec bordures manuelles
         $x0  = $ml;
         $y0  = $pdf->GetY();
         $hdr = 11; // hauteur de la ligne d'en-tête
@@ -1645,7 +1639,6 @@ class Psc_Invoices {
         $pdf->SetLineWidth(0.2);
         $pdf->SetTextColor(0, 0, 0);
 
-        // En-tête tableau : #D3D3D3
         $pdf->SetFillColor(211, 211, 211);
         self::tbl_header_cell($pdf, $x0,                            $y0, $cw[0], $hdr, '');
         self::tbl_header_cell($pdf, $x0 + $cw[0],                   $y0, $cw[1], $hdr, psc_pdf_text(__('Tarif par', 'periscolaire-registration')),   psc_pdf_text(__('prestation', 'periscolaire-registration')));
@@ -1666,7 +1659,6 @@ class Psc_Invoices {
             $centimes = (int) $svc['centimes'];
             $price = $centimes / 100.0;
 
-            // Ligne service : #E4E4E4
             $pdf->SetFillColor(228, 228, 228);
             $pdf->SetFont('Helvetica', 'B', 9);
             $pdf->Cell($cw[0], $row_h, psc_pdf_text(' ' . $svc['label']), 1, 0, 'L', true);
@@ -1674,7 +1666,6 @@ class Psc_Invoices {
             $pdf->Cell($cw[2], $row_h, '',                              1, 0, 'C', true);
             $pdf->Cell($cw[3], $row_h, '',                              1, 1, 'C', true);
 
-            // Lignes enfant : fond blanc
             $pdf->SetFillColor(255, 255, 255);
             $pdf->SetFont('Helvetica', '', 9);
             foreach ($children as $child) {
@@ -1700,7 +1691,6 @@ class Psc_Invoices {
             $pdf->Cell(array_sum($cw), $row_h, psc_pdf_text(' ' . __('Aucune prestation due ce mois-ci.', 'periscolaire-registration')), 1, 1, 'L', true);
         }
 
-        // Ligne total : #D3D3D3
         $pdf->SetFillColor(211, 211, 211);
         $pdf->SetFont('Helvetica', 'B', 9);
         $pdf->Cell($cw[0] + $cw[1], $row_h, '',                              1, 0, 'C', true);
