@@ -38,27 +38,27 @@ $has_table = function ($table) use ($wpdb) {
     )) === 1;
 };
 
-/* ---- Accès et habilitations ---- */
+// Accès et habilitations
 $caps = psc_domain_capabilities();
 $contract('P1-01', 'registre d’intervenants individuels disponible',
     method_exists('Psc_Sidscm', 'intervenants'));
 $contract('P1-02', 'capacités métier séparées et cumulables',
     is_array($caps) && count($caps) >= 5);
 
-/* ---- Stockage privé ---- */
+// Stockage privé
 $contract('P1-04', 'chemins traversants refusés par psc_private_path()',
     psc_private_path('../../wp-config.php') === '' && psc_private_path('a/../../b') === '');
 $contract('P1-04', 'répertoire privé hors racine web, ou garde-fous serveur posés',
     psc_private_dir_url() === null || file_exists(psc_private_dir() . '/.htaccess'));
 
-/* ---- Données sensibles ---- */
+// Données sensibles
 $contract('P1-06', 'signalement alimentaire minimal en base',
     $has_column(psc_table('children'), 'food_allergy_signal'));
 $settings = Psc_Privacy::privacy_settings();
 $contract('P1-07', 'réglages de confidentialité normalisés et paramétrables',
     is_array($settings) && array_key_exists('dpo_email', $settings) && array_key_exists('policy_url', $settings));
 
-/* ---- Rétention ---- */
+// Rétention
 // RGPD-14 : le registre décrit les purges réelles ; chaque catégorie
 // active a une durée et une tâche récurrente effectivement planifiée.
 $policies = psc_retention_policies();
@@ -75,7 +75,7 @@ $report = Psc_Retention::run($now);
 $contract('P1-08', 'simulation de rétention sans aucune suppression',
     is_array($report) && Psc_Retention::run($now)['examined'] === $report['examined']);
 
-/* ---- Droits des personnes ---- */
+// Droits des personnes
 $fields = Psc_Privacy::anonymized_parent_fields(1);
 $contract('P1-09', 'anonymisation partagée couvrant identité et coordonnées bancaires',
     array_key_exists('sepa_iban', $fields) && $fields['sepa_iban'] === null
@@ -83,7 +83,7 @@ $contract('P1-09', 'anonymisation partagée couvrant identité et coordonnées b
 $contract('P1-09', 'suppression mairie exécutable hors requête HTTP (donc testable)',
     method_exists('Psc_Admin_Familles', 'delete_family'));
 
-/* ---- Journalisation ---- */
+// Journalisation
 $contract('P1-11', 'vérification d’intégrité du journal disponible',
     method_exists('Psc_Audit', 'verify_chain_report'));
 $contract('P1-11', 'actions de confidentialité classées dans le registre',
@@ -92,12 +92,12 @@ $contract('P1-11', 'actions de confidentialité classées dans le registre',
 $contract('P1-11', 'rectification de facture tracée comme action critique',
     psc_audit_niveau_for_action('facture.rectification') === 'critique');
 
-/* ---- Chiffrement ---- */
+// Chiffrement
 $encrypted = psc_encrypt('FR7630006000011234567890189');
 $contract('P1-12', 'IBAN jamais écrit en clair (refus explicite si indisponible)',
     is_wp_error($encrypted) || strpos((string) $encrypted, 'psc1:') === 0);
 
-/* ---- Intégrité facturation et migrations ---- */
+// Intégrité facturation et migrations
 $contract('P1-16', 'instantané de facture et table des versions présents',
     $has_column(psc_table('invoices'), 'lines_json')
     && $has_column(psc_table('invoices'), 'version')
@@ -107,7 +107,7 @@ $contract('P1-16', 'historique des versions lisible',
 $contract('P1-17', 'verrou de migration en place',
     method_exists('Psc_Installer', 'maybe_upgrade'));
 
-/* ---- Rapport ---- */
+// Rapport
 foreach ($proved as $line) WP_CLI::log('  [prouvé]  ' . $line);
 foreach ($failed as $line) WP_CLI::log('  [ÉCHEC]   ' . $line);
 
