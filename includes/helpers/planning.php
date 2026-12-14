@@ -32,8 +32,9 @@
  * psc_pattern ou psc_exception directement (hormis l'écran de bascule vers
  * l'autre variante et la migration, qui alimentent ces mêmes tables).
  *
- * Les deux fonctions ci-dessous sont PURES : pas de WordPress, pas de base.
- * Elles sont couvertes par tests/unit/run.php.
+ * Les fonctions de ce fichier sont PURES (pas de base), sauf
+ * psc_billing_services(), qui lit la grille tarifaire pour une journée
+ * complète. Elles sont couvertes par tests/unit/run.php.
  *
  * Chargé par includes/helpers.php.
  */
@@ -214,8 +215,8 @@ function psc_correction_writes(array $displayed, array $submitted) {
 }
 
 /**
- * Enfant flagué « cantine sans repas » (colonne children.cantine_sans_repas,
- * posée par la mairie sur la fiche enfant) : chacune de ses déclarations de
+ * Enfant en « cantine sans repas » (statut daté posé par la mairie sur la
+ * fiche enfant : table psc_sans_repas, Psc_Sans_Repas) : chacune de ses déclarations de
  * cantine vaut « midi sans repas » — facturation au tarif MSR, aucun repas
  * compté côté fournisseur, présent sur le créneau côté intervenants. La
  * conversion s'applique à la RÉSOLUTION (is_declared / declared_map) :
