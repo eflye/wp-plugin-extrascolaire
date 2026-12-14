@@ -67,10 +67,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     $t_pickup = psc_table('pickup_persons');
     $t_pkhist = psc_table('pickup_history');
 
-    /* ---------------------------------------------------------------- */
-    /* Purge — scoping strict à l'identité du profil (jamais un TRUNCATE)*/
-    /* ---------------------------------------------------------------- */
-
     WP_CLI::log('Purge des données existantes…');
 
     $old_parent_id = $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_parent WHERE email = %s", $config['parent_email']));
@@ -96,10 +92,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     if ($old_next && $old_next->statut !== 'active') Psc_School_Year::delete((int) $old_next->id);
     Psc_School_Years::clear_staged_promotion();
 
-    /* ---------------------------------------------------------------- */
-    /* Année scolaire (dossier + configuration planning)                 */
-    /* ---------------------------------------------------------------- */
-
     $wpdb->query("UPDATE $t_years SET statut = 'archivee' WHERE statut = 'preparation'");
 
     $year_id = Psc_School_Year::ensure($config['year_debut'], $config['year_fin']);
@@ -108,20 +100,14 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     }
     Psc_School_Year::activate($year_id);
 
-    // Configuration du planning (wp_psc_school_year, distincte du dossier
-    // ci-dessus, cf. class-psc-school-year.php) : garantit une année
-    // couvrant aujourd'hui pour que les rythmes déclarés plus bas
-    // (Psc_Planning::toggle_pattern) comptent comme présences réelles.
+    // Garantit une année couvrant aujourd'hui pour que les rythmes déclarés
+    // plus bas (Psc_Planning::toggle_pattern) comptent comme présences réelles.
     Psc_School_Year::ensure_default();
     $planning_year = Psc_School_Year::active();
     if (!$planning_year) {
         WP_CLI::error('Aucune configuration de planning active — Psc_School_Year::ensure_default() a échoué.');
     }
     $year_key = $planning_year->year_key;
-
-    /* ---------------------------------------------------------------- */
-    /* Foyer Rivière                                                      */
-    /* ---------------------------------------------------------------- */
 
     $parent_id = Psc_Parents::create($config['parent_email'], $config['parent_nom'], array(
         'prenom'                     => $config['parent_prenom'],
@@ -156,41 +142,31 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     // d'assurance en attente de revue.
     $noe_id = $make_child('Noé', 'Rivière', 'CP', array('sans_porc' => 1));
 
-    // Alma (CE2) : allergie alimentaire signalée — l'enfant apporte son
-    // repas (garderie cantine). Plus de texte libre depuis 4.20.0 (RGPD-10).
+    // Alma (CE2) : signalement alimentaire seul. Sans statut « cantine sans
+    // repas » posé par la mairie, elle reste comptée à la cantine.
     $alma_id = $make_child('Alma', 'Rivière', 'CE2', array(
         'food_allergy_signal' => 1,
     ));
 
-    /* ---------------------------------------------------------------- */
-    /* Rythme habituel — cantine du lundi au vendredi (hors mercredi)     */
-    /* pour Noé et Alma : donne du contenu réel aux captures de présences */
-    /* déclarées, d'annulation famille et de facturation.                */
-    /* ---------------------------------------------------------------- */
-
+    // Rythme habituel — cantine du lundi au vendredi (hors mercredi)
+    // pour Noé et Alma : donne du contenu réel aux captures de présences
+    // déclarées, d'annulation famille et de facturation.
     foreach (array($noe_id, $alma_id) as $child_id) {
         foreach (Psc_Planning::WEEKDAYS as $weekday) {
             Psc_Planning::toggle_pattern($child_id, $year_key, $weekday, 'CANT', true);
         }
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Passage d'année — récapitulatif mis en attente de confirmation     */
-    /* (Psc_School_Years::stage_promotion(), même mécanisme que l'écran   */
-    /* réel : le récapitulatif n'affiche rien tant qu'un plan n'est pas   */
-    /* posé en transient).                                                */
-    /* ---------------------------------------------------------------- */
-
+    // Passage d'année — récapitulatif mis en attente de confirmation
+    // (Psc_School_Years::stage_promotion(), même mécanisme que l'écran
+    // réel : le récapitulatif n'affiche rien tant qu'un plan n'est pas
+    // posé en transient).
     $next_year_id = Psc_School_Year::create($config['next_year_debut'], $config['next_year_fin']);
     if (is_wp_error($next_year_id)) {
         WP_CLI::error('Création de l\'année suivante : ' . $next_year_id->get_error_message());
     }
     $promotion_plan = Psc_School_Years::build_promotion_plan($year_id, $next_year_id);
     Psc_School_Years::stage_promotion($year_id, $next_year_id, $promotion_plan);
-
-    /* ---------------------------------------------------------------- */
-    /* Personne autorisée — Sophie Martin sur Noé                        */
-    /* ---------------------------------------------------------------- */
 
     $sophie_id = Psc_Pickup_Persons::add($noe_id, array(
         'nom'       => 'Martin',
@@ -201,10 +177,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     if (is_wp_error($sophie_id)) {
         WP_CLI::error('Ajout de Sophie Martin : ' . $sophie_id->get_error_message());
     }
-
-    /* ---------------------------------------------------------------- */
-    /* Justificatif d'assurance de Noé — en attente de revue             */
-    /* ---------------------------------------------------------------- */
 
     // Les autres suites E2E peuvent laisser l'installation en validation
     // automatique. La capture documente explicitement la revue manuelle :
@@ -217,10 +189,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
         'assurance_uploaded_at'        => current_time('mysql'),
         'assurance_status'             => 'pending',
     ), array('child_id' => $noe_id, 'school_year_id' => $year_id), array('%s', '%s', '%s', '%s'), array('%d', '%d'));
-
-    /* ---------------------------------------------------------------- */
-    /* Demande d'inscription tierce — en attente (modération)            */
-    /* ---------------------------------------------------------------- */
 
     $wpdb->insert($t_req, array(
         'email'          => $config['request_email'],
@@ -251,10 +219,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
         WP_CLI::error('Création de la demande tierce a échoué.');
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Menu de cantine — semaine prochaine ouverte                       */
-    /* ---------------------------------------------------------------- */
-
     $next_week = psc_next_open_week(gmdate('Y-m-d', strtotime('+7 days')));
     $menu_id = Psc_Menus::save(0, $next_week, array(
         'lundi'    => "Carottes râpées\nSauté de dinde, riz\nYaourt",
@@ -265,10 +229,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     if (is_wp_error($menu_id)) {
         WP_CLI::error('Saisie du menu de cantine : ' . $menu_id->get_error_message());
     }
-
-    /* ---------------------------------------------------------------- */
-    /* Factures — une générée et envoyée, une générée non envoyée         */
-    /* ---------------------------------------------------------------- */
 
     $mois_envoye    = (clone $today)->modify('-1 month')->format('Y-m');
     $mois_a_envoyer = $today->format('Y-m');
@@ -297,10 +257,6 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
         WP_CLI::error('Création de la facture non envoyée a échoué.');
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Identité créancier SEPA — export pain.008                         */
-    /* ---------------------------------------------------------------- */
-
     update_option('psc_billing_org_name', 'Mairie de Montgeroult');
     update_option('psc_billing_org_ics', 'FR15ZZZ612780');
     update_option('psc_billing_org_iban', psc_encrypt('FR7630006000011234567890189'), false);
@@ -310,16 +266,9 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     // confidentialité » occupe le haut de chaque capture de l'administration.
     update_option('psc_privacy_municipality', 'Mairie de Montgeroult');
 
-    /* ---------------------------------------------------------------- */
-    /* Fenêtre de réinscription — toujours ouverte au moment du run       */
-    /* ---------------------------------------------------------------- */
-
+    // Fenêtre de réinscription toujours ouverte au moment de l'exécution.
     update_option('psc_reinscription_debut', $fmt((clone $today)->modify('-15 days')));
     update_option('psc_reinscription_fin', $fmt((clone $today)->modify('+45 days')));
-
-    /* ---------------------------------------------------------------- */
-    /* Sortie                                                             */
-    /* ---------------------------------------------------------------- */
 
     WP_CLI::log('');
     WP_CLI::log("Année (active) .......... {$config['year_label']} (id $year_id, year_key $year_key)");

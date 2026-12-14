@@ -142,7 +142,7 @@ WP_CLI::add_command('verify-envois', function () {
         $menu = Psc_Menus::get((int) $wpdb->insert_id);
         list($e1, $e2, $e3) = $emails;
 
-        // 1. Échec partiel : la 2e famille est refusée.
+        // Échec partiel : la 2e famille est refusée.
         $refuse = array($e2);
         Psc_Menus::send($menu, 'verif-menu-a');
         $drain('menu', 'verif-menu-a');
@@ -152,13 +152,13 @@ WP_CLI::add_command('verify-envois', function () {
         $check($bilan[Psc_Envois::ECHEC] >= 1 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total'] - $bilan[Psc_Envois::ECHEC], 'menu : bilan inexact ' . wp_json_encode($bilan));
         $check(!$wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_menu WHERE id = %d", $menu->id)), 'menu : marqué envoyé malgré un échec');
 
-        // 2. Double soumission du même formulaire : aucun renvoi.
+        // Double soumission du même formulaire : aucun renvoi.
         $before = $count($e1);
         Psc_Menus::send($menu, 'verif-menu-a');
         $drain('menu', 'verif-menu-a');
         $check($count($e1) === $before, 'menu : double soumission renvoyée à une famille déjà servie');
 
-        // 3. Relance : seuls les échecs repartent, puis le menu est envoyé.
+        // Relance : seuls les échecs repartent, puis le menu est envoyé.
         $refuse = array();
         $before1 = $count($e1);
         Psc_Menus::relancer($menu);
@@ -168,7 +168,7 @@ WP_CLI::add_command('verify-envois', function () {
         $check($bilan[Psc_Envois::ECHEC] === 0 && $bilan[Psc_Envois::ACCEPTE] === $bilan['total'], 'menu : relance incomplète ' . wp_json_encode($bilan));
         $check((bool) $wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_menu WHERE id = %d", $menu->id)), 'menu : non marqué envoyé après relance complète');
 
-        // 4. Coupure totale : aucun succès annoncé.
+        // Coupure totale : aucun succès annoncé.
         $coupure = true;
         Psc_Menus::send($menu, 'verif-menu-b');
         $drain('menu', 'verif-menu-b');
@@ -176,7 +176,7 @@ WP_CLI::add_command('verify-envois', function () {
         $coupure = false;
         $check($bilan[Psc_Envois::ACCEPTE] === 0 && $bilan[Psc_Envois::ECHEC] === $bilan['total'], 'menu : coupure SMTP, succès annoncé ' . wp_json_encode($bilan));
 
-        // 5. Envoi interrompu (requête coupée avant l'envoi) : repris par la tâche planifiée.
+        // Envoi interrompu (requête coupée avant l'envoi) : repris par la tâche planifiée.
         $wpdb->update($t_menu, array('sent_at' => null), array('id' => (int) $menu->id));
         $wpdb->query($wpdb->prepare("UPDATE $t_env SET statut = 'a_envoyer', tentatives = 0, updated_at = %s WHERE objet_type = 'menu' AND objet_id = %d AND lot = 'verif-menu-b'", gmdate('Y-m-d H:i:s', time() - 3600), $menu->id));
         $before3 = $count($e3);
@@ -187,7 +187,7 @@ WP_CLI::add_command('verify-envois', function () {
         $check(Psc_Envois::bilan('menu', (int) $menu->id, 'verif-menu-b')[Psc_Envois::A_ENVOYER] === 0, 'reprise : envois restés en attente');
         $check((bool) $wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_menu WHERE id = %d", $menu->id)), 'reprise : menu non marqué envoyé une fois le lot complet');
 
-        // 5 bis. Famille désinscrite des menus par e-mail : hors du lot,
+        // Famille désinscrite des menus par e-mail : hors du lot,
         // et un envoi déjà en file pour elle n'est pas distribué.
         $wpdb->update($t_parent, array('menu_emails' => 0), array('id' => $pids[$e2]));
         $wpdb->update($t_menu, array('sent_at' => null), array('id' => (int) $menu->id));
@@ -200,7 +200,7 @@ WP_CLI::add_command('verify-envois', function () {
         $check((bool) $wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_menu WHERE id = %d", $menu->id)), 'désinscription : menu non marqué envoyé alors que tous les abonnés sont servis');
         $wpdb->update($t_parent, array('menu_emails' => 1), array('id' => $pids[$e2]));
 
-        // 7. Exemplaire de la mairie : un seul par envoi, sans lien de famille.
+        // Exemplaire de la mairie : un seul par envoi, sans lien de famille.
         $check($count($mairie) === 0, 'copie mairie : exemplaire envoyé alors que le réglage est coupé');
         update_option('psc_copie_mairie_menu', 1);
         Psc_Menus::send($menu, 'verif-menu-d');
@@ -228,18 +228,18 @@ WP_CLI::add_command('verify-envois', function () {
         $wpdb->insert($t_inv, array('parent_id' => $pids[$e1], 'mois' => $mois, 'total' => 12.5, 'pdf_path' => $rel, 'created_at' => current_time('mysql')));
         $inv_id = (int) $wpdb->insert_id;
 
-        // 6. Double soumission : un seul mail.
+        // Double soumission : un seul mail.
         $before1 = $count($e1);
         $check(Psc_Invoices::send($inv_id, 'verif-facture-a') === true, 'facture : envoi refusé');
         $check(Psc_Invoices::send($inv_id, 'verif-facture-a') === true, 'facture : double soumission en échec');
         $check($count($e1) === $before1 + 1, 'facture : double soumission envoyée deux fois');
         $check((bool) $wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_inv WHERE id = %d", $inv_id)), 'facture : non datée après envoi');
 
-        // 7. Renvoi volontaire : nouveau lot, nouveau mail.
+        // Renvoi volontaire : nouveau lot, nouveau mail.
         Psc_Invoices::send($inv_id, 'verif-facture-b');
         $check($count($e1) === $before1 + 2, 'facture : renvoi volontaire non envoyé');
 
-        // 8. Datation en échec après un envoi accepté : pas de renvoi en double.
+        // Datation en échec après un envoi accepté : pas de renvoi en double.
         $wpdb->update($t_inv, array('sent_at' => null), array('id' => $inv_id));
         $sabotage = function ($sql) use ($t_inv) { return (strpos($sql, "UPDATE `$t_inv` SET `sent_at`") === 0) ? 'SELECT * FROM psc_table_inexistante' : $sql; };
         add_filter('query', $sabotage);
@@ -251,12 +251,12 @@ WP_CLI::add_command('verify-envois', function () {
         Psc_Invoices::send($inv_id, 'verif-facture-c');
         $check($count($e1) === $after, 'facture : datation en échec, facture renvoyée en double');
 
-        // 9. PDF manquant : échec identifié, aucun succès annoncé.
+        // PDF manquant : échec identifié, aucun succès annoncé.
         @unlink(psc_private_path($rel)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
         $result = Psc_Invoices::send($inv_id, 'verif-facture-d');
         $check(is_wp_error($result) && $result->get_error_code() === 'no_file', 'facture : PDF manquant non signalé');
 
-        // 9 bis. Chemin vide (génération interrompue) : il ne désigne pas le
+        // Chemin vide (génération interrompue) : il ne désigne pas le
         // répertoire privé, rien ne part sans pièce jointe.
         $wpdb->update($t_inv, array('pdf_path' => null, 'sent_at' => null), array('id' => $inv_id));
         $before_null = $count($e1);
@@ -274,7 +274,7 @@ WP_CLI::add_command('verify-envois', function () {
         $monday = Psc_School_Year::school_days_in_month(substr(Psc_School_Year::active()->date_start, 0, 7));
         $semaine = psc_week_start($monday ? $monday[0] : $week);
 
-        // 10. Enregistrement impossible : rien ne part.
+        // Enregistrement impossible : rien ne part.
         $sabotage_sup = function ($sql) use ($t_sup) { return (strpos($sql, "INSERT INTO `$t_sup`") === 0) ? 'SELECT * FROM psc_table_inexistante' : $sql; };
         add_filter('query', $sabotage_sup);
         $suppress = $wpdb->suppress_errors(true);
@@ -284,7 +284,7 @@ WP_CLI::add_command('verify-envois', function () {
         $check(is_wp_error($result) && $result->get_error_code() === 'psc_order_not_saved', 'fournisseur : échec d’enregistrement non signalé');
         $check($count($supplier) === 0, 'fournisseur : commande envoyée sans être enregistrée');
 
-        // 11. Mail refusé : commande enregistrée, en échec ; double soumission sans seconde commande.
+        // Mail refusé : commande enregistrée, en échec ; double soumission sans seconde commande.
         $refuse = array($supplier);
         $result = Psc_Supplier_Orders::send($semaine, 'verif-fournisseur-b');
         $check(is_wp_error($result) && $result->get_error_code() === 'psc_mail_failed', 'fournisseur : échec du mail non signalé');
@@ -292,7 +292,7 @@ WP_CLI::add_command('verify-envois', function () {
         Psc_Supplier_Orders::send($semaine, 'verif-fournisseur-b');
         $check($counts() === 1, 'fournisseur : double soumission, seconde commande créée');
 
-        // 12. Relance : même commande, envoyée une fois, datée.
+        // Relance : même commande, envoyée une fois, datée.
         $refuse = array();
         $order_id = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_sup WHERE supplier_email = %s", $supplier));
         $check(Psc_Supplier_Orders::relancer($order_id) === $order_id, 'fournisseur : relance en échec');
@@ -300,7 +300,7 @@ WP_CLI::add_command('verify-envois', function () {
         $check((bool) $wpdb->get_var($wpdb->prepare("SELECT sent_at FROM $t_sup WHERE id = %d", $order_id)), 'fournisseur : commande non datée après relance');
         update_option('psc_supplier_email', $old_supplier);
 
-        // 13. Aucune adresse dans les causes d'échec.
+        // Aucune adresse dans les causes d'échec.
         $leak = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t_env WHERE erreur LIKE '%@%'");
         $check($leak === 0, 'causes d’échec : une adresse e-mail est enregistrée');
     } finally {

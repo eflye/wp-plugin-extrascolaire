@@ -15,7 +15,7 @@
  * Usage :
  *   wp --require=bin/verify-school-year-integrity.php verify-school-year-integrity
  *
- * Crée deux années de test (libellés 2091-2092 et 2092-2093), les active
+ * Crée deux années de test (clés 2091-2092 et 2092-2093), les active
  * le temps du test puis RÉACTIVE toujours l'année active d'origine ;
  * données purgées avant et après.
  */

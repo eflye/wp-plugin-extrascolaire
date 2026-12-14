@@ -86,7 +86,7 @@ test.describe.serial('Notes de changement de menus du fournisseur (backoffice)',
   test('dépôt de la note, menu corrigé proposé, correction à la main et enregistrement sans envoi', async ({ page }) => {
     await login(page, 'admin', 'admin');
 
-    /* ---------------- 1. Dépôt ---------------- */
+    // Dépôt
     await page.goto(NOTES_URL);
     await expect(page.getByRole('heading', { name: 'Déposer une note de changement' })).toBeVisible();
     await expectAccessible(page);
@@ -104,7 +104,7 @@ test.describe.serial('Notes de changement de menus du fournisseur (backoffice)',
     await expect(texte.locator('li')).toHaveCount(3);
     await expect(texte).not.toContainText('Attirez');
 
-    /* ---------------- 2. Jour concerné : la date du nom du fichier ---------------- */
+    // Jour concerné : la date du nom du fichier
     await expect(page.locator('#psc-note-jour-date')).toHaveValue(SEMAINE);
     await expect(page.getByTestId('note-jour-contredit')).toHaveCount(0);
     await expect(page.getByTestId('note-menu-envoye')).toBeVisible();
@@ -123,7 +123,7 @@ test.describe.serial('Notes de changement de menus du fournisseur (backoffice)',
     await page.getByTestId('note-jour-changer').click();
     await expect(page.locator('#psc-note-jour-date')).toHaveValue(SEMAINE);
 
-    /* ---------------- 3. Menu corrigé proposé ---------------- */
+    // Menu corrigé proposé
     // Le menu actuel reste affiché, à côté du menu corrigé à relire.
     await expect(page.getByTestId('note-menu-actuel').locator('li')).toHaveCount(5);
     // Crème dessert vanille bio et camembert bio sont retrouvés dans le menu ; les frites n'y sont pas.
@@ -146,7 +146,7 @@ test.describe.serial('Notes de changement de menus du fournisseur (backoffice)',
     // Rien n'est modifié tant que la mairie n'a pas enregistré.
     expect(wpCliEval(`echo str_replace("\\n", '|', Psc_Menus::get_by_week('${SEMAINE}')->lundi);`)).toContain('Camembert*');
 
-    /* ---------------- 4. Correction à la main, puis enregistrement ---------------- */
+    // Correction à la main, puis enregistrement
     // La mairie corrige librement la proposition (ici, le pluriel repris de la note).
     await corrige.getByLabel('Dessert').fill('Crème dessert vanille');
     await page.getByTestId('note-appliquer').click();
@@ -160,7 +160,7 @@ test.describe.serial('Notes de changement de menus du fournisseur (backoffice)',
     await expect(appliques).toContainText('Tomme noire');
     await expectAccessible(page);
 
-    /* ---------------- 5. Menu corrigé, sans envoi ---------------- */
+    // Menu corrigé, sans envoi
     await page.getByTestId('note-voir-menu').click();
     await expect(page.locator('#psc-menu-lundi-fromage')).toHaveValue('Tomme noire');
     await expect(page.locator('#psc-menu-lundi-dessert')).toHaveValue('Crème dessert vanille');

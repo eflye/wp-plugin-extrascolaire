@@ -1,18 +1,17 @@
 /**
  * P0-01 — Le signalement alimentaire minimal à l'inscription doit suivre
  * TOUT le parcours d'approbation :
- *  1. la demande publique stocke l'allergie (children_json) ;
- *  2. la relecture (children_of) la restitue — l'écran de validation
+ *  1. la demande publique stocke le signalement (children_json) ;
+ *  2. la relecture (children_of) le restitue — l'écran de validation
  *     mairie l'affiche, l'édition des autres champs ne l'efface pas ;
- *  3. l'approbation MANUELLE crée la fiche avec l'allergie et déclenche
- *     le rappel PAI ;
+ *  3. l'approbation MANUELLE crée la fiche avec le signalement et déclenche
+ *     l'alerte PAI à la mairie, sans détail ;
  *  4. l'approbation AUTOMATIQUE (confirmation d'adresse par le parent)
- *     fait de même ;
- *  5. le rapprochement contrôlé complète les fiches des demandes
- *     approuvées AVANT le correctif, sans jamais écraser une fiche déjà
- *     renseignée.
+ *     fait de même.
+ * Le fichier couvre aussi le passage au prélèvement, le second parent,
+ * la trace au journal de la validation automatique et les en-têtes de cache.
  *
- * Chaque vérification coute la base (wp-cli) au rendu : le rendu peut
+ * Chaque vérification confronte la base (wp-cli) au rendu : le rendu peut
  * mentir, pas la table psc_children.
  */
 
@@ -25,8 +24,6 @@ import { wp } from '../helpers/wp-cli';
 
 
 const FOOD_SIGNAL = true;
-// Texte libre d'avant le signalement alimentaire : seules les demandes
-// anciennes en portent encore, et le rapprochement doit toujours les reporter.
 
 function wpCli(args: string[]): string {
   return wp(...args).trim();

@@ -157,10 +157,6 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
         WP_CLI::error('Le plugin periscolaire-registration ne semble pas actif sur ce site.');
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Profil                                                            */
-    /* ---------------------------------------------------------------- */
-
     $profile = isset($assoc_args['profile']) ? sanitize_key($assoc_args['profile']) : 'test';
     if (!in_array($profile, array('test', 'demo'), true)) {
         WP_CLI::error("Profil inconnu : '$profile'. Valeurs acceptées : test, demo.");
@@ -172,18 +168,10 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
         return $d->format('Y-m-d');
     };
 
-    /* ---------------------------------------------------------------- */
-    /* Ancrage temporel                                                  */
-    /* ---------------------------------------------------------------- */
-
-    // Le peuplement ne part plus de la date réelle mais d'un jour d'école
-    // choisi pour que le parcours soit jouable, et fige l'horloge dessus.
-    //
-    // Auparavant le trimestre était calé sur « aujourd'hui ». Lancé pendant
-    // les vacances, le scénario ne trouvait plus de jour à la fois ouvert et
-    // déjà verrouillé — le premier jour d'école était à plus d'une semaine
-    // quand le verrou n'en couvre que deux — et la suite échouait tous les
-    // ans à la même période avant de redevenir verte d'elle-même.
+    // Le peuplement ne part pas de la date réelle mais d'un jour d'école
+    // choisi pour que le parcours soit jouable, et fige l'horloge dessus :
+    // calé sur « aujourd'hui » pendant les vacances, le scénario ne trouverait
+    // aucun jour à la fois ouvert et déjà verrouillé.
     //
     // L'ancre est cherchée dans le calendrier réel plutôt que codée en dur :
     // le jeu de données reste fidèle aux vraies vacances, et ne périme pas
@@ -203,10 +191,6 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
     ));
 
     $today = (clone $anchor)->setTime(0, 0);
-
-    /* ---------------------------------------------------------------- */
-    /* Configuration par profil                                          */
-    /* ---------------------------------------------------------------- */
 
     if ($profile === 'test') {
 
@@ -256,10 +240,6 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
     $t_inv    = psc_table('invoices');
     $t_req    = psc_table('requests');
 
-    /* ---------------------------------------------------------------- */
-    /* Purge — scoping strict à l'identité du profil (jamais un TRUNCATE)*/
-    /* ---------------------------------------------------------------- */
-
     WP_CLI::log("Profil : $profile — purge des données existantes…");
 
     // Transients de limitation de fréquence et de snapshot de récapitulatif :
@@ -294,10 +274,6 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
     }
     $wpdb->delete($t_req, array('email' => strtolower($config['parent_email'])), array('%s'));
 
-    /* ---------------------------------------------------------------- */
-    /* Recréation                                                        */
-    /* ---------------------------------------------------------------- */
-
     // Une seule année scolaire active à la fois (dossier des enfants), et
     // une seule par rentrée : celle de la rentrée est reprise et recalée.
     $school_year_id = Psc_School_Year::ensure($config['date_debut'], $config['date_fin']);
@@ -306,9 +282,9 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
     }
     Psc_School_Year::activate($school_year_id);
 
-    // Configuration du planning de l'année (v4) : les jours d'école sont
-    // calculés à partir de ces bornes — plus de trimestre ni de calendrier
-    // stocké. Les vacations restent celles du calendrier importé.
+    // Configuration du planning de l'année : les jours d'école sont
+    // calculés à partir de ces bornes, les vacances restent celles du
+    // calendrier importé.
     Psc_School_Year::save($config['year_key'], $config['date_debut'], $config['date_fin'], '[]', psc_lock_hours());
 
     // onboarding_seen_at fixé à la création : ces specs ne testent pas la
@@ -340,13 +316,9 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
     // ordre, pas l'ordre de création.
     usort($config['enfants'], function ($a, $b) { return strcmp($a['prenom'], $b['prenom']); });
 
-    /* ---------------------------------------------------------------- */
-    /* open_day / locked_day — même règle dans les deux profils          */
-    /* ---------------------------------------------------------------- */
-
+    // open_day / locked_day — même règle dans les deux profils
     // Jours d'école CALCULÉS sur la fenêtre du seed (lundi, mardi, jeudi,
-    // vendredi, moins vacances et fériés) — l'ancienne table calendar_days
-    // n'a plus d'usage.
+    // vendredi, moins vacances et fériés).
     $days = Psc_School_Year::school_days($config['date_debut'], $config['date_fin']);
 
     $open_threshold = (clone $today)->modify('+3 days')->getTimestamp();
@@ -390,10 +362,7 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
         );
     }
 
-    /* ---------------------------------------------------------------- */
-    /* Profil demo : quelques jours déjà déclarés (total de mois non nul)*/
-    /* ---------------------------------------------------------------- */
-
+    // Profil demo : quelques jours déjà déclarés (total de mois non nul)
     $preregistered = array();
 
     if ($config['preregistrations']) {
@@ -410,12 +379,10 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
 
         if (count($near_days) >= 1) {
             foreach ($children_ids as $child_id) {
-                // Jour le plus récent : Cantine + Garderie Matin.
                 Psc_Planning::toggle_exception($child_id, $near_days[0], 'CANT', true, true);
                 Psc_Planning::toggle_exception($child_id, $near_days[0], 'GM', true, true);
                 $preregistered[] = array('child_id' => $child_id, 'date' => $near_days[0], 'services' => array('CANT', 'GM'));
 
-                // Jour précédent, s'il existe : Cantine seule.
                 if (isset($near_days[1])) {
                     Psc_Planning::toggle_exception($child_id, $near_days[1], 'CANT', true, true);
                     $preregistered[] = array('child_id' => $child_id, 'date' => $near_days[1], 'services' => array('CANT'));
@@ -423,10 +390,6 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
             }
         }
     }
-
-    /* ---------------------------------------------------------------- */
-    /* Sortie                                                             */
-    /* ---------------------------------------------------------------- */
 
     $months = array();
     foreach (Psc_School_Year::months($config['year_key']) as $m) {
@@ -469,11 +432,8 @@ WP_CLI::add_command('seed-journey', function ($args, $assoc_args) {
         'locked_day'       => $locked_day,
         'months'           => array_keys($months),
         // Page portant le formulaire, telle que l'extension la résout
-        // elle-même pour construire ses liens de connexion. Les scénarios
-        // visaient auparavant un ?page_id= codé en dur, qui ne valait que
-        // pour l'installation de développement où ce numéro avait été
-        // observé : sur un site fraîchement installé, la page en porte un
-        // autre et la page ouverte n'était pas la bonne.
+        // elle-même pour construire ses liens de connexion (cf.
+        // readFormPageUrl() dans playwright/seed-result.ts).
         'form_page_url'    => Psc_Mailer::form_page_url(),
     )));
 

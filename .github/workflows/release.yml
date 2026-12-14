@@ -159,8 +159,8 @@ jobs:
               smoke-wp php /usr/local/bin/wp-cli.phar --path=/var/www/html "$@"
           }
           # Sous www-data, comme e2e.yml : l'activation crée le dossier
-          # privé des documents ; créé par root, il serait ensuite
-          # inscriptible pour le serveur web.
+          # privé des documents ; créé par root, il ne serait ensuite pas
+          # inscriptible par le serveur web.
           wp core install \
             --url='http://localhost:8090' \
             --title='Fumage release' \

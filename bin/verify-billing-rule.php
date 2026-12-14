@@ -5,7 +5,8 @@
  * bin/verify-write-integrity.php : celui du test unitaire, en conditions
  * WP-CLI réelles.
  *
- * Vérifie, sur un enfant de test et une année réservée (2085-2086) :
+ * Vérifie, sur un enfant de test et une année de test (2085-2086, partagée
+ * avec verify-school-year-model.php : à ne pas lancer en parallèle) :
  *  - la matrice de la règle 2 : forfait seulement pour une journée
  *    complète (matin, midi, soir), jamais au-dessus de la somme des
  *    créneaux ; retrait et fermeture traités de la même façon ; aucun

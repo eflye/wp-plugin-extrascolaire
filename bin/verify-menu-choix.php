@@ -135,7 +135,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
     };
 
     try {
-        /* ---------------- 1. Lecture du classeur ---------------- */
         $data = Psc_Menu_Xlsx::read($fixture);
         $check(!is_wp_error($data), 'lecture : le classeur de test est refusé');
         if (is_wp_error($data)) throw new RuntimeException('classeur de test illisible : ' . $data->get_error_code());
@@ -196,7 +195,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
         }
         $check(Psc_Menu_Xlsx::parse_week('Informations') === false && Psc_Menu_Xlsx::parse_week('Du 3 au 7 brumaire 2027') === false, 'intitulé sans semaine accepté');
 
-        /* ---------------- 2. Fichiers refusés ---------------- */
         $make = function ($suffix, array $parts) use (&$tmp) {
             $base = tempnam(get_temp_dir(), 'psc-verify-menu-choix-');
             $file = $base . $suffix;
@@ -237,7 +235,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($code(Psc_Menu_Propositions::import($fixture, 'menus.pdf', false)) === 'psc_xlsx_format', 'refus : une extension autre que .xlsx est acceptée');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_prop WHERE fichier_nom = %s", $name)) === 0, 'refus : une proposition a été enregistrée');
 
-        /* ---------------- 3. Dépôt et choix ---------------- */
         // Troisième semaine fermée au calendrier scolaire (vacances).
         foreach ($closed as $date) {
             $wpdb->insert($t_cal, array('jour_date' => $date, 'label' => 'verify-menu-choix', 'is_closed' => 1, 'source' => 'manual', 'created_at' => current_time('mysql'), 'updated_at' => current_time('mysql')));
@@ -277,7 +274,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($choix['2090-01-09']['jeudi']['accompagnement'] === 0 && $choix['2090-01-09']['mardi']['entree'] === 7, 'choix : « aucun » refusé, ou saisie partielle qui efface le reste');
         $check(!isset($choix['2090-01-09']['mercredi']) && !isset($choix['2091-05-05']), 'choix : jour ou semaine hors fichier enregistré');
 
-        /* ---------------- 4. Fichier rempli ---------------- */
         update_option('psc_supplier_etablissement', 'École de test / 95');
         $marks = Psc_Menu_Propositions::marks($row);
         // 4 jours × 5 catégories, moins un « aucun », sur deux semaines ouvertes.
@@ -307,7 +303,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check(!isset($empty['feuilles']['xl/worksheets/sheet1.xml']['I1']) && !isset($empty['feuilles']['xl/worksheets/sheet3.xml']), 'fichier : établissement inscrit alors que le réglage est vide');
         update_option('psc_supplier_etablissement', 'École de test / 95');
 
-        /* ---------------- 5. Menus des familles ---------------- */
         $lines = array(
             'Velouté de légumes BIO'               => 'Velouté de légumes*',
             'Hachis parmentier BIO (Plat complet)' => 'Hachis parmentier (Plat complet)*',
@@ -347,7 +342,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check(($prevus['2090-01-16']['jeudi'] ?? '') === "Carottes râpées*\nGratin de pâtes ratatouille et fromage (plat complet)*\nBrie pointe*\nFruit frais*", 'menu : option bio ou plat complet bio mal rendus');
         $check(!isset($prevus['2090-01-23']), 'menu : un menu est prévu pour une semaine fermée');
 
-        /* ---------------- 6. Envoi ---------------- */
         // Menus préexistants : un brouillon (semaine 1), un déjà envoyé aux familles (semaine 2).
         $draft_id = Psc_Menus::save(0, '2090-01-09', array('lundi' => 'Ancien menu du lundi', 'mardi' => 'Ancien menu du mardi'), 'Origine de test');
         $sent_id  = Psc_Menus::save(0, '2090-01-16', array('lundi' => 'Menu déjà envoyé'));
@@ -391,7 +385,6 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $row = Psc_Menu_Propositions::get($id);
         $check($row->statut === Psc_Menu_Propositions::MENUS_REMPLIS && !empty($row->sent_at) && !empty($row->menus_remplis_at) && $row->supplier_email === $supplier, 'envoi : statut, dates ou destinataire non enregistrés');
 
-        /* ---------------- 7. Menus remplis après l'envoi ---------------- */
         $draft = Psc_Menus::get($draft_id);
         $check($draft->lundi === $prevus['2090-01-09']['lundi'] && $draft->jeudi === $prevus['2090-01-09']['jeudi'], 'menus : menu non envoyé pas remplacé');
         $check($draft->origine_viande === 'Origine de test' && empty($draft->sent_at), 'menus : origine de la viande perdue, ou menu marqué envoyé');
@@ -424,12 +417,10 @@ WP_CLI::add_command('verify-menu-choix', function () {
         $check($draft->lundi === $prevus['2090-01-09']['lundi'] && $draft->origine_viande === 'Origine de test', 'types : réinjection, texte ou origine de la viande modifiés');
         $check($kept->jeudi_types === 'entree,plat,fromage,dessert' && $kept->sent_at === '2089-12-20 10:00:00', 'types : réinjection, menu envoyé non typé ou date d’envoi perdue');
 
-        /* ---------------- 8. Après l'envoi ---------------- */
         $check($code(Psc_Menu_Propositions::save_choix($id, array('2090-01-09' => array('lundi' => array('entree' => 7))))) === 'psc_proposition_verrouillee', 'verrou : choix modifiables après l’envoi');
         $check($code(Psc_Menu_Propositions::send($id, 'verif-choix-c')) === 'psc_proposition_verrouillee' && count($mails) === 2, 'verrou : réponse renvoyée une seconde fois');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_env WHERE objet_type = %s AND erreur LIKE %s", Psc_Menu_Propositions::ENVOI, '%@%')) === 0, 'causes d’échec : une adresse e-mail est enregistrée');
 
-        /* ---------------- 9. Suppression ---------------- */
         $check(Psc_Menu_Propositions::delete($id) === true, 'suppression : refusée');
         $check(Psc_Menu_Propositions::get($id) === null && !is_file($source), 'suppression : ligne ou fichier conservés');
         $check(!is_file($snapshot) && !is_dir(dirname($snapshot)), 'suppression : copie du fichier envoyé conservée');

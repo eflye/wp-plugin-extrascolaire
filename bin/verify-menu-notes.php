@@ -89,7 +89,7 @@ WP_CLI::add_command('verify-menu-notes', function () {
     add_filter('pre_wp_mail', $capture, 10, 1);
 
     try {
-        /* ---------------- 1. Lecture du document ---------------- */
+        // Lecture du document
         $lignes = Psc_Menu_Docx::read($fixture);
         $check(!is_wp_error($lignes), 'lecture : le document de test est refusé');
         if (is_wp_error($lignes)) throw new RuntimeException('document de test illisible : ' . $lignes->get_error_code());
@@ -130,7 +130,7 @@ WP_CLI::add_command('verify-menu-notes', function () {
         )))) === 'psc_docx_vide', 'refus : un document sans texte est accepté');
         $check($code(Psc_Menu_Notes::import($fixture, 'verify-menu-notes 06-02-90.doc')) === 'psc_docx_format', 'refus : une extension autre que .docx est acceptée');
 
-        /* ---------------- 2. Jour concerné ---------------- */
+        // Jour concerné
         $dates = array(
             "Note d'info changement de menus 09-11-26.docx" => '2026-11-09',
             'Note changement 9.11.2026.docx'                => '2026-11-09',
@@ -146,7 +146,7 @@ WP_CLI::add_command('verify-menu-notes', function () {
         $check(Psc_Menu_Notes::jour_cite('produits prévus lundi :') === 'lundi', 'jour nommé dans la note non repéré');
         $check(Psc_Menu_Notes::jour_cite('prévus lundi et mardi') === '' && Psc_Menu_Notes::jour_cite('Chers clients') === '', 'jour nommé : ambiguïté ou absence mal traitée');
 
-        /* ---------------- 3. Remplacements reconnus ---------------- */
+        // Remplacements reconnus
         $phrases = array(
             'La tomme noire est remplacée par du camembert' => array('tomme noire', 'camembert', ''),
             'Les yaourts sucrés bio sont remplacés par des yaourt sucrés classiques (ne concerne que les clients ayant un contrat avec bio) ' => array('yaourts sucrés bio', 'yaourt sucrés classiques', 'ne concerne que les clients ayant un contrat avec bio'),
@@ -168,7 +168,7 @@ WP_CLI::add_command('verify-menu-notes', function () {
         $du_doc = Psc_Menu_Notes::detecter($lignes);
         $check(wp_list_pluck($du_doc, 'produit') === array('crèmes dessert vanille bio', 'camembert bio', 'frites'), 'remplacements du document de test inattendus');
 
-        /* ---------------- 4. Rapprochement avec le menu ---------------- */
+        // Rapprochement avec le menu
         $menu = array('Carottes râpées', 'Sauté de dinde', 'Riz', 'Tomme noire', 'Yaourt sucré*');
         $check(Psc_Menu_Notes::trouver($menu, 'yaourts sucrés bio') === 4, 'rapprochement : « yaourts sucrés bio » non rapproché de « Yaourt sucré* »');
         $check(Psc_Menu_Notes::trouver($menu, 'tomme noire') === 3, 'rapprochement : « tomme noire » non retrouvée');
@@ -189,7 +189,7 @@ WP_CLI::add_command('verify-menu-notes', function () {
             $check(Psc_Menu_Notes::ligne_proposee($nouveau) === $expected, "ligne proposée inattendue pour « $nouveau »");
         }
 
-        /* ---------------- 5. Dépôt ---------------- */
+        // Dépôt
         $id = Psc_Menu_Notes::import($fixture, 'verify-menu-notes 06-02-90.docx');
         $check(is_int($id) && $id > 0, 'dépôt : note non enregistrée');
         if (!is_int($id)) throw new RuntimeException('dépôt impossible : ' . $code($id));
@@ -199,7 +199,7 @@ WP_CLI::add_command('verify-menu-notes', function () {
         $data = Psc_Menu_Notes::changements($row);
         $check(count($data['detectes']) === 3 && $data['jour_cite'] === 'lundi' && $data['appliques'] === array(), 'dépôt : remplacements ou jour nommé non enregistrés');
 
-        /* ---------------- 6. Application ---------------- */
+        // Application
         $check($code(Psc_Menu_Notes::apply($id, 'Menu saisi depuis la note')) === 'psc_note_sans_menu', 'application : acceptée sans menu enregistré');
 
         $before = array(
@@ -257,11 +257,11 @@ WP_CLI::add_command('verify-menu-notes', function () {
         // Saisie en texte seul : le jour corrigé n'a pas de type, les autres jours n'en gagnent pas.
         $check($menu->lundi_types === '' && $menu->mardi_types === '', 'types : types inventés pour un menu corrigé en texte seul');
 
-        /* ---------------- 7. Note traitée ---------------- */
+        // Note traitée
         $check($code(Psc_Menu_Notes::apply($id, 'Autre menu')) === 'psc_note_verrouillee', 'verrou : note appliquée deux fois');
         $check($code(Psc_Menu_Notes::set_day($id, '2090-02-07')) === 'psc_note_verrouillee' && $code(Psc_Menu_Notes::ignore($id)) === 'psc_note_verrouillee', 'verrou : note traitée encore modifiable');
 
-        /* ---------------- 8. Jour, classement, suppression ---------------- */
+        // Jour, classement, suppression
         $id2 = Psc_Menu_Notes::import($fixture, 'verify-menu-notes sans date.docx');
         $row2 = Psc_Menu_Notes::get($id2);
         $check($row2 && $row2->jour_date === null, 'jour : une date est inventée quand le nom du fichier n’en porte pas');

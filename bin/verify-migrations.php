@@ -5,7 +5,8 @@
  *
  * ⚠ DÉSTRUCTIF — à réserver à un site jetable (l'intégration continue
  * l'exécute juste après l'installation, avant le peuplement des
- * scénarios ; en local, sur la base jetable psc_scratch). Il DÉTRUIT le
+ * scénarios ; en local, sur la stack de test jetable : npm run verify:local
+ * migrations). Il DÉTRUIT le
  * schéma périscolaire, le reconstruit dans l'état d'un site en schéma
  * 4.15.0 (version 5.28.0, la plus ancienne dont la montée est prise en
  * charge : cf. Psc_Installer::MIN_UPGRADE_FROM), rejoue la montée
@@ -23,6 +24,9 @@
  *    par défaut), enfant « cantine sans repas » converti en période, ancienne
  *    colonne et ancienne option supprimées ;
  *  - 4.18.0 : table des versions de règlements et colonnes d'acceptation ;
+ *  - 4.20.0 : texte libre des allergies supprimé des enfants et des
+ *    demandes, converti en signalement ; index du journal d'audit par enfant ;
+ *  - 4.21.0 : familles existantes abonnées aux menus par e-mail ;
  *  - 4.22.0 : attendance.present nullable (NULL = à pointer), les pointages
  *    d'époque gardent leur valeur ;
  *  - 4.26.0 : colonnes de paiement des factures ; une facture pointée garde

@@ -17,10 +17,10 @@
  *   - une famille de test (parent + deux enfants actifs, noms et e-mail
  *     dédiés pour ne jamais croiser les autres seeds), purgée puis
  *     recréée à chaque run ;
- *   - des PATTERNS de rythme (v4) pour la semaine réellement en cours :
- *     Nina GM + CANT + GS, Marco CANT + GS, chaque lundi/mardi/jeudi/
- *     vendredi de l'année — psc_open_days(), le même calcul que l'écran,
- *     exclut déjà vacances, fériés et fermetures.
+ *   - des ajouts exceptionnels sur chaque jour ouvert de la semaine en
+ *     cours, verrou passé (Nina GM + CANT + GS, Marco CANT + GS) :
+ *     psc_open_days(), le même calcul que l'écran, exclut déjà vacances,
+ *     fériés et fermetures (cf. plus bas).
  *
  * Aucune ligne de pointage (wp_psc_attendance) n'est créée ici : les
  * enfants sont « à pointer » (ni présents ni absents) tant que
@@ -52,10 +52,6 @@ WP_CLI::add_command('seed-sidscm', function () {
         'page_title'      => 'Accès intervenants (e2e)',
     );
 
-    /* ---------------------------------------------------------------- */
-    /* Purge — les données de CE seed uniquement                          */
-    /* ---------------------------------------------------------------- */
-
     $t_parent = psc_table('parents');
     $t_child  = psc_table('children');
     $t_att    = psc_table('attendance');
@@ -70,10 +66,6 @@ WP_CLI::add_command('seed-sidscm', function () {
         $wpdb->delete($t_child, array('parent_id' => $parent_id), array('%d'));
         $wpdb->delete($t_parent, array('id' => $parent_id), array('%d'));
     }
-
-    /* ---------------------------------------------------------------- */
-    /* Intervenant nommé + page du shortcode                              */
-    /* ---------------------------------------------------------------- */
 
     $intervenants = array_values(array_filter((array) get_option('psc_sidscm_intervenants', array()), function ($row) use ($config) {
         return is_array($row) && (string) ($row['id'] ?? '') !== $config['intervenant_id'];
@@ -107,10 +99,6 @@ WP_CLI::add_command('seed-sidscm', function () {
     update_option('psc_sidscm_page_id', $page_id);
     $page_url = get_permalink($page_id);
 
-    /* ---------------------------------------------------------------- */
-    /* Famille + enfants                                                  */
-    /* ---------------------------------------------------------------- */
-
     $wpdb->insert($t_parent, array(
         'email'      => $config['parent_email'],
         'nom'        => $config['parent_nom'],
@@ -132,10 +120,6 @@ WP_CLI::add_command('seed-sidscm', function () {
     $enfant_a_id = $make_child($config['enfant_a_prenom'], 1);
     $enfant_b_id = $make_child($config['enfant_b_prenom']);
 
-    /* ---------------------------------------------------------------- */
-    /* Configuration de l'année + rythmes de la semaine courante          */
-    /* ---------------------------------------------------------------- */
-
     Psc_School_Year::ensure_default();
     $year = Psc_School_Year::active();
     if (!$year) {
@@ -145,7 +129,9 @@ WP_CLI::add_command('seed-sidscm', function () {
     // semaine affichée (le statut est porté par l'année depuis 4.15.0).
     $week_year_id = Psc_School_Year::id_for_date(current_time('Y-m-d')) ?: (int) $year->id;
     Psc_School_Years::enroll($enfant_a_id, $week_year_id, 'CE1');
-    Psc_School_Years::enroll($enfant_b_id, $week_year_id, 'CM1');    // Le même calcul que Psc_Sidscm::ajax_data() : la seed et l'écran
+    Psc_School_Years::enroll($enfant_b_id, $week_year_id, 'CM1');
+
+    // Le même calcul que Psc_Sidscm::ajax_data() : la seed et l'écran
     // voient toujours les mêmes jours, vacances/fériés compris.
     $monday = psc_week_start(current_time('Y-m-d'));
     $open_days = psc_open_days($monday);
@@ -153,8 +139,7 @@ WP_CLI::add_command('seed-sidscm', function () {
         WP_CLI::error("Semaine sans jour ouvert (vacances, hors des dates de l'année ?) — le scénario SIDSCM n'a pas de terrain.");
     }
 
-    // Déclarations explicites de la semaine courante — l'ancien seed
-    // écrivait une ligne d'inscription par jour ouvert, le scénario attend
+    // Déclarations explicites de la semaine courante : le scénario attend
     // Nina GM+CANT+GS et Marco CANT+GS sur TOUS les jours ouverts, passés
     // compris (lundi/mardi déjà verrouillés). Une seed par PATTERN serait
     // faux ici : la sauvegarde d'un rythme fige les jours verrouillés dans
@@ -171,10 +156,6 @@ WP_CLI::add_command('seed-sidscm', function () {
         Psc_Planning::toggle_exception($enfant_b_id, $date, 'GS', true, true);
     }
     Psc_Planning::flush_cache();
-
-    /* ---------------------------------------------------------------- */
-    /* Sortie                                                             */
-    /* ---------------------------------------------------------------- */
 
     WP_CLI::log('');
     WP_CLI::log("Page SIDSCM ............. $page_url");

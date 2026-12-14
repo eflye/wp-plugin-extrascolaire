@@ -65,7 +65,7 @@ WP_CLI::add_command('verify-menu-types', function () {
     $purge();
 
     try {
-        /* ---------------- 1. Schéma et référentiel ---------------- */
+        // Schéma et référentiel
         $columns = $wpdb->get_results("SHOW COLUMNS FROM $t_menu", OBJECT_K);
         foreach (Psc_Menus::JOURS as $jour) {
             $col = $columns[$jour . '_types'] ?? null;
@@ -74,7 +74,7 @@ WP_CLI::add_command('verify-menu-types', function () {
         $labels = Psc_Menus::type_labels();
         $check(array_keys($labels) === Psc_Menus::TYPES && $labels['fromage'] === 'Fromage / Laitage', 'référentiel : libellés des types inattendus');
 
-        /* ---------------- 2. Composition ---------------- */
+        // Composition
         $day = Psc_Menus::compose(array(
             'dessert' => "Pomme\r\nYaourt nature*",
             'entree'  => "  Carottes râpées*  \n\n*\n",
@@ -96,7 +96,7 @@ WP_CLI::add_command('verify-menu-types', function () {
         $check(Psc_Menus::par_type("a\nb", 'plat') === array('entree' => 'a', 'plat' => 'b', 'accompagnement' => '', 'fromage' => '', 'dessert' => ''), 'champs : types non fiables utilisés');
         $check(Psc_Menus::par_type('', '') === array_fill_keys(Psc_Menus::TYPES, ''), 'champs : les cinq types ne sont pas toujours présents');
 
-        /* ---------------- 3. Enregistrement ---------------- */
+        // Enregistrement
         psc_verify_annee_de_test($week);
         $open = psc_open_days($week);
         $check(count($open) === 4, 'préparation : la semaine de test n’a pas ses quatre jours de cantine');
@@ -124,7 +124,7 @@ WP_CLI::add_command('verify-menu-types', function () {
         $check(count(Psc_Menus::lines($menu->mardi)) === 30 && $menu->mardi_types === '', 'enregistrement : types tronqués au lieu d’être abandonnés');
         $check($menu->lundi_types === 'entree,plat,fromage,dessert,dessert', 'enregistrement : types du lundi perdus');
 
-        /* ---------------- 4. Rendu ---------------- */
+        // Rendu
         $html = Psc_Menus::render_dishes($menu->lundi, 'frontend', $menu->lundi_types);
         $check(preg_match_all('/<dt[^>]*>([^<]*)<\/dt>/', $html, $m) === 4 && $m[1] === array('Entrée', 'Plat', 'Fromage / Laitage', 'Dessert'), 'rendu : types affichés inattendus côté familles');
         $check(strpos($html, 'Accompagnement') === false, 'rendu : un type sans plat est affiché');
@@ -143,7 +143,7 @@ WP_CLI::add_command('verify-menu-types', function () {
         $fields = Psc_Menus::render_type_fields('lundi', 'psc-menu-lundi', Psc_Menus::par_type($menu->lundi, $menu->lundi_types), true);
         $check(substr_count($fields, '<textarea') === 5 && substr_count($fields, '<label for="psc-menu-lundi-') === 5 && strpos($fields, 'name="lundi[accompagnement]"') !== false, 'backoffice : les cinq champs ne sont pas tous affichés');
 
-        /* ---------------- 5. E-mail aux familles ---------------- */
+        // E-mail aux familles
         $body   = '';
         $spy    = function ($args) use (&$body) { $body = (string) $args['message']; return $args; };
         add_filter('wp_mail', $spy, 10);
@@ -151,7 +151,7 @@ WP_CLI::add_command('verify-menu-types', function () {
         remove_filter('wp_mail', $spy, 10);
         $check(strpos($body, '>Entrée</td>') !== false && strpos($body, '>Fromage / Laitage</td>') !== false && strpos($body, 'Velouté de légumes') !== false, 'e-mail : types absents du menu envoyé aux familles');
 
-        /* ---------------- 6. Correction par une note du fournisseur ---------------- */
+        // Correction par une note du fournisseur
         $wpdb->insert($t_notes, array(
             'fichier_nom' => 'verify-menu-types 06-03-90.docx', 'jour_date' => $week, 'texte' => 'La mimolette est remplacée par du brie',
             'changements_json' => wp_json_encode(array('detectes' => array())), 'statut' => Psc_Menu_Notes::A_CONFIRMER,
