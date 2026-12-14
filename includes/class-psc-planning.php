@@ -3,13 +3,16 @@ if (!defined('ABSPATH')) exit;
 
 /**
  * Moteur du planning : rythme habituel (psc_pattern) + exceptions
- * (psc_exception), résolution unique Psc_Planning::is_declared() et verrou de 48 h
- * sur les deux écritures.
+ * (psc_exception), résolution unique Psc_Planning::is_declared() et délai
+ * de modification (psc_lock_hours(), 48 h par défaut) sur les deux écritures.
  *
  * ARCHITECTURE — source de vérité unique. Facturation, listes intervenants,
  * effectifs cantine, exports mairie : tout passe par Psc_Planning::is_declared() (à
  * l'unité) ou Psc_Planning::declared_map() (en lot, mêmes règles, deux
- * requêtes). Aucun autre code ne lit psc_pattern ou psc_exception.
+ * requêtes). Aucun autre code ne RÉSOUT une déclaration ; seules lectures
+ * brutes de psc_pattern et psc_exception hors de cette classe : le ciblage
+ * des diffusions par prestation (Psc_Messages::resolve_targets()) et
+ * l'export RGPD (Psc_Privacy).
  *
  * INVARIANT EN ÉCRITURE — jamais d'exception dont la valeur égale le rythme.
  * Un parent qui coche puis décoche un jour provoque la SUPPRESSION de la
@@ -17,9 +20,9 @@ if (!defined('ABSPATH')) exit;
  * table se remplit de bruit et un futur changement de rythme ne se propage
  * plus à ce jour.
  *
- * VERROU 48 h SUR LES DEUX ÉCRITURES :
- *  - une exception à moins de 48 h est refusée côté serveur (pas seulement
- *    grisée côté client) ;
+ * VERROU SUR LES DEUX ÉCRITURES :
+ *  - une exception en deçà du délai est refusée côté serveur (pas
+ *    seulement grisée côté client) ;
  *  - un changement de pattern ne repropage JAMAIS sur les jours déjà
  *    verrouillés : à la sauvegarde, chaque jour verrouillé concerné dont
  *    l'état effectif change est matérialisé en exception figée. Sans ce
@@ -369,7 +372,7 @@ class Psc_Planning {
     /**
      * État détaillé d'un mois pour UN enfant (écran Planning - 2, zone
      * exceptions) : jours d'école du mois, état effectif par prestation,
-     * origine lisible (pattern | exception_add | exception_remove | none)
+     * origine lisible (exception | pattern | none)
      * et verrou. Seul le mois affiché est rendu — jamais l'année entière.
      */
     public static function month_state($child_id, $ym) {
@@ -738,7 +741,7 @@ class Psc_Planning {
             return 'day_closed';
         }
 
-        // Verrou 48 h côté serveur : désactiver la case dans le navigateur
+        // Verrou côté serveur : désactiver la case dans le navigateur
         // ne suffit pas, un utilisateur peut rejouer la requête.
         if (!$ignore_lock && psc_is_locked($date)) {
             return 'locked';
@@ -846,8 +849,8 @@ class Psc_Planning {
 
     /**
      * Écrit (ou retire) une ligne de rythme habituel — un jour de semaine
-     * entier de l'année scolaire. C'est le seul endroit qui touche
-     * psc_pattern : il applique les exclusivités du forfait, gèle les jours
+     * entier de l'année scolaire. C'est le seul endroit qui écrit une ligne
+     * de psc_pattern (hors purge d'un enfant, delete_for_child()) : il applique les exclusivités du forfait, gèle les jours
      * verrouillés et purge les exceptions devenues du bruit.
      */
     public static function toggle_pattern($child_id, $year_key, $weekday, $service_code, $on) {
@@ -1028,7 +1031,7 @@ class Psc_Planning {
                 } elseif ($locked) {
                     $was = isset($before[$day][$svc]) ? (bool) $before[$day][$svc] : false;
                     if ($was !== $base) {
-                        // Verrou 48 h, écriture n°2 : le changement de rythme
+                        // Verrou, écriture n°2 : le changement de rythme
                         // ne repropage pas sur ce jour déjà transmis — on
                         // matérialise son état d'avant en exception figée.
                         if (false === $wpdb->query($wpdb->prepare(
