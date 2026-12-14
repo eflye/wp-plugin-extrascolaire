@@ -348,7 +348,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     };
 
     try {
-        /* ---------- SEC-01 : demandes d'inscription ---------- */
+        // SEC-01 : demandes d'inscription
         update_option('psc_auto_approve_requests', 0);
         $mails = array();
         $r = $submit_request('Premiere');
@@ -394,7 +394,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check(count($mails) === 0, 'SEC-01 : e-mail envoyé pour une demande en attente');
         $_GET = array();
 
-        /* ---------- RGPD-03/L1 : coordonnées bancaires effacées à la décision ---------- */
+        // RGPD-03/L1 : coordonnées bancaires effacées à la décision
         $sepa_cols = array('sepa_iban', 'sepa_bic', 'sepa_titulaire', 'sepa_adresse', 'sepa_code_postal', 'sepa_ville');
         $sepa_left = function ($rid) use ($wpdb, $t_req, $sepa_cols) {
             $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t_req WHERE id = %d", $rid), ARRAY_A);
@@ -456,14 +456,14 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($audit_row && $audit_row->acteur_type === 'systeme' && $audit_row->acteur_libelle === 'validation-automatique', 'RES-14 : validation automatique absente du journal');
         $_GET = array();
 
-        /* ---------- RGPD-01/L1 : demandes en attente purgées à 180 jours ---------- */
+        // RGPD-01/L1 : demandes en attente purgées à 180 jours
         $wpdb->update($t_req, array('created_at' => wp_date('Y-m-d H:i:s', time() - 181 * DAY_IN_SECONDS)), array('id' => $first_id));
         $fresh = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_req WHERE status = 'pending' AND created_at >= %s", wp_date('Y-m-d H:i:s', time() - 179 * DAY_IN_SECONDS)));
         Psc_Requests::cleanup();
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_req WHERE id = %d", $first_id)) === 0, 'RGPD-01/L1 : demande en attente depuis 181 jours conservée');
         $check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_req WHERE status = 'pending' AND created_at >= %s", wp_date('Y-m-d H:i:s', time() - 179 * DAY_IN_SECONDS))) === $fresh, 'RGPD-01/L1 : demande en attente récente purgée');
 
-        /* ---------- SEC-03 : écran intervenants ---------- */
+        // SEC-03 : écran intervenants
         $auth = new ReflectionMethod('Psc_Sidscm', 'authenticate');
         $auth->setAccessible(true);
         $skey = new ReflectionMethod('Psc_Sidscm', 'session_key');
@@ -626,7 +626,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         if ($saved_shared === null) delete_option('psc_sidscm_access_code'); else update_option('psc_sidscm_access_code', $saved_shared);
         if ($saved_intervenants === null) delete_option('psc_sidscm_intervenants'); else update_option('psc_sidscm_intervenants', $saved_intervenants);
 
-        /* ---------- RGPD-06 : minimisation de la liste intervenants ---------- */
+        // RGPD-06 : minimisation de la liste intervenants
         $open_days = psc_open_days(psc_week_start(current_time('Y-m-d')));
         $year_id = $open_days ? Psc_School_Year::id_for_date(reset($open_days)) : 0;
         if ($open_days && $year_id) {
@@ -672,7 +672,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $occupant = Psc_Parents::create($emails['occupant'], 'Occupant');
         if (!is_int($pid) || !is_int($occupant)) throw new RuntimeException('données de test');
 
-        /* ---------- Identité de connexion ---------- */
+        // Identité de connexion
         $use_session($pid, $emails['titulaire']);
         $check(Psc_Parents::session_login_role() === 'titulaire', 'SEC-02 : session du titulaire non reconnue');
         $use_session($pid, strtoupper($emails['second']));
@@ -702,7 +702,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $set_cookie(implode('|', $parts));
         $check(Psc_Parents::current() === null && Psc_Parents::session_login_role() === '', 'SEC-02 : empreinte falsifiée acceptée');
 
-        /* ---------- Lien de connexion : identité portée par le jeton ---------- */
+        // Lien de connexion : identité portée par le jeton
         $mails = array();
         Psc_Parents::send_login_link($emails['second']);
         $link = '';
@@ -719,7 +719,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($msg_of($r) === 'bad_token', 'SEC-02 : jeton au préfixe modifié accepté');
         $_GET = array();
 
-        /* ---------- CPT-09 : désactiver puis réactiver ne rend rien de valide ---------- */
+        // CPT-09 : désactiver puis réactiver ne rend rien de valide
         $use_session($pid, $emails['titulaire']);
         $old_cookie = $_COOKIE[psc_session_cookie_name()];
         $notif = Psc_Login_Tokens::issue($pid, $emails['titulaire'], Psc_Login_Tokens::MOTIF_ECHANGE);
@@ -741,7 +741,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check(empty($parent_row($pid)->token_hash), 'CPT-09 : lien de connexion antérieur à la désactivation conservé');
         $check(is_wp_error(Psc_Login_Tokens::consume((string) $notif)), 'CPT-09 : jeton de notification antérieur à la désactivation valide après réactivation');
 
-        /* ---------- SAC-05 : nonce anonyme seul refusé (déconnexion, annulation) ---------- */
+        // SAC-05 : nonce anonyme seul refusé (déconnexion, annulation)
         $family_action = function ($action, $method, $with_portal_nonce) use ($run, $pid) {
             wp_set_current_user(0);
             $_SERVER['REQUEST_METHOD'] = $method;
@@ -766,7 +766,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $r = $family_action('psc_cancel_email_change', 'POST', true);
         $check($msg_of($r) === 'email_change_cancelled' && empty($parent_row($pid)->pending_email), 'SAC-05 : annulation légitime refusée → ' . $msg_of($r));
 
-        /* ---------- SAU-06 : échecs anonymes journalisés dans une limite ---------- */
+        // SAU-06 : échecs anonymes journalisés dans une limite
         $t_audit_log = psc_table('audit_log');
         $count_audit = function ($action, $result) use ($wpdb, $t_audit_log) {
             return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_audit_log WHERE action = %s AND resultat = %s", $action, $result));
@@ -798,7 +798,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         foreach ($rl_keys as $k) delete_transient('psc_rl_' . md5($k));
         if ($saved_ip === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $saved_ip;
 
-        /* ---------- SAU-09 : cookie famille refusé comme cookie de consultation ---------- */
+        // SAU-09 : cookie famille refusé comme cookie de consultation
         $t_imp = psc_table('impersonations');
         $imp_set_prop = new ReflectionProperty('Psc_Impersonation', 'active_cache_set');
         $imp_set_prop->setAccessible(true);
@@ -835,7 +835,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($imp_ended($past_id), 'SAU-09 : consultation échue non close');
         $wpdb->query($wpdb->prepare("DELETE FROM $t_imp WHERE id IN (%d, %d)", $open_id, $past_id));
 
-        /* ---------- SAU-11 : incrément d'époque d'un autre foyer conservé ---------- */
+        // SAU-11 : incrément d'époque d'un autre foyer conservé
         // Une autre requête incrémente l'époque de $occupant pendant que
         // celle-ci garde l'option en cache : l'incrément de $pid ne doit
         // pas l'effacer.
@@ -849,7 +849,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check(psc_session_epoch($occupant) === $occupant_epoch + 1, 'SAU-11 : incrément d’époque concurrent effacé');
         $check(psc_session_epoch($pid) === $pid_epoch + 1, 'SAU-11 : époque du foyer non incrémentée');
 
-        /* ---------- Changement d'adresse refusé ---------- */
+        // Changement d'adresse refusé
         $use_session($pid, $emails['second']);
         $r = $profile_post($pid, $emails['nouvelle']);
         $row = $parent_row($pid);
@@ -867,7 +867,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $r = $profile_post($pid, $emails['titulaire']);
         $check($msg_of($r) === 'profil_updated' && $parent_row($pid)->prenom === 'Verification', 'SEC-02 : profil (hors adresse) refusé au second parent');
 
-        /* ---------- Titulaire : demande, avis, annulation avant confirmation ---------- */
+        // Titulaire : demande, avis, annulation avant confirmation
         $mails = array();
         $use_session($pid, $emails['titulaire']);
         $r = $profile_post($pid, $emails['nouvelle']);
@@ -891,7 +891,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $r = $cancel_post($cancel);
         $check($r['kind'] === 'die' && strpos($r['value'], 'déjà été utilisé') !== false, 'SEC-02 : jeton d’annulation réutilisable');
 
-        /* ---------- Annulation après confirmation : ancienne adresse rétablie ---------- */
+        // Annulation après confirmation : ancienne adresse rétablie
         $mails = array();
         $use_session($pid, $emails['titulaire']);
         $profile_post($pid, $emails['nouvelle']);
@@ -912,7 +912,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($row->email === $emails['titulaire'], 'SEC-02 : ancienne adresse non rétablie après confirmation');
         $check(psc_session_epoch($pid) > $epoch, 'SEC-02 : sessions non révoquées au rétablissement');
 
-        /* ---------- Ancienne adresse prise entre-temps : rien n'est écrasé ---------- */
+        // Ancienne adresse prise entre-temps : rien n'est écrasé
         $mails = array();
         $use_session($pid, $emails['titulaire']);
         $profile_post($pid, $emails['nouvelle']);
@@ -922,7 +922,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $wpdb->update($t_par, array('second_parent_email' => $emails['titulaire']), array('id' => $occupant));
         $r = $cancel_post($cancel);
         $check($parent_row($pid)->email === $emails['nouvelle'] && strpos($r['value'], 'mairie') !== false, 'SEC-02 : ancienne adresse occupée, rétablissement inattendu ou message absent');
-        /* ---------- SEC-07 : signature avec la clé hors base ---------- */
+        // SEC-07 : signature avec la clé hors base
         $current_email = (string) $parent_row($pid)->email; // modifiée par la section SEC-02
         $use_session($pid, $current_email);
         $db_cookie = $_COOKIE[psc_session_cookie_name()];
@@ -938,7 +938,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         remove_filter('psc_encryption_secrets', $outside);
         $check(psc_session_signing_key() === wp_salt('psc_session'), 'SEC-07 : repli sur wp_salt absent sans clé hors base');
 
-        /* ---------- SEC-10 : limite des changements d'adresse ---------- */
+        // SEC-10 : limite des changements d'adresse
         $wpdb->update($t_par, array('email' => $emails['titulaire'], 'pending_email' => null), array('id' => $pid));
         add_filter('psc_rate_limit_enabled', '__return_true', 100);
         $rl = 'psc_rl_' . md5('email_change_' . $pid);
@@ -958,7 +958,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($codes[3] === 'email_change_rate' && $codes[4] === 'email_change_rate', 'SEC-10 : 4e demande du jour acceptée : ' . implode(', ', $codes));
         $check(count($mails) === 0, 'SEC-10 : e-mail envoyé au-delà de la limite');
 
-        /* ---------- SAU-02 : formulaire public validé avant de reconnaître une adresse ---------- */
+        // SAU-02 : formulaire public validé avant de reconnaître une adresse
         $mails = array();
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST = $_REQUEST = array('action' => 'psc_submit_request', '_wpnonce' => wp_create_nonce('psc_submit_request'), 'req_email' => $emails['titulaire']);
@@ -968,7 +968,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($msg_of($r) === 'request_sent' && count($mails) === 1, 'SAU-02 : formulaire complet d’une famille inscrite → ' . $msg_of($r) . ', ' . count($mails) . ' e-mail(s)');
         $_POST = $_REQUEST = array();
 
-        /* ---------- SAU-02 : e-mails des formulaires publics envoyés après la réponse ---------- */
+        // SAU-02 : e-mails des formulaires publics envoyés après la réponse
         // Un relais SMTP lent est simulé (pre_wp_mail, avant la capture) :
         // c'est la durée de l'envoi qui distinguait une adresse inscrite.
         $smtp_delay_us = 150000;
@@ -1040,7 +1040,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $mails = array();
         $_POST = $_REQUEST = array();
 
-        /* ---------- SAU-02 : second parent déjà inscrit, réponse neutre ---------- */
+        // SAU-02 : second parent déjà inscrit, réponse neutre
         // L'adresse d'un autre foyer en second parent ne se distingue plus
         // d'une adresse libre : la demande part, la mairie voit le conflit.
         $r = $submit_request('Verifsessions', 'sau02', false, true, array('second_parent_email' => strtoupper($emails['occupant'])));
@@ -1055,10 +1055,10 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $mails = array();
         $_POST = $_REQUEST = array();
 
-        /* ---------- PERF-07 : rapprochement supprimé avec le texte libre (RGPD-10) ---------- */
+        // PERF-07 : rapprochement supprimé avec le texte libre (RGPD-10)
         $check(!method_exists('Psc_Requests', 'allergies_to_reconcile') && !has_action('admin_post_psc_reconcile_request_allergies'), 'PERF-07 : le rapprochement des allergies existe encore');
 
-        /* ---------- PRA-14/L1 : horloge de la purge des demandes ---------- */
+        // PRA-14/L1 : horloge de la purge des demandes
         $mk_unverified = function ($age) use ($wpdb, $t_req, $emails) {
             $wpdb->insert($t_req, array('email' => $emails['demande'], 'nom' => 'Horloge', 'prenom' => 'Test', 'status' => 'unverified', 'verified' => 0,
                 'created_at' => wp_date('Y-m-d H:i:s', time() - $age)));
@@ -1073,7 +1073,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
             WP_CLI::log('PRA-14/L1 : fuseau du site en UTC, le décalage d’horloge n’est pas exercé.');
         }
 
-        /* ---------- PRA-18 : consultation en lecture seule ---------- */
+        // PRA-18 : consultation en lecture seule
         $ajax_year = new ReflectionMethod('Psc_Frontend_Inscriptions', 'ajax_year');
         $ajax_year->setAccessible(true);
         $imp_cache = new ReflectionProperty('Psc_Impersonation', 'active_cache');
@@ -1096,7 +1096,7 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
         $check($year_queries === 1, 'PRA-18 : ensure_default() non appelé hors consultation (sonde inopérante)');
         remove_filter('query', $spy);
 
-        /* ---------- RGPD-04/L1 : journal sans identité ---------- */
+        // RGPD-04/L1 : journal sans identité
         $t_audit = psc_table('audit_log');
         $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT action, resume, acteur_libelle FROM $t_audit WHERE (famille_id = %d OR (objet_type = 'demande' AND objet_id IN (SELECT r.id FROM $t_req r WHERE r.email = %s))) AND horodatage >= %s",

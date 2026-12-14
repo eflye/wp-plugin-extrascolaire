@@ -103,7 +103,7 @@ WP_CLI::add_command('verify-rgpd', function () {
     $family_ids = array();
 
     try {
-        /* ---------------- RGPD-04 : oubli d'un enfant, d'une famille ---------------- */
+        // RGPD-04 : oubli d'un enfant, d'une famille
         $fam = $make_family('a');
         $family_ids[] = $fam;
         $child_prenom = 'Zoe' . $tag;
@@ -181,7 +181,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $check($verify() === null, 'RGPD-04 forget_family : chaîne invalide');
         $check($mentions($tag) === 0, 'RGPD-04 forget_family : identité de la famille encore dans le journal');
 
-        /* ---------------- PERF-05 : lignes anonymisées et vérification ---------------- */
+        // PERF-05 : lignes anonymisées et vérification
         $rows_since = function () use ($wpdb, $t_audit, $start_id) {
             return $wpdb->get_results($wpdb->prepare("SELECT * FROM $t_audit WHERE id >= %d ORDER BY id ASC", max(1, $start_id)));
         };
@@ -225,7 +225,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $check($mentions($tag) === 0, 'RGPD-04 delete_family : identité écrite au journal');
         $check($verify() === null, 'RGPD-04 delete_family : chaîne invalide');
 
-        /* ---------------- RGPD-02 : pièces jointes des échanges ---------------- */
+        // RGPD-02 : pièces jointes des échanges
         $fam_c = $make_family('c');
         $family_ids[] = $fam_c;
         $now_mysql = current_time('mysql');
@@ -255,7 +255,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         @unlink(psc_private_path($recent_orphan));
         @rmdir(psc_private_path($rel_dir));
 
-        /* ---------------- RGPD-03 : demandes et accusés de lecture ---------------- */
+        // RGPD-03 : demandes et accusés de lecture
         $t_req = psc_table('requests');
         $t_dest = psc_table('message_destinataires');
         $make_request = function ($email, $second = null) use ($wpdb, $t_req) {
@@ -302,7 +302,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $check(!$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_dest WHERE id = %d", $receipt)), 'RGPD-03 : accusé de lecture conservé après suppression de la famille');
         $wpdb->delete($t_dest, array('id' => $receipt), array('%d'));
 
-        /* ---------------- RGPD-01 : foyers sans enfant, enfants sans année ---------------- */
+        // RGPD-01 : foyers sans enfant, enfants sans année
         // Fixtures datées de 1990 et horloge simulée en 1991 : seules elles
         // sont assez anciennes pour être purgées par ces passages.
         $old = '1990-01-01 00:00:00';
@@ -325,7 +325,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $check(Psc_Retention::purge_childless_families($now_1991) === 0, 'RGPD-01 : deuxième passage non idempotent');
         $check($mentions($tag) === 0, 'RGPD-01 : identité écrite au journal par la purge');
 
-        /* ---------------- RGPD-05 : export complet, portée du second parent ---------------- */
+        // RGPD-05 : export complet, portée du second parent
         $fam_h = $make_family('h');
         $family_ids[] = $fam_h;
         $wpdb->update($t_par, array('adresse' => 'AdresseTitulaire' . $tag), array('id' => $fam_h));
@@ -368,7 +368,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         Psc_Conversations::delete_for_family($fam_h);
         Psc_Admin_Familles::purge_child($child_h);
 
-        /* ---------------- RGPD-07 : suppression explicite de l'IBAN ---------------- */
+        // RGPD-07 : suppression explicite de l'IBAN
         $iban = 'FR7630006000011234567890189';
         $fam_i = $make_family('i');
         $family_ids[] = $fam_i;
@@ -391,7 +391,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $check(!is_wp_error($res) && psc_read_iban($p) === '' && empty($p->sepa_bic) && empty($p->sepa_titulaire) && empty($p->sepa_adresse) && $p->payment_mode === 'autre', 'RGPD-07 : coordonnées bancaires non supprimées');
         $check($mentions($iban) === 0 && $mentions('Titulaire' . $tag) === 0, 'RGPD-07 : IBAN complet ou titulaire écrit au journal');
 
-        /* ---------------- SEC-06 : verrou de chaînage ---------------- */
+        // SEC-06 : verrou de chaînage
         // Écritures concurrentes : 4 processus WP-CLI écrivent 15 lignes
         // chacun en même temps ; la chaîne doit rester sans rupture.
         $php = escapeshellarg(PHP_BINARY);
@@ -419,7 +419,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         update_option('psc_audit_lock_timeouts', $timeouts, false);
         $check($verify() === null, 'SEC-06 : chaîne invalide après un délai de verrou');
 
-        /* ---------------- RGPD-13 : même reliquat que la suppression manuelle ---------------- */
+        // RGPD-13 : même reliquat que la suppression manuelle
         $fam_j = $make_family('j');
         $family_ids[] = $fam_j;
         $make_child($fam_j, 'Eff' . $tag);
@@ -428,7 +428,7 @@ WP_CLI::add_command('verify-rgpd', function () {
         $check(!$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t_par WHERE id = %d", $fam_j)), 'RGPD-13 : foyer sans facture anonymisé au lieu d’être supprimé');
         $check($mentions($tag . 'j') === 0, 'RGPD-13 : identité du foyer effacé encore au journal');
 
-        /* ---------------- PERF-08 : notifications légères ---------------- */
+        // PERF-08 : notifications légères
         $fam_k = $make_family('k');
         $family_ids[] = $fam_k;
         $mk_msg = function ($push, $corps) use ($wpdb, $fam_k) {
@@ -452,7 +452,7 @@ WP_CLI::add_command('verify-rgpd', function () {
             $wpdb->delete(psc_table('messages'), array('id' => $mid));
         }
 
-        /* ---------------- COM-02 : purge des diffusions expirées ---------------- */
+        // COM-02 : purge des diffusions expirées
         // Année close depuis longtemps : elle ne déplace pas la limite si
         // une année semée a déjà expiré.
         $wpdb->insert(psc_table('school_years'), array('year_key' => '1990-1991', 'date_debut' => '1990-09-01', 'date_fin' => '1991-07-05', 'statut' => 'archivee', 'created_at' => current_time('mysql')));
