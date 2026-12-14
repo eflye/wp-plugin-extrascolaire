@@ -80,7 +80,7 @@ class Psc_Frontend_Pickup extends Psc_Frontend_Base {
      * autres, mais il est annoncé.
      */
     public static function handle_parent_add_household_pickup_person() {
-        // Même nonce que modification/retrait : la popin unique bascule
+        // Même nonce que la modification : la popin unique bascule
         // l'action soumise, le nonce famille reste le même.
         $parent = self::authed_parent('psc_parent_pickup_person');
         if (!$parent) self::parent_form_redirect('auth');

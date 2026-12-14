@@ -93,9 +93,10 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
     }
 
     /**
-     * Supprime toutes les factures d'un mois (lignes et PDF) — la mairie
-     * efface un mois pour le regénérer quand elle veut, y compris un mois
-     * déjà envoyé. La confirmation navigateur est le garde-fou côté UI.
+     * Supprime les factures d'un mois pour le regénérer : seules les
+     * factures jamais envoyées partent, les autres sont conservées (une
+     * facture émise ne se supprime pas ; cf. Psc_Invoices::delete_month()
+     * pour le mode debug réservé aux environnements de test).
      */
     public static function handle_delete_invoices() {
         self::guard('psc_delete_invoices');

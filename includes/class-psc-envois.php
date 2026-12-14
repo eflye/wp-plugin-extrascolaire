@@ -2,9 +2,9 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * Suivi des envois d'e-mails par destinataire : menus de la semaine,
- * factures, commandes fournisseur, notifications de fermeture, messages
- * de la mairie aux familles (diffusions).
+ * Suivi des envois d'e-mails par destinataire, pour chaque type
+ * d'expéditeur déclaré dans sender() (menus, factures, échanges avec le
+ * fournisseur, fermetures, diffusions de la mairie…).
  *
  * Chaque envoi unitaire (un objet, un destinataire, un lot) est RÉSERVÉ
  * en base avant le moindre mail, sous une clé d'idempotence unique. Un
@@ -101,7 +101,7 @@ class Psc_Envois {
      * dans la requête courante et confie le reste à la tâche ponctuelle
      * psc_envois_lot (cf. traiter_lot()).
      *
-     * @param string     $type        'menu' | 'facture' | 'commande_fournisseur' | 'reponse_menus' | 'fermeture' | 'message' (cf. sender())
+     * @param string     $type        Clé d'un expéditeur de sender()
      * @param int        $objet_id
      * @param string     $lot         cf. lot()
      * @param array|null $famille_ids Destinataires ; null = un seul envoi sans foyer (fournisseur).

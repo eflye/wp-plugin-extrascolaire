@@ -37,8 +37,8 @@ class Psc_Frontend_Reinscription extends Psc_Frontend_Base {
      * (accepté une fois pour la famille) et nouveau justificatif
      * d'assurance obligatoires pour chaque enfant confirmé. Un enfant
      * décoché n'est pas sorti pour autant — cf. absence de ligne
-     * child_school_years pour l'année cible, lu comme "non_reinscrit" par
-     * le backoffice (Psc_Admin) une fois la fenêtre refermée.
+     * child_school_years pour l'année cible, lu comme « non_inscrit » par
+     * l'écran Enfants (Psc_Admin_Familles::page_children()).
      */
     public static function handle_parent_reinscription() {
         $parent = self::authed_parent('psc_parent_reinscription');

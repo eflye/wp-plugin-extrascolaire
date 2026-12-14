@@ -2,9 +2,9 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * Moteur du journal d'audit — une table, une API, deux niveaux de capture
- * (générique à l'étape 3.1, sémantique à l'étape 3.2 — cette classe ne
- * porte que l'écriture et la lecture, pas encore l'instrumentation).
+ * Moteur du journal d'audit : écriture chaînée, capture générique des
+ * actions POST psc_* (complétée par les appels sémantiques à log() dans
+ * tout le plugin), lecture, purge par niveau et oubli RGPD.
  *
  * Psc_Audit::log() n'échoue jamais visiblement : le journal ne doit
  * casser aucune action métier. Toute défaillance est absorbée, comptée
@@ -21,7 +21,7 @@ class Psc_Audit {
     /**
      * Filet générique : garantit qu'aucune action POST/AJAX du plugin ne
      * passe sous le radar, même une action ajoutée plus tard et pas
-     * encore instrumentée sémantiquement (étape 3.2).
+     * encore instrumentée sémantiquement.
      *
      * admin_init (priorité 0) tourne aussi bien pour admin-post.php que
      * pour admin-ajax.php (les deux l'appellent) : un seul point
@@ -79,7 +79,7 @@ class Psc_Audit {
      * appel sémantique portant le même code d'action (cf. log_unsafe()).
      * Le résultat est déduit du code HTTP final — une approximation
      * assumée : ce plugin répond en 302 (PRG) aussi bien sur succès que
-     * sur ré-affichage d'un formulaire en erreur, cf. note de classe.
+     * sur ré-affichage d'un formulaire en erreur.
      */
     public static function finalize_generic() {
         if (self::$pending_action === null || self::$finalized) return;
@@ -244,8 +244,7 @@ class Psc_Audit {
     }
 
     /**
-     * Résolution de l'acteur, dans l'ordre documenté (cf. cahier des
-     * charges) : système (cron/CLI), consultation d'espace famille active,
+     * Résolution de l'acteur, dans cet ordre : système (cron/CLI), consultation d'espace famille active,
      * agent WordPress, famille, intervenant, public. Un $forced explicite
      * (tableau) court-circuite tout — cas des appels depuis un contexte
      * cron/CLI qui connaît déjà son acteur système.
@@ -376,10 +375,6 @@ class Psc_Audit {
         return $removed;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Lecture                                                             */
-    /* ------------------------------------------------------------------ */
-
     private static function build_where($args) {
         global $wpdb;
         $where = array('1=1');
@@ -452,7 +447,7 @@ class Psc_Audit {
     /**
      * Parcourt le résultat des filtres par lots de 500, par id croissant —
      * jamais OFFSET, qui s'effondre sur une table de plusieurs centaines
-     * de milliers de lignes. Utilisé par l'export (étape 5).
+     * de milliers de lignes. Utilisé par l'export.
      */
     public static function stream($args, $callback) {
         global $wpdb;
@@ -508,10 +503,6 @@ class Psc_Audit {
     public static function chain_v2_from() {
         return (int) get_option('psc_audit_chain_v2_from', 0);
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Conservation, suppression, oubli (étape 6)                          */
-    /* ------------------------------------------------------------------ */
 
     /** Tâche quotidienne psc_purge_audit_log : une action ne renvoie rien. */
     public static function run_daily_purge() {

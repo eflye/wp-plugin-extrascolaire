@@ -264,8 +264,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
 
     /**
      * Enfants actifs du foyer pour le sélecteur « Enfant concerné » du
-     * formulaire, avec le bouton générique adapté au nombre d'enfants (cf.
-     * tâche de refonte messagerie, §6.1).
+     * formulaire, avec le bouton générique adapté au nombre d'enfants.
      */
     public static function children_options($family_id) {
         $children = self::children_of($family_id, true);
@@ -310,7 +309,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
         return add_query_arg($args, Psc_Mailer::form_page_url());
     }
 
-    /** Objet déduit de la catégorie de la diffusion (cf. tâche de refonte messagerie, §7). */
+    /** Objet déduit de la catégorie de la diffusion. */
     public static function objet_from_categorie($categorie) {
         if ($categorie === 'cantine') return 'cantine';
         if ($categorie === 'periscolaire') return 'planning';
@@ -333,6 +332,8 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
             self::redirect_conversation_error($parent->id, $message_id, $sujet, $corps, 'conversation_attachment_' . $attachment_check, $objet, $enfant_id);
         }
 
+        // Chaque échange ouvert notifie la mairie : le plafond par foyer
+        // borne ces notifications en cas d'envois répétés.
         if (!psc_rate_limit('conv_new_' . $parent->id, 5, DAY_IN_SECONDS)) {
             self::redirect_conversation_error($parent->id, $message_id, $sujet, $corps, 'psc_conversation_rate_limited', $objet, $enfant_id);
         }
@@ -371,6 +372,7 @@ class Psc_Conversations_Frontend extends Psc_Frontend_Base {
             self::redirect_reply_error($parent->id, $conversation_id, $corps, 'psc_conversation_closed');
         }
 
+        // Même raison que pour l'ouverture d'un échange (cf. handle_create()).
         if (!psc_rate_limit('conv_msg_' . $parent->id, 10, HOUR_IN_SECONDS)) {
             self::redirect_reply_error($parent->id, $conversation_id, $corps, 'psc_conversation_rate_limited');
         }

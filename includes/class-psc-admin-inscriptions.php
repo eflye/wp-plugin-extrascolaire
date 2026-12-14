@@ -6,8 +6,8 @@ if (!defined('ABSPATH')) exit;
  *
  * L'unité est le MOIS de l'année scolaire (navigation mois par mois) — la
  * correction de la mairie écrit des exceptions (ajout / retrait), sans être
- * soumise au verrou de 48 h : elle corrige au dernier moment, comme elle
- * pouvait supprimer une ligne de l'ancienne table. La source de vérité est
+ * soumise au délai de prévenance (psc_lock_hours()) : elle corrige au
+ * dernier moment. La source de vérité est
  * unique (Psc_Planning::is_declared) : ce que la mairie voit est exactement ce que la
  * facturation comptera.
  */

@@ -47,7 +47,7 @@ class Psc_Assurances {
      * active ? Un document fourni l'an dernier ne compte plus une fois
      * l'année suivante activée par la mairie : pas de tâche cron
      * nécessaire, la vérification se fait à la volée à chaque tentative de
-     * déclaration d'un jour (cf. ajax_toggle()).
+     * déclaration d'un jour (cf. Psc_Frontend_Inscriptions::ajax_owned_child()).
      */
     public static function has_valid($child_id) {
         $year_id = Psc_School_Year::administrative_id();
@@ -120,10 +120,8 @@ class Psc_Assurances {
 
     /**
      * Statut d'assurance scolaire (année active) pour une liste d'enfants,
-     * en une seule requête groupée — même principe que reg_map() ci-dessus.
-     * Clé : child_id. Renvoie des objets avec les mêmes propriétés que
-     * l'ancienne table child_assurances (file_path, original_filename,
-     * uploaded_at), pour ne pas changer les templates qui les lisent.
+     * en une seule requête. Clé : child_id ; les alias file_path,
+     * original_filename et uploaded_at sont ceux que lisent les gabarits.
      */
     public static function map_for($children) {
         global $wpdb;
@@ -447,10 +445,11 @@ class Psc_Assurances {
     }
 
     /**
-     * N'écrit QUE les colonnes assurance_* de la ligne enfant x année
-     * active — ne touche jamais classe/statut/règlement, déjà posés par
-     * ailleurs (approbation de demande, passage d'année) ou à venir (Mes
-     * enfants ne gère que l'assurance, jamais la classe).
+     * Sur une ligne enfant x année existante, n'écrit QUE les colonnes
+     * assurance_* — classe, statut et règlement sont posés par ailleurs
+     * (approbation de demande, passage d'année). À défaut de ligne pour
+     * l'année demandée (active par défaut), l'inscription est créée avec
+     * le statut « inscrit ».
      */
     public static function upsert_row($child_id, $rel_path, $original_filename, $school_year_id = null) {
         global $wpdb;

@@ -166,22 +166,10 @@ class Psc_Admin extends Psc_Admin_Base {
     }
 
     /**
-     * Réorganisation du menu (2026) : les 17 entrées à plat d'origine sont
-     * regroupées en 6 sections, dans l'ordre où une mairie les consulte au
-     * quotidien — ce qui attend une action humaine d'abord (À traiter,
-     * seul endroit à porter des compteurs), ce qui se consulte
-     * ponctuellement en dernier (Configuration). Le slug du menu de
-     * premier niveau reste 'psc_dashboard' ; tous les slugs, capabilities
-     * et callbacks des entrées réelles sont inchangés — seuls l'ordre, le
-     * regroupement et (pour 6 d'entre elles, §4) l'intitulé affiché
-     * changent. Aucun lien existant vers une de ces URL n'est cassé.
-     *
-     * Les intitulés de section (À TRAITER, CANTINE & GARDERIE...) sont des
-     * entrées de sous-menu à part entière — WordPress n'a pas de troisième
-     * niveau — rendues non cliquables par CSS (cf. .psc-menu-section dans
-     * assets/css/admin.css) : un accès direct à leur URL est redirigé
-     * vers la première entrée réelle de la section ouverte à l'utilisateur
-     * (redirect_section_slugs(), sur admin_init), jamais une page blanche.
+     * Les intitulés de section sont des entrées de sous-menu à part
+     * entière — WordPress n'a pas de troisième niveau — rendues non
+     * cliquables par menu_styles() ; un accès direct à leur URL est
+     * redirigé par redirect_section_slugs().
      */
     public static function menu() {
         $cap = psc_manage_cap();
@@ -216,13 +204,11 @@ class Psc_Admin extends Psc_Admin_Base {
         // sous-menu. Il n'a pas d'intitulé de section au-dessus de lui.
         add_submenu_page('psc_dashboard', __('Tableau de bord', 'periscolaire-registration'), __('Tableau de bord', 'periscolaire-registration'), $cap, 'psc_dashboard', array(__CLASS__, 'page_dashboard'));
 
-        /* ---------------- CANTINE & GARDERIE ---------------- */
         add_submenu_page('psc_dashboard', __('Cantine & garderie', 'periscolaire-registration'), self::section_label(__('Cantine & garderie', 'periscolaire-registration')), 'psc_manage_presence', 'psc-section-cantine', '__return_null');
         add_submenu_page('psc_dashboard', __('Présences déclarées', 'periscolaire-registration'), __('Présences déclarées', 'periscolaire-registration'), 'psc_manage_presence', 'psc_inscriptions', array('Psc_Admin_Inscriptions', 'page_inscriptions'));
         add_submenu_page('psc_dashboard', __('Menus', 'periscolaire-registration'), __('Menus', 'periscolaire-registration'), 'psc_manage_presence', 'psc_menus', array('Psc_Admin_Cantine', 'page_menus'));
         add_submenu_page('psc_dashboard', __('Commande fournisseur', 'periscolaire-registration'), __('Commande fournisseur', 'periscolaire-registration'), 'psc_manage_presence', 'psc_supplier_orders', array('Psc_Admin_Cantine', 'page_supplier_orders'));
 
-        /* ---------------- COMMUNICATION ---------------- */
         // Échanges (conversations privées), diffusions et modèles d'e-mails
         // réunis. Deux capacités se partagent la section : l'intitulé
         // s'affiche pour qui détient l'une OU l'autre (section_cap()).
@@ -233,12 +219,10 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Messages aux familles', 'periscolaire-registration'), __('Messages aux familles', 'periscolaire-registration'), 'psc_manage_messages', 'psc_messages', array('Psc_Messages_Admin', 'page_list'));
         add_submenu_page('psc_dashboard', __('Modèles d\'e-mails', 'periscolaire-registration'), __('Modèles d\'e-mails', 'periscolaire-registration'), 'psc_manage_config', 'psc_email_templates', array('Psc_Admin_Config', 'page_email_templates'));
 
-        /* ---------------- FACTURATION ---------------- */
         add_submenu_page('psc_dashboard', __('Facturation', 'periscolaire-registration'), self::section_label(__('Facturation', 'periscolaire-registration')), 'psc_manage_billing', 'psc-section-facturation', '__return_null');
         add_submenu_page('psc_dashboard', __('Factures', 'periscolaire-registration'), __('Factures', 'periscolaire-registration'), 'psc_manage_billing', 'psc_factures', array('Psc_Admin_Invoices', 'page_factures'));
         add_submenu_page('psc_dashboard', __('État des comptes', 'periscolaire-registration'), __('État des comptes', 'periscolaire-registration'), 'psc_manage_billing', 'psc_comptes_familles', array('Psc_Admin_Invoices', 'page_comptes_familles'));
 
-        /* ---------------- FAMILLES ---------------- */
         add_submenu_page('psc_dashboard', __('Familles', 'periscolaire-registration'), self::section_label(__('Familles', 'periscolaire-registration')), 'psc_manage_families', 'psc-section-familles', '__return_null');
         add_submenu_page('psc_dashboard', __('Demandes d\'inscription', 'periscolaire-registration'), __('Demandes d\'inscription', 'periscolaire-registration') . self::count_badge($pending), 'psc_manage_families', 'psc_requests', array('Psc_Admin_Requests', 'page_requests'));
         // « Fiches familles » plutôt que « Familles » : l'intitulé de la
@@ -256,15 +240,13 @@ class Psc_Admin extends Psc_Admin_Base {
         // demande ou une fiche, jamais comme destination du menu.
         add_submenu_page('psc_dashboard', __('Version de règlement', 'periscolaire-registration'), null, 'psc_manage_families', 'psc_reglement_version', array('Psc_Admin_Familles', 'page_reglement_version'));
 
-        /* ---------------- ADMINISTRATION ---------------- */
         // Écrans rares : passage d'année, réglages, maintenance, journal.
         // Slug d'intitulé conservé (psc-section-configuration) pour les
         // liens existants ; intitulé visible pour la configuration OU le
         // seul journal d'audit.
         add_submenu_page('psc_dashboard', __('Administration', 'periscolaire-registration'), self::section_label(__('Administration', 'periscolaire-registration')), self::section_cap(array('psc_manage_config', 'psc_view_audit')), 'psc-section-configuration', '__return_null');
-        // « Année scolaire » réunit Calendrier scolaire en cours et Années
-        // scolaires sous une barre d'onglets (§5) — slug conservé de
-        // l'ancien "Calendrier scolaire en cours".
+        // « Année scolaire » réunit le calendrier et l'historique des années
+        // sous une barre d'onglets ; slug conservé pour les liens existants.
         add_submenu_page('psc_dashboard', __('Année scolaire', 'periscolaire-registration'), __('Année scolaire', 'periscolaire-registration'), 'psc_manage_config', 'psc_school_calendar_v2', array('Psc_Admin_Calendar_V2', 'page_calendar_v2'));
         // Écran intermédiaire du passage d'année (récapitulatif + confirmation) :
         // pas un lien de menu à part entière, seulement atteint depuis
@@ -273,18 +255,16 @@ class Psc_Admin extends Psc_Admin_Base {
         add_submenu_page('psc_dashboard', __('Passage d\'année', 'periscolaire-registration'), null, 'psc_manage_config', 'psc_passage_annee', array('Psc_Admin_School_Years', 'page_passage_annee'));
         add_submenu_page('psc_dashboard', __('Réglages', 'periscolaire-registration'), __('Réglages', 'periscolaire-registration'), 'psc_manage_config', 'psc_settings', array('Psc_Admin_Config', 'page_settings'));
         add_submenu_page('psc_dashboard', __('Maintenance', 'periscolaire-registration'), __('Maintenance', 'periscolaire-registration'), 'psc_manage_config', 'psc_maintenance', array('Psc_Admin_Maintenance', 'page'));
-        // Journal d'audit : capacité dédiée, plus restreinte que $cap (cf.
-        // Psc_Installer::sync_roles()) — le journal agrège l'activité de
-        // toutes les familles et de tous les agents, pas seulement le
-        // périmètre courant d'un éditeur.
+        // Journal d'audit : habilitation dédiée, qui agrège l'activité de
+        // toutes les familles et de tous les agents ; donnée par défaut aux
+        // administrateurs, attribuable agent par agent sur le profil.
         add_submenu_page('psc_dashboard', __('Journal d\'audit', 'periscolaire-registration'), __('Journal d\'audit', 'periscolaire-registration'), 'psc_view_audit', 'psc_audit', array('Psc_Admin_Audit', 'page_list'));
 
         // Les intitulés de section redirigent avant tout rendu (cf.
         // redirect_section_slugs()) : dans l'usage normal, WordPress ne les
         // marque donc jamais "courants" (aucune page ne reste affichée le
-        // temps qu'ils soient sélectionnés). Filet de sécurité explicite
-        // demandé par la réorganisation malgré tout, au cas où un contexte
-        // d'affichage inhabituel (aperçu, cache) contournerait la
+        // temps qu'ils soient sélectionnés). Filet de sécurité au cas où un
+        // contexte d'affichage inhabituel (aperçu, cache) contournerait la
         // redirection.
         add_filter('submenu_file', array(__CLASS__, 'never_highlight_sections'));
 
@@ -377,7 +357,7 @@ class Psc_Admin extends Psc_Admin_Base {
     }
 
     /**
-     * Compteur mis en cache 60 secondes (réorganisation du menu, §7) :
+     * Compteur mis en cache 60 secondes :
      * Psc_Requests::pending_count() et Psc_Conversations::unread_count_for_mairie()
      * sont chacun une requête SQL triviale (COUNT() simple), la mise en
      * cache est donc un confort plutôt qu'une nécessité de performance —
@@ -403,14 +383,7 @@ class Psc_Admin extends Psc_Admin_Base {
         return sprintf(' <span class="awaiting-mod"><span class="pending-count">%d</span></span>', $count);
     }
 
-    /**
-     * Compatibilité des anciennes URL (réorganisation du menu, §8) :
-     * "Années scolaires" n'est plus une page autonome, fusionnée dans
-     * "Année scolaire" (cf. §5). Aucun ancien slug de réglages fournisseur
-     * n'a jamais existé en tant que page à part entière — ces réglages
-     * vivaient comme simple section de la page Réglages (psc_settings),
-     * jamais derrière leur propre ?page=, donc rien à rediriger pour eux.
-     */
+    /** Anciens slugs de LEGACY_PAGES, redirigés pendant admin_menu (cf. init()). */
     public static function redirect_legacy_urls() {
         if (!isset($_GET['page'])) return;
         $page = sanitize_key(wp_unslash($_GET['page']));
@@ -688,15 +661,11 @@ class Psc_Admin extends Psc_Admin_Base {
     }
 
     /**
-     * Alerte si une contrainte de base (clé étrangère, CHECK) n'a pas pu
-     * être posée — ALTER TABLE refusé par l'hébergeur, donnée hors liste.
-     *
-     * Ces échecs étaient jusqu'ici silencieux : psc_db_version avançait,
-     * et la contrainte n'était retentée qu'à la prochaine montée de
-     * version. Psc_Installer::store_constraints_state() publie désormais
-     * l'état dans l'option psc_constraints_missing et retente à chaque
-     * écran admin ; cet avis ferme la boucle côté mairie, qui voit enfin
-     * pourquoi sa base ne garantit pas la cohérence qu'elle croit avoir.
+     * Alerte si une contrainte de base (clé étrangère, CHECK, unicité) n'a
+     * pas pu être posée — ALTER TABLE refusé par l'hébergeur, donnée hors
+     * liste. Psc_Installer::store_constraints_state() publie l'état dans
+     * l'option psc_constraints_missing et retente à chaque écran admin :
+     * sans cet avis, l'échec resterait invisible pour la mairie.
      */
     public static function notice_db_constraints() {
         if (!self::notice_allowed('psc_manage_config')) return;

@@ -13,8 +13,7 @@ class Psc_Admin_School_Years extends Psc_Admin_Base {
 
     /**
      * Toutes les actions de ce domaine retombent sur l'onglet Historique
-     * de la page fusionnée « Année scolaire » (réorganisation du menu,
-     * §5) — jamais sur l'onglet Calendrier, qui n'a pas de contenu à
+     * de la page « Année scolaire » — jamais sur l'onglet Calendrier, qui n'a pas de contenu à
      * afficher pour ces messages. Le slug survivant est celui de l'ancien
      * « Calendrier scolaire en cours » (psc_school_calendar_v2) ; l'ancien
      * slug psc_school_years n'est plus qu'une redirection de compatibilité

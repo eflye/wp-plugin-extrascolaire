@@ -16,10 +16,6 @@ class Psc_Conversations {
     /** Pièce jointe d'un message : mêmes types que les diffusions (cf. Psc_Assurances::validate_upload), taille plus généreuse (documents/factures). */
     const ATTACHMENT_MAX_SIZE = 5242880; // 5 Mo
 
-    /* ------------------------------------------------------------------ */
-    /* Création                                                            */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Écriture d'une famille : soit une conversation libre, soit une
      * réponse à une diffusion qui l'autorise. Si une conversation existe
@@ -143,10 +139,6 @@ class Psc_Conversations {
         return (int) $wpdb->insert_id;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Réponses et statut                                                  */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Ajoute un message à une conversation existante. Une famille ne
      * répond pas à un échange clos (COM-13) : elle ouvre une nouvelle
@@ -216,10 +208,6 @@ class Psc_Conversations {
         ), array('id' => absint($id))) !== false;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Lecture                                                             */
-    /* ------------------------------------------------------------------ */
-
     /** Chargement admin, sans vérification de propriétaire. */
     public static function get($id) {
         global $wpdb;
@@ -245,7 +233,6 @@ class Psc_Conversations {
         ));
     }
 
-    /** Conversation déjà ouverte pour cette famille et cette diffusion, s'il y en a une. */
     public static function find_by_family_message($family_id, $message_id) {
         global $wpdb;
         return $wpdb->get_row($wpdb->prepare(
@@ -390,10 +377,6 @@ class Psc_Conversations {
         ));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Suppression et conservation                                        */
-    /* ------------------------------------------------------------------ */
-
     /** Purge explicite avant suppression d'une famille (indépendante de la FK, tolérante à son absence). */
     public static function delete_for_family($family_id) {
         global $wpdb;
@@ -483,6 +466,8 @@ class Psc_Conversations {
         foreach ($iterator as $file) {
             if (!$file->isFile() || $file->getMTime() >= (int) $before) continue;
             $rel = 'conversations/' . ltrim(substr(wp_normalize_path($file->getPathname()), strlen($root)), '/');
+            // Fichiers cachés et .php : protections du répertoire privé
+            // (.htaccess, index.php), jamais des pièces jointes.
             if (isset($known[$rel]) || $file->getFilename()[0] === '.' || $file->getExtension() === 'php') continue;
             if (@unlink($file->getPathname())) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
         }
@@ -494,10 +479,6 @@ class Psc_Conversations {
             wp_schedule_event(time() + DAY_IN_SECONDS, 'daily', 'psc_purge_conversations');
         }
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Notifications (regroupement, cf. Psc_Conversations_Admin/_Frontend) */
-    /* ------------------------------------------------------------------ */
 
     /** Planifie une notification groupée, sauf si une est déjà en attente pour ce côté. */
     private static function schedule_notify($conversation_id, $side) {
@@ -558,7 +539,6 @@ class Psc_Conversations {
         return array_reverse($rows);
     }
 
-    /** Vrai s'il existe, dans cette conversation, un message de l'autre côté que $side n'a pas encore lu. */
     private static function has_unread($conversation, $side) {
         global $wpdb;
         $source = $side === 'famille' ? 'mairie' : 'famille';
@@ -570,10 +550,6 @@ class Psc_Conversations {
             $pointer
         ));
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Validation                                                          */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Le texte brut est déjà déslashé par l'appelant (cf. conventions
@@ -627,10 +603,6 @@ class Psc_Conversations {
         )) > 0;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Pièce jointe (un document par message, famille ou mairie)          */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Mêmes types que Psc_Assurances::validate_upload(), plafond plus
      * généreux (documents/factures plutôt que justificatifs scannés).
@@ -661,10 +633,10 @@ class Psc_Conversations {
 
     /**
      * Déplace l'upload de LA REQUÊTE EN COURS vers le répertoire privé
-     * (cf. psc_private_dir() — jamais servi en direct, seul
-     * Psc_Conversations_Frontend::handle_download_attachment() y donne
-     * accès, après vérification que la conversation appartient au foyer
-     * qui la demande).
+     * (cf. psc_private_dir()), jamais servi en direct : seuls les
+     * contrôleurs de téléchargement y donnent accès, côté famille après
+     * vérification que la conversation appartient au foyer, côté mairie
+     * sous l'habilitation des échanges (cf. stream_attachment()).
      *
      * @return array{path:string,nom:string,taille:int}|string Métadonnées à
      *         passer en $attachment de create_by_family()/reply(), ou un
@@ -710,8 +682,9 @@ class Psc_Conversations {
 
     /**
      * Sert un document déposé dans une conversation. Appelant responsable
-     * de la vérification de propriété AVANT d'appeler cette méthode (cf.
-     * Psc_Conversations_Frontend::handle_download_attachment()) — cette
+     * du contrôle d'accès AVANT d'appeler cette méthode (cf.
+     * Psc_Conversations_Frontend::handle_download_attachment() et
+     * Psc_Conversations_Admin::handle_download_attachment()) — cette
      * méthode ne fait que streamer un chemin déjà autorisé, comme
      * Psc_Assurances::stream().
      */

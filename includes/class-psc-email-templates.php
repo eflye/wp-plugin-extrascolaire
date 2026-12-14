@@ -261,32 +261,22 @@ class Psc_Email_Templates {
         return str_replace(array("\r\n", "\r"), "\n", (string) $text);
     }
 
-    /**
-     * Retourne un seul modèle (avec override éventuel).
-     */
     public static function get($key) {
         $all = self::get_all();
         return isset($all[$key]) ? $all[$key] : null;
     }
 
-    /**
-     * Retourne le sujet interpolé avec les variables fournies.
-     */
     public static function subject($key, $vars = array()) {
         $tpl = self::get($key);
         return $tpl ? self::interpolate($tpl['subject'], $vars) : '';
     }
 
-    /**
-     * Retourne le corps interpolé, converti en HTML (sauts de ligne → <br>).
-     */
     public static function body_html($key, $vars = array()) {
         $tpl = self::get($key);
         if (!$tpl) {
             return '';
         }
         $text = self::interpolate($tpl['body'], $vars);
-        // Échappement puis conversion des sauts de ligne.
         return nl2br(esc_html($text));
     }
 
@@ -346,9 +336,6 @@ class Psc_Email_Templates {
         update_option(self::OPTION, $clean);
     }
 
-    /**
-     * Remet un modèle (ou tous) aux valeurs par défaut.
-     */
     public static function reset($key = null) {
         if ($key) {
             $saved = get_option(self::OPTION, array());
@@ -358,8 +345,6 @@ class Psc_Email_Templates {
             delete_option(self::OPTION);
         }
     }
-
-    /* ------------------------------------------------------------------ */
 
     private static function interpolate($text, array $vars) {
         foreach ($vars as $placeholder => $value) {
