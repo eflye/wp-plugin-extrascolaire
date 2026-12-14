@@ -1,7 +1,6 @@
 /**
  * Lecture des e-mails de test via l'API Mailpit — jamais via l'UI/iframe
- * de prévisualisation. Partagé entre tests/parent-connu.spec.ts et
- * tests/supplier-order.spec.ts.
+ * de prévisualisation.
  */
 
 import { MAILPIT_API } from './env';
