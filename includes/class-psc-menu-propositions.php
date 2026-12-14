@@ -79,10 +79,6 @@ class Psc_Menu_Propositions {
         return sprintf(__('%1$s au %2$s', 'periscolaire-registration'), date_i18n('d/m/Y', strtotime($row->periode_debut)), date_i18n('d/m/Y', strtotime($row->periode_fin)));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Dépôt du fichier                                                     */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Lit le fichier du fournisseur, le range dans le répertoire privé et
      * enregistre ses propositions.
@@ -149,10 +145,6 @@ class Psc_Menu_Propositions {
         $wpdb->delete(psc_table('envois'), array('objet_type' => self::ENVOI, 'objet_id' => (int) $row->id), array('%s', '%d'));
         return (bool) $wpdb->delete(psc_table('menu_propositions'), array('id' => (int) $row->id), array('%d'));
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Propositions et choix                                                */
-    /* ------------------------------------------------------------------ */
 
     /** Feuilles du fichier que la lecture a écartées : liste de array('feuille', 'motif'). */
     public static function ignorees($row) {
@@ -339,10 +331,6 @@ class Psc_Menu_Propositions {
         return $out;
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Fichier rempli                                                       */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Cellules à écrire dans le fichier du fournisseur : une croix dans la
      * colonne « Enf » en face de chaque plat retenu, et le nom de
@@ -461,10 +449,6 @@ class Psc_Menu_Propositions {
             @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
         }
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Menus des familles                                                   */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Ligne de menu d'un plat du fournisseur. Les mots génériques du
@@ -610,10 +594,6 @@ class Psc_Menu_Propositions {
         }
         return $out;
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Réponse au fournisseur                                               */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Enregistre l'instantané du mail (destinataire, sujet, corps) puis

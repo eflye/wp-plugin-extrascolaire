@@ -1,7 +1,7 @@
 /* ===================================================================
    SIDSCM · Listes intervenantes — page publique dédiée (code d'accès),
-   densité "outil de travail" : texte et cases à cocher plus grands que
-   côté famille, peu de fioritures, optimisé pour une lecture rapide sur
+   densité "outil de travail" : texte et boutons de pointage plus grands
+   que côté famille, peu de fioritures, optimisé pour une lecture rapide sur
    le terrain (y compris tablette). Police auto-hébergée commune avec le
    portail (fonts.css, dépendance déclarée à l'enqueue), jamais de
    requête vers Google Fonts.
@@ -79,8 +79,6 @@ body.psc-sidscm-active main.site-main .entry-content {
    que 2:1, l'or plein 4:1. */
 .psc-sidscm .psc-sidscm-header button:focus { outline-color: var(--psc-gold); }
 
-/* ---- Écran verrouillé ---- */
-
 /* Bandeau « Service périscolaire » et bascule des espaces : gabarit
    partiel commun avec la page famille (templates/partials/espaces-switch.php,
    feuille espaces.css). Largeur et marges du conteneur alignées sur
@@ -157,8 +155,6 @@ body.psc-sidscm-active main.site-main .entry-content {
     cursor: pointer;
     width: 100%;
 }
-
-/* ---- Écran principal ---- */
 
 .psc-sidscm-app { min-height: 100vh; }
 
@@ -337,7 +333,6 @@ body.psc-sidscm-active main.site-main .entry-content {
 .psc-sidscm-auth-tel { color: var(--psc-moss); }
 .psc-sidscm-auth-empty { color: var(--psc-stone); font-size: 13px; }
 
-/* Contact d'urgence : numéros des parents, cliquables (tel:). */
 .psc-sidscm-contacts-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .psc-sidscm-contact { flex-wrap: wrap; }
 .psc-sidscm-contact-phones { display: inline-flex; flex-wrap: wrap; gap: 8px 16px; }
@@ -412,7 +407,6 @@ body.psc-sidscm-active main.site-main .entry-content {
 .psc-sidscm-at-help { margin: 4px 0 0; font-size: 13.5px; color: var(--psc-moss); }
 .psc-sidscm-at-help b { color: var(--psc-forest); font-weight: 600; }
 
-/* Compteurs : chiffre en gras + libellé en capitales. */
 .psc-sidscm-at-sum { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .psc-sidscm-at-count { display: flex; gap: 6px; flex-wrap: wrap; }
 .psc-sidscm-at-chip {
@@ -580,7 +574,6 @@ body.psc-sidscm-active main.site-main .entry-content {
 }
 .psc-sidscm-at-seg svg { flex-shrink: 0; }
 
-/* Pied : affiché quand plus aucun enfant n'est à pointer. */
 .psc-sidscm-at-done {
     display: flex;
     align-items: center;
@@ -594,8 +587,7 @@ body.psc-sidscm-active main.site-main .entry-content {
 }
 .psc-sidscm-at-done svg { flex-shrink: 0; }
 
-/* Panneaux dépliés sous une ligne de pointage : plus de case à cocher,
-   on aligne sur le nom. */
+/* Panneaux dépliés sous une ligne de pointage : alignés sur le nom. */
 .psc-sidscm-at-list .psc-sidscm-auth-panel { padding: 12px 26px 16px; }
 
 /* ✓ « pointage terminé » dans l'onglet de service. */
@@ -645,7 +637,6 @@ body.psc-sidscm-active main.site-main .entry-content {
     .psc-sidscm-auth-panel { padding-left: 20px; }
 }
 
-/* Colonnes quotidiennes lisibles pour chaque service en vue semaine. */
 .psc-sidscm-table .psc-sidscm-week-day { min-width: 95px; border-left: 1px solid var(--psc-rule-lighter); }
 .psc-sidscm-table .psc-sidscm-week-day:nth-child(even) { background: rgba(36, 64, 92, 0.04); }
 #psc-sidscm-week { max-width: 100%; padding: 10px; font: inherit; }

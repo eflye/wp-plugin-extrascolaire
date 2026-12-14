@@ -35,6 +35,10 @@ class Psc_Sepa_Export {
         return $value;
     }
 
+    /**
+     * Identifiant SEPA (règles EPC) : 1 à 35 caractères du jeu latin, sans
+     * espace en bordure, sans « / » en tête ni en fin et sans « // ».
+     */
     private static function reference($value) {
         return is_string($value) && strlen($value) >= 1 && strlen($value) <= 35
             && !preg_match("~[^A-Za-z0-9 /?:().,'+\\-]~", $value)

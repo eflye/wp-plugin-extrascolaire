@@ -26,7 +26,8 @@ if (!defined('ABSPATH')) exit;
  * Sécurité : chaque appel porte le nonce WordPress (psc_front) ET le jeton
  * propre à la famille (psc_verify_parent_nonce) ; le serveur vérifie que
  * l'enfant appartient au foyer connecté sur les SEPT points d'entrée. Le
- * verrou de 48 h est revérifié côté serveur sur chaque écriture.
+ * délai de prévenance (psc_lock_hours()) est revérifié côté serveur sur
+ * chaque écriture.
  *
  * Chaque réponse d'écriture renvoie l'état complet du planning (psc_load_month
  * + frise + récapitulatifs) : le client re-rend sans recharger la page.
@@ -55,10 +56,6 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         add_action('admin_post_nopriv_psc_cancel_absence', array(__CLASS__, 'handle_cancel_absence'));
         add_action('admin_post_psc_cancel_absence', array(__CLASS__, 'handle_cancel_absence'));
     }
-
-    /* ================================================================
-     * SOCHE COMMUN DES APPELS AJAX
-     * ================================================================ */
 
     /** Session famille + double nonce (WordPress + jeton propre au foyer). */
     protected static function ajax_parent() {
@@ -118,12 +115,9 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         return $child;
     }
 
-    /* ================================================================
-     * ÉTAT DU PLANNING — charge utile commune à toutes les réponses
-     * ================================================================ */
-
     /**
-     * État complet pour re-rendre l'écran sans recharger la page :
+     * État complet, commun à toutes les réponses d'écriture, pour re-rendre
+     * l'écran sans recharger la page :
      * cases du mois affiché (état effectif + origine + verrou), rythme de
      * chaque enfant, frise (compteurs par mois — une requête groupée),
      * récapitulatif fratrie du mois et estimation annuelle.
@@ -247,10 +241,6 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         return $ym;
     }
 
-    /* ================================================================
-     * ENDPOINTS
-     * ================================================================ */
-
     /**
      * Un clic sur une case du planning (variantes 1 et 2, zone exceptions).
      * Le serveur calcule l'état effectif : cocher ce qui est déjà effectif
@@ -355,7 +345,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
         // Regroupement par requête : un clic « Tout / Retirer » touche
         // potentiellement des dizaines de jours — une seule ligne d'audit,
         // avec le compte des jours réellement modifiés (verrouillés et
-        // fermés exclus), jamais une par jour (cf. cahier des charges).
+        // fermés exclus), jamais une par jour.
         if ($applied) {
             Psc_Audit::log('planning.exception_modifiee', array(
                 'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
@@ -607,7 +597,6 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             if (!Psc_School_Year::is_school_day($date)) continue;
             if (psc_is_locked($date)) continue;
 
-            // Déjà effectivement non déclaré ? Rien à écrire.
             if (!Psc_Planning::is_declared($child_id, $date, $service)) continue;
 
             // 'added' : retrait écrit sur un jour du rythme ; 'removed' :

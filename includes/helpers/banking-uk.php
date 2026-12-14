@@ -11,11 +11,13 @@ function psc_valid_uk_account($sort, $account, $data) {
     }
     if (!$checks) return true; // Hors des plages : contrôle non applicable.
     $number = $sort . $account;
+    // Exception 2 (couplée à 9) : poids de remplacement selon les chiffres a et g.
     if (count($checks) === 2 && $checks[0][4] === 2 && $checks[1][4] === 9 && $account[0] !== '0') {
         $checks[0][3] = $account[6] === '9'
             ? array(0,0,0,0,0,0,0,0,8,7,10,9,3,1)
             : array(0,0,1,2,5,3,6,4,8,7,10,9,3,1);
     }
+    // Exception 6 : compte en devise étrangère, non vérifiable.
     if (count($checks) === 2 && $checks[0][4] === 6 && $checks[1][4] === 6
         && $account[0] >= '4' && $account[0] <= '8' && $account[6] === $account[7]) return true;
     $first = psc_uk_modulus_check($number, $checks[0], 1, $data['substitutes']);
@@ -23,6 +25,7 @@ function psc_valid_uk_account($sort, $account, $data) {
         return $first || ($checks[0][4] === 14 && psc_uk_modulus_check($number, $checks[0], 2, $data['substitutes']));
     }
     $second = psc_uk_modulus_check($number, $checks[1], 2, $data['substitutes']);
+    // Exceptions 2/9, 10/11 et 12/13 : un seul des deux contrôles suffit.
     $pair = $checks[0][4] . ':' . $checks[1][4];
     return in_array($pair, array('2:9', '10:11', '12:13'), true) ? ($first || $second) : ($first && $second);
 }

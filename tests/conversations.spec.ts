@@ -289,9 +289,7 @@ test.describe('Échanges familles ↔ mairie', () => {
     await page.locator('#psc-conversation-sujet').fill('Sujet a cloturer');
     await page.locator('#psc-conversation-corps').fill('<script>alert(1)</script>');
     await page.getByRole('button', { name: 'Envoyer' }).click();
-    // La redirection vers la conversation créée doit être terminée avant de
-    // lire l'URL ou de recharger : sinon page.url() est encore l'ancienne
-    // adresse et page.reload() tombe sur « Not attached to an active page ».
+    // Redirection terminée avant de lire l'URL (cf. plus haut).
     await page.waitForURL(/conversation_id=\d+/);
     const conversationId = Number(new URL(page.url()).searchParams.get('conversation_id'));
 

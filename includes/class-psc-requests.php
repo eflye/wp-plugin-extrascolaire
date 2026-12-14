@@ -51,11 +51,9 @@ class Psc_Requests {
     const DECIDED_RETENTION_DAYS = 90;
 
     /**
-     * Supprime les demandes non vérifiées de plus de 7 jours, les
-     * demandes traitées de plus de 90 jours et les demandes restées en
-     * attente de la mairie plus de 180 jours — et, avec elles, tout
-     * justificatif d'assurance resté en zone d'attente (jamais promu si la
-     * demande n'a jamais été approuvée).
+     * Purge les demandes échues (durées ci-dessus) et, avec elles, leur
+     * zone d'attente de justificatifs d'assurance. Le formulaire n'en
+     * dépose plus : seules des demandes antérieures en portent encore.
      */
     public static function cleanup() {
         global $wpdb;
@@ -117,8 +115,6 @@ class Psc_Requests {
             ));
         }
     }
-
-    /* ---------------- Lecture ---------------- */
 
     public static function get($id) {
         global $wpdb;
@@ -197,19 +193,12 @@ class Psc_Requests {
     }
 
     /**
-     * Revalide une description d'allergie issue d'une source stockée
-     * (children_json) — même pipeline que la saisie publique : nettoyage,
-     * troncature à la longueur acceptée à l'inscription. Une valeur vide
-     * reste vide (enfant sans allergie déclarée).
-     */
-
-    /**
      * Décode et revalide le sous-tableau personnes_autorisees d'un enfant
-     * (issu de children_json, donc d'une saisie publique) — même
-     * principe que children_of() : jamais fait confiance au contenu
-     * stocké. Une ligne sans nom/prénom/téléphone est silencieusement
-     * ignorée (la liste est facultative), contrairement à un enfant
-     * incomplet qui fait échouer toute la soumission (cf. handle_submit()).
+     * (children_json) — même principe que children_of() : jamais fait
+     * confiance au contenu stocké. Le formulaire public n'en collecte plus
+     * (submit_children() écrit une liste vide) : seules des demandes
+     * antérieures en portent encore. Une ligne sans nom/prénom/téléphone
+     * est ignorée (la liste est facultative).
      */
     protected static function pickup_persons_of($child) {
         if (empty($child['personnes_autorisees']) || !is_array($child['personnes_autorisees'])) {
@@ -254,8 +243,6 @@ class Psc_Requests {
             $second, $second, $own
         ));
     }
-
-    /* ---------------- Soumission publique ---------------- */
 
     /**
      * Soumission du formulaire public, en quatre temps : acceptations
@@ -686,8 +673,6 @@ class Psc_Requests {
         return true;
     }
 
-    /* ---------------- Vérification de l'adresse ---------------- */
-
     public static function maybe_verify() {
         if (empty($_GET['psc_vtoken']) || empty($_GET['psc_req'])) return;
 
@@ -820,8 +805,6 @@ class Psc_Requests {
         );
     }
 
-    /* ---------------- Modération (backoffice) ---------------- */
-
     public static function handle_approve() {
         Psc_Admin_Base::guard('psc_approve_request');
 
@@ -831,7 +814,8 @@ class Psc_Requests {
         }
 
         // La mairie peut avoir corrigé les noms/classes avant validation.
-        // Le justificatif d'assurance, lui, n'est jamais éditable depuis ce
+        // Le justificatif d'assurance (demandes antérieures au retrait du
+        // dépôt à l'inscription), lui, n'est jamais éditable depuis ce
         // formulaire : toujours re-dérivé de children_json par index
         // d'origine, jamais d'un champ POST (évite qu'un chemin de fichier
         // arbitraire puisse être soumis).
@@ -927,10 +911,9 @@ class Psc_Requests {
 
         // Toute l'approbation — foyer, enfants, inscriptions, clôture de
         // la demande — se déroule dans une transaction : un échec
-        // d'écriture à mi-course laissait auparavant une famille sans
-        // ses enfants (l'insert râté n'interrompait pas la boucle), et
-        // une ré-approbation dupliquait ce que le premier passage avait
-        // créé. Les tables sont sur le moteur par défaut de la stack
+        // d'écriture à mi-course ne laisse jamais une famille sans ses
+        // enfants, et une ré-approbation ne duplique pas ce qu'un premier
+        // passage aurait créé. Les tables sont sur le moteur par défaut de la stack
         // cible (MySQL 8 : InnoDB). Les opérations non transactionnelles
         // (déplacement des justificatifs, e-mail) attendent le commit
         // (approve_after_commit()).
@@ -947,9 +930,9 @@ class Psc_Requests {
         // Réclamation de la demande : la ligne est verrouillée jusqu'au
         // commit, et relue sous ce verrou. Deux validations simultanées
         // (double clic, deux agents, validation automatique et manuelle)
-        // lisaient toutes deux « pending » avant d'écrire ; pour une famille
-        // déjà connue, chacune créait ses propres enfants. La seconde attend
-        // désormais la première, puis constate que la demande est traitée.
+        // liraient sinon toutes deux « pending » et, pour une famille déjà
+        // connue, créeraient chacune ses propres enfants. La seconde attend
+        // la première, puis constate que la demande est traitée.
         $status = $wpdb->get_var($wpdb->prepare(
             'SELECT status FROM ' . psc_table('requests') . ' WHERE id = %d FOR UPDATE', $req->id
         ));
@@ -1077,7 +1060,8 @@ class Psc_Requests {
 
         $active_year_id = Psc_School_Year::administrative_id();
 
-        // Justificatifs d'assurance à déplacer hors de la zone d'attente :
+        // Justificatifs d'assurance à déplacer hors de la zone d'attente
+        // (demandes antérieures au retrait du dépôt à l'inscription) :
         // le rename() ne suit pas un rollback, le déplacement attend donc
         // le commit (cf. $promotions), les lignes enfants d'abord.
         $promotions = array();
@@ -1113,7 +1097,8 @@ class Psc_Requests {
                 $food_alerts[] = $child_id;
             }
 
-            // Personnes autorisées déclarées à l'onboarding : l'auteur réel
+            // Personnes autorisées d'une demande antérieure (le formulaire
+            // public n'en collecte plus, cf. pickup_persons_of()) : l'auteur réel
             // de l'information est la famille (source='parent'), même si
             // c'est ce code (déclenché par un clic mairie ou par la
             // validation automatique) qui effectue l'écriture — aucune
@@ -1127,8 +1112,8 @@ class Psc_Requests {
                 }
             }
 
-            // Rattache le justificatif déposé en zone d'attente au nouvel
-            // enfant. Pas de blocage dur si le fichier est introuvable
+            // Rattache le justificatif d'une demande antérieure, resté en
+            // zone d'attente, au nouvel enfant. Pas de blocage dur si le fichier est introuvable
             // (cas limite) : la demande doit toujours pouvoir être
             // approuvée, l'enfant reste rattrapable via « Mes enfants ».
             if (!empty($c['assurance_rel_path'])) {

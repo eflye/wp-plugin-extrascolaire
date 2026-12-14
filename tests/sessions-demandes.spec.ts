@@ -7,8 +7,6 @@
  * Les assertions de logique pure vivent dans bin/verify-sessions-demandes.php ;
  * ici, ce qui demande une vraie requête HTTP ou un écran, avec les
  * contrôles de droits.
- *
- * Origine : audit du 14/10/2026, lot 1.
  */
 
 import { test, expect, type Page } from '@playwright/test';

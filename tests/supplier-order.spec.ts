@@ -27,10 +27,6 @@ import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
-// Le nom du conteneur vient de l'environnement CI (PSC_WP_CONTAINER, posé
-// par le workflow après `docker compose ps`) : sur CI le projet compose ne
-// s'appelle pas forcément comme le dépôt — le nom en dur faisait échouer
-// TOUTE la commande de seed (« no such container »), d'où les runs rouges.
 const ADMIN_USER = 'admin';
 const ADMIN_PASS = 'admin';
 
@@ -90,18 +86,14 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
 
     await loginAsAdmin(page);
 
-    /* ---------------- 1. Réglages : e-mail fournisseur configurable ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&tab=reglages`);
     await page.locator('#psc-supplier-mail').fill(SUPPLIER_EMAIL);
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.locator('.notice-success')).toBeVisible();
     await expect(page.locator('#psc-supplier-mail')).toHaveValue(SUPPLIER_EMAIL);
 
-    /* ---------------- 2. Aperçu : une ligne par jour, ventilation par régime ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&semaine_debut=${semaine_debut}`);
 
-    // Les zéros s'affichent : un zéro est une information de commande,
-    // un tiret est une ambiguïté.
     const COLS = ['standard', 'sansporc', 'vegetarien', 'midi', 'gouter'] as const;
     const KEYS = { standard: 'standard', sansporc: 'sans_porc', vegetarien: 'vegetarien', midi: 'midi', gouter: 'gouter' } as const;
     for (const [jour, row] of Object.entries(expected.rows)) {
@@ -115,7 +107,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     await expect(page.getByTestId('supplier-total-midi')).toHaveText(String(expected.totaux.midi));
     await expect(page.getByTestId('supplier-total-gouter')).toHaveText(String(expected.totaux.gouter));
 
-    /* ---------------- 3. Envoi : popin de visualisation puis confirmation ---------------- */
     await page.getByTestId('supplier-send-button').click();
 
     // La popin montre l'e-mail EXACT qui partira (sujet + rendu autonome),
@@ -144,7 +135,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     // Notice de succès native de WordPress (liseré vert), pas « notice-updated » (MEN-16).
     await expect(page.getByTestId('notice-sent')).toHaveClass(/\bnotice-success\b/);
 
-    /* ---------------- Vérification e-mail — API Mailpit, jamais l'UI ---------------- */
     const mail = await findLatestMessage(SUPPLIER_EMAIL, 'Commande cantine');
     expect(mail.Subject).toContain(`${expected.total} repas`);
 
@@ -162,11 +152,8 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
       expect(text, `ligne du ${jour} incorrecte : "${rowText}" attendu`).toContain(rowText);
     }
 
-    // Total midi de chaque ligne = somme des trois régimes (découle des
-    // valeurs ci-dessus) ; total semaine = somme des lignes.
-    // Ligne Total semaine : le libellé tient lieu de première colonne, puis
-    // les cinq totaux dans l'ordre des colonnes (Total midi = somme des
-    // trois régimes).
+    // Ligne Total semaine (somme des lignes) : le libellé tient lieu de
+    // première colonne, puis les cinq totaux dans l'ordre des colonnes.
     expect(text).toContain(`Total semaine ${expected.totaux.standard} ${expected.totaux.sans_porc} ${expected.totaux.vegetarien} ${expected.totaux.midi} ${expected.totaux.gouter}`);
 
     // Le piège du seed (Garderie Matin le même jour que la première Cantine)
@@ -177,7 +164,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     // Le pied de mail configurable par défaut est rendu.
     expect(text).toContain('Service périscolaire — Montgeroult Courcelles');
 
-    /* ---------------- 4. Historique : entrée + contenu exact archivé ---------------- */
     await page.reload();
     const historyRow = page.locator('[data-testid^="supplier-history-row-"]').first();
     await expect(historyRow).toBeVisible();
@@ -199,7 +185,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
 
     await loginAsAdmin(page);
 
-    /* ---------------- 1. Personnaliser le pied avec des variables ---------------- */
     // Sans {{site}} : l'assertion ne doit pas dépendre du titre du site,
     // qui diffère entre l'installation de CI et le poste de développement.
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_email_templates`);
@@ -210,7 +195,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     await page.getByRole('button', { name: 'Enregistrer tous les modèles' }).last().click();
     await expect(page.locator('.notice-success, .updated').first()).toBeVisible();
 
-    /* ---------------- 2. Envoyer : le pied interpole les variables ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&tab=reglages`);
     await page.locator('#psc-supplier-mail').fill(SUPPLIER_EMAIL);
     await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -228,7 +212,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     // Toutes les variables ont été interpolées (aucun {{ }} résiduel).
     expect(text).not.toContain('{{');
 
-    /* ---------------- 3. Pied vide : le bloc ET son filet disparaissent ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_email_templates`);
     await page.locator('#tpl_supplier_order_footer').fill('');
     await page.getByRole('button', { name: 'Enregistrer tous les modèles' }).last().click();
@@ -248,7 +231,6 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     const afterTable = mail2.HTML.slice(mail2.HTML.lastIndexOf('Total semaine'));
     expect(afterTable).not.toContain('border-top:1px solid #EDEAE4;padding-top:14px');
 
-    /* ---------------- 4. Retour au pied par défaut ---------------- */
     await page.goto(`${ADMIN_BASE}/admin.php?page=psc_email_templates`);
     await page.locator('#tpl_supplier_order_footer').fill('Service périscolaire — Montgeroult Courcelles');
     await page.getByRole('button', { name: 'Enregistrer tous les modèles' }).last().click();

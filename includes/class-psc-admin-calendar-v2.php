@@ -2,26 +2,21 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * « Année scolaire » (slug psc_school_calendar_v2, conservé de l'ancien
- * « Calendrier scolaire en cours » — réorganisation du menu, §5) : deux
- * écrans historiques réunis sous une barre d'onglets WordPress native
- * (nav-tab-wrapper) plutôt que deux entrées de menu distinctes.
+ * « Année scolaire » (slug psc_school_calendar_v2, conservé pour les liens
+ * existants) : deux onglets WordPress natifs (nav-tab-wrapper).
  *
  *   - ?tab=calendrier (défaut) : vue visuelle mois/semaine (façon Google
  *     Calendar) du calendrier scolaire, avec le statut de chaque jour ET
  *     de chacune des 3 prestations du jour (garderie matin, cantine,
  *     garderie soir), fermables/réouvrables individuellement en plus de
  *     la fermeture du jour entier proposée par l'onglet Historique.
- *   - ?tab=historique : l'ancien écran « Années scolaires », rendu par
+ *   - ?tab=historique : années scolaires, rendu par
  *     Psc_Admin_School_Years::page_school_years() — création/activation/
  *     archivage des années, import du calendrier officiel, passage
  *     d'année, configuration du planning.
  *
- * Le contenu de chaque onglet est inchangé (cf. templates/admin-calendar-v2.php
- * et templates/admin-annees.php, simplement privés de leur wrap/<h1> propre
- * — fournis ici). Classe volontairement isolée (assets, endpoints AJAX
- * propres) pour limiter les risques de régression sur Psc_Admin — seul
- * l'enregistrement du menu vit dans Psc_Admin::menu().
+ * Le wrap et le <h1> sont fournis ici, pas par les gabarits des onglets
+ * (templates/admin-calendar-v2.php, templates/admin-annees.php).
  */
 class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
 
@@ -48,7 +43,6 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce'    => wp_create_nonce('psc_calendar_v2'),
             'services' => psc_services(),
-            // Idem : la liste des prestations élémentaires vient du serveur.
             'unit_services' => psc_unit_services(),
             // Libellés du menu contextuel et des popins de confirmation,
             // traduits côté serveur (%s remplacés côté navigateur).
@@ -72,10 +66,6 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
             ),
         ));
     }
-
-    /* ------------------------------------------------------------------
-     * Page
-     * ------------------------------------------------------------------ */
 
     public static function page_calendar_v2() {
         if (!current_user_can('psc_manage_config')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
@@ -116,10 +106,6 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
 
         include PSC_PATH . 'templates/admin-calendar-v2.php';
     }
-
-    /* ------------------------------------------------------------------
-     * Construction de la grille
-     * ------------------------------------------------------------------ */
 
     /** Toutes les dates (Y-m-d) de la grille mois (semaines complètes lundi-dimanche encadrant le mois). */
     public static function month_dates($month) {
@@ -164,8 +150,8 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
      * (hors année scolaire / fermé avec sa catégorie / ouvert), et pour un
      * jour ouvert, le statut de chacune des prestations (fermée ou non,
      * effectif déclaré). Les jours d'école sont CALCULÉS (lundi, mardi,
-     * jeudi, vendredi, moins vacances et fériés) — plus aucune ligne de
-     * calendrier stockée ; les effectifs viennent de la source de vérité
+     * jeudi, vendredi, moins vacances, fériés et fermetures) ; les
+     * effectifs viennent de la source de vérité
      * unique (Psc_Planning::is_declared), en un lot pour toute la grille.
      */
     private static function build_days(array $dates) {
@@ -229,8 +215,6 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
                 continue;
             }
 
-            // Week-end, mercredi, vacances (configurées ou importées), jour
-            // férié ou fermeture manuelle : affiché comme tel.
             if ($status !== 'school') {
                 $label = '';
                 $category = $status;
@@ -278,10 +262,6 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
 
         return $days;
     }
-
-    /* ------------------------------------------------------------------
-     * AJAX
-     * ------------------------------------------------------------------ */
 
     public static function ajax_preview_close_day() {
         self::guard_ajax('psc_calendar_v2');

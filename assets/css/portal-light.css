@@ -18,10 +18,6 @@
 /* ===================================================================
    Thème « Clair » — Coque (fond, bandeau et pied du thème, barre
    latérale, typographie partagée, bouton de bascule).
-   Activé par data-psc-theme="light" sur <html> : sans cet attribut,
-   aucune règle ci-dessous ne s'applique et le thème Encre reste
-   inchangé au pixel près. Seul le bouton de bascule (nouveau composant,
-   présent dans les deux thèmes) est stylé sans le préfixe.
    Le bandeau, le pied et <body> vivent hors de .psc-portal/.psc-guest :
    les jetons --psc-* n'y existent pas, d'où les valeurs littérales.
    body:not(.psc-sidscm-active) : l'écran intervenants reste en Encre,
@@ -67,7 +63,6 @@ html[data-psc-theme="light"] body:not(.psc-sidscm-active) .primary-nav a {
     font-weight: 600;
 }
 
-/* ---- Pied de page du thème : blanc, filet haut, texte ardoise. ---- */
 html[data-psc-theme="light"] body:not(.psc-sidscm-active) .site-footer {
     background: #fff;
     border-top: 1px solid rgba(36, 64, 92, 0.22);
@@ -292,7 +287,6 @@ html[data-psc-theme="light"] .psc-theme-toggle:focus-visible,
    contours ; il ne reste qu'une action abricot en aplat par écran.
    =================================================================== */
 
-/* ---- Tableau de bord ---- */
 html[data-psc-theme="light"] .psc-portal-cards {
     gap: 26px;
     margin-bottom: 48px;
@@ -340,7 +334,6 @@ html[data-psc-theme="light"] .psc-portal-card--gold a.psc-portal-btn-ink:focus {
     background: #E08A5F;
     color: #1A1A1A;
 }
-/* Les actions secondaires de la carte : contour bleu encre sur blanc. */
 html[data-psc-theme="light"] .psc-portal-card--gold .psc-portal-btn-outline-ink {
     margin: 0;
     background: none;
@@ -370,7 +363,6 @@ html[data-psc-theme="light"] .psc-portal-dash-child-name {
 }
 html[data-psc-theme="light"] .psc-portal-dash-child-meta { letter-spacing: 0.08em; }
 
-/* ---- Menu de la semaine (écran dédié et bloc du tableau de bord) ---- */
 html[data-psc-theme="light"] .psc-portal-menu-week-label { font-weight: 600; }
 html[data-psc-theme="light"] .psc-portal-menu-table th {
     letter-spacing: 0.12em;
@@ -393,7 +385,6 @@ html[data-psc-theme="light"] .psc-portal .psc-menu-origin h3 {
     color: var(--psc-forest);
 }
 
-/* ---- Planning : frise de l'année ---- */
 html[data-psc-theme="light"] .psc-frieze-title,
 html[data-psc-theme="light"] .psc-child-tabs-label,
 html[data-psc-theme="light"] .psc-sibling-recap-title { letter-spacing: 0.12em; }
@@ -415,7 +406,6 @@ html[data-psc-theme="light"] .psc-frieze-btn.is-current {
 }
 html[data-psc-theme="light"] .psc-frieze-btn.is-current .psc-frieze-count { color: var(--psc-moss); }
 
-/* ---- Planning : onglets enfants ---- */
 html[data-psc-theme="light"] .psc-child-tabs { gap: 12px; }
 html[data-psc-theme="light"] .psc-child-tab {
     border-color: var(--psc-rule-light);
@@ -438,7 +428,6 @@ html[data-psc-theme="light"] .psc-child-tab.is-active:hover {
 }
 html[data-psc-theme="light"] .psc-child-tab.is-active .psc-child-tab-meta { color: var(--psc-moss); }
 
-/* ---- Planning : cartes Étape 1 / Étape 2 ---- */
 html[data-psc-theme="light"] .psc-panel-step {
     letter-spacing: 0.12em;
     font-weight: 600;
@@ -470,7 +459,6 @@ html[data-psc-theme="light"] .psc-portal .psc-planning-sans-repas {
     border: 1px solid var(--psc-rule-light);
 }
 
-/* ---- Planning : récapitulatif fratrie et confirmation ---- */
 html[data-psc-theme="light"] .psc-sibling-card { border-left-color: var(--psc-forest); }
 html[data-psc-theme="light"] .psc-sibling-card-name {
     font-weight: 600;
@@ -599,10 +587,8 @@ html[data-psc-theme="light"] .psc-family-messages .psc-cat[style*="--cat-bg:#9E4
     padding: 2px 7px;
 }
 
-/* ---- Messages : annonce ouverte ---- */
 html[data-psc-theme="light"] .psc-message-open h3 { font-weight: 600; }
 
-/* ---- Mes échanges : liste ---- */
 html[data-psc-theme="light"] .psc-conv-row.is-unread { background: #fff; }
 html[data-psc-theme="light"] .psc-conv-delay {
     border: 1px solid rgba(36, 64, 92, 0.15);
@@ -619,7 +605,6 @@ html[data-psc-theme="light"] .psc-conv-empty .psc-btn-primary {
     padding: 11px 18px;
 }
 
-/* ---- Mes échanges : fil et rédaction ---- */
 html[data-psc-theme="light"] .psc-conv-reply-zone > form > label,
 html[data-psc-theme="light"] .psc-conv-field-label,
 html[data-psc-theme="light"] .psc-conv-side-shortcuts > div:first-child {
@@ -671,7 +656,6 @@ html[data-psc-theme="light"] .psc-portal-modal .psc-portal-field-label { letter-
 html[data-psc-theme="light"] .psc-espaces-brand { letter-spacing: 0.16em; }
 html[data-psc-theme="light"] .psc-espaces--bandeau .psc-espaces-item { letter-spacing: 0.14em; }
 
-/* ---- Pages invité : widget menu ---- */
 html[data-psc-theme="light"] .psc-guest-menu-label { letter-spacing: 0.12em; }
 html[data-psc-theme="light"] .psc-guest-menu-week { font-weight: 600; }
 html[data-psc-theme="light"] .psc-guest-menu-table th { letter-spacing: 0.12em; font-weight: 600; }
@@ -679,7 +663,6 @@ html[data-psc-theme="light"] .psc-guest-menu-table th { letter-spacing: 0.12em; 
    liseré abricot, comme dans le portail. */
 html[data-psc-theme="light"] .psc-guest .psc-menu-origin { background: #fff; }
 
-/* ---- Pages invité : cartes connexion / demande ---- */
 html[data-psc-theme="light"] .psc-guest-eyebrow { letter-spacing: 0.14em; font-weight: 600; }
 html[data-psc-theme="light"] .psc-guest-h1 { font-weight: 600; }
 html[data-psc-theme="light"] .psc-guest-divider-label { letter-spacing: 0.14em; font-weight: 500; }

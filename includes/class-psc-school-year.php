@@ -4,8 +4,8 @@ if (!defined('ABSPATH')) exit;
 /**
  * Calendrier de l'année scolaire et calcul des jours d'école.
  *
- * L'unité du portail est l'ANNÉE scolaire — plus aucune notion de trimestre.
- * Depuis 4.15.0, l'année est une seule ligne de psc_school_years, qui porte
+ * L'unité du portail est l'ANNÉE scolaire. L'année est une seule ligne
+ * de psc_school_years, qui porte
  * à la fois le dossier (statut) et le calendrier. Cette classe est la
  * seule à lire et écrire cette ligne (ANN-17) ; Psc_School_Years ne garde
  * que les inscriptions enfant × année et le passage d'année. Colonnes :
@@ -53,8 +53,6 @@ class Psc_School_Year {
     private static $vacation_decoded = array();
     private static $school_days_month_cache = array();
 
-    /* ---------------- Lectures ---------------- */
-
     /**
      * Toutes les années, de la plus récente à la plus ancienne. Seule
      * lecture de la table (ANN-17) : les autres lectures de la ligne d'année
@@ -81,7 +79,6 @@ class Psc_School_Year {
         Psc_School_Years::on_table_write(array(psc_table('school_years')), array(__CLASS__, 'flush_cache'));
     }
 
-    /** Année par sa clé ('2026-2027'), ou null. */
     public static function get($year_key) {
         $year_key = self::sanitize_key($year_key);
         if ($year_key === '') return null;
@@ -91,7 +88,6 @@ class Psc_School_Year {
         return null;
     }
 
-    /** Année par son identifiant, ou null. */
     public static function get_by_id($id) {
         $id = absint($id);
         if (!$id) return null;
@@ -205,8 +201,6 @@ class Psc_School_Year {
         $y = (int) substr($d, 0, 4);
         return (int) substr($d, 5, 2) < 8 ? $y - 1 : $y;
     }
-
-    /* ---------------- Vacances / fériés / jours d'école ---------------- */
 
     /**
      * Plages de vacances configurées [[start, end], …]. Si la mairie n'a
@@ -363,7 +357,6 @@ class Psc_School_Year {
         return in_array(self::day_status($date), array('school', 'closed', 'vacation'), true);
     }
 
-    /** Un jour est-il un jour d'école (donc de service potentiel) ? */
     public static function is_school_day($date) {
         return self::day_status($date) === 'school';
     }
@@ -474,8 +467,6 @@ class Psc_School_Year {
         self::$all_cache = null;
         self::$school_days_month_cache = array();
     }
-
-    /* ---------------- Écritures (écran mairie) ---------------- */
 
     /**
      * Bornes d'une année : dates valides, fin après début. Seule validation
@@ -849,6 +840,8 @@ class Psc_School_Year {
         $year_key = self::current_key();
         $y = (int) substr($year_key, 0, 4);
         if (!self::get($year_key)) {
+            // Dates provisoires (rentrée et fin d'année habituelles du
+            // calendrier national), que la mairie corrige à la configuration.
             self::save($year_key, sprintf('%d-09-01', $y), sprintf('%d-07-06', $y + 1), '[]', psc_lock_hours());
         }
         return self::get($year_key);

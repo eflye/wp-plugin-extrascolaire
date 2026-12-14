@@ -66,7 +66,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
     $purge();
 
     try {
-        /* ---------------- 1. Titre ---------------- */
+        // Titre
         $check(Psc_Menu_Affiche::titre_semaine(array('2093-03-02', '2093-03-06')) === 'Semaine du 2 au 6 ' . $mois('2093-03-02'), 'titre : semaine dans un seul mois');
         $check(Psc_Menu_Affiche::titre_semaine(array('2093-09-28', '2093-10-02')) === 'Semaine du 28 ' . $mois('2093-09-28') . ' au 2 ' . $mois('2093-10-02'), 'titre : semaine à cheval sur deux mois');
         // Seules la première et la dernière date comptent.
@@ -74,7 +74,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         $check(strpos(Psc_Menu_Affiche::titre_semaine(array('2093-03-02', '2093-03-06')), '2093') === false, 'titre : année affichée');
         $check(Psc_Menu_Affiche::titre_semaine(array()) === '' && Psc_Menu_Affiche::titre_semaine(array('2093-03-02', 'demain')) === '', 'titre : dates invalides acceptées');
 
-        /* ---------------- 2. Préparation ---------------- */
+        // Préparation
         psc_verify_annee_de_test($s1);
         $check(count(psc_open_days($s1)) === 4 && count(psc_open_days($s4)) === 4, 'préparation : les semaines de test n’ont pas leurs quatre jours de cantine');
         // Menus enregistrés avant les fermetures : un jour fermé après coup
@@ -95,7 +95,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         $check(array_keys(psc_open_days($s1)) === array('lundi', 'mardi', 'vendredi') && psc_open_days($s4) === array(), 'préparation : fermetures non prises en compte (' . $wpdb->last_error . ')');
         $check((bool) Psc_Menus::get_by_week($s3) && (bool) Psc_Menus::get_by_week($s4), 'préparation : menus de test non enregistrés');
 
-        /* ---------------- 3. Grille d'une semaine ---------------- */
+        // Grille d'une semaine
         $a = Psc_Menu_Affiche::data($s1);
         $check(is_array($a) && array_keys($a) === array('semaine', 'titre', 'jours', 'categories', 'cases', 'mentions'), 'données : clés du contrat inattendues');
         if (is_array($a)) {
@@ -140,7 +140,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         }
         $wpdb->delete($t_menu, array('semaine_debut' => $s5));
 
-        /* ---------------- 4. Menu ancien, sans types ---------------- */
+        // Menu ancien, sans types
         $menu = Psc_Menus::get_by_week($s2);
         $check($menu && $menu->lundi_types === '' && $menu->mardi_types === '', 'menu ancien : préparation en échec (types présents)');
         $c = Psc_Menu_Affiche::data($s2);
@@ -152,13 +152,13 @@ WP_CLI::add_command('verify-menu-affiche', function () {
             $check($c['cases']['dessert']['jeudi'] === array('plats' => array(), 'vide' => 'tiret'), 'menu ancien : jour sans plat mal rendu');
         }
 
-        /* ---------------- 5. Rien à afficher ---------------- */
+        // Rien à afficher
         $check(Psc_Menu_Affiche::data($s3) === null, 'null : menu sans aucun plat affiché');
         $check(Psc_Menu_Affiche::data($s4) === null, 'null : semaine fermée affichée');
         $check(Psc_Menu_Affiche::data($s5) === null, 'null : semaine sans menu affichée');
         $check(Psc_Menu_Affiche::data('pas-une-date') === null && Psc_Menu_Affiche::data('') === null, 'null : date invalide acceptée');
 
-        /* ---------------- 6. Semaines d'une période ---------------- */
+        // Semaines d'une période
         $semaines = Psc_Menu_Affiche::semaines('2093-03-04', '2093-03-30'); // toute semaine entamée compte
         $check(array_keys($semaines) === array('pages', 'sans_menu', 'fermees'), 'période : clés inattendues');
         $check(array_keys($semaines['pages']) === array($s1, $s2) && $semaines['pages'][$s1] === $a, 'période : affiches inattendues');
@@ -174,7 +174,7 @@ WP_CLI::add_command('verify-menu-affiche', function () {
         $check(Psc_Menu_Affiche::erreur_periode('2093-03-02', '2094-03-08') === 'longueur', 'période : plus d’une année acceptée');
         $check(array_keys(Psc_Menu_Affiche::erreurs()) === array('dates', 'ordre', 'longueur'), 'période : messages d’erreur inattendus');
 
-        /* ---------------- 7. Adresse et habilitations ---------------- */
+        // Adresse et habilitations
         $url = html_entity_decode(Psc_Menu_Affiche::url(array('semaine' => $s1, 'autre' => 'ignoré')));
         parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $query);
         $check(strpos($url, admin_url('admin-post.php')) === 0 && isset($query['action'], $query['semaine'], $query['_wpnonce']) && $query['action'] === 'psc_menu_affiche' && $query['semaine'] === $s1 && !isset($query['autre']), 'adresse : affiche d’une semaine inattendue');

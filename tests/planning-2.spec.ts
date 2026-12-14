@@ -65,7 +65,7 @@ function exceptionRows(childId: number, date?: string): string {
 }
 
 /**
- * Exceptions sur les jours NON verrouillés du mois — les seilles que les
+ * Exceptions sur les jours NON verrouillés du mois — les seules que les
  * clics peuvent modifier. Les jours passés légitimement figés par la pose
  * d'un rythme (état d'avant = non déclaré) ne comptent pas : c'est le
  * comportement « verrou 48 h » de la spécification.
@@ -271,13 +271,12 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     // mercredi), rien d'autre.
     expect(patternRows(data.alice_id)).toBe('4');
 
-    // Cocher GM lundi (off -> on) : le bouton passe à l'état actif…
+    // Cocher GM lundi (off -> on) : bouton actif et ligne en base.
     const gmLundi = page.getByTestId('pattern-1-GM');
     await expect(gmLundi).not.toHaveClass(/is-on/);
     await gmLundi.click();
     await expect(gmLundi).toHaveClass(/is-on/);
     await expect(gmLundi).toHaveAttribute('aria-pressed', 'true');
-    // …et la base porte la ligne.
     expect(patternRows(data.alice_id)).toBe('5');
     expect(
       wpCliEval(
@@ -483,7 +482,6 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     const tout = page.getByTestId('exc-tout-GS');
     await tout.click();
 
-    // Rendu : la colonne GS du jour libre passe en ajout exceptionnel.
     await expect(page.getByTestId(`exc-${data.free_date}-GS`)).toHaveClass(/psc-exc-add/);
 
     // Base : autant d'exceptions GS que de jours non verrouillés du mois.
@@ -536,7 +534,6 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     // inchangée (Alice ne subit pas sa propre copie).
     await expect(page.locator('#psc-apply-siblings-feedback')).toContainText('fratrie');
 
-    // Base : Bob porte exactement les 4 lignes CANT d'Alice.
     expect(patternRows(data.bob_id)).toBe('4');
     expect(
       wpCliEval(
@@ -594,12 +591,10 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     expect(parseInt((await reset.getAttribute('data-count')) ?? '0', 10)).toBe(2);
     await reset.click();
 
-    // Rendu : les deux cases reviennent à leur état d'origine (pattern / none).
     await expect(page.getByTestId(`exc-${data.pattern_date}-CANT`)).toHaveClass(/psc-exc-pattern/);
     await expect(page.getByTestId(`exc-${data.free_date}-GS`)).toHaveClass(/psc-exc-none/);
     await expect(reset).toBeHidden();
 
-    // Base : plus AUCUNE exception sur les jours modifiables du mois.
     expect(unlockedExceptionRowsInMonth(data.alice_id, data.month)).toBe('0');
   });
 

@@ -225,7 +225,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             ),
         ));
 
-        // Design v2 : commun au portail connecté et à la vue invité —
+        // Commun au portail connecté et à la vue invité —
         // psc-frontend reste le socle partagé par les deux (bascule de
         // connexion, cases à cocher du calendrier, popins, sauvegarde de
         // défilement).
@@ -255,8 +255,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
             wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array('psc-ajax', 'psc-frontend'), PSC_VERSION, true);
         }
     }
-
-    /* ---------------- Espace famille v2 ("Family Portal") ---------------- */
 
     /**
      * Onglet Planning : les deux variantes (Planning - 1 « saisie jour par
@@ -427,7 +425,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
 
     /**
      * Statistiques du tableau de bord : cumul ANNÉE scolaire (tous enfants
-     * actifs confondus — plus aucune notion de trimestre), dernière facture
+     * actifs confondus), dernière facture
      * publiée, menu de la semaine réelle en cours, résumé par enfant.
      * Les déclarations viennent de Psc_Planning::year_summary() (source de
      * vérité unique, un lot de requêtes).
@@ -548,11 +546,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
         return $out;
     }
 
-    /* ---------------- Vue invité v2 ("Vue visiteur") ---------------- */
-
     /**
      * Un message d'erreur retourné après une soumission de demande ratée
-     * (validation serveur inchangée, cf. Psc_Requests::handle_submit) doit
+     * (validation serveur, cf. Psc_Requests::handle_submit) doit
      * rouvrir le stepper sur l'étape concernée — sinon l'erreur affichée
      * ne correspond à aucun champ visible. Le rechargement complet de la
      * page (redirection) efface aussi tout ce que le parent avait saisi,
@@ -591,8 +587,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
         return array('step' => 0, 'payment_mode' => 'autre', 'has_error' => false);
     }
-
-    /* ---------------- Affichage ---------------- */
 
     /**
      * En-têtes interdisant toute conservation de la page.
@@ -663,7 +657,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
         return self::$rendered[$key];
     }
 
-    /** Rendu du portail (invité ou connecté), cf. shortcode(). */
     private static function render() {
         ob_start();
 
@@ -717,7 +710,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $psc_portal_tabs  = self::portal_tabs_data();
         $psc_portal_menu  = Psc_Frontend_Menus::portal_menu_data();
         // Sous-navigation de l'onglet Messages : « Informations de la
-        // mairie » (comportement historique, inchangé) ou « Mes échanges »
+        // mairie » (diffusions) ou « Mes échanges »
         // (conversations privées). Seulement pertinente onglet actif — une
         // valeur ailleurs dans l'URL ne doit ni ouvrir ni marquer la lecture
         // d'une conversation (cf. Psc_Conversations_Frontend::data_for_family).
@@ -762,8 +755,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             $psc_planning_data['explicit']    = Psc_Planning::month_explicit_map($child_ids, $psc_month_key);
         }
 
-        // Écran Planning - 2 (rythme + exceptions) : enfant affiché (onglets).
-        // La section est rendue dans le DOM dès que la variante est exposée —
+        // Écran Planning - 2 (rythme + exceptions). La section est rendue dans le DOM dès que la variante est exposée —
         // pas seulement quand l'onglet est actif : le clic sur « Planning - 2 »
         // du menu bascule localement (portal.js) SANS recharger la page, une
         // section rendue vide y afficherait « Aucun enfant… » alors que le

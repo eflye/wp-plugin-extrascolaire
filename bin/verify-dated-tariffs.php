@@ -2,7 +2,8 @@
 /**
  * Script de vérification autonome (P1-16) — tarifs et statut « cantine
  * sans repas » datés (schéma 4.17.0), en conditions WP-CLI réelles, sur
- * une famille et une année réservées (2091-2092) :
+ * une famille et une année de test (2091-2092, partagée avec
+ * verify-school-year-integrity.php : à ne pas lancer en parallèle) :
  *
  *  - un tarif change au 15 octobre : les jours d'avant gardent l'ancien
  *    prix, la facture d'octobre porte deux lignes (libellé précisé par la

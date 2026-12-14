@@ -130,8 +130,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         Psc_Planning::delete_for_child($child_id);
         $wpdb->delete(psc_table('child_school_years'), array('child_id' => $child_id), array('%d'));
         // RGPD : les coordonnées de tiers (personnes autorisées) suivent la
-        // même durée de conservation que la fiche enfant, historique compris
-        // — cf. README.
+        // même durée de conservation que la fiche enfant, historique compris.
         $wpdb->delete(psc_table('pickup_history'), array('child_id' => $child_id), array('%d'));
         $wpdb->delete(psc_table('pickup_persons'), array('child_id' => $child_id), array('%d'));
         // Périodes « cantine sans repas » : la clé étrangère les emporte,
@@ -414,7 +413,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
     /**
      * Fiche "Personnes autorisées" d'un enfant — consultation seule côté
      * mairie (liste courante + historique complet). Aucune écriture :
-     * seule la famille édite cette liste, cf. Psc_Frontend.
+     * seule la famille édite cette liste, cf. Psc_Frontend_Pickup.
      */
     public static function page_pickup_persons() {
         if (!current_user_can('psc_manage_families')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
@@ -660,8 +659,9 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
 
     /**
      * Consultation par la mairie d'un justificatif d'assurance scolaire.
-     * Lecture seule : aucune validation/rejet n'existe pour l'instant
-     * (auto-validation à l'upload, cf. Psc_Frontend_Documents::handle_parent_upload_assurance()).
+     * Lecture seule : la validation ou le refus passent par
+     * Psc_Admin_Assurances::handle_review(). Le paramètre revision garantit
+     * que le document servi est bien celui en cours de revue.
      */
     public static function handle_download_assurance() {
         $child_id = psc_get_int('child_id');

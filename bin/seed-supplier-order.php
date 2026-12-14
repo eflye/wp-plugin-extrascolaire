@@ -6,13 +6,11 @@
  *   wp --require=bin/seed-supplier-order.php seed-supplier-order
  *
  * Purge puis recrée les données identifiées par l'adresse e-mail du parent
- * de test et le libellé du trimestre de test : réexécutable N fois sans
- * jamais dupliquer de parent ni d'inscription. Ne touche à aucune autre
- * donnée du site (jamais de TRUNCATE), et n'active jamais ce trimestre
- * (Psc_Supplier_Orders::compute_counts() ne lit que les inscriptions,
- * jamais wp_psc_calendar_days ni le trimestre actif — un trimestre
- * "figurant" scopé par label suffit à satisfaire la contrainte NOT NULL
- * de wp_psc_registrations.trimestre_id).
+ * de test et la clé de l'année de test : réexécutable N fois sans jamais
+ * dupliquer de parent ni d'inscription. Ne touche à aucune autre donnée du
+ * site (jamais de TRUNCATE) et n'active jamais cette année : une année
+ * archivée couvrant la semaine cible suffit (cf. « Année scolaire
+ * figurante » plus bas).
  *
  * Semaine cible : le premier lundi de septembre à TROIS rentrées d'écart
  * (année scolaire future sans AUCUN pattern d'aucune famille de test —
@@ -108,10 +106,6 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     $t_cy     = psc_table('child_school_years');
     $t_sup    = psc_table('supplier_orders');
 
-    /* ---------------------------------------------------------------- */
-    /* Purge — scoping strict à l'identité du profil (jamais un TRUNCATE)*/
-    /* ---------------------------------------------------------------- */
-
     WP_CLI::log('Purge des données existantes…');
 
     $old_parent_id = $wpdb->get_var($wpdb->prepare(
@@ -148,10 +142,6 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     if (class_exists('Psc_Email_Templates')) {
         Psc_Email_Templates::reset('supplier_order');
     }
-
-    /* ---------------------------------------------------------------- */
-    /* Recréation                                                        */
-    /* ---------------------------------------------------------------- */
 
     // Année scolaire "figurante", jamais activée : Psc_Supplier_Orders
     // résout l'année à partir de la semaine demandée
@@ -233,10 +223,6 @@ WP_CLI::add_command('seed-supplier-order', function ($args, $assoc_args) {
     foreach ($regs as list($child_id, $date, $service)) {
         Psc_Planning::toggle_exception($child_id, $date, $service, true, true);
     }
-
-    /* ---------------------------------------------------------------- */
-    /* Sortie                                                             */
-    /* ---------------------------------------------------------------- */
 
     // Attendus calculés depuis les jours réellement ouverts de la semaine
     // (un jour férié disparaît de la liste) et les déclarations ci-dessus :

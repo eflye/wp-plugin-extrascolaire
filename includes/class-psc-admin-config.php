@@ -236,10 +236,8 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         );
     }
 
-    /** Délai de prévenance (borné) et interrupteurs généraux. */
     private static function save_delays_and_switches() {
-        // Délai de prévenance, borné pour éviter une valeur absurde. Il vit
-        // dans l'année active (Psc_School_Year::lock_hours()) : l'option ne
+        // Le délai de prévenance vit dans l'année active (Psc_School_Year::lock_hours()) : l'option ne
         // sert que de repli, l'écrire seule restait sans effet.
         $hours = max(0, min(720, psc_post_int('lock_hours', psc_lock_hours())));
         update_option('psc_lock_hours', $hours);
@@ -266,7 +264,6 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         update_option('psc_email_confirmation_ttl_days', max(1, min(30, $email_ttl_days)));
     }
 
-    /** Écran des intervenants : intervenants nommés, page. */
     private static function save_sidscm() {
         // L'ancien code partagé n'ouvre plus rien (SAU-10) : sa valeur,
         // gardée en clair, disparaît au premier enregistrement.
@@ -287,8 +284,6 @@ class Psc_Admin_Config extends Psc_Admin_Base {
     }
 
     /**
-     * Adresses de la mairie, échanges, conservation des factures, délai et téléphone d'urgence.
-     *
      * @param string[] $refused
      */
     private static function save_contacts(array &$refused) {
@@ -305,11 +300,6 @@ class Psc_Admin_Config extends Psc_Admin_Base {
         update_option('psc_conversations_delai_heures', max(1, min(240, $conv_delai)));
         $conv_tel = psc_post('conversations_telephone_urgence');
         update_option('psc_conversations_telephone_urgence', mb_substr(trim($conv_tel), 0, 40));
-
-        // psc_supplier_email : déplacé vers Commande fournisseur > Réglages
-        // (réorganisation du menu, §6) — cf.
-        // Psc_Admin_Cantine::handle_save_supplier_settings(), qui seul
-        // écrit désormais cette option.
     }
 
     /**

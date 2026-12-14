@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) exit;
 /**
  * Mandat de prélèvement SEPA (PDF) remis au parent lors de sa demande
  * d'inscription en mode "prélèvement". Document temporaire : joint à
- * l'e-mail de confirmation puis supprimé (cf. Psc_Requests::handle_submit),
+ * l'e-mail de confirmation puis supprimé (cf. Psc_Requests::submit_store_and_notify()),
  * jamais persisté sur le serveur — il contient un IBAN en clair.
  */
 class Psc_Sepa_Mandate {
@@ -63,12 +63,11 @@ class Psc_Sepa_Mandate {
 
         $pdf = psc_pdf_a4_document($ml, $mr);
 
-        // ---- Titre ----
         $pdf->SetFont('Helvetica', 'B', 15);
         $pdf->Cell($pw, 8, psc_pdf_text(__('MANDAT DE PRÉLÈVEMENT SEPA', 'periscolaire-registration')), 0, 1, 'C');
         $pdf->Ln(2);
 
-        // ---- Texte légal standard (formulation officielle CFONB/EPC) ----
+        // Texte légal standard : formulation officielle CFONB/EPC.
         $pdf->SetFont('Helvetica', '', 8.5);
         $pdf->MultiCell($pw, 4, psc_pdf_text(__(
             "En signant ce formulaire de mandat, vous autorisez (A) le créancier "
@@ -88,7 +87,6 @@ class Psc_Sepa_Mandate {
         $pdf->Line($ml, $pdf->GetY(), 210 - $mr, $pdf->GetY());
         $pdf->Ln(6);
 
-        // ---- Créancier ----
         $pdf->SetFont('Helvetica', 'B', 10);
         $pdf->Cell($pw, 5, psc_pdf_text(__('Créancier', 'periscolaire-registration')), 0, 1, 'L');
         $pdf->SetFont('Helvetica', '', 9.5);
@@ -98,7 +96,6 @@ class Psc_Sepa_Mandate {
         $pdf->Cell($pw, 5, psc_pdf_text(__('Identifiant créancier SEPA (ICS) : ', 'periscolaire-registration') . $ics), 0, 1, 'L');
         $pdf->Ln(2);
 
-        // ---- Référence du mandat / type de paiement ----
         $pdf->SetFont('Helvetica', 'B', 10);
         $pdf->Write(5, psc_pdf_text(__('Référence unique du mandat (RUM) : ', 'periscolaire-registration')));
         $pdf->SetTextColor(180, 30, 30);
@@ -112,7 +109,6 @@ class Psc_Sepa_Mandate {
         $pdf->Line($ml, $pdf->GetY(), 210 - $mr, $pdf->GetY());
         $pdf->Ln(6);
 
-        // ---- Débiteur ----
         $pdf->SetFont('Helvetica', 'B', 10);
         $pdf->Cell($pw, 5, psc_pdf_text(__('Débiteur (titulaire du compte à débiter)', 'periscolaire-registration')), 0, 1, 'L');
         $pdf->SetFont('Helvetica', '', 9.5);
@@ -131,7 +127,6 @@ class Psc_Sepa_Mandate {
         $pdf->Cell($pw - 30, 5, psc_pdf_text($debtor['bic']), 0, 1, 'L');
         $pdf->Ln(10);
 
-        // ---- Signature ----
         $pdf->SetFont('Helvetica', '', 9.5);
         $pdf->Cell($pw / 2, 5, psc_pdf_text(__('Fait à ................................................', 'periscolaire-registration')), 0, 0, 'L');
         $pdf->Cell($pw / 2, 5, psc_pdf_text(__('le ....... / ....... / ..........', 'periscolaire-registration')), 0, 1, 'L');
@@ -141,7 +136,6 @@ class Psc_Sepa_Mandate {
         $pdf->Line($ml, $pdf->GetY(), $ml + 70, $pdf->GetY());
         $pdf->Ln(10);
 
-        // ---- Note RGPD + rappel d'envoi ----
         $pdf->SetFont('Helvetica', 'I', 8);
         $pdf->MultiCell($pw, 4, psc_pdf_text(__(
             "Les informations contenues dans le présent mandat, qui doit être "
@@ -162,7 +156,6 @@ class Psc_Sepa_Mandate {
         $pdf->Output('F', $path);
     }
 
-    /** Regroupe l'IBAN en blocs de 4 caractères pour la lisibilité. */
     private static function format_iban($iban) {
         return trim(chunk_split((string) $iban, 4, ' '));
     }

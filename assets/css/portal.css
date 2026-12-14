@@ -1,10 +1,9 @@
 /* ===================================================================
-   Espace famille v2 — "Family Portal" (design handoff Montgeroult)
-   Scopé sous .psc-portal : ne touche jamais aux pages non redessinées
-   (connexion, demande d'inscription) qui gardent frontend.css.
-   Classes fonctionnelles réutilisées telles quelles depuis frontend.css/
-   frontend.js (comportement inchangé, cf. handoff "ne pas changer la
-   logique serveur") : .psc-check, .psc-toast,
+   Espace famille : portail connecté (scopé sous .psc-portal), vue
+   invité — connexion et demande d'inscription — (scopée sous .psc-guest,
+   plus bas) et écrans Planning. Chargé après frontend.css, dont il
+   réutilise les classes fonctionnelles sans en changer le comportement
+   JS (frontend.js) : .psc-check, .psc-toast,
    .psc-notice, .psc-error, .psc-row-locked, #psc-confirm(-feedback).
    =================================================================== */
 
@@ -30,8 +29,7 @@ body.psc-portal-active main > .wp-block-group.has-global-padding {
    1120px). Sans ce reset, sidebar + colonne se retrouvent compressées
    dans cette largeur de contenu au lieu de celle de l'écran. Les
    paddings verticaux du thème partent aussi : le shell démarre juste
-   sous l'en-tête du site et s'arrête au pied de page, sans bande crème
-   (maquette Family Portal v2, vue « Vue famille connectée »). */
+   sous l'en-tête du site et s'arrête au pied de page, sans bande crème. */
 body.psc-portal-active main.site-main {
     max-width: none !important;
     margin-left: 0 !important;
@@ -168,7 +166,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-family: 'Public Sans', Helvetica, Arial, sans-serif;
 }
 
-/* ---- Sidebar ---- */
 /* Hauteur naturelle : c'est l'étirement du shell (align-items:stretch
    ci-dessus) qui la fait descendre jusqu'au pied de page — ni hauteur
    fixe, ni position:sticky. Le bloc « Connecté avec » est poussé en bas
@@ -254,7 +251,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     text-decoration: underline;
 }
 
-/* ---- Main ---- */
 .psc-portal-main {
     grid-column: 2;
     min-width: 0;
@@ -265,7 +261,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal-section { display: none; }
 .psc-portal-section.is-active { display: block; }
 
-/* ---- Typographie partagée ---- */
 .psc-portal-eyebrow {
     font-size: 11px;
     letter-spacing: 0.32em;
@@ -317,7 +312,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-weight: 600;
 }
 
-/* ---- Boutons "tampon" ---- */
 .psc-portal-btn-gold {
     background: var(--psc-gold);
     color: var(--psc-ink);
@@ -367,7 +361,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     display: inline-block;
 }
 
-/* ---- Tableau de bord ---- */
 .psc-portal-cards {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -479,7 +472,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-top: 8px;
 }
 
-/* ---- Popin "Annulation / signalement d'absence" ---- */
 .psc-portal-modal-overlay {
     position: fixed;
     inset: 0;
@@ -491,7 +483,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     z-index: 1000;
 }
 /* `display: flex` ci-dessus l'emporte sinon sur la règle UA [hidden]
-   (même défaut que .psc-wizard-nav [hidden], cf. plus haut). */
+   (même défaut que .psc-wizard-nav [hidden], cf. plus bas). */
 .psc-portal-modal-overlay[hidden] { display: none; }
 .psc-portal-modal {
     background: var(--psc-cream);
@@ -533,7 +525,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-top: 24px;
 }
 
-/* ---- Popin de découverte (première connexion) ---- */
 .psc-onboarding-modal { max-width: 480px; }
 .psc-onboarding-dots {
     display: flex;
@@ -607,7 +598,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     color: var(--psc-ink);
 }
 
-/* ---- Cantine & Garderie ---- */
 .psc-portal-intro {
     font-size: 14px;
     color: var(--psc-ink);
@@ -779,9 +769,8 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     cursor: default;
 }
 
-/* Case à cocher stylée en "tampon" 34x30 — même <input type="checkbox">
-   que le calendrier existant, même comportement JS (assets/js/frontend.js
-   inchangé), seul l'habillage visuel change. */
+/* Case à cocher stylée en "tampon" 34x30 — <input type="checkbox">
+   piloté par assets/js/frontend.js, seul l'habillage visuel change. */
 .psc-portal-calendar .psc-check {
     -webkit-appearance: none;
     appearance: none;
@@ -834,7 +823,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal .psc-ok-text { color: var(--psc-forest); }
 .psc-portal .psc-err-text { color: #b32d2e; }
 
-/* ---- Menu de la semaine ---- */
 /* Navigation ←/→ et "Revenir à cette semaine" en AJAX (assets/js/portal.js,
    initMenuNav) : léger estompage du bloc pendant la requête, pas de
    spinner plein écran. */
@@ -924,7 +912,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin: 0;
 }
 
-/* ---- Tableaux génériques (Mes enfants / Mes factures) ---- */
 .psc-portal-table {
     width: 100%;
     border-collapse: collapse;
@@ -932,10 +919,10 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     border: 1px solid var(--psc-rule-light);
     margin-bottom: 32px;
 }
-/* Mes enfants : 7 colonnes dont un champ libre (allergies alimentaires) —
-   la largeur min-content déborde de la colonne de contenu : le tableau
-   défile dans son overflow-x:auto plutôt que de pousser la page. La vue
-   carte (< 640px) prend le relais et repasse la largeur à auto. */
+/* Mes enfants : 8 colonnes — la largeur min-content déborde de la
+   colonne de contenu : le tableau défile dans son overflow-x:auto plutôt
+   que de pousser la page. La vue carte (< 640px) prend le relais et
+   repasse la largeur à auto. */
 .psc-portal-table--children { min-width: 760px; }
 .psc-portal-table th {
     text-align: left;
@@ -963,7 +950,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     color: var(--psc-forest);
 }
 
-/* ---- Mes enfants : formulaire d'ajout / édition inline ---- */
 .psc-portal-panel {
     background: var(--psc-paper);
     padding: 24px 26px;
@@ -1129,8 +1115,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal .psc-toast-close:hover { background: rgba(0, 0, 0, 0.08); }
 
 /* ---- Responsive : la sidebar bascule en barre horizontale sous 900px
-   (non spécifié dans la maquette desktop-first — comportement raisonnable
-   par défaut, cf. handoff "Open Items"). ---- */
+   (la maquette ne prévoit que le bureau). ---- */
 @media (max-width: 900px) {
     .psc-portal { grid-template-columns: 1fr; }
     .psc-portal[data-psc-readonly="1"] { grid-template-rows: auto auto auto; }
@@ -1202,7 +1187,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
    libellé/valeur (libellé injecté depuis data-label, posé sur chaque
    <td> dans portal-enfants.php). Scopé à data-portal-section="enfants" :
    la table "Mes factures" (même classe .psc-portal-table, pas de
-   data-label) garde son comportement de scroll existant, inchangé. */
+   data-label) garde son défilement horizontal. */
 @media (max-width: 640px) {
     [data-portal-section="enfants"] .psc-portal-table-scroll { overflow-x: visible; }
     [data-portal-section="enfants"] .psc-portal-table--children { min-width: 0; }
@@ -1272,7 +1257,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     padding: 56px 32px 90px;
 }
 
-/* ---- Widget menu public ---- */
 .psc-guest-menu-nav {
     display: flex;
     align-items: center;
@@ -1349,7 +1333,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     display: inline-block;
 }
 
-/* ---- Cartes communes (connexion, demande) ---- */
 .psc-guest-card {
     background: #fff;
     border: 1px solid var(--psc-rule-light);
@@ -1384,7 +1367,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin: 14px 0 0;
 }
 
-/* ---- Lien vers le guide des familles ---- */
 .psc-sr-only {
     position: absolute !important;
     width: 1px; height: 1px;
@@ -1415,7 +1397,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     color: var(--psc-cream);
 }
 
-/* ---- Carte connexion ---- */
 .psc-guest-login-row {
     display: flex;
     gap: 14px;
@@ -1425,7 +1406,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 .psc-guest-login-row .psc-portal-field-underline { padding: 8px 2px; font-size: 15px; }
 
-/* ---- Séparateur "Nouvelle famille" ---- */
 .psc-guest-divider {
     display: flex;
     align-items: center;
@@ -1441,7 +1421,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-weight: 600;
 }
 
-/* ---- Stepper ---- */
 .psc-wizard-stepper {
     display: flex;
     align-items: flex-start;
@@ -1496,7 +1475,6 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 .psc-wizard-step-label.is-current { color: var(--psc-forest); font-weight: 600; }
 
-/* ---- Contenu des étapes ---- */
 .psc-wizard-step { display: block; }
 .psc-wizard[data-js-ready] .psc-wizard-step:not(.is-active) { display: none; }
 
@@ -1509,10 +1487,10 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 .psc-wizard-child-row {
     display: grid;
-    /* auto-fit plutôt que des colonnes fixes : 7 champs ne tiennent plus
-       sur une seule ligne dans la largeur de la carte depuis l'ajout de
-       la date de naissance — se replie proprement sur 2 lignes au lieu
-       d'écraser prénom/nom à quelques pixels. */
+    /* auto-fit plutôt que des colonnes fixes : les champs de l'enfant ne
+       tiennent pas sur une seule ligne dans la largeur de la carte — se
+       replie proprement sur 2 lignes au lieu d'écraser prénom/nom à
+       quelques pixels. */
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
     gap: 14px;
     align-items: end;
@@ -1551,8 +1529,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     /* Un input file garde sa largeur intrinsèque (bouton + nom de fichier)
        même avec width:100% tant que min-width:auto le laisse déborder de sa
        piste de grille (minmax(130px, 1fr) : le minimum n'est pas "auto",
-       donc la piste ne s'élargit pas pour l'accueillir — même défaut que
-       .psc-wizard-child-row avant le fix de la colonne "naissance"). */
+       donc la piste ne s'élargit pas pour l'accueillir). */
     width: 100%;
     min-width: 0;
     font-size: 12px;
@@ -1699,14 +1676,14 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 
 /* ===================================================================
-   Écrans Planning (variantes 1 et 2) — maquette Family Portal v3.dc
-   Charte v2 inchangée : bleu encre (#24405C) / abricot (#E08A5F).
+   Écrans Planning (variantes 1 et 2).
+   Charte : bleu encre (#24405C) / abricot (#E08A5F).
    Planning - 2 reprend le design exact de la maquette : cases
    carrées 30×30 sans arrondi, libellés compacts, barre récap sable.
    =================================================================== */
 
-/* Bandeau de bascule entre les deux variantes (exigence fonctionnelle :
-   la mairie tranche sur pièces ; chaque écran porte le lien vers l'autre). */
+/* Bandeau de bascule vers Planning - 2, porté par Planning - 1 seul
+   (quand les deux variantes sont exposées). */
 .psc-planning-switch {
     display: flex;
     flex-wrap: wrap;

@@ -34,13 +34,7 @@ import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
 
-/**
- * Page portant le formulaire, lue dans le résultat du peuplement : c'est
- * l'extension elle-même qui la résout, la même que celle de ses liens de
- * connexion. Un ?page_id= codé en dur ne valait que pour l'installation de
- * développement où ce numéro avait été relevé — sur un site fraîchement
- * installé la page en porte un autre, et le scénario ouvrait une page vide.
- */
+/** Page portant le formulaire (cf. readFormPageUrl()). */
 const appPage = () => readFormPageUrl();
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 
@@ -109,7 +103,7 @@ test.describe.serial('Personnes autorisées à récupérer un enfant', () => {
 test('onboarding — les habilitations se renseignent après inscription', async ({ page }) => {
   const data = seed();
 
-  /* ---------------- BAN mockée : la CI ne touche jamais le réseau externe ---------------- */
+  // BAN mockée : la CI ne touche jamais le réseau externe
   const BAN_FIXTURE = {
     features: [
       {
@@ -129,7 +123,6 @@ test('onboarding — les habilitations se renseignent après inscription', async
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(BAN_FIXTURE) })
   );
 
-  /* ---------------- Wizard public : Coordonnées ---------------- */
   await page.goto(appPage());
   await page.locator('#psc-req-email').fill(data.onboarding_email);
   await page.locator('#psc-req-prenom').fill('Onboarding');
@@ -151,7 +144,6 @@ test('onboarding — les habilitations se renseignent après inscription', async
   await expect(page.locator('#psc-req-ville')).toHaveValue('Testville');
   await page.getByTestId('wizard-next').click();
 
-  /* ---------------- Enfants : un enfant + une personne autorisée ---------------- */
   await page.locator('#psc-cp-0').fill('Timéo');
   await page.locator('#psc-cn-0').fill('Onboarding');
   await page.locator('#psc-cc-0').selectOption('CP');
@@ -162,21 +154,18 @@ test('onboarding — les habilitations se renseignent après inscription', async
 
   await page.getByTestId('wizard-next').click();
 
-  /* ---------------- Paiement (chèque/espèces par défaut) ---------------- */
+  // Paiement : chèque/espèces par défaut, rien à saisir.
   await page.getByTestId('wizard-next').click();
 
-  /* ---------------- Règlement + envoi ---------------- */
   await page.locator('input[name="reglement_accepted"]').check();
   await page.getByTestId('wizard-submit').click();
   await expect(page.getByTestId('notice-request_sent')).toBeVisible();
 
-  /* ---------------- Confirmation d'adresse (lien reçu par e-mail) ---------------- */
   const verifyMail = await findLatestMessage(data.onboarding_email, 'Confirmez votre demande');
   const verifyLinkMatch = verifyMail.Text.match(/https?:\/\/\S*psc_req=\d+&psc_vtoken=[0-9a-f]+/);
   expect(verifyLinkMatch, `lien de vérification introuvable dans l'e-mail :\n${verifyMail.Text}`).toBeTruthy();
   await page.goto(verifyLinkMatch![0]);
 
-  /* ---------------- La mairie approuve la demande ---------------- */
   await loginAsAdmin(page);
   await page.goto(`${ADMIN_BASE}/admin.php?page=psc_requests`);
   const requestBox = page.locator('.psc-request', { hasText: data.onboarding_email });
@@ -186,7 +175,6 @@ test('onboarding — les habilitations se renseignent après inscription', async
   await requestBox.locator('.psc-approve-form button.button-primary').click();
   await expect(page.locator('.notice-success')).toContainText('validée');
 
-  /* ---------------- Vérification base ---------------- */
   const childId = wpCliEval(
     `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(
       "SELECT c.id FROM {$wpdb->prefix}psc_children c
@@ -209,7 +197,7 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
 
   await loginAsFamily(page, data.living_parent_email, data.living_parent_id);
 
-  /* ---------------- Un second enfant d'abord : l'ajout d'une personne doit couvrir toute la fratrie ---------------- */
+  // Un second enfant d'abord : l'ajout d'une personne doit couvrir toute la fratrie
   await page.goto(`${APP_BASE}/?psc_tab=enfants`);
   await page.locator('input[name="new_prenom"]').fill('Jules');
   await page.locator('input[name="new_nom"]').fill(data.living_child_nom);
@@ -240,7 +228,7 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
     'justificatif du second enfant enregistré',
   ).toBe('ok');
 
-  /* ---------------- Habilitations : l'ajout porte sur tous les enfants ---------------- */
+  // Habilitations : l'ajout porte sur tous les enfants
   await page.getByTestId('portal-nav-habilitations').click();
   await expect(page.getByTestId('habilitations-title')).toBeVisible();
   await expect(page.getByTestId('portal-section-habilitations')).toHaveClass(/is-active/);
@@ -267,7 +255,7 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   await expect(page.getByTestId('notice-household_pickup_exists')).toBeVisible();
   await expect(tableOf(data.living_child_id).locator('tr', { hasText: 'Sophie' })).toHaveCount(1);
 
-  /* ---------------- Modification (granulaire : une ligne = un enfant) ---------------- */
+  // Modification (granulaire : une ligne = un enfant)
   await tableOf(data.living_child_id)
     .locator('tr', { hasText: 'Sophie' })
     .getByRole('button', { name: 'Modifier' })
@@ -280,7 +268,7 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   await expect(tableOf(data.living_child_id)).toContainText('0600000003');
   await expect(tableOf(secondChildId)).toContainText('0600000002');
 
-  /* ---------------- Retrait (idem : ne retire que la ligne de cet enfant) ---------------- */
+  // Retrait (idem : ne retire que la ligne de cet enfant)
   page.once('dialog', (dialog) => dialog.accept());
   await tableOf(data.living_child_id)
     .locator('tr', { hasText: 'Sophie' })
@@ -295,7 +283,6 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   await expect(tableOf(data.living_child_id)).toContainText('PickupLiving');
   await expect(tableOf(data.living_child_id)).toContainText('Parent');
 
-  /* ---------------- Consultation mairie : liste courante + historique (Nina) ---------------- */
   await loginAsAdmin(page);
   await page.goto(`${ADMIN_BASE}/admin.php?page=psc_pickup_persons&child_id=${data.living_child_id}`);
   await expect(page.locator('body')).not.toContainText('Aucune personne autorisée déclarée');
@@ -307,7 +294,6 @@ test('fiche vivante — ajout pour toute la fratrie, modification, retrait, puis
   expect(bodyText).toContain('Retrait');
   expect(bodyText).toContain('Sophie Martin');
 
-  /* ---------------- Vérifications base : historique par enfant ---------------- */
   // Nina : ajout foyer + modification + retrait = 3 entrées, jamais modifiées.
   const historyCount = wpCliEval(
     `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare(

@@ -208,16 +208,11 @@ jobs:
 
           wp --require=/var/www/html/wp-content/plugins/periscolaire-registration/bin/verify-migrations.php verify-migrations
 
-      # bin/verify-*.php : assertions PHP autonomes, écrites pour jouer le
-      # rôle de tests unitaires (cf. leurs en-têtes). Jusqu'ici elles ne
-      # tenaient qu'à la discipline manuelle du mainteneur. Branchées
-      # ici, la logique de promotion des classes et l'invariant de
-      # l'historique des personnes autorisées redeviennent régressives à
-      # chaque poussée, sans nouvelle dépendance. Chaque script purge
-      # ses données avant et après (préfixe de libellé dédié) et
-      # n'active jamais l'année scolaire réelle : l'état du site est
-      # intact pour les scénarios qui suivent. WP_CLI::error() sort en
-      # code non nul : un invariant cassé échoue l'étape.
+      # bin/verify-*.php : assertions PHP autonomes (cf. leurs en-têtes).
+      # Chaque script purge ses données avant et après et rend la main à
+      # l'année active d'origine : l'état du site est intact pour les
+      # scénarios qui suivent. WP_CLI::error() sort en code non nul : un
+      # invariant cassé échoue l'étape.
       - name: Vérifications PHP autonomes
         if: matrix.shard == 1
         run: |

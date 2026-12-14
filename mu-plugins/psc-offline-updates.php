@@ -2,7 +2,8 @@
 /**
  * Plugin Name: Périscolaire — pas d'appel aux serveurs de WordPress (dev/CI)
  * Description: Environnements de développement et d'intégration continue
- *              uniquement (dossier mu-plugins/, jamais déployé). Les
+ *              (dossier mu-plugins/, hors de toute archive de distribution ;
+ *              docker-compose.prod.yml le monte encore, cf. SEC-05). Les
  *              vérifications de mises à jour de WordPress, des extensions
  *              et des thèmes interrogent wordpress.org au premier écran
  *              d'administration : sur un réseau de CI lent, ces appels

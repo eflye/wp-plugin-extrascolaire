@@ -2,8 +2,8 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * Commande fournisseur hebdomadaire : nombre de repas de cantine par
- * classe, poussée par e-mail au prestataire sur action manuelle de
+ * Commande fournisseur hebdomadaire : nombre de repas de cantine pour
+ * l'établissement, poussée par e-mail au prestataire sur action manuelle de
  * l'admin — jamais automatique, jamais de cron (même principe que
  * Psc_Menus). Chaque envoi archive un instantané figé (comptage et
  * e-mail effectivement envoyés) : l'historique doit rester exact même si

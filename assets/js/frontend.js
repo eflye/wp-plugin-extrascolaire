@@ -9,8 +9,6 @@
     var messageFor = portail.messageFor;
     var post = portail.post;
 
-    /* ---------- Cases à cocher ---------- */
-
     function cellNotice(cb, message) {
         portail.notice(cb, message, { within: 'td', testid: 'toggle-error' });
     }
@@ -60,8 +58,6 @@
             });
         });
     }
-
-    /* ---------- Boutons "Tout" par colonne de service ---------- */
 
     function btnNotice(btn, message) {
         portail.notice(btn, message, { within: 'th', testid: 'tout-error' });
@@ -142,8 +138,6 @@
                     if (!appliedSet[d]) targets[d].checked = previousChecked[d];
                 });
 
-                // L'état complet du mois (cases explicites, verrous) est
-                // réaligné sur la réponse du serveur.
                 applyServerState(res.data && res.data.state);
                 window.PSC_DATA_STALE = true;
             } else {
@@ -279,7 +273,6 @@
                 return;
             }
 
-            // Erreur : annuler le changement d'UI
             cb.checked = !willBeChecked;
             restoreSiblings();
             if (table) recomputeToutButtonsIn(table);

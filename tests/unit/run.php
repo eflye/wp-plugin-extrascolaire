@@ -3,25 +3,15 @@
  * Tests unitaires des helpers purs — SANS WordPress.
  *
  * Pas de harnais PHPUnit dans ce projet (Playwright seul pour les tests
- * E2E, verify-*.php pour la logique en conditions WP-CLI) : ceux-ci
- * jouent le rôle du test unitaire classique sur les trois seuls fichiers
- * qui n'ont besoin de rien d'autre qu'eux-mêmes :
- *
- *   - includes/helpers/banking.php : validation IBAN (mod-97) et BIC,
- *     masquage, référence de mandat ;
- *   - includes/helpers/crypto.php : chiffrement au repos
- *     (encrypt/decrypt, préfixe "psc1:", idempotence, altération
- *     détectée) et empreinte de jeton ;
- *   - includes/helpers/request.php : validation téléphone (français,
- *     indicatif +33/00 33), code postal (5 chiffres) et dates de
- *     naissance (enfant ≥ 3 ans au 1er septembre, adulte ≥ 18 ans,
- *     jamais dans le futur).
+ * E2E, verify-*.php pour la logique en conditions WP-CLI) : ce fichier
+ * joue le rôle du test unitaire classique sur les helpers et classes qui
+ * se chargent sans WordPress.
  *
  * WordPress n'est PAS amorcé : ABSPATH est posé pour passer les
  * garde-fous, PSC_ENCRYPTION_KEY rend la clé de chiffrement
- * déterministe, et wp_salt() — l'unique fonction WordPress encore
- * utilisée par ces helpers (hash du jeton) — est un stub de trois
- * lignes. Aucune autre dépendance.
+ * déterministe, et les quelques fonctions WordPress encore appelées
+ * (wp_salt(), __(), get_option()…) sont bouchonnées au plus près de leur
+ * premier usage. Tout bouchon ajouté ici doit rester minimal.
  *
  * Branché dans lint.yml sur la matrice PHP 7.4 → 8.3 : les chemins de
  * chiffrement varient selon la build de PHP (sodium, openssl, repli) —
@@ -119,10 +109,7 @@ $assert = function ($label, $actual, $expected) use (&$failures, &$checks) {
     }
 };
 
-/* ---------------------------------------------------------------- */
-/* crypto.php — chiffrement au repos                                  */
-/* ---------------------------------------------------------------- */
-
+// crypto.php — chiffrement au repos
 $iban_sepa = 'FR7630006000011234567890189';
 
 $assert('encrypt : chaîne vide inchangée', psc_encrypt(''), '');
@@ -156,10 +143,7 @@ $assert('hash_token : 64 caractères hexadécimaux', (bool) preg_match('/^[0-9a-
 $assert('hash_token : déterministe', psc_hash_token('jeton-connexion'), psc_hash_token('jeton-connexion'));
 $assert('hash_token : deux jetons, deux empreintes', psc_hash_token('jeton-connexion') !== psc_hash_token('autre-jeton'), true);
 
-/* ---------------------------------------------------------------- */
-/* banking.php — IBAN / BIC                                           */
-/* ---------------------------------------------------------------- */
-
+// banking.php — IBAN / BIC
 $assert('IBAN : FR valide, espaces et bas de casse normalisés', psc_valid_iban('FR76 3000 6000 0112 3456 7890 189'), 'FR7630006000011234567890189');
 $assert('IBAN : DE valide', psc_valid_iban('DE89 3704 0044 0532 0130 00'), 'DE89370400440532013000');
 $assert('IBAN : GB valide', psc_valid_iban('GB82 WEST 1234 5698 7654 32'), 'GB82WEST12345698765432');
@@ -198,10 +182,7 @@ $assert(
 );
 $assert('lecture : enregistrement vide', psc_read_iban(false), '');
 
-/* ---------------------------------------------------------------- */
-/* request.php — téléphone, code postal, naissances                   */
-/* ---------------------------------------------------------------- */
-
+// request.php — téléphone, code postal, naissances
 $assert('téléphone : mobile collé', psc_valid_phone('0612345678'), '0612345678');
 $assert('téléphone : mobile espacé normalisé', psc_valid_phone('06 12 34 56 78'), '0612345678');
 $assert('téléphone : points et tirets', psc_valid_phone('06.12-34 56 78'), '0612345678');
@@ -318,14 +299,12 @@ $assert('fiche enfant : date absente (jamais effacée en silence)', psc_validate
 $assert('fiche enfant : date mal formée', psc_validate_child_identity('Léa', 'Martin', '15/03/2019'), 'child_incomplete');
 $assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa', 'Martin', date('Y-m-d', strtotime('+1 year'))), 'child_bad_birthdate');
 
-/* ---------------------------------------------------------------- */
-/* planning.php — résolution « rythme + exceptions » (Psc_Planning::is_declared) */
-/* ---------------------------------------------------------------- */
-/* Les règles PURES du modèle de déclaration (v4) — la partie WordPress
-   (lectures en base, verrous, migration) est couverte par
-   bin/verify-planning-migration.php et les specs E2E. Ici : la source de
-   vérité elle-même, qui arbitre facturation, listes intervenants et
-   effectifs cantine. */
+// planning.php — résolution « rythme + exceptions » (Psc_Planning::is_declared)
+/* Les règles PURES du modèle de déclaration — la partie WordPress
+   (lectures en base, verrous) est couverte par bin/verify-planning-states.php,
+   bin/verify-lock-clock.php et les specs E2E. Ici : la source de vérité
+   elle-même, qui arbitre facturation, listes intervenants et effectifs
+   cantine. */
 
 $forf = psc_forfait_code(); // 'FORF'
 
@@ -621,9 +600,7 @@ $assert('sortie : réinscrit à l’année suivante, déclaré de nouveau', psc_
 
 $assert('contrat : la table couvre les deux forfaits',count(array_filter(array_column($contrats, 'complete'))) >= 2 && in_array('FSR', array_column($contrats, 'complete'), true), true);
 
-/* ---------------------------------------------------------------- */
-/* planning.php — écritures d'une correction de la mairie (RES-01)    */
-/* ---------------------------------------------------------------- */
+// planning.php — écritures d'une correction de la mairie (RES-01)
 $psc_jour = function (array $coches, array $fermes = array()) {
     $out = array();
     foreach (array('GM', 'CANT', 'GS', 'MSR', 'FORF') as $s) {
@@ -651,9 +628,7 @@ $assert('correction : unité décochée sur un jour déjà au forfait, retrait �
 $assert('correction : case fermée ignorée',
     psc_correction_writes($psc_jour(array('GS'), array('GS')), $psc_soumis(array())), array());
 
-/* ---------------------------------------------------------------- */
-/* session.php — époques de session (révocation persistante, P1-05)   */
-/* ---------------------------------------------------------------- */
+// session.php — époques de session (révocation persistante, P1-05)
 $GLOBALS['psc_test_options'] = array();
 $assert('session : époque initiale à 0 pour un foyer inconnu', psc_session_epoch(42), 0);
 psc_bump_session_epoch(42);
@@ -667,9 +642,7 @@ psc_bump_session_epoch(42);
 $assert('session : les bumps du foyer A n\'affectent pas le foyer B', psc_session_epoch(43), 0);
 unset($GLOBALS['psc_test_options']);
 
-/* ---------------------------------------------------------------- */
-/* ods.php — classeur OpenDocument (export prélèvements SEPA)         */
-/* ---------------------------------------------------------------- */
+// ods.php — classeur OpenDocument (export prélèvements SEPA)
 $assert('ods : mimetype OpenDocument Spreadsheet', psc_ods_mimetype(), 'application/vnd.oasis.opendocument.spreadsheet');
 $assert('ods : manifeste liste content.xml', strpos(psc_ods_manifest_xml(), 'content.xml') !== false, true);
 
@@ -694,9 +667,7 @@ $xml_ctrl = psc_ods_content_xml('Feuille', array('H'), array(array("Dup\x01ont\x
 $psc_dom = new DOMDocument();
 $assert('ods : content.xml bien formé malgré une saisie de contrôle', @$psc_dom->loadXML($xml_ctrl), true);
 
-/* ---------------------------------------------------------------- */
-/* pdf.php — logos bornés (jamais sous le bloc d'adresse)             */
-/* ---------------------------------------------------------------- */
+// pdf.php — logos bornés (jamais sous le bloc d'adresse)
 // Texte des factures et mandats : ISO-8859-1, translittéré au besoin.
 $assert('pdf : accents en ISO-8859-1', psc_pdf_text('Écoles été'), "\xC9coles \xE9t\xE9");
 // Logo paysage : toute la largeur, hauteur proportionnelle.
@@ -736,9 +707,7 @@ $assert('répertoire : ignoré', psc_pdf_image_supported($psc_tmp), false);
 array_map('unlink', glob("$psc_tmp/*"));
 @rmdir($psc_tmp);
 
-/* ---------------------------------------------------------------- */
-/* audit.php — journal d'audit : rédaction et chaînage d'intégrité     */
-/* ---------------------------------------------------------------- */
+// audit.php — journal d'audit : rédaction et chaînage d'intégrité
 // Dépend de psc_mask_iban() (banking.php, déjà chargé ci-dessus).
 require __DIR__ . '/../../includes/helpers/audit.php';
 require __DIR__ . '/audit-redaction.php';
@@ -747,10 +716,7 @@ require __DIR__ . '/audit-redaction.php';
 $assert('psc_today_plus(7) : une semaine après psc_today()', psc_today_plus(7), gmdate('Y-m-d', strtotime(psc_today() . ' +7 days')));
 $assert('psc_today_plus(-1) : la veille', psc_today_plus(-1), gmdate('Y-m-d', strtotime(psc_today() . ' -1 day')));
 
-/* ---------------------------------------------------------------- */
-/* templates/*.php — tableaux RGAA (critères 5.4, 5.6, 5.7)           */
-/* ---------------------------------------------------------------- */
-
+// templates/*.php — tableaux RGAA (critères 5.4, 5.6, 5.7)
 // Contrôle statique, sans WordPress : chaque tableau de données porte une
 // légende (<caption>) en premier enfant, et chaque <th> déclare son scope.
 // Les form-table (mise en page des formulaires WP admin) sont dispensées
@@ -787,22 +753,13 @@ foreach ($psc_templates as $psc_tpl) {
     }
 }
 
-/* ---------------------------------------------------------------- */
-/* Codes de retour de l'espace famille : chacun a son message (FAM-02) */
-/* ---------------------------------------------------------------- */
-
+// Codes de retour de l'espace famille : chacun a son message (FAM-02)
 require __DIR__ . '/messages-portail.php';
 
-/* ---------------------------------------------------------------- */
-/* Destinataires des e-mails d'un foyer (COM-09)                      */
-/* ---------------------------------------------------------------- */
-
+// Destinataires des e-mails d'un foyer (COM-09)
 require __DIR__ . '/family-emails.php';
 
-/* ---------------------------------------------------------------- */
-/* PDF : marqueurs actifs cherchés hors des données des flux (SFI-01) */
-/* ---------------------------------------------------------------- */
-
+// PDF : marqueurs actifs cherchés hors des données des flux (SFI-01)
 require_once __DIR__ . '/../../includes/helpers/files.php';
 
 // Ligne CSV des exports (RED-13) : point-virgule, guillemets doublés, une
@@ -854,10 +811,7 @@ if (psc_pdf_declares_active_content($pdf_doc(array($catalog, $pdf_obj(3, ' /Filt
     $failures[] = 'psc_pdf_declares_active_content : flux aléatoire de 2 Mo refusé';
 }
 
-/* ---------------------------------------------------------------- */
-/* montants.php — montants lisibles au format des factures (RED-15)    */
-/* ---------------------------------------------------------------- */
-
+// montants.php — montants lisibles au format des factures (RED-15)
 // Mêmes cas que tests/unit/montants-browser.cjs : le portail écrit le
 // montant en PHP au chargement, puis en JS après chaque clic.
 $psc_montants = json_decode((string) file_get_contents(__DIR__ . '/montants-cases.json'), true);
@@ -866,10 +820,7 @@ foreach ($psc_montants['cases'] as $psc_case) {
     $assert('montants : ' . var_export($psc_case[0], true), psc_format_euros($psc_case[0]), $psc_case[1]);
 }
 
-/* ---------------------------------------------------------------- */
-/* Situation de paiement d'une facture (FAC-03, FAC-07, CPT-05)        */
-/* ---------------------------------------------------------------- */
-
+// Situation de paiement d'une facture (FAC-03, FAC-07, CPT-05)
 require_once __DIR__ . '/../../includes/class-psc-invoices.php';
 $pay = function (array $row) {
     return Psc_Invoices::payment_status((object) array_merge(array(
@@ -895,10 +846,7 @@ $psc_price_cell->setAccessible(true);
 $assert('PDF : montant au format des factures, en CP1252', $psc_price_cell->invoke(null, 1234.5), "1\xA0234,50\xA0\x80");
 $assert('PDF : petit montant', $psc_price_cell->invoke(null, '9.00'), "9,00\xA0\x80");
 
-/* ---------------------------------------------------------------- */
-/* FPDF — définitions de polices livrées (SLI-06)                     */
-/* ---------------------------------------------------------------- */
-
+// FPDF — définitions de polices livrées (SLI-06)
 // AddFont() charge famille + style + '.json' : chaque fichier doit porter
 // ce nom-là et se décoder, sinon SetFont() lève une exception.
 $psc_fonts = glob(__DIR__ . '/../../includes/fpdf/font/*.json');
@@ -909,10 +857,7 @@ foreach ($psc_fonts as $psc_font) {
     $assert(basename($psc_font) . ' : définition JSON avec un nom', is_array($psc_def) && !empty($psc_def['name']), true);
 }
 
-/* ---------------------------------------------------------------- */
-/* mu-plugins — garde d'accès direct en première instruction (SLI-07) */
-/* ---------------------------------------------------------------- */
-
+// mu-plugins — garde d'accès direct en première instruction (SLI-07)
 foreach (glob(__DIR__ . '/../../mu-plugins/*.php') as $psc_mu) {
     $psc_code = '';
     foreach (token_get_all((string) file_get_contents($psc_mu)) as $psc_tok) {
@@ -923,10 +868,7 @@ foreach (glob(__DIR__ . '/../../mu-plugins/*.php') as $psc_mu) {
     $assert('mu-plugins/' . basename($psc_mu) . ' : garde ABSPATH en tête', strpos($psc_code, "if(!defined('ABSPATH'))exit;") === 0, true);
 }
 
-/* ---------------------------------------------------------------- */
-/* Paquet — chaque dossier livré porte un index.php (SLI-11)          */
-/* ---------------------------------------------------------------- */
-
+// Paquet — chaque dossier livré porte un index.php (SLI-11)
 // Mêmes dossiers que le cp de release.yml : sur un serveur qui liste les
 // répertoires, un index.php vide évite d'exposer les noms de fichiers.
 $psc_root = realpath(__DIR__ . '/../..');
@@ -942,18 +884,12 @@ foreach ($psc_shipped as $psc_dir) {
     $assert('index.php présent : ' . (substr($psc_dir, strlen($psc_root)) ?: '/'), is_file($psc_dir . '/index.php'), true);
 }
 
-/* ---------------------------------------------------------------- */
-/* uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)  */
-/* ---------------------------------------------------------------- */
-
+// uninstall.php — l'emplacement privé par défaut est purgé (SDO-12)
 preg_match('~\$dir = (dirname\(rtrim\(ABSPATH[^;]*\)) \. \'/psc-private\';~', (string) file_get_contents(__DIR__ . '/../../includes/helpers/files.php'), $psc_default_dir);
 $assert('désinstallation : emplacement privé par défaut repéré dans psc_private_dir()', isset($psc_default_dir[1]), true);
 $assert('désinstallation : emplacement privé par défaut parmi les cibles', isset($psc_default_dir[1]) && strpos((string) file_get_contents(__DIR__ . '/../../uninstall.php'), $psc_default_dir[1] . " . '/psc-private',") !== false, true);
 
-/* ---------------------------------------------------------------- */
-/* core.php — confirmation dans un attribut onclick (SIN-01)          */
-/* ---------------------------------------------------------------- */
-
+// core.php — confirmation dans un attribut onclick (SIN-01)
 require_once __DIR__ . '/../../includes/helpers/core.php';
 
 $psc_onclick = psc_confirm_onclick("Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
@@ -962,10 +898,7 @@ $assert('confirm onclick : aucun caractère réinterprétable dans la chaîne', 
 $assert('confirm onclick : message restitué tel quel', json_decode(substr($psc_onclick, strlen('return confirm('), -2)), "Retirer &#92;'+alert(1));// <b>\"x\"</b> ?");
 $assert('confirm onclick : UTF-8 invalide sans erreur', strpos(psc_confirm_onclick("Andr\xC3"), 'return confirm("Andr') === 0, true);
 
-/* ---------------------------------------------------------------- */
-/* Année de rentrée d'une date — une seule règle (COH-11)            */
-/* ---------------------------------------------------------------- */
-
+// Année de rentrée d'une date — une seule règle (COH-11)
 // Août appartient à l'année qui commence : même seuil pour la clé d'une
 // année et l'année de rentrée courante (psc_rentree_year() s'y fie).
 require_once __DIR__ . '/../../includes/class-psc-school-year.php';
@@ -981,10 +914,7 @@ foreach (array(
     $assert("rentrée du $psc_d", Psc_School_Year::rentree_year($psc_d), $psc_y);
 }
 
-/* ---------------------------------------------------------------- */
-/* Écran des intervenants — durée de vie d'une session (SAU-10)       */
-/* ---------------------------------------------------------------- */
-
+// Écran des intervenants — durée de vie d'une session (SAU-10)
 require_once __DIR__ . '/../../includes/class-psc-sidscm.php';
 
 $psc_now = 1765000000;
@@ -1003,10 +933,7 @@ $assert('intervenants : homonymes complets numérotés, sans le nom complet', Ps
 $assert('intervenants : homonymes complets parmi d’autres', Psc_Sidscm::short_names(array('a' => 'Marie Dupont', 'b' => 'Marie Dupont', 'c' => 'Marie Durand')), array('a' => 'Marie Dup.', 'b' => 'Marie Dup. (2)', 'c' => 'Marie Dur.'));
 $assert('intervenants : le nom complet n’apparaît jamais sans homonyme', Psc_Sidscm::short_names(array('x1' => 'Sophie Bernard', 'x2' => 'Paul Bernard')), array('x1' => 'Sophie B.', 'x2' => 'Paul B.'));
 
-/* ---------------------------------------------------------------- */
-/* after-response.php — e-mails repoussés après la réponse (SAU-02)   */
-/* ---------------------------------------------------------------- */
-
+// after-response.php — e-mails repoussés après la réponse (SAU-02)
 require_once __DIR__ . '/../../includes/helpers/after-response.php';
 
 $psc_trace = array();
@@ -1025,10 +952,7 @@ ini_set('error_log', (string) $psc_log);
 $assert('après réponse : file vidée', array(psc_after_response_pending(), psc_after_response_run()), array(0, 0));
 $assert('après réponse : rien à clore en ligne de commande', psc_finish_response(), 'cli');
 
-/* ---------------------------------------------------------------- */
-/* Feuilles CSS — accolades équilibrées                               */
-/* ---------------------------------------------------------------- */
-
+// Feuilles CSS — accolades équilibrées
 // Une accolade orpheline invalide en silence le sélecteur suivant (CSS-02) :
 // le navigateur l'absorbe sans erreur. Commentaires et chaînes neutralisés.
 $psc_sheets = array_merge(

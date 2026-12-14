@@ -31,6 +31,8 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
         $title = __('Menus de la cantine par e-mail', 'periscolaire-registration');
         $portal = '<p><a href="' . esc_url(add_query_arg('psc_tab', 'profil', Psc_Mailer::form_page_url())) . '">' . esc_html__('Aller à « Mon profil » dans l’espace famille', 'periscolaire-registration') . '</a></p>';
 
+        // Page publique, sans session : le plafond par adresse freine
+        // l'essai de jetons en série.
         if (!psc_rate_limit_by_ip('menu_unsub_', 30, HOUR_IN_SECONDS)) {
             self::unsubscribe_page($title, '<p>' . esc_html__('Trop de tentatives. Réessayez plus tard.', 'periscolaire-registration') . '</p>', 429);
         }
@@ -111,7 +113,7 @@ class Psc_Frontend_Menus extends Psc_Frontend_Base {
     /**
      * Libellé "Semaine du 8 au 12 juin 2026" (jours d'école réels,
      * lundi à vendredi) — distinct du format du widget public (une seule
-     * date), copie exacte de la formulation du handoff.
+     * date).
      */
     public static function week_range_label($monday) {
         $friday = gmdate('Y-m-d', strtotime($monday . ' +4 days'));

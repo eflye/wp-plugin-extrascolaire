@@ -86,9 +86,8 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
             ));
         }
 
-        // Alerte mairie : à l'enregistrement d'un signal minimal
-        // (nouveau ou modifié), notifier le service périscolaire pour
-        // déclencher la prise de contact. Sans ce déclencheur, la
+        // Alerte mairie quand le signalement vient d'être coché (pas à
+        // chaque enregistrement), pour déclencher la prise de contact. Sans ce déclencheur, la
         // promesse faite au parent ("la mairie vous contactera") n'est
         // tenue par personne.
         if ($food_signal && !$previous_signal) {

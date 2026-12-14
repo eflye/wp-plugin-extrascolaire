@@ -33,13 +33,7 @@ import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
 
-/**
- * Page portant le formulaire, lue dans le résultat du peuplement : c'est
- * l'extension elle-même qui la résout, la même que celle de ses liens de
- * connexion. Un ?page_id= codé en dur ne valait que pour l'installation de
- * développement où ce numéro avait été relevé — sur un site fraîchement
- * installé la page en porte un autre, et le scénario ouvrait une page vide.
- */
+/** Page portant le formulaire (cf. readFormPageUrl()). */
 const appPage = () => readFormPageUrl();
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 
@@ -320,7 +314,7 @@ test('passage d\'année — admin prépare, corrige et confirme', async ({ page 
   const axeErreur = await new AxeBuilder({ page }).include('.wrap.psc-admin').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(axeErreur.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
 
-  // Correction manuelle : la mairie sait que Camille redouble, CE2 plutôt
+  // Correction manuelle : la mairie sait que Camille saute une classe, CE2 plutôt
   // que le CE1 confirmé ; elle inscrit Tom en CM1 et n'inscrit pas Léa.
   await camilleRow.getByTestId(`promotion-classe-select-${data.camille_id}`).selectOption('CE2');
   await tomAfterError.selectOption('CM1');

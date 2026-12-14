@@ -96,6 +96,8 @@ function psc_retention_policies() {
         'planning_attendance' => array('label' => __('Planning et présences', 'periscolaire-registration'), 'enabled' => false, 'days' => null, 'hook' => null, 'reason' => $with_child),
         'pickup_persons'      => array('label' => __('Personnes autorisées et historique', 'periscolaire-registration'), 'enabled' => false, 'days' => null, 'hook' => null, 'reason' => $with_child),
         'allergies'           => array('label' => __('Allergies et régimes', 'periscolaire-registration'), 'enabled' => false, 'days' => null, 'hook' => null, 'reason' => $with_child),
+        // 'days' n'est pas lu pour cette catégorie (ni pour login_tokens) :
+        // l'échéance est une date ou une expiration, affichée par 'duration'.
         'private_files'       => array(
             'label' => __('Justificatifs d’assurance', 'periscolaire-registration'),
             'enabled' => true, 'days' => 1, 'hook' => 'psc_purge_departed_children',

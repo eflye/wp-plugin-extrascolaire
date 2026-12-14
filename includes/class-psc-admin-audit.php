@@ -2,10 +2,10 @@
 if (!defined('ABSPATH')) exit;
 
 /**
- * Écran de consultation du journal d'audit — réservé à psc_view_audit
- * (administrateurs seulement, cf. Psc_Installer::sync_roles()) : le
- * journal agrège l'activité de toutes les familles et de tous les
- * agents, une capacité plus large que psc_manage_periscolaire.
+ * Écran de consultation du journal d'audit — réservé à l'habilitation
+ * dédiée psc_view_audit, donnée par défaut aux administrateurs et
+ * attribuable agent par agent sur le profil : le journal agrège
+ * l'activité de toutes les familles et de tous les agents.
  */
 class Psc_Admin_Audit extends Psc_Admin_Base {
     const PER_PAGE = 50;
@@ -300,6 +300,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
         ));
     }
 
+    /** Freine l'extraction répétée d'un journal qui contient des données personnelles. */
     private static function guard_export_rate_limit() {
         if (!psc_rate_limit('audit_export_' . get_current_user_id(), 5, HOUR_IN_SECONDS)) {
             wp_die(
@@ -348,7 +349,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
         if ($count > self::ODS_MAX_ROWS) {
             wp_die(
                 esc_html(sprintf(
-                    /* translators: %d: maximum number of rows for the ODS export */
+                    /* translators: 1: nombre de lignes demandé, 2: nombre maximal de lignes de l'export ODS */
                     __('Trop de lignes (%1$d) pour un export ODS, limité à %2$d pour préserver la mémoire du serveur. Réduisez la période filtrée ou utilisez l’export CSV, qui n’a pas cette limite.', 'periscolaire-registration'),
                     $count,
                     self::ODS_MAX_ROWS

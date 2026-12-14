@@ -17,8 +17,6 @@
         };
     }
 
-    /* ---------- Stepper "Première inscription" ---------- */
-
     function initWizard() {
         var wizard = document.getElementById('psc-wizard');
         if (!wizard) return;
@@ -58,7 +56,7 @@
         // Ne bloque "Suivant"/un saut de cercle que si l'étape quittée est
         // réellement invalide — mêmes règles que le serveur rejetterait de
         // toute façon (email requis, IBAN/BIC requis seulement si SEPA
-        // choisi, etc.), cf. handoff.
+        // choisi, etc.).
         function stepIsValid(index) {
             var fields = steps[index].querySelectorAll('input, select, textarea');
             for (var i = 0; i < fields.length; i++) {
@@ -109,8 +107,7 @@
 
         // Dégradation propre : sans JS, aucune étape n'est masquée (règle
         // CSS .psc-wizard[data-js-ready] .psc-wizard-step:not(.is-active))
-        // et le formulaire reste utilisable d'une seule traite comme avant
-        // cette refonte.
+        // et le formulaire reste utilisable d'une seule traite.
         wizard.setAttribute('data-js-ready', '1');
         render();
 
@@ -122,8 +119,6 @@
             wizard.scrollIntoView({ block: 'start' });
         }
     }
-
-    /* ---------- Mode de paiement (remplace les radios par des cartes) ---------- */
 
     function initPaymentCards() {
         var autreCard = document.getElementById('psc-pm-autre-card');
@@ -172,8 +167,6 @@
             syncAddress();
         }
     }
-
-    /* ---------- Ajout / suppression d'un enfant ---------- */
 
     function initChildren() {
         var list   = document.getElementById('psc-children-list');
@@ -238,8 +231,6 @@
             row.querySelector('input[type="text"]').focus();
         });
     }
-
-    /* ---------- Autocomplétion d'adresse (Base Adresse Nationale) ---------- */
 
     // L'API BAN est appelée directement par le navigateur de la famille :
     // rien ne transite par le serveur WordPress (aucune adresse ne lui est
@@ -474,8 +465,6 @@
 
         setMode('auto');
     }
-
-    /* ---------- Second parent (facultatif, étape "Coordonnées") ---------- */
 
     function initSecondParent() {
         var addBtn    = document.getElementById('psc-add-second-parent');
