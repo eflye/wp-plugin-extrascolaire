@@ -119,9 +119,9 @@ class Psc_Retention {
     }
 
     /**
-     * Tâche quotidienne : enfants sortis, puis foyers sans enfant — un foyer
-     * vidé de son dernier enfant suit la même horloge, à partir de sa
-     * dernière activité (RGPD-01).
+     * Tâche quotidienne. Les enfants sortis passent avant les foyers sans
+     * enfant : un foyer vidé de son dernier enfant suit la même horloge, à
+     * partir de sa dernière activité (RGPD-01).
      */
     public static function handle_purge_cron() {
         self::purge_departed_children();
