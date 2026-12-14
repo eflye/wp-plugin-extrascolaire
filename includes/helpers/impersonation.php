@@ -4,9 +4,10 @@ if (!defined('ABSPATH')) exit;
 /**
  * Politique exhaustive des points d'entrée publics du portail famille.
  *
- * Ce registre central rend explicite ce qu'une future consultation en
- * lecture seule pourra laisser passer. Toute nouvelle action publique devra
- * être classée ici avant d'être accessible pendant une consultation.
+ * Ce registre central dit ce que la consultation en lecture seule laisse
+ * passer : Psc_Impersonation::guard_read_only() et blocks_portal_action()
+ * le lisent. Toute nouvelle action publique doit être classée ici pour
+ * être accessible pendant une consultation.
  *
  * @return array<string,string> Action sans préfixe de hook => politique.
  */
@@ -53,8 +54,9 @@ function psc_impersonation_action_policy() {
         'psc_submit_request'                     => 'ecriture',
         'psc_cancel_email_change'                => 'ecriture',
         'psc_message_ack'                        => 'ecriture',
-        // Cas spécial : la garde future terminera la consultation sans
-        // toucher à une éventuelle session famille du même navigateur.
+        // Cas spécial : guard_read_only() le laisse passer, le handler
+        // termine la consultation sans toucher à une éventuelle session
+        // famille du même navigateur.
         'psc_logout'                             => 'ecriture',
 
         // Profil, enfants, documents et habilitations du foyer.
