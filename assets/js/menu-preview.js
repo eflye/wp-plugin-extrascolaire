@@ -3,6 +3,9 @@
     var PSC_MENU = window.PSC_MENU;
     var rules = PSC_MENU.rules;
     // Expressions et mots-clés fournis par Psc_Menus::label_rules(), aucune règle dupliquée ici.
+    // Retire les accents pour comparer les mots-clés #… : NFD isole les
+    // diacritiques, que la classe (U+0300 à U+036F, caractères combinants
+    // écrits tels quels, souvent invisibles à l'écran) supprime.
     function tagKey(word) {
         return word.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     }

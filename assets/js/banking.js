@@ -13,6 +13,7 @@
         var rules = window.PSC_BANK;
         if (key < 2 || key > 98 || !rules || !rules.patterns[country]) return false;
         if (!(new RegExp('^' + country + rules.patterns[country] + '$')).test(iban)) return false;
+        // ISO 13616 : quatre premiers caractères en fin, lettres en nombres (A = 10 … Z = 35).
         var numeric = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, function (letter) {
             return String(letter.charCodeAt(0) - 55);
         });
@@ -32,6 +33,8 @@
         return !!(rules && rules.sepa && rules.sepa.indexOf(country) !== -1);
     }
 
+    // Clé RIB : 97 - ((89 × banque + 15 × guichet + 3 × compte) mod 97),
+    // lettres du compte converties A-I = 1-9, J-R = 1-9, S-Z = 2-9.
     function validFrenchRib(iban) {
         var account = iban.slice(14, 25).replace(/[A-Z]/g, function (letter) {
             return '12345678912345678923456789'.charAt(letter.charCodeAt(0) - 65);
