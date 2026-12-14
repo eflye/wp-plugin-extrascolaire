@@ -19,15 +19,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
     }
 
     /**
-     * Réglages fournisseur (réorganisation du menu, §6) : action dédiée,
-     * distincte de Psc_Admin_Config::handle_save_settings(). Ce champ
-     * vivait dans le même <form> géant que tous les autres réglages ; le
-     * déplacer vers l'onglet Réglages de cette page sans lui donner sa
-     * propre action aurait signifié soit soumettre à nouveau les ~30
-     * autres champs à l'aveugle (impossible depuis cette page), soit les
-     * voir réinitialisés à vide au premier enregistrement (isset($_POST[...])
-     * absent => valeur par défaut). Le nom de l'option et sa validation ne
-     * changent pas.
+     * Réglages fournisseur : action dédiée, distincte de
+     * Psc_Admin_Config::handle_save_settings(), qui réinitialiserait à
+     * leur valeur par défaut tous les réglages absents du formulaire.
      */
     public static function handle_save_supplier_settings() {
         self::guard('psc_save_supplier_settings');
@@ -223,7 +217,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
     /**
      * Annulation de la cantine pour une classe entière un jour donné
      * (sortie scolaire...). Même logique avertissement -> confirmation
-     * que Psc_Admin::handle_close_school_day() : rien n'est supprimé au
+     * que Psc_Admin_School_Years::handle_close_school_day() : rien n'est supprimé au
      * premier passage si des inscriptions existent, l'admin doit
      * confirmer explicitement après avoir vu qui est concerné.
      */
@@ -273,10 +267,9 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
     }
 
     /**
-     * « Commande fournisseur » réunit désormais deux onglets (réorganisation
-     * du menu, §6) : ?tab=commande (défaut, écran inchangé de préparation /
-     * envoi) et ?tab=reglages (destinataire de la commande, déplacé
-     * depuis Réglages — cf. handle_save_supplier_settings()).
+     * « Commande fournisseur » réunit deux onglets : ?tab=commande (défaut,
+     * préparation et envoi) et ?tab=reglages (destinataire de la commande,
+     * cf. handle_save_supplier_settings()).
      */
     public static function page_supplier_orders() {
         if (!current_user_can('psc_manage_presence')) wp_die(esc_html__('Accès refusé.', 'periscolaire-registration'), '', array('response' => 403));
