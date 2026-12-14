@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) exit;
  * en hébergement mutualisé, où seul uploads/ l'est) — dans ce cas la
  * protection repose sur les fichiers .htaccess/web.config posés par
  * psc_ensure_private_dir(), et l'écran d'administration vérifie que le
- * dossier est bien injoignable (cf. Psc_Admin::private_dir_exposed()).
+ * dossier est bien injoignable (cf. Psc_Admin::notice_private_dir_exposed()).
  *
  * Les chemins stockés en base restent relatifs à ce répertoire ("periscolaire/…"),
  * ce qui rend le déplacement transparent pour les données existantes.
@@ -419,23 +419,20 @@ function psc_validate_document_file($path, $name, $max_size) {
  *
  * Documents de mineurs ou données financières : la contrepartie du
  * contrôle d'accès est la traçabilité — savoir qui a consulté quoi et
- * quand. Les deux seuls points de service du répertoire privé
- * (Psc_Assurances::stream(), Psc_Invoices::download()) journalisent ici,
- * et pas à chaque site d'appel : toute voie de lecture ajoutée plus tard
- * sera vue de ce point, ou n'existera pas.
+ * quand. Tout contrôleur qui sert un fichier du répertoire privé
+ * (justificatifs, factures, exports, pièces jointes, règlements)
+ * journalise ici.
  *
- * Route vers le journal d'audit unifié (Psc_Audit, catégorie documents) —
- * qui identifie déjà l'agent, la famille ou la consultation en cours plus
- * précisément que le "qui" texte libre d'origine. L'écriture directe dans
- * journal-acces.log n'est plus faite ici : Psc_Audit::log() y bascule
- * elle-même, au même format, si l'insertion en base échoue (cf. sa
- * documentation) — un seul repli à maintenir, pas deux.
+ * Route vers le journal d'audit unifié (Psc_Audit, catégorie documents),
+ * qui identifie l'agent, la famille ou la consultation en cours. Le repli
+ * sur journal-acces.log, si l'insertion en base échoue, est assuré par
+ * Psc_Audit::log() lui-même.
  *
  * Le contexte rattache la ligne à son foyer, à son enfant et à son objet :
  * sans lui, le téléchargement n'apparaît pas dans le journal filtré d'une
  * famille ou d'un enfant, ni dans le périmètre de leur effacement.
  *
- * @param string $kind     Nature du document (« assurance », « facture », « factures », « prelevements », « conversation_attachment »).
+ * @param string $kind     Nature du document (« assurance », « facture », « factures », « prelevements », « conversation_attachment », « reglement »).
  * @param string $rel_path Chemin relatif stocké en base.
  * @param array  $context  famille_id, enfant_id, objet_id, resume, meta (fusionné), tous facultatifs.
  */
