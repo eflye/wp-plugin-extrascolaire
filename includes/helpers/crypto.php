@@ -167,6 +167,7 @@ function psc_decrypt_raw($raw, $key) {
         }
     }
 
+    // Format OpenSSL : IV (12 octets) | étiquette GCM (16) | chiffré.
     if (function_exists('openssl_decrypt') && strlen($raw) > 28) {
         $plain = openssl_decrypt(
             substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA,
