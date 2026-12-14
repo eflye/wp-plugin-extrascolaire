@@ -53,9 +53,8 @@ function psc_admin_notice_map($map, $msg, $testid = '') {
 
 /**
  * Barre d'onglets WordPress native (nav-tab-wrapper / nav-tab /
- * nav-tab-active), pour une page qui réunit plusieurs écrans historiques
- * sous un même slug + paramètre ?tab= (cf. réorganisation du menu :
- * Année scolaire, Commande fournisseur — §5/§6).
+ * nav-tab-active), pour une page qui réunit plusieurs écrans sous un même
+ * slug + paramètre ?tab= (ex. Année scolaire, Commande fournisseur).
  *
  * @param string $page    Slug de la page admin (add_query_arg 'page').
  * @param array  $tabs    Carte tab_key => libellé, dans l'ordre d'affichage.

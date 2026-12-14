@@ -44,8 +44,8 @@ function psc_billing_org_name() {
 
 /**
  * Suggestions de lien avec l'enfant pour la liste déroulante (<datalist>)
- * du champ "lien" — champ libre malgré tout : psc_pickup_lien_options()
- * n'est qu'une aide à la saisie, jamais une validation côté serveur.
+ * du champ "lien" — champ libre malgré tout : cette liste n'est qu'une
+ * aide à la saisie, jamais une validation côté serveur.
  */
 function psc_pickup_lien_suggestions() {
     return array(
@@ -125,8 +125,7 @@ function psc_conversations_telephone_urgence() {
 
 /**
  * Phrase affichée en tête de « Mes échanges » et en sous-titre du
- * formulaire « Écrire à la mairie » — un seul texte pour les deux écrans
- * (cf. tâche de refonte messagerie, §4.2 et §6.1).
+ * formulaire « Écrire à la mairie » — un seul texte pour les deux écrans.
  */
 function psc_conversations_delai_note() {
     $delai = psc_conversations_delai_heures();

@@ -17,9 +17,8 @@ class Psc_School_Calendar {
      * is_closed() est la lecture la plus chaude du plugin : chaque
      * psc_is_school_day() y passe, psc_open_days() l'appelle pour chaque
      * jour de la semaine visée, et psc_next_open_week() balaye les
-     * semaines une par une — l'écran calendrier v2 documente déjà ce
-     * coût par date (cf. classify_closed_day(), qui pré-charge sa propre
-     * grille pour la même raison). L'état d'un jour ne peut pas changer
+     * semaines une par une (preload_closed() remplit ce cache en une
+     * requête pour une plage de dates). L'état d'un jour ne peut pas changer
      * au fil d'une même requête sauf écriture explicite, qui vide le
      * cache (flush_closed_cache()).
      */
@@ -31,7 +30,6 @@ class Psc_School_Calendar {
         return $custom !== '' ? $custom : self::ICS_URL;
     }
 
-    /** Tous les jours enregistrés (fermés ou réouverts manuellement), triés. */
     public static function all() {
         global $wpdb;
         return $wpdb->get_results('SELECT * FROM ' . psc_table('school_calendar') . ' ORDER BY jour_date');
@@ -604,10 +602,6 @@ class Psc_School_Calendar {
         return $candidates;
     }
 
-    /* ------------------------------------------------------------------
-     * Bascule manuelle d'un jour (formation des enseignants, correction…)
-     * ------------------------------------------------------------------ */
-
     /**
      * Familles ayant une déclaration effective à cette date — utilisé pour
      * avertir l'admin avant une fermeture manuelle et notifier les familles.
@@ -822,7 +816,9 @@ class Psc_School_Calendar {
         global $wpdb;
         self::prune_closures();
         // Compteur atomique : deux fermetures simultanées n'obtiennent
-        // jamais le même identifiant.
+        // jamais le même identifiant. MySQL compte 1 ligne pour une
+        // insertion (premier identifiant, 1) et 2 pour une mise à jour,
+        // dont LAST_INSERT_ID(expr) alimente alors insert_id.
         $wpdb->query($wpdb->prepare(
             "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'no')
              ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID(option_value + 1)",
@@ -835,13 +831,11 @@ class Psc_School_Calendar {
         return add_option('psc_fermeture_' . $id, $data, '', 'no') ? $id : 0;
     }
 
-    /** Fermeture à notifier, ou null si inconnue ou purgée. */
     public static function get_closure($id) {
         $data = get_option('psc_fermeture_' . (int) $id, null);
         return is_array($data) ? $data : null;
     }
 
-    /** Purge des fermetures notifiées depuis plus de FERMETURE_TTL. */
     private static function prune_closures() {
         global $wpdb;
         $names = $wpdb->get_col($wpdb->prepare(
@@ -989,13 +983,6 @@ class Psc_School_Calendar {
         }
     }
 
-    /* ------------------------------------------------------------------
-     * Fermeture manuelle d'une seule prestation (garderie matin, cantine,
-     * garderie soir) pour un jour donné, indépendamment de la fermeture du
-     * jour entier — utilisée par le calendrier scolaire v2.
-     * ------------------------------------------------------------------ */
-
-
     /** Codes des prestations fermées ce jour-là (ex. ['GM']). */
     public static function closed_services_for_date($date_str) {
         global $wpdb;
@@ -1037,14 +1024,14 @@ class Psc_School_Calendar {
      * indépendamment du reste de la journée : enregistre la fermeture
      * (service_closures) et notifie les familles concernées.
      *
-     * Le planning étant calculé, il n'y a plus rien à supprimer ni à
-     * convertir en base : Psc_Planning::is_declared() retourne false pour la
+     * Aucune déclaration n'est supprimée ni convertie en base :
+     * Psc_Planning::is_declared() retourne false pour la
      * prestation fermée, et un forfait qui perd une de ses composantes
      * n'est jamais facturé « moins un service » — il retombe de lui-même
      * sur les prestations restantes (la règle de facturation compte les
      * prestations élémentaires déclarées du jour quand le forfait n'est
      * plus réalisable). Les familles au forfait reçoivent l'e-mail de
-     * déclassement ci-dessous, inchangé.
+     * déclassement.
      */
     public static function close_service($date_str, $service, $label) {
         $date_str = psc_valid_date($date_str);

@@ -163,7 +163,10 @@ function psc_audit_action_registry() {
         'psc_sidscm_lock' => array(
             'action' => 'intervenant.verrouillage', 'categorie' => 'securite', 'niveau' => 'normal',
         ),
-        // Lecture de l'état du jour pour l'écran de pointage, rafraîchie en continu.
+        // Listes de la semaine, relues au déverrouillage et à chaque
+        // changement de semaine : l'ouverture de session est déjà tracée
+        // (psc_sidscm_unlock) ; les numéros des parents, plus sensibles,
+        // le sont à chaque consultation (psc_sidscm_contacts).
         'psc_sidscm_data' => array('niveau' => 'ignore'),
         'psc_sidscm_toggle' => array(
             'action' => 'presence.pointage', 'categorie' => 'presences', 'objet' => 'presence', 'niveau' => 'normal',
@@ -286,7 +289,7 @@ function psc_audit_action_registry() {
         'psc_send_supplier_order' => array(
             'action' => 'commande_fournisseur.envoi', 'categorie' => 'communication', 'objet' => 'commande_fournisseur', 'niveau' => 'normal',
         ),
-        // Relance des seuls envois en échec (Psc_Envois, depuis 5.22.0).
+        // Relance des seuls envois en échec (Psc_Envois).
         'psc_retry_menu' => array(
             'action' => 'menu.relance', 'categorie' => 'communication', 'objet' => 'menu', 'niveau' => 'normal',
         ),
@@ -344,7 +347,7 @@ function psc_audit_action_registry() {
         // Masque une bannière d'alerte admin : aucune donnée métier modifiée.
         'psc_dismiss_cancel_class_meals' => array('niveau' => 'ignore'),
 
-        /* ---------------- Calendrier v2 ---------------- */
+        /* ---------------- Calendrier ---------------- */
         // Aperçu en lecture seule avant confirmation : aucune écriture.
         'psc_cal_v2_preview_close_day' => array('niveau' => 'ignore'),
         'psc_cal_v2_preview_close_service' => array('niveau' => 'ignore'),
@@ -361,7 +364,7 @@ function psc_audit_action_registry() {
             'action' => 'calendrier.service_ouvert', 'categorie' => 'configuration', 'objet' => 'annee', 'niveau' => 'normal',
         ),
 
-        /* ---------------- Années scolaires ---------------- */
+        /* ---------------- Maintenance ---------------- */
         // Périscolaire › Maintenance (Psc_Admin_Maintenance). Le rechiffrement
         // est journalisé par Psc_Key_Rotation::run(), avec ses comptes.
         'psc_config_maintenance_sauvegarde' => array(
@@ -377,6 +380,8 @@ function psc_audit_action_registry() {
         'psc_config_maintenance_recette' => array(
             'action' => 'maintenance.recette', 'categorie' => 'configuration', 'objet' => 'reglage', 'niveau' => 'normal',
         ),
+
+        /* ---------------- Années scolaires ---------------- */
         'psc_add_school_year' => array(
             'action' => 'annee.creation', 'categorie' => 'configuration', 'objet' => 'annee', 'niveau' => 'normal',
         ),
@@ -500,9 +505,7 @@ function psc_audit_action_registry() {
         // Code distinct, même logique que psc_save_email_templates
         // ci-dessous : l'adresse du fournisseur n'a pas la sensibilité
         // d'un réglage bancaire/code d'accès (niveau normal, pas
-        // critique). Déplacé depuis Réglages vers Commande fournisseur >
-        // Réglages (réorganisation du menu, §6) — action dédiée créée à
-        // cette occasion, l'option elle-même ne change pas.
+        // critique).
         'psc_save_supplier_settings' => array(
             'action' => 'reglage.fournisseur', 'categorie' => 'configuration', 'objet' => 'reglage', 'niveau' => 'normal',
         ),
@@ -522,7 +525,7 @@ function psc_audit_action_registry() {
             'action' => 'reglage.modele_email', 'categorie' => 'configuration', 'objet' => 'reglage', 'niveau' => 'normal',
         ),
 
-        /* ---------------- Journal d'audit lui-même (étape 4) ---------------- */
+        /* ---------------- Journal d'audit lui-même ---------------- */
         'psc_audit_verify' => array(
             'action' => 'audit.verification', 'categorie' => 'securite', 'niveau' => 'normal',
         ),
@@ -818,9 +821,9 @@ function psc_audit_truncate_resume($resume) {
 
 /**
  * Résumé par défaut quand l'appelant n'en fournit pas (capture générique,
- * étape 3.1) : dérivé du code d'action lui-même, faute de contexte plus
- * riche. Les points d'appel sémantiques (étape 3.2) fournissent presque
- * toujours un résumé explicite plus utile.
+ * Psc_Audit::capture_generic()) : dérivé du code d'action lui-même, faute
+ * de contexte plus riche. Les points d'appel sémantiques fournissent
+ * presque toujours un résumé explicite plus utile.
  */
 function psc_audit_default_resume($action_code) {
     $parts = explode('.', (string) $action_code, 2);
@@ -830,7 +833,7 @@ function psc_audit_default_resume($action_code) {
 }
 
 /**
- * Libellé lisible d'un code d'action pour l'écran de consultation (étape 4) —
+ * Libellé lisible d'un code d'action pour l'écran de consultation —
  * même dérivation que le résumé par défaut : un code stable comme
  * « famille.suppression » n'a pas besoin d'une table de correspondance
  * distincte pour rester lisible, la dérivation suffit et ne peut pas

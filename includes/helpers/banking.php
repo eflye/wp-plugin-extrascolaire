@@ -59,6 +59,7 @@ function psc_valid_iban($iban) {
     // caractères de contrôle ou caractères invisibles pour « réparer » un IBAN.
     $iban = strtoupper(str_replace(array(' ', "\xc2\xa0", "\xe2\x80\xaf"), '', $iban));
     if (!preg_match('/\A[A-Z]{2}[0-9]{2}[A-Z0-9]+\z/', $iban)) return false;
+    // Clé ISO 13616 = 98 - (reste modulo 97) : 00, 01 et 99 sont impossibles.
     $key = (int) substr($iban, 2, 2);
     if ($key < 2 || $key > 98) return false;
     $rules = psc_banking_rules();
@@ -92,6 +93,8 @@ function psc_valid_french_rib($iban) {
     $account = strtr(substr($iban, 14, 11), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '12345678912345678923456789');
     $remainder = 0;
     foreach (str_split($account) as $digit) $remainder = ($remainder * 10 + (int) $digit) % 97;
+    // Banque (5) | guichet (5) | compte (11) | clé (2) doit être divisible
+    // par 97 ; 89, 15 et 3 valent 10^18, 10^13 et 10^2 modulo 97.
     $key = 97 - ((89 * (int) substr($iban, 4, 5) + 15 * (int) substr($iban, 9, 5) + 3 * $remainder) % 97);
     return $key === (int) substr($iban, 25, 2);
 }
@@ -169,8 +172,9 @@ function psc_read_iban($record) {
 /**
  * Référence unique de mandat (RUM), dérivée de l'id de la demande —
  * stable et unique sans écriture supplémentaire. Utilisée à la fois
- * pour le PDF envoyé à la soumission (Psc_Requests::handle_submit) et
- * pour le compte famille créé à l'approbation (Psc_Requests::handle_approve),
+ * pour le PDF envoyé à la soumission (Psc_Requests::submit_store_and_notify())
+ * et pour le compte famille créé à l'approbation
+ * (Psc_Requests::approve_parent_fields()),
  * afin qu'un même formulaire ait toujours la même RUM.
  */
 function psc_sepa_mandate_ref($request_id) {

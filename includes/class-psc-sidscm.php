@@ -7,18 +7,19 @@ if (!defined('ABSPATH')) exit;
  * qui est attendu aujourd'hui/cette semaine, par service, avec pointage
  * de présence réelle. Protégée par le registre serveur des intervenants
  * (psc_sidscm_intervenants) — pas d'authentification WordPress, mais un
- * code propre à chaque personne, révocable et expirant. Un jeton opaque éphémère est conservé uniquement
- * en mémoire JavaScript puis revérifié côté serveur à chaque appel AJAX.
+ * code propre à chaque personne, révocable et expirant. Un jeton opaque
+ * éphémère est conservé uniquement en mémoire JavaScript puis revérifié
+ * côté serveur à chaque appel AJAX.
  *
- * Les enfants attendus viennent des inscriptions réelles déjà
- * enregistrées (wp_psc_registrations) — aucune nouvelle saisie de
- * planning ici. Le pointage de présence est persisté dans une table
+ * Les enfants attendus viennent du planning calculé (psc_is_declared(),
+ * via Psc_Planning::declared_map()) — aucune saisie de planning ici.
+ * Le pointage de présence est persisté dans une table
  * dédiée (wp_psc_attendance), horodaté, à trois états (schéma 4.22.0) :
  * à pointer (aucune ligne ou present NULL), présent (1), absent (0). Un
  * enfant n'est plus présent par défaut : l'intervenant pointe chacun, ou
- * marque d'un geste « tous présents » ceux qui restent à pointer. Sur
- * l'onglet Garderie matin porte l'heure d'arrivée réelle (arrival_time),
- * et l'onglet Garderie soir l'heure de départ (departure_time) — une heure
+ * marque d'un geste « tous présents » ceux qui restent à pointer.
+ * L'onglet Garderie matin porte l'heure d'arrivée réelle (arrival_time),
+ * l'onglet Garderie soir l'heure de départ (departure_time) — une heure
  * n'est enregistrée que pour un enfant pointé présent.
  */
 class Psc_Sidscm {
@@ -239,8 +240,6 @@ class Psc_Sidscm {
             ),
         ));
     }
-
-    /* ---------------- Identités et code d'accès ---------------- */
 
     public static function intervenants() {
         $rows = get_option('psc_sidscm_intervenants', array());
@@ -631,8 +630,6 @@ class Psc_Sidscm {
         return true;
     }
 
-    /* ---------------- Cohérence jour/service ---------------- */
-
     /**
      * On ne pointe que ce que l'écran affiche (cohérence jour/service) :
      * un jour réellement en service cette semaine (l'écran ne propose que
@@ -757,7 +754,6 @@ class Psc_Sidscm {
         return null;
     }
 
-    /** Heure saisie valide (HH:MM, 00:00 à 23:59) ? */
     private static function valid_time($time) {
         return (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $time);
     }
@@ -816,12 +812,10 @@ class Psc_Sidscm {
         wp_send_json_success();
     }
 
-    /* ---------------- Données : semaine en cours ---------------- */
-
     /**
-     * Enfants attendus pour la semaine réellement en cours (lundi de
-     * aujourd'hui), tous services confondus — tout le filtrage jour/
-     * service/vue se fait ensuite côté client, comme le reste de
+     * Enfants attendus pour la semaine demandée (la semaine en cours par
+     * défaut, ou l'une des 8 suivantes), tous services confondus — tout
+     * le filtrage jour/service/vue se fait ensuite côté client, comme le reste de
      * l'interaction (bascule jour/semaine, onglets service) : un seul
      * aller-retour serveur pour charger la semaine, la présence se
      * pointe ensuite sans recharger la liste.
@@ -895,8 +889,9 @@ class Psc_Sidscm {
      * (bin/verify-query-budget.php). Nombre de requêtes indépendant du
      * nombre d'enfants.
      *
-     * Minimisation (RGPD-06) : le signalement d'allergie et le régime ne
-     * partent que pour un enfant attendu au créneau du midi cette semaine ; les personnes autorisées que pour un enfant attendu
+     * Minimisation (RGPD-06) : le signalement d'allergie (sans détail) et
+     * le régime ne partent que pour un enfant attendu au créneau du midi
+     * cette semaine ; les personnes autorisées que pour un enfant attendu
      * en garderie du soir, et seulement si $with_authorized (semaine en
      * cours).
      *
@@ -921,7 +916,7 @@ class Psc_Sidscm {
         $ph_date  = implode(',', array_fill(0, count($dates), '%s'));
 
         // Déclarations de la semaine en un lot : source de vérité unique
-        // (Psc_Planning::is_declared), jamais l'ancienne table.
+        // (Psc_Planning::is_declared).
         $declared = Psc_Planning::declared_map($child_ids, $dates);
 
         $t_att = psc_table('attendance');
@@ -958,9 +953,8 @@ class Psc_Sidscm {
             return !empty($declared[$child_id][$date][$service]);
         };
 
-        // Lectures groupées (P2-09) : classes en une requête, personnes
-        // autorisées en trois requêtes pour toute la semaine — elles
-        // étaient lues enfant par enfant.
+        // Lectures groupées : classes en une requête, personnes
+        // autorisées en trois requêtes pour toute la semaine.
         $classes = Psc_School_Years::classes_for($child_ids);
         $needs_authorized = array();
         $msr = psc_midi_sans_repas_code();
@@ -1051,8 +1045,6 @@ class Psc_Sidscm {
         return array('children' => $out_children, 'attendance' => $attendance, 'arrivals' => $arrivals, 'departures' => $departures);
     }
 
-    /* ---------------- Contact d'urgence ---------------- */
-
     /**
      * Numéros des parents d'un enfant, sur demande de l'intervenant
      * (décisions du 16/10/2026) : jamais dans la liste du jour, chargés au
@@ -1095,7 +1087,6 @@ class Psc_Sidscm {
         wp_send_json_success(array('child_id' => $child_id, 'contacts' => $contacts));
     }
 
-    /** L'enfant est-il attendu à au moins un service cette semaine (jours ouverts) ? */
     protected static function expected_this_week($child_id) {
         $dates = array_values(psc_open_days(psc_week_start(current_time('Y-m-d'))));
         if (!$dates) return false;
@@ -1141,8 +1132,6 @@ class Psc_Sidscm {
         }
         return $contacts;
     }
-
-    /* ---------------- Pointage de présence ---------------- */
 
     /**
      * Pointage à trois états d'un enfant × jour × service (schéma 4.22.0),
@@ -1222,8 +1211,6 @@ class Psc_Sidscm {
 
         wp_send_json_success(array('state' => $state, 'time' => $saved_time));
     }
-
-    /* ---------------- « Tous présents » ---------------- */
 
     /**
      * Marque présents, en un geste, les enfants attendus ce jour à ce
@@ -1351,8 +1338,6 @@ class Psc_Sidscm {
         $present = array_map('intval', (array) $present);
         return array_values(array_intersect($candidates, $present));
     }
-
-    /* ---------------- Heures d'arrivée et de départ ---------------- */
 
     /**
      * Heure d'arrivée (Garderie matin), saisie par l'intervenant sur cet
