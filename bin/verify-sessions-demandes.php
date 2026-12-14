@@ -6,8 +6,8 @@
  * interceptés (pre_wp_mail), les redirections et wp_die() sont capturés
  * pour lire la réponse sans terminer le processus.
  *
- * Origine : audit du 14/10/2026, lot 1.
- * Les références SEC-*, RGPD-*, PERF-*, PRA-* renvoient à AUDIT.md.
+ * Les références SEC-*, RGPD-*, PERF-*, PRA-* renvoient à
+ * docs/audits/2026-10-14-audit.md.
  *
  * Vérifie :
  *  - SEC-02 : identité de connexion de la session (titulaire, second

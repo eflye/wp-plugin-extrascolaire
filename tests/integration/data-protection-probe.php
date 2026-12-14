@@ -5,9 +5,8 @@
  * Sonde non destructive de la protection des données : réglages de
  * confidentialité normalisés, notice sans consentement global, rapport de
  * rétention structuré et simulation sans suppression, actions RGPD
- * classées dans le registre d'audit (contrats techniques P1-06 à P1-11).
- *
- * Origine : audit du 14/10/2026, suivi P1 (sonde résumée).
+ * classées dans le registre d'audit (contrats techniques P1-06 à P1-11,
+ * cf. docs/audits/2026-09-06-audit-protection-des-donnees.md).
  */
 if (!defined('ABSPATH')) exit('WordPress requis\n');
 

@@ -6,9 +6,8 @@
  * écriture en base ni sur disque. Il répond à une seule question : parmi
  * les exigences de protection des données (références P1-xx de l'audit),
  * quelles sont celles qu'un contrat technique tient aujourd'hui, et
- * lesquelles restent suspendues à une décision ou à un constat humain.
- *
- * Origine : audit du 14/10/2026, suivi P1 (relevé final).
+ * lesquelles restent suspendues à une décision ou à un constat humain
+ * (références : docs/audits/2026-09-06-audit-protection-des-donnees.md).
  *
  * Elle ne conclut donc PAS que le service est conforme : la moitié de la
  * liste ci-dessous n'est pas dans le pouvoir du code.

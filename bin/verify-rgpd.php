@@ -5,8 +5,7 @@
  * conservation, suppression des coordonnées bancaires ; plus le verrou de
  * chaînage du journal et deux lectures légères des messages.
  *
- * Origine : audit du 14/10/2026, lot 2.
- * Les références RGPD-*, SEC-*, PERF-* renvoient à AUDIT.md.
+ * Les références RGPD-*, SEC-*, PERF-* renvoient à docs/audits/2026-10-14-audit.md.
  *
  * Vérifie :
  *  - RGPD-04 : forget_child() et forget_family() neutralisent les lignes
