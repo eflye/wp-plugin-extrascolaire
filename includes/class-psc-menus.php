@@ -481,10 +481,6 @@ class Psc_Menus {
         )));
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Lien de désinscription des e-mails de menu                           */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Jeton du lien « Ne plus recevoir ces menus » : signature HMAC de la
      * famille et de son adresse, rien n'est stocké. Il n'ouvre aucune

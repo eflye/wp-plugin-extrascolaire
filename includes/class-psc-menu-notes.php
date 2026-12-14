@@ -55,10 +55,6 @@ class Psc_Menu_Notes {
         );
     }
 
-    /* ------------------------------------------------------------------ */
-    /* Lecture de la note                                                   */
-    /* ------------------------------------------------------------------ */
-
     /**
      * Jour de repas concerné : la date portée par le nom du fichier
      * (« Note d'info changement de menus 09-11-26.docx » → 2026-11-09). La
@@ -184,10 +180,6 @@ class Psc_Menu_Notes {
             'menu_envoye' => !empty($data['menu_envoye']),
         );
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Rapprochement avec le menu                                           */
-    /* ------------------------------------------------------------------ */
 
     /**
      * Menu visé par la note.
@@ -324,10 +316,6 @@ class Psc_Menu_Notes {
         }
         return $lines;
     }
-
-    /* ------------------------------------------------------------------ */
-    /* Décisions de la mairie                                               */
-    /* ------------------------------------------------------------------ */
 
     private static function modifiable($id) {
         $row = self::get($id);
