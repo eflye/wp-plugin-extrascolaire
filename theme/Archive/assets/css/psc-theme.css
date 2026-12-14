@@ -7,7 +7,6 @@
  * (--forest, --gold…) sont ceux de style.css, chargée sur toute page.
  */
 
-/* Connexion */
 .psc-login-form input[type="email"],
 .psc-add-child input[type="text"] {
   border: none; border-bottom: 1px solid var(--forest); border-radius: 0;
@@ -16,26 +15,21 @@
 .psc-login-form input[type="email"]:focus,
 .psc-add-child input[type="text"]:focus { border-bottom-color: var(--gold); }
 
-/* Notices / toasts */
 .psc-notice { border-radius: 0; }
 .psc-notice-ok { background: var(--paper); border-left: 3px solid var(--moss); color: var(--ink); }
 .psc-notice-err { background: #fbeaea; border-left: 3px solid #b32d2e; }
 .psc-toast { border-radius: 0; box-shadow: 0 8px 30px rgba(26,26,26,0.25); }
 
-/* Calendrier de déclaration */
 .psc-daylabel { color: var(--ink); }
 .psc-row-locked { background: var(--cream); }
 .psc-row-locked .psc-daylabel { color: var(--stone); }
 .psc-lock { color: var(--stone); }
 
-/* Badges */
 .psc-badge { background: var(--paper); color: var(--forest); border-radius: 0; text-transform: uppercase; font-size: 0.65em; letter-spacing: 0.05em; }
 
-/* Bloc de confirmation */
 .psc-ok-text { color: var(--moss); }
 .psc-err-text { color: #b32d2e; }
 
-/* Demande de première inscription */
 .psc-request-form fieldset { border: 1px solid rgba(36,64,92,0.2); border-radius: 0; }
 .psc-request-form legend { color: var(--moss); text-transform: uppercase; font-size: 0.78em; letter-spacing: 0.08em; font-weight: 600; }
 .psc-request-form input[type="text"],
