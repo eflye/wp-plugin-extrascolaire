@@ -74,7 +74,7 @@ Passer d'une version antérieure à la version courante (schéma de base 4.26.0)
 4. **Ouvrez Périscolaire › Maintenance.** La mise à jour de la base se fait au premier affichage du backoffice. La page présente cinq étapes, chacune avec son état (**Fait**, **À faire** ou **Bloquant**) :
 
     - **1. Sauvegarde** : cochez la case une fois l'étape 1 ci-dessus réalisée, puis cliquez sur **Confirmer la sauvegarde**.
-    - **2. Base de données** : l'état doit être **Fait**, avec le schéma **4.26.0** (versions 5.47.0 à 5.51.0 ; 4.25.0 de 5.42.0 à 5.46.1, 4.24.0 en 5.41.0, 4.23.0 en 5.40.0, 4.22.0 de 5.38.0 à 5.39.1, 4.18.0 en 5.32, 4.20.0 en 5.35). Les migrations s'enchaînent seules, dans l'ordre. S'il est **Bloquant**, le motif est affiché : cliquez sur **Relancer la mise à jour de la base** une fois la cause levée ; les étapes réussies sont conservées, rien n'est perdu.
+    - **2. Base de données** : l'état doit être **Fait**, avec le schéma **4.26.0** (versions 5.47.0 à 5.51.1 ; 4.25.0 de 5.42.0 à 5.46.1, 4.24.0 en 5.41.0, 4.23.0 en 5.40.0, 4.22.0 de 5.38.0 à 5.39.1, 4.18.0 en 5.32, 4.20.0 en 5.35). Les migrations s'enchaînent seules, dans l'ordre. S'il est **Bloquant**, le motif est affiché : cliquez sur **Relancer la mise à jour de la base** une fois la cause levée ; les étapes réussies sont conservées, rien n'est perdu.
 
 5. **Sortez la clé de chiffrement de la base** (étape **3. Clé de chiffrement des IBAN** de la page) :
 
