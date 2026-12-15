@@ -155,7 +155,9 @@ class Psc_Admin_Maintenance extends Psc_Admin_Base {
 
     public static function handle_relancer() {
         self::guard('psc_config_maintenance_relancer');
-        Psc_Installer::maybe_upgrade();
+        // Constat complet immédiat (contraintes comprises), sans attendre
+        // l'échéance des écrans ordinaires (Psc_Installer::admin_check_due()).
+        Psc_Installer::maybe_upgrade(true);
         // Même verdict que l'étape 2, documents non déplacés compris.
         self::redirect('psc_maintenance', self::base_step()['status'] === 'ok' ? 'base_ok' : 'base_echec');
     }
