@@ -252,11 +252,125 @@
         });
     }
 
+    /* ---------- File d'écritures du planning (affichage optimiste) ---------- */
+
+    // Écritures en attente, toutes files confondues : tant qu'il en reste,
+    // le portail porte data-psc-saving="1" (repère des tests) et un lien
+    // suivi attend la fin de l'envoi plutôt que d'abandonner une écriture
+    // déjà affichée comme faite.
+    var savingCount = 0;
+    var guardInstalled = false;
+    var idleWaiters = [];
+
+    function savingRoot() {
+        return document.querySelector('[data-testid="portal-root"]') || document.documentElement;
+    }
+
+    function setSaving(delta) {
+        savingCount = Math.max(0, savingCount + delta);
+        var root = savingRoot();
+        if (!root) return;
+        if (savingCount > 0) root.setAttribute('data-psc-saving', '1');
+        else root.removeAttribute('data-psc-saving');
+        if (savingCount === 0) idleWaiters.splice(0).forEach(function (fn) { fn(); });
+    }
+
+    function whenIdle(fn) {
+        if (savingCount === 0) fn();
+        else idleWaiters.push(fn);
+    }
+
+    // Lien suivi pendant un envoi (onglet du portail, frise des mois) : la
+    // navigation attend la fin des écritures, puis reprend. Les liens
+    // internes (#…) et ceux qui ouvrent ailleurs ne sont pas retenus.
+    function installNavigationGuard() {
+        if (guardInstalled) return;
+        guardInstalled = true;
+        document.addEventListener('click', function (e) {
+            if (savingCount === 0 || e.defaultPrevented || e.button !== 0) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+            var href = link.getAttribute('href') || '';
+            if (!href || href.charAt(0) === '#') return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            whenIdle(function () { window.location.assign(link.href); });
+        }, true);
+    }
+
+    /**
+     * File d'écritures sérialisées : une seule requête en vol, dans l'ordre
+     * des clics, pour que chaque réponse (état du mois calculé après SON
+     * écriture) arrive dans l'ordre et que la dernière fasse foi.
+     *
+     * push(key, run) : run() rend une promesse ; il est appelé quand vient
+     * son tour. Une tâche de même clé encore en attente (pas encore
+     * envoyée) est remplacée plutôt que doublée : deux clics rapides sur
+     * la même case ne produisent jamais deux envois identiques. key null :
+     * tâche jamais fusionnée (actions de lot).
+     */
+    function writeQueue() {
+        var tasks = [];
+        var keys = {};
+        var busy = false;
+        installNavigationGuard();
+
+        function next() {
+            if (busy) return;
+            var task = tasks.shift();
+            if (!task) return;
+            if (task.key !== null) delete keys[task.key];
+            busy = true;
+            var done = function () {
+                busy = false;
+                setSaving(-1);
+                next();
+            };
+            var p;
+            try {
+                p = Promise.resolve(task.run());
+            } catch (err) {
+                p = Promise.resolve();
+            }
+            p.then(done, done);
+        }
+
+        return {
+            push: function (key, run) {
+                key = key === undefined ? null : key;
+                if (key !== null && keys[key]) {
+                    keys[key].run = run;
+                    return;
+                }
+                var task = { key: key, run: run };
+                tasks.push(task);
+                if (key !== null) keys[key] = task;
+                setSaving(1);
+                next();
+            },
+            /** Une tâche de cette clé attend-elle son envoi ? */
+            has: function (key) {
+                return !!keys[key];
+            },
+            /** Retire les tâches en attente qui satisfont test(key). */
+            drop: function (test) {
+                tasks = tasks.filter(function (task) {
+                    if (task.key === null || !test(task.key)) return true;
+                    delete keys[task.key];
+                    setSaving(-1);
+                    return false;
+                });
+            }
+        };
+    }
+
     window.PscPortail = {
         t: portalT,
         post: portalPost,
         messageFor: messageFor,
         notice: notice,
-        confirmation: confirmation
+        confirmation: confirmation,
+        writeQueue: writeQueue
     };
 })();
