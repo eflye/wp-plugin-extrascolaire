@@ -20,3 +20,28 @@
     src: url('../fonts/publicsans-italic-variable.woff2') format('woff2-variations'),
          url('../fonts/publicsans-italic-variable.woff2') format('woff2');
 }
+
+/* Police de repli aux métriques de Public Sans : le texte affiché avant
+   l'arrivée du fichier occupe la même place, la page ne saute pas.
+   Mêmes valeurs que assets/css/fonts.css du plugin (calcul détaillé
+   là-bas) ; une seule des deux feuilles est chargée par page. */
+@font-face {
+    font-family: 'Public Sans Fallback';
+    font-style: normal;
+    font-weight: 100 500;
+    src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+    size-adjust: 104.42%;
+    ascent-override: 90.98%;
+    descent-override: 21.55%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Public Sans Fallback';
+    font-style: normal;
+    font-weight: 600 900;
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Helvetica-Bold'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
+    size-adjust: 99.33%;
+    ascent-override: 95.64%;
+    descent-override: 22.65%;
+    line-gap-override: 0%;
+}
