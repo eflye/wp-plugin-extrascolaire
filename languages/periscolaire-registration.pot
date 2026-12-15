@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-15T11:29:31+00:00\n"
+"POT-Creation-Date: 2026-12-15T13:14:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -1056,7 +1056,7 @@ msgid "Périscolaire"
 msgstr ""
 
 #: includes/class-psc-admin.php:207
-#: includes/class-psc-frontend.php:332
+#: includes/class-psc-frontend.php:334
 #: templates/admin-dashboard.php:3
 msgid "Tableau de bord"
 msgstr ""
@@ -1243,7 +1243,7 @@ msgstr ""
 
 #. translators: %d: nombre de jours
 #: includes/class-psc-admin.php:580
-#: includes/class-psc-frontend.php:512
+#: includes/class-psc-frontend.php:514
 #, php-format
 msgid "%d jour"
 msgid_plural "%d jours"
@@ -1674,15 +1674,15 @@ msgid "Cantine"
 msgstr ""
 
 #: includes/class-psc-conversations-frontend.php:243
-#: includes/class-psc-frontend.php:314
-#: includes/class-psc-frontend.php:321
+#: includes/class-psc-frontend.php:316
+#: includes/class-psc-frontend.php:323
 #: templates/frontend-portal.php:42
 #: templates/portal-planning-1.php:31
 msgid "Planning"
 msgstr ""
 
 #: includes/class-psc-conversations-frontend.php:245
-#: includes/class-psc-frontend.php:350
+#: includes/class-psc-frontend.php:352
 #: templates/portal-habilitations.php:3
 msgid "Habilitations"
 msgstr ""
@@ -1694,7 +1694,7 @@ msgid "Autre"
 msgstr ""
 
 #: includes/class-psc-conversations-frontend.php:281
-#: includes/class-psc-frontend.php:239
+#: includes/class-psc-frontend.php:241
 #: includes/class-psc-privacy.php:777
 #: templates/admin-menu-choix-detail.php:173
 #: templates/portal-planning-2.php:279
@@ -2256,7 +2256,7 @@ msgid "Facture introuvable."
 msgstr ""
 
 #: includes/class-psc-frontend-inscriptions.php:67
-#: includes/class-psc-frontend.php:208
+#: includes/class-psc-frontend.php:210
 #: includes/class-psc-impersonation.php:204
 #: templates/frontend-portal.php:130
 msgid "Mode consultation : aucune modification n’est possible."
@@ -2376,73 +2376,73 @@ msgstr ""
 msgid "[Consultation]"
 msgstr ""
 
-#: includes/class-psc-frontend.php:193
+#: includes/class-psc-frontend.php:195
 msgid "Votre session a expiré. Rechargez la page pour demander un nouveau lien."
 msgstr ""
 
-#: includes/class-psc-frontend.php:194
+#: includes/class-psc-frontend.php:196
 msgid "Vous n'êtes pas autorisé à modifier cette inscription."
 msgstr ""
 
-#: includes/class-psc-frontend.php:195
+#: includes/class-psc-frontend.php:197
 msgid "Enfant introuvable. Merci de recharger la page."
 msgstr ""
 
-#: includes/class-psc-frontend.php:196
+#: includes/class-psc-frontend.php:198
 msgid "Ce jour n'est pas ouvert aux inscriptions."
 msgstr ""
 
-#: includes/class-psc-frontend.php:197
+#: includes/class-psc-frontend.php:199
 msgid "Aucune période d'inscription n'est ouverte actuellement."
 msgstr ""
 
-#: includes/class-psc-frontend.php:198
+#: includes/class-psc-frontend.php:200
 msgid "Le délai de modification est dépassé pour ce jour. Contactez la mairie."
 msgstr ""
 
-#: includes/class-psc-frontend.php:199
+#: includes/class-psc-frontend.php:201
 msgid "L'assurance scolaire de cet enfant n'est pas encore acceptée pour l'année en cours (absente, en attente de validation ou refusée). Consultez « Mes enfants »."
 msgstr ""
 
-#: includes/class-psc-frontend.php:200
+#: includes/class-psc-frontend.php:202
 #: templates/portal-planning-2.php:317
 msgid "Cette prestation est fermée ce jour-là. Contactez la mairie."
 msgstr ""
 
-#: includes/class-psc-frontend.php:201
+#: includes/class-psc-frontend.php:203
 #: includes/class-psc-tarifs.php:68
 msgid "Prestation inconnue."
 msgstr ""
 
-#: includes/class-psc-frontend.php:202
+#: includes/class-psc-frontend.php:204
 msgid "Données invalides."
 msgstr ""
 
-#: includes/class-psc-frontend.php:203
+#: includes/class-psc-frontend.php:205
 msgid "Aucun enfant rattaché à votre compte."
 msgstr ""
 
-#: includes/class-psc-frontend.php:204
+#: includes/class-psc-frontend.php:206
 msgid "Trop de demandes. Merci de patienter quelques minutes."
 msgstr ""
 
-#: includes/class-psc-frontend.php:205
+#: includes/class-psc-frontend.php:207
 msgid "L'envoi de l'e-mail a échoué."
 msgstr ""
 
-#: includes/class-psc-frontend.php:206
+#: includes/class-psc-frontend.php:208
 msgid "Erreur réseau. Vérifiez votre connexion et réessayez."
 msgstr ""
 
-#: includes/class-psc-frontend.php:207
+#: includes/class-psc-frontend.php:209
 msgid "Une erreur est survenue. Merci de réessayer."
 msgstr ""
 
-#: includes/class-psc-frontend.php:209
+#: includes/class-psc-frontend.php:211
 msgid "Mode consultation : modification impossible"
 msgstr ""
 
-#: includes/class-psc-frontend.php:210
+#: includes/class-psc-frontend.php:212
 #: includes/class-psc-mailer.php:340
 #: templates/portal-planning-1.php:79
 #: templates/portal-planning-1.php:99
@@ -2452,7 +2452,7 @@ msgid_plural "jours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-frontend.php:211
+#: includes/class-psc-frontend.php:213
 #: templates/admin-audit.php:103
 #: templates/admin-audit.php:110
 #: templates/admin-audit.php:117
@@ -2460,14 +2460,14 @@ msgstr[1] ""
 msgid "jours"
 msgstr ""
 
-#: includes/class-psc-frontend.php:212
-#: includes/class-psc-frontend.php:238
+#: includes/class-psc-frontend.php:214
+#: includes/class-psc-frontend.php:240
 #: templates/portal-planning-1.php:151
 #: templates/portal-planning-2.php:279
 msgid "Tout"
 msgstr ""
 
-#: includes/class-psc-frontend.php:213
+#: includes/class-psc-frontend.php:215
 #: templates/admin-annees.php:148
 #: templates/admin-messages-edit.php:19
 #: templates/guest-request.php:115
@@ -2478,180 +2478,180 @@ msgstr ""
 msgid "Retirer"
 msgstr ""
 
-#: includes/class-psc-frontend.php:214
+#: includes/class-psc-frontend.php:216
 msgid "Envoi en cours..."
 msgstr ""
 
-#: includes/class-psc-frontend.php:215
+#: includes/class-psc-frontend.php:217
 msgid "Récapitulatif envoyé."
 msgstr ""
 
-#: includes/class-psc-frontend.php:216
+#: includes/class-psc-frontend.php:218
 msgid "Impossible de charger cette semaine. Merci de réessayer."
 msgstr ""
 
-#: includes/class-psc-frontend.php:217
+#: includes/class-psc-frontend.php:219
 msgid "Ajouter une personne autorisée"
 msgstr ""
 
-#: includes/class-psc-frontend.php:218
+#: includes/class-psc-frontend.php:220
 #, php-format
 msgid "Modifier — %s"
 msgstr ""
 
-#: includes/class-psc-frontend.php:219
+#: includes/class-psc-frontend.php:221
 #: templates/frontend-portal.php:71
 #: templates/guest-request.php:229
 msgid "Suivant"
 msgstr ""
 
-#: includes/class-psc-frontend.php:220
+#: includes/class-psc-frontend.php:222
 msgid "Terminer"
 msgstr ""
 
-#: includes/class-psc-frontend.php:223
+#: includes/class-psc-frontend.php:225
 msgid "Saisissez votre adresse (numéro, rue, ville)"
 msgstr ""
 
-#: includes/class-psc-frontend.php:224
+#: includes/class-psc-frontend.php:226
 msgid "Veuillez choisir une adresse dans la liste, ou saisir l'adresse manuellement."
 msgstr ""
 
-#: includes/class-psc-frontend.php:225
+#: includes/class-psc-frontend.php:227
 msgid "Aucune adresse trouvée. Vous pouvez saisir votre adresse manuellement."
 msgstr ""
 
-#: includes/class-psc-frontend.php:226
+#: includes/class-psc-frontend.php:228
 msgid "Recherche d'adresse momentanément indisponible. Vous pouvez saisir votre adresse manuellement."
 msgstr ""
 
-#: includes/class-psc-frontend.php:227
+#: includes/class-psc-frontend.php:229
 msgid "Saisir l'adresse manuellement"
 msgstr ""
 
-#: includes/class-psc-frontend.php:228
+#: includes/class-psc-frontend.php:230
 msgid "Rechercher mon adresse"
 msgstr ""
 
-#: includes/class-psc-frontend.php:231
+#: includes/class-psc-frontend.php:233
 msgid "Dim."
 msgstr ""
 
-#: includes/class-psc-frontend.php:232
+#: includes/class-psc-frontend.php:234
 msgid "Lun."
 msgstr ""
 
-#: includes/class-psc-frontend.php:233
+#: includes/class-psc-frontend.php:235
 msgid "Mar."
 msgstr ""
 
-#: includes/class-psc-frontend.php:234
+#: includes/class-psc-frontend.php:236
 msgid "Mer."
 msgstr ""
 
-#: includes/class-psc-frontend.php:235
+#: includes/class-psc-frontend.php:237
 msgid "Jeu."
 msgstr ""
 
-#: includes/class-psc-frontend.php:236
+#: includes/class-psc-frontend.php:238
 msgid "Ven."
 msgstr ""
 
-#: includes/class-psc-frontend.php:237
+#: includes/class-psc-frontend.php:239
 msgid "Sam."
 msgstr ""
 
-#: includes/class-psc-frontend.php:240
+#: includes/class-psc-frontend.php:242
 #: templates/portal-planning-2.php:240
 #: templates/portal-planning-2.php:356
 msgid "ce mois"
 msgstr ""
 
-#: includes/class-psc-frontend.php:241
+#: includes/class-psc-frontend.php:243
 #: templates/portal-planning-2.php:359
 msgid "sur l'année"
 msgstr ""
 
-#: includes/class-psc-frontend.php:242
+#: includes/class-psc-frontend.php:244
 #: templates/portal-planning-2.php:308
 #: templates/portal-planning-2.php:316
 msgid "Verrouillé (délai de modification dépassé)"
 msgstr ""
 
-#: includes/class-psc-frontend.php:243
+#: includes/class-psc-frontend.php:245
 #: includes/class-psc-mailer.php:303
 #: templates/portal-planning-2.php:312
 #: templates/portal-planning-2.php:331
 msgid "Rythme habituel"
 msgstr ""
 
-#: includes/class-psc-frontend.php:244
+#: includes/class-psc-frontend.php:246
 #: includes/class-psc-mailer.php:320
 #: templates/portal-planning-2.php:313
 #: templates/portal-planning-2.php:332
 msgid "Ajout exceptionnel"
 msgstr ""
 
-#: includes/class-psc-frontend.php:245
+#: includes/class-psc-frontend.php:247
 #: templates/portal-planning-2.php:314
 #: templates/portal-planning-2.php:333
 msgid "Retiré ce jour-là"
 msgstr ""
 
-#: includes/class-psc-frontend.php:246
+#: includes/class-psc-frontend.php:248
 #: templates/portal-planning-2.php:315
 msgid "Non déclaré"
 msgstr ""
 
 #. translators: %s: nombre d'exceptions du mois (inséré par planning-2.js).
-#: includes/class-psc-frontend.php:248
+#: includes/class-psc-frontend.php:250
 #, php-format
 msgid "%s exception(s) ce mois-ci — revenir au rythme"
 msgstr ""
 
-#: includes/class-psc-frontend.php:249
+#: includes/class-psc-frontend.php:251
 msgid "Retirer toutes les exceptions de ce mois-ci et revenir au rythme habituel ? Les jours déjà verrouillés ne sont pas touchés."
 msgstr ""
 
 #. translators: %s: nombre d'exceptions retirées (inséré par planning-2.js).
-#: includes/class-psc-frontend.php:251
+#: includes/class-psc-frontend.php:253
 #, php-format
 msgid "%s exception(s) retirée(s) : ce mois-ci suit de nouveau le rythme habituel."
 msgstr ""
 
-#: includes/class-psc-frontend.php:252
+#: includes/class-psc-frontend.php:254
 msgid "Appliquer ce rythme à toute la fratrie ? Le rythme habituel des autres enfants sera remplacé (leurs exceptions personnelles sont conservées)."
 msgstr ""
 
-#: includes/class-psc-frontend.php:253
+#: includes/class-psc-frontend.php:255
 msgid "Rythme appliqué à toute la fratrie."
 msgstr ""
 
-#: includes/class-psc-frontend.php:254
+#: includes/class-psc-frontend.php:256
 msgid "Cochez d'abord au moins une case du rythme habituel."
 msgstr ""
 
 #. translators: 1: nombre de jours de l'année, 2: montant en euros.
-#: includes/class-psc-frontend.php:256
+#: includes/class-psc-frontend.php:258
 #, php-format
 msgid "Année : %1$s jour(s) · %2$s €"
 msgstr ""
 
-#: includes/class-psc-frontend.php:314
+#: includes/class-psc-frontend.php:316
 msgid "Planning - 1"
 msgstr ""
 
-#: includes/class-psc-frontend.php:338
+#: includes/class-psc-frontend.php:340
 #: templates/portal-menu.php:3
 msgid "Menu de la semaine"
 msgstr ""
 
-#: includes/class-psc-frontend.php:342
+#: includes/class-psc-frontend.php:344
 #: templates/frontend-messages.php:16
 msgid "Messages"
 msgstr ""
 
-#: includes/class-psc-frontend.php:346
+#: includes/class-psc-frontend.php:348
 #: templates/frontend-portal.php:48
 #: templates/portal-dashboard.php:104
 #: templates/portal-enfants.php:3
@@ -2659,31 +2659,31 @@ msgstr ""
 msgid "Mes enfants"
 msgstr ""
 
-#: includes/class-psc-frontend.php:354
+#: includes/class-psc-frontend.php:356
 #: templates/portal-factures.php:4
 #: templates/portal-factures.php:13
 msgid "Mes factures"
 msgstr ""
 
-#: includes/class-psc-frontend.php:358
+#: includes/class-psc-frontend.php:360
 #: templates/frontend-portal.php:53
 #: templates/portal-profil.php:3
 msgid "Mon profil"
 msgstr ""
 
-#: includes/class-psc-frontend.php:362
+#: includes/class-psc-frontend.php:364
 #: templates/admin-settings.php:483
 #: templates/portal-documents.php:3
 msgid "Documents"
 msgstr ""
 
-#: includes/class-psc-frontend.php:370
+#: includes/class-psc-frontend.php:372
 #: templates/admin-passage-annee.php:36
 #: templates/portal-reinscription.php:3
 msgid "Réinscription"
 msgstr ""
 
-#: includes/class-psc-frontend.php:477
+#: includes/class-psc-frontend.php:479
 #: includes/class-psc-sidscm.php:995
 #: templates/admin-children.php:94
 #: templates/admin-requests.php:149
@@ -2695,7 +2695,7 @@ msgstr ""
 msgid "Sans porc"
 msgstr ""
 
-#: includes/class-psc-frontend.php:478
+#: includes/class-psc-frontend.php:480
 #: includes/class-psc-sidscm.php:996
 #: templates/admin-children.php:95
 #: templates/admin-requests.php:150
@@ -2705,7 +2705,7 @@ msgstr ""
 msgid "Sans viande"
 msgstr ""
 
-#: includes/class-psc-frontend.php:482
+#: includes/class-psc-frontend.php:484
 #: templates/admin-requests.php:121
 #: templates/portal-enfants.php:16
 #: templates/portal-enfants.php:41
@@ -2713,26 +2713,26 @@ msgid "Allergies alimentaires"
 msgstr ""
 
 #. translators: 1: nombre de jours déclarés, 2: montant en euros.
-#: includes/class-psc-frontend.php:491
+#: includes/class-psc-frontend.php:493
 #, php-format
 msgid "%1$d jour déclaré · %2$s"
 msgid_plural "%1$d jours déclarés · %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-psc-frontend.php:502
+#: includes/class-psc-frontend.php:504
 msgid "Disponible"
 msgstr ""
 
 #. translators: %s: nom de famille
-#: includes/class-psc-frontend.php:510
+#: includes/class-psc-frontend.php:512
 #: templates/admin-conversation.php:36
 #, php-format
 msgid "Famille %s"
 msgstr ""
 
 #. translators: %s: nom de famille
-#: includes/class-psc-frontend.php:510
+#: includes/class-psc-frontend.php:512
 msgid "Bienvenue"
 msgstr ""
 
