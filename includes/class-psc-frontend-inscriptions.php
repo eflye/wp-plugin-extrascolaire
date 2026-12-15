@@ -293,8 +293,19 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             'meta' => array('jours' => 1, 'service' => $service, 'mois' => substr($date, 0, 7), 'date' => $date, 'statut' => $result['status']),
         ));
 
+        // Matin + cantine + soir réunis ce jour-là : bascule au forfait.
+        $switch = ($checked && in_array($service, psc_unit_services(), true))
+            ? Psc_Planning::switch_day_to_forfait($child_id, $date) : null;
+        if ($switch) {
+            Psc_Audit::log('planning.exception_modifiee', array(
+                'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
+                'meta' => array('jours' => 1, 'service' => psc_forfait_code(), 'mois' => substr($date, 0, 7), 'date' => $date, 'statut' => 'bascule_forfait'),
+            ));
+        }
+
         wp_send_json_success(array(
             'status' => $result['status'],
+            'forfait_switch' => $switch ? self::forfait_switch_message($switch, false) : '',
             'state'  => self::planning_state($parent, $child_id, substr($date, 0, 7)),
         ));
     }
@@ -366,6 +377,22 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
      * Psc_Planning::toggle_pattern gèle les jours verrouillés concernés et
      * purge les exceptions devenues du bruit.
      */
+    /**
+     * Annonce de la bascule automatique au forfait, montants comparés.
+     *
+     * @param array{unites: int, forfait: int} $saving Tarifs en centimes.
+     * @param bool $weekly Rythme (par jour de la semaine) ou jour isolé.
+     */
+    private static function forfait_switch_message(array $saving, $weekly) {
+        $forfait = psc_format_euros($saving['forfait'] / 100.0);
+        $unites  = psc_format_euros($saving['unites'] / 100.0);
+        return $weekly
+            /* translators: 1 : tarif du forfait, 2 : total matin + cantine + soir */
+            ? sprintf(__('Matin, cantine et soir : ce jour de la semaine passe au forfait (%1$s au lieu de %2$s).', 'periscolaire-registration'), $forfait, $unites)
+            /* translators: 1 : tarif du forfait, 2 : total matin + cantine + soir */
+            : sprintf(__('Matin, cantine et soir : ce jour passe au forfait (%1$s au lieu de %2$s).', 'periscolaire-registration'), $forfait, $unites);
+    }
+
     public static function ajax_toggle_pattern() {
         $parent = self::ajax_parent();
         $year   = self::ajax_year();
@@ -402,8 +429,19 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
             ),
         ));
 
+        // Matin + cantine + soir réunis au rythme de ce jour : bascule au forfait.
+        $switch = ($checked && $result['status'] === 'ok' && in_array($service, psc_unit_services(), true))
+            ? Psc_Planning::switch_weekday_to_forfait($child_id, $year->year_key, $weekday) : null;
+        if ($switch) {
+            Psc_Audit::log('planning.rythme_modifie', array(
+                'objet_type' => 'planning', 'objet_id' => $child_id, 'famille_id' => (int) $parent->id, 'enfant_id' => $child_id,
+                'meta' => array('weekday' => $weekday, 'service' => psc_forfait_code(), 'statut' => 'bascule_forfait'),
+            ));
+        }
+
         wp_send_json_success(array(
             'status'  => $result['status'],
+            'forfait_switch' => $switch ? self::forfait_switch_message($switch, true) : '',
             'frozen'  => isset($result['frozen']) ? (int) $result['frozen'] : 0,
             'purged'  => isset($result['purged']) ? (int) $result['purged'] : 0,
             'state'   => self::planning_state($parent, $child_id, self::ajax_month($year)),
