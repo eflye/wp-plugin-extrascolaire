@@ -295,6 +295,67 @@ test.describe('Planning : affichage optimiste des cases', () => {
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
   });
 
+  test('étape 2 : matin, cantine et soir cochés un même jour basculent au forfait, avec annonce', async ({ page }) => {
+    const cell = (s: string) => page.getByTestId(`exc-${data.free_date}-${s}`);
+    const note = page.getByTestId('forfait-switch-exc');
+    // La cantine du lundi est au rythme du seed : seuls les manquants sont cochés.
+    for (const s of ['GM', 'CANT']) {
+      if ((await cell(s).getAttribute('aria-pressed')) === 'true') continue;
+      await cell(s).click();
+      await settled(page);
+    }
+    await expect(note).toHaveText('');
+    expect(declared(data.alice_id, data.free_date, 'FORF')).toBe('0');
+
+    await cell('GS').click();
+    await settled(page);
+    await expect(cell('FORF')).toHaveAttribute('aria-pressed', 'true');
+    for (const s of ['GM', 'CANT', 'GS']) await expect(cell(s)).toHaveAttribute('aria-pressed', 'false');
+    await expect(note).toHaveText(/^Matin, cantine et soir : ce jour passe au forfait \(\d+,\d{2}\u00a0€ au lieu de \d+,\d{2}\u00a0€\)\.$/);
+    for (const s of ['FORF', 'GM', 'CANT', 'GS']) expect(declared(data.alice_id, data.free_date, s), s).toBe('1');
+    // Plus d'ajouts unitaires résiduels : seul l'ajout du forfait porte la journée.
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
+
+    const results = await new AxeBuilder({ page }).withTags(TAGS).exclude('#wpadminbar').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test('étape 1 : matin, cantine et soir cochés au rythme d’un jour basculent au forfait, avec annonce', async ({ page }) => {
+    const wd = 2;
+    const btn = (s: string) => page.getByTestId(`pattern-${wd}-${s}`);
+    const note = page.getByTestId('forfait-switch-pattern');
+    for (const s of ['GM', 'CANT', 'GS']) {
+      if ((await btn(s).getAttribute('aria-pressed')) === 'true') continue;
+      await btn(s).click();
+      await settled(page);
+    }
+    await expect(btn('FORF')).toHaveAttribute('aria-pressed', 'true');
+    for (const s of ['GM', 'CANT', 'GS']) await expect(btn(s)).toHaveAttribute('aria-pressed', 'false');
+    await expect(note).toHaveText(/^Matin, cantine et soir : ce jour de la semaine passe au forfait \(.+ au lieu de .+\)\.$/);
+    const rows = php(`$y = Psc_School_Year::administrative(); global $wpdb; echo implode(',', $wpdb->get_col($wpdb->prepare("SELECT service_code FROM {$wpdb->prefix}psc_pattern WHERE child_id = %d AND school_year = %s AND weekday = %d ORDER BY service_code", ${data.alice_id}, $y->year_key, ${wd})));`);
+    expect(rows).toBe('FORF');
+  });
+
+  test('pas de bascule tant qu’un des trois manque, ni quand le forfait est retiré à la main', async ({ page }) => {
+    const cell = (s: string) => page.getByTestId(`exc-${data.free_date}-${s}`);
+    // Journée au forfait obtenue par la bascule, puis le soir choisi seul.
+    for (const s of ['GM', 'CANT', 'GS']) {
+      if ((await cell(s).getAttribute('aria-pressed')) === 'true') continue;
+      await cell(s).click();
+      await settled(page);
+    }
+    await expect(cell('FORF')).toHaveAttribute('aria-pressed', 'true');
+    await cell('GS').click();
+    await settled(page);
+    await expect(cell('FORF')).toHaveAttribute('aria-pressed', 'false');
+    await expect(cell('GS')).toHaveAttribute('aria-pressed', 'true');
+    // Matin ajouté : deux services seulement, pas de bascule.
+    await cell('GM').click();
+    await settled(page);
+    await expect(cell('FORF')).toHaveAttribute('aria-pressed', 'false');
+    expect(declared(data.alice_id, data.free_date, 'CANT')).toBe('0');
+  });
+
   test('page quittée pendant l’envoi : les écritures en file partent quand même', async ({ page }) => {
     const gate = await hold(page, 'psc_toggle_exception');
     const a = page.getByTestId(`exc-${data.free_date}-GM`);

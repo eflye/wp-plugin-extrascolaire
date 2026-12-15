@@ -480,6 +480,7 @@
             // comportement attendu, pas une anomalie : ces jours sont de
             // toute façon grisés comme non modifiables — pas de message.
             applyServerState(res.data.state);
+            if (res.data.forfait_switch) forfaitNote(rec.kind, res.data.forfait_switch);
         }).catch(function () {
             failRec(rec, null, t('network'));
         });
@@ -678,6 +679,17 @@
         if (!el) return;
         el.textContent = message;
         setTimeout(function () { if (el.textContent === message) el.textContent = ''; }, 6000);
+    }
+
+    /**
+     * Bascule automatique au forfait (matin + cantine + soir réunis) :
+     * annonce polie sous la grille concernée, effacée après 8 s.
+     */
+    function forfaitNote(kind, message) {
+        var el = document.getElementById(kind === 'exc' ? 'psc-forfait-switch-exc' : 'psc-forfait-switch-pattern');
+        if (!el) return;
+        el.textContent = message;
+        setTimeout(function () { if (el.textContent === message) el.textContent = ''; }, 8000);
     }
 
     function btnNotice(btn, message) {

@@ -1055,6 +1055,87 @@ class Psc_Planning {
     }
 
     /**
+     * Tarifs comparés d'une journée complète : somme des unités (matin,
+     * cantine, soir) et forfait, en centimes, si le forfait est le moins
+     * cher à cette date (même critère que psc_billing_services()), sinon
+     * null.
+     *
+     * @return array{unites: int, forfait: int}|null
+     */
+    private static function forfait_saving($date) {
+        $forf  = psc_forfait_code();
+        $units = array_fill_keys(psc_unit_services(), true);
+        if (psc_billing_services($units, false, null, $date) !== array($forf)) return null;
+        $tariffs = psc_billing_tariffs($date);
+        $sum = 0;
+        foreach (array_keys($units) as $code) $sum += (int) $tariffs[$code]['centimes'];
+        return array('unites' => $sum, 'forfait' => (int) $tariffs[$forf]['centimes']);
+    }
+
+    /**
+     * Bascule automatique d'un JOUR au forfait (Planning, étape 2) : quand
+     * le matin, la cantine et le soir sont tous déclarés ce jour-là sans
+     * forfait, que le forfait est ouvert, que l'enfant n'est pas « cantine
+     * sans repas » et que le forfait coûte moins cher, le forfait est coché
+     * à leur place (même écriture qu'un clic de famille sur le forfait). La
+     * facture n'en dépend pas — elle appliquait déjà le tarif forfait — :
+     * l'écran montre ce qui sera facturé.
+     *
+     * @return array{unites: int, forfait: int}|null Tarifs si la bascule a eu lieu.
+     */
+    public static function switch_day_to_forfait($child_id, $date) {
+        $child_id = (int) $child_id;
+        $date = psc_valid_date($date);
+        $forf = psc_forfait_code();
+        if (!$child_id || !$date || self::cantine_sans_repas_on($child_id, $date)) return null;
+        if (self::service_restricted_for_child($child_id, $forf, $date)) return null;
+
+        self::flush_cache();
+        $map = self::declared_map(array($child_id), array($date));
+        $day = isset($map[$child_id][$date]) ? $map[$child_id][$date] : array();
+        if (!empty($day[$forf])) return null;
+        foreach (psc_unit_services() as $unit) {
+            if (empty($day[$unit])) return null;
+        }
+        $open = self::open_map(array($date));
+        if (empty($open[$date]['forf_open'])) return null;
+
+        $saving = self::forfait_saving($date);
+        if ($saving === null) return null;
+
+        $r = self::toggle_exception($child_id, $date, $forf, true, false, true);
+        return in_array($r['status'], array('added', 'removed'), true) ? $saving : null;
+    }
+
+    /**
+     * Même bascule pour un jour de semaine du RYTHME (Planning, étape 1) :
+     * matin, cantine et soir tous au rythme, sans forfait → le forfait les
+     * remplace (toggle_pattern applique les exclusivités et fige les jours
+     * verrouillés). Tarif comparé à la date du jour.
+     *
+     * @return array{unites: int, forfait: int}|null Tarifs si la bascule a eu lieu.
+     */
+    public static function switch_weekday_to_forfait($child_id, $year_key, $weekday) {
+        $child_id = (int) $child_id;
+        $forf = psc_forfait_code();
+        if (!$child_id || self::service_restricted_for_child($child_id, $forf)) return null;
+
+        self::flush_cache();
+        $patterns = self::load_patterns(array($child_id));
+        $pats = isset($patterns[$child_id][$year_key][(int) $weekday]) ? $patterns[$child_id][$year_key][(int) $weekday] : array();
+        if (!empty($pats[$forf])) return null;
+        foreach (psc_unit_services() as $unit) {
+            if (empty($pats[$unit])) return null;
+        }
+
+        $saving = self::forfait_saving(psc_today());
+        if ($saving === null) return null;
+
+        $r = self::toggle_pattern($child_id, $year_key, $weekday, $forf, true);
+        return $r['status'] === 'ok' ? $saving : null;
+    }
+
+    /**
      * Après un changement de rythme (étape 3 de toggle_pattern) : pour
      * chaque jour du jour de semaine, purge les exceptions devenues du
      * bruit (valeur égale au rythme) et fige en exception l'état d'avant
