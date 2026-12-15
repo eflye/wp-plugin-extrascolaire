@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.53.0
+Stable tag: 5.53.1
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,11 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.53.1 =
+Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
+
+* **Planning, jour au forfait :** cocher le matin, la cantine ou le soir un jour au forfait choisit ce service seul ; le forfait est retiré ce jour-là. Auparavant le clic retirait le service (case « – ») et le forfait restait coché. Recocher le forfait remet la journée complète. Les lecteurs d'écran annoncent désormais ces cases comme non cochées. La facturation n'est pas modifiée.
 
 = 5.53.0 =
 Pas de changement de schéma (4.26.0). Thème Montgeroult Familles 1.3.1, à installer en même temps.
