@@ -718,6 +718,31 @@ class Psc_Invoices {
     }
 
     /**
+     * Versions archivées de plusieurs factures en UNE requête, quel que soit
+     * leur nombre (écran Factures du mois : une lecture par facture
+     * rectifiée affichée auparavant). Même ordre que versions_for_invoice().
+     *
+     * @param int[] $invoice_ids
+     * @return array<int, object[]> [invoice_id => versions, de la plus récente à la plus ancienne]
+     */
+    public static function versions_for_invoices(array $invoice_ids) {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $invoice_ids))));
+        if (!$ids) return array();
+        global $wpdb;
+        $t = psc_table('invoice_versions');
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM $t WHERE invoice_id IN ($placeholders) ORDER BY invoice_id, version DESC",
+            $ids
+        ));
+        $out = array();
+        foreach ((array) $rows as $row) {
+            $out[(int) $row->invoice_id][] = $row;
+        }
+        return $out;
+    }
+
+    /**
      * Versions archivées REMISES à une famille (envoyées avant leur
      * rectification), du mois le plus récent au plus ancien : elles restent
      * dans son espace et dans l'export de ses données.

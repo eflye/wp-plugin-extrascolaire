@@ -109,6 +109,46 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
     }
 
     /**
+     * Libellés des familles citées par une page du journal (colonne Acteur
+     * et « pour le compte de »), lus en UNE requête quel que soit le nombre
+     * de lignes affichées. Famille disparue : « famille #N (supprimée) ».
+     *
+     * @param object[] $items Lignes de Psc_Audit::query().
+     * @return array<int, string> [famille_id => libellé]
+     */
+    public static function family_labels($items) {
+        $ids = array();
+        foreach ((array) $items as $item) {
+            if ($item->acteur_type === 'famille' && (int) $item->acteur_id) $ids[(int) $item->acteur_id] = true;
+            if ((int) $item->pour_le_compte_de) $ids[(int) $item->pour_le_compte_de] = true;
+        }
+        if (!$ids) return array();
+        $ids = array_keys($ids);
+
+        global $wpdb;
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+        $rows = $wpdb->get_results($wpdb->prepare(
+            'SELECT id, nom, prenom, email FROM ' . psc_table('parents') . " WHERE id IN ($placeholders)",
+            $ids
+        ));
+        $found = array();
+        foreach ((array) $rows as $row) {
+            $found[(int) $row->id] = $row;
+        }
+
+        $labels = array();
+        foreach ($ids as $id) {
+            if (!isset($found[$id])) {
+                $labels[$id] = sprintf(__('famille #%d (supprimée)', 'periscolaire-registration'), $id);
+                continue;
+            }
+            $name = trim($found[$id]->nom . ' ' . $found[$id]->prenom);
+            $labels[$id] = $name !== '' ? $name : $found[$id]->email;
+        }
+        return $labels;
+    }
+
+    /**
      * Lien vers la fiche d'un objet quand elle existe encore — l'objet
      * d'une vieille ligne peut avoir disparu depuis (famille supprimée,
      * diffusion effacée) : dans ce cas, pas de lien, juste l'identifiant.
