@@ -385,6 +385,28 @@ class Psc_School_Year {
         return array_values(array_filter($all, array(__CLASS__, 'is_school_day')));
     }
 
+    /**
+     * Précharge les fermetures (importées et manuelles) de tous les jours
+     * d'une liste de mois (YYYY-MM) en deux requêtes : le récapitulatif
+     * annuel lit ensuite ses onze mois sans requête, au lieu de deux par
+     * mois. Sans effet sur le résultat, seulement sur les caches de requête.
+     */
+    public static function preload_months(array $month_keys) {
+        $keys = array_values(array_filter($month_keys, 'psc_valid_month'));
+        if (!$keys) return;
+        sort($keys);
+        $cursor = new DateTime($keys[0] . '-01');
+        $end = new DateTime(gmdate('Y-m-t', strtotime(end($keys) . '-01')));
+        $all = array();
+        $guard = 0;
+        while ($cursor <= $end && $guard++ < 24 * 31) {
+            $all[] = $cursor->format('Y-m-d');
+            $cursor->modify('+1 day');
+        }
+        Psc_School_Calendar::preload_closed($all);
+        Psc_School_Calendar::preload_manual_closed($all);
+    }
+
     /** Jours d'école d'un mois (YYYY-MM), triés — une seule résolution par mois et par requête (frise, récapitulatifs). */
     public static function school_days_in_month($ym) {
         if (!psc_valid_month($ym)) return array();

@@ -18,6 +18,11 @@
  *  - versions archivées des factures rectifiées d'un mois
  *    (Psc_Invoices::versions_for_invoices()).
  *
+ * Contrôles du portail, hors tableau de budget : fermetures de l'année
+ * lues en deux requêtes par le récapitulatif annuel, annulations possibles
+ * reprises de sa carte (identiques à une résolution à part), options du
+ * rendu chargées en une requête.
+ *
  * Usage :
  *   wp --require=bin/verify-query-budget.php verify-query-budget [--n=60]
  *
@@ -201,6 +206,52 @@ WP_CLI::add_command('verify-query-budget', function ($args, $assoc) {
                 break;
             }
         }
+        // Portail : récapitulatif annuel avec les fermetures de toute l'année
+        // lues en deux requêtes (et non deux par mois) ; annulations
+        // possibles reprises de sa carte, identiques à une résolution à part.
+        $sample = $wpdb->get_results('SELECT id, prenom, nom FROM ' . $t_child . ' WHERE id IN (' . implode(',', array_map('intval', array_slice($created, 0, 3))) . ') ORDER BY id');
+        $sample_ids = array_map('intval', wp_list_pluck($sample, 'id'));
+        Psc_Planning::flush_cache();
+        Psc_School_Calendar::flush_closed_cache();
+        $calendar_reads = 0;
+        $count_calendar = function ($sql) use (&$calendar_reads) {
+            if (strpos($sql, psc_table('school_calendar')) !== false) $calendar_reads++;
+            return $sql;
+        };
+        add_filter('query', $count_calendar);
+        $resolution = Psc_Planning::year_summary_with_map($sample);
+        remove_filter('query', $count_calendar);
+        $year_months = count(Psc_School_Year::months());
+        WP_CLI::log(sprintf('%-26s %3d requêtes de calendrier (%d mois)', 'récapitulatif annuel', $calendar_reads, $year_months));
+        if ($calendar_reads > 2) {
+            $failures[] = "récapitulatif annuel : $calendar_reads lectures du calendrier, 2 attendues pour toute l'année";
+        }
+        if (Psc_Planning::year_summary($sample) !== $resolution['summary']) {
+            $failures[] = 'récapitulatif annuel : year_summary() et year_summary_with_map() divergent';
+        }
+        $absence_dates = Psc_School_Year::school_days($config->date_start, $config->date_end);
+        $subset = new ReflectionMethod('Psc_Frontend', 'declared_subset');
+        $subset->setAccessible(true);
+        if ($subset->invoke(null, $resolution['map'], $sample_ids, $absence_dates) !== Psc_Planning::declared_map($sample_ids, $absence_dates)) {
+            $failures[] = 'portail : annulations possibles différentes d’une résolution à part';
+        }
+        // Dates hors de la carte : résolues à part, même résultat.
+        if ($subset->invoke(null, array(), $sample_ids, $absence_dates) !== Psc_Planning::declared_map($sample_ids, $absence_dates)) {
+            $failures[] = 'portail : dates absentes de la carte non résolues';
+        }
+
+        // Portail : options lues au rendu chargées en une requête.
+        foreach (Psc_Frontend::PORTAL_OPTIONS as $name) wp_cache_delete($name, 'options');
+        wp_cache_delete('notoptions', 'options');
+        $q = $wpdb->num_queries;
+        Psc_Frontend::prime_portal_options();
+        $primed = $wpdb->num_queries - $q;
+        $q = $wpdb->num_queries;
+        foreach (Psc_Frontend::PORTAL_OPTIONS as $name) get_option($name);
+        if ($primed > 1 || $wpdb->num_queries !== $q) {
+            $failures[] = sprintf('portail : options lues en %d + %d requêtes, 1 attendue', $primed, $wpdb->num_queries - $q);
+        }
+
         // Les gabarits ne relisent plus ligne à ligne.
         $tpl_factures = (string) file_get_contents(PSC_PATH . 'templates/admin-factures.php');
         $tpl_audit = (string) file_get_contents(PSC_PATH . 'templates/admin-audit.php');
