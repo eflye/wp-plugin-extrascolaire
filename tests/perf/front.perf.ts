@@ -218,7 +218,7 @@ class Bench {
     this.push('geste', name, runs, ['ms'], note);
   }
 
-  private push(kind: Result['kind'], name: string, runs: Result['runs'], keys: string[], note?: string): void {
+  push(kind: Result['kind'], name: string, runs: Result['runs'], keys: string[], note?: string): void {
     const med: Record<string, number | null> = {};
     for (const k of keys) med[k] = median(runs.map((r) => (r as Record<string, unknown>)[k] as number | null));
     this.results.push({ kind, name, runs, median: med, note });
@@ -335,7 +335,9 @@ test('mesures front', async ({ page, context }, testInfo) => {
     const t0 = Date.now();
     await page.click('[data-testid="sidscm-code-submit"]');
     await page.locator('[data-testid="sidscm-app"]').waitFor({ state: 'visible' });
-    console.log(`  geste déverrouillage (une fois)          ms=${Date.now() - t0}`);
+    // Une seule mesure : le déverrouillage est limité (60 par heure et par
+    // adresse) et ne se défait pas sans recharger l'écran.
+    bench.push('geste', 'déverrouillage (une fois)', [{ ms: Date.now() - t0 }], ['ms'], 'une seule mesure, aller-retour AJAX compris');
 
     // L'écran est optimiste : la case change avant la réponse du serveur.
     // La latence mesurée est donc celle du rendu ; le temps serveur de

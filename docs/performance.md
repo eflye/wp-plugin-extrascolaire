@@ -142,6 +142,10 @@ remplaceraient les scénarios définis dans les scripts.
 | `pointage` | intervenants : déverrouillage, données de la semaine, présences pointées puis remises, contacts | `INTERVENANTS` (6), `PACE` (60 s), `PERF_ALL_PRESENT` (0) |
 | `mixte` | les trois à la fois | toutes les précédentes |
 
+`PERF_RUN` nomme la mesure (`k6-<nom>.json`, `back-<nom>.json`) : plusieurs
+passages d'un même scénario coexistent sous un libellé, par exemple
+`PERF_RUN=reservations-1vu VUS=1` puis `PERF_RUN=reservations-100vu VUS=100`.
+
 `THINK` multiplie les pauses entre deux gestes (1 par défaut, 0 pour les
 supprimer et mesurer le débit maximal).
 

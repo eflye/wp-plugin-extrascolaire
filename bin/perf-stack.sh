@@ -10,6 +10,7 @@
 #   bin/perf-stack.sh tokens               renouvelle les liens de connexion exportés
 #   bin/perf-stack.sh snapshot | restore   sauvegarde / recharge la base peuplée
 #   bin/perf-stack.sh run <scénario>       charge k6 : reservations, mairie, pointage, mixte
+#                                          (PERF_RUN=<nom> pour garder plusieurs passages)
 #   bin/perf-stack.sh front [args]         mesure front Playwright (bureau, mobile)
 #   bin/perf-stack.sh report [avant]       rapport markdown du libellé PERF_LABEL
 #   bin/perf-stack.sh wp <args>            WP-CLI sous www-data
@@ -21,7 +22,7 @@
 # « courant »). Deux libellés se comparent : PERF_LABEL=apres
 # bin/perf-stack.sh report avant. Variables de réglage : docs/performance.md.
 #
-# L'aide (commande inconnue) affiche les lignes 2 à 23 ci-dessus.
+# L'aide (commande inconnue) affiche les lignes 2 à 24 ci-dessus.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -234,9 +235,11 @@ cmd_run() {
     [ -f "$script" ] || { echo "Scénario inconnu : $scenario (tests/perf/k6/*.js)" >&2; exit 2; }
     [ -f "$SEED_DIR/families.json" ] || { echo "Peuplement absent : bin/perf-stack.sh seed" >&2; exit 1; }
 
+    # Nom de la mesure : PERF_RUN (reservations-50vu…), sinon le scénario.
+    local name="${PERF_RUN:-$scenario}"
     mkdir -p "$RUN_DIR"
     reset_logs
-    echo "Scénario $scenario → $RUN_DIR"
+    echo "Scénario $scenario ($name) → $RUN_DIR"
 
     # k6 dans l'espace réseau du conteneur WordPress : http://localhost:8082
     # y désigne Apache, comme depuis le poste (cf. docker-compose.perf.yml).
@@ -260,8 +263,8 @@ cmd_run() {
         ${envs[@]+"${envs[@]}"} \
         "$K6_IMAGE" run "$@" "/scripts/$scenario.js" || status=$?
 
-    collect_logs "$scenario"
-    echo "Résumé k6 : $RUN_DIR/k6-$scenario.json ; serveur : $RUN_DIR/back-$scenario.json"
+    collect_logs "$name"
+    echo "Résumé k6 : $RUN_DIR/k6-$name.json ; serveur : $RUN_DIR/back-$name.json"
     [ "$status" -eq 0 ] || echo "k6 a signalé un dépassement de seuil (code $status)." >&2
     return "$status"
 }
@@ -322,7 +325,7 @@ case "${1:-}" in
     status)   cmd_status ;;
     wp)       shift; wp "$@" ;;
     *)
-        sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

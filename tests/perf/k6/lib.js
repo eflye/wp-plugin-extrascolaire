@@ -134,9 +134,12 @@ export function thresholdsFor(endpoints, p95ms) {
  * Résumé JSON maison (sans jslib distante) : métriques globales et sous-
  * métriques par étiquette, seuils franchis ou non.
  */
-export function summary(name) {
+export function summary(scenario) {
+  // PERF_RUN nomme la mesure (reservations-50vu…) : plusieurs passages
+  // d'un même scénario coexistent sous un libellé.
+  const name = __ENV.PERF_RUN || scenario;
   return function (data) {
-    const out = { scenario: name, label: __ENV.PERF_LABEL || '', generated_at: new Date().toISOString(),
+    const out = { scenario, run: name, label: __ENV.PERF_LABEL || '', generated_at: new Date().toISOString(),
       state: data.state, endpoints: {}, metrics: {}, thresholds: {} };
     for (const [key, m] of Object.entries(data.metrics)) {
       const sub = /^(\w+)\{endpoint:([^}]+)\}$/.exec(key);
