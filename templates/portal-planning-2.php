@@ -304,7 +304,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
                       data-service="<?php echo esc_attr($code); ?>"
                       data-state="<?php echo esc_attr($state); ?>"
                       data-testid="exc-<?php echo esc_attr($date); ?>-<?php echo esc_attr($code); ?>"
-                      aria-pressed="<?php echo $cell['declared'] ? 'true' : 'false'; ?>"
+                      aria-pressed="<?php echo !empty($cell['pressed']) ? 'true' : 'false'; ?>"
                       title="<?php echo esc_attr($day['locked'] ? __('Verrouillé (délai de modification dépassé)', 'periscolaire-registration') : $day['lock_message']); ?>"
                       <?php disabled($day['locked'] || $cell['closed']); ?>>
                 <span class="screen-reader-text">

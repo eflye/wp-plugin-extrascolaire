@@ -439,8 +439,15 @@ class Psc_Planning {
                     $origin = 'none';
                 }
 
+                // Prestation déclarée par le seul repli du forfait (ni rythme
+                // ni exception propres) : la case reste VIDE à l'écran — le
+                // forfait est coché dans sa colonne — et un clic dessus la
+                // choisit seule (toggle_exception retire alors le forfait).
+                $via_forfait = $declared && $svc !== $forf && $origin === 'none';
+
                 $per_service[$svc] = array(
                     'declared' => (bool) $declared,
+                    'pressed'  => $declared && !$via_forfait,
                     'origin'   => $origin,
                     'exception_value' => $exc,
                     'locked'   => $locked,
@@ -661,8 +668,14 @@ class Psc_Planning {
      * $ignore_lock : réservé à la mairie (elle doit pouvoir corriger une
      * erreur de dernière minute, comme elle pouvait supprimer une ligne
      * de l'ancienne table). Jamais vrai côté famille.
+     *
+     * $choose : clic d'une famille sur une case du Planning. Cocher une
+     * prestation exclusive du forfait un jour au forfait la CHOISIT : le
+     * forfait est retiré ce jour-là. Sans ce drapeau (correction de la
+     * mairie, lots), un ajout d'une prestation couverte par le forfait
+     * reste lu comme « couverte » — psc_correction_writes() en dépend.
      */
-    public static function toggle_exception($child_id, $date, $service_code, $on, $ignore_lock = false) {
+    public static function toggle_exception($child_id, $date, $service_code, $on, $ignore_lock = false, $choose = false) {
         $child_id = (int) $child_id;
         $date = psc_valid_date($date);
         $refusal = self::exception_refusal($child_id, $date, $service_code, $on, $ignore_lock);
@@ -689,6 +702,37 @@ class Psc_Planning {
 
         global $wpdb;
         $t_exc = psc_table('exception');
+
+        // Choisir une prestation exclusive du forfait (matin, cantine, soir,
+        // midi sans repas) un jour au forfait : le forfait est retiré ce
+        // jour-là, la prestation choisie reste seule. Sans cela l'ajout
+        // était du bruit (déjà couvert par le forfait) et la case, vide à
+        // l'écran, ne pouvait pas être choisie. Même règle que la cascade
+        // de Planning - 1, appliquée ici quel que soit l'écran.
+        $forf_effective = $forf_exception !== null ? $forf_exception : !empty($pats[$forf]);
+        if ($choose && $on && $service_code !== $forf && $forf_effective && in_array($forf, psc_conflicting_services($service_code), true)) {
+            $written = !empty($pats[$forf])
+                ? $wpdb->query($wpdb->prepare(
+                    "INSERT INTO $t_exc (child_id, jour_date, service_code, `value`, created_at)
+                     VALUES (%d, %s, %s, 0, %s)
+                     ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+                    $child_id, $date, $forf, current_time('mysql')
+                ))
+                : $wpdb->delete($t_exc,
+                    array('child_id' => $child_id, 'jour_date' => $date, 'service_code' => $forf),
+                    array('%d', '%s', '%s')
+                );
+            if (false === $written) {
+                return self::abort_write();
+            }
+            if (!empty($pats[$forf])) {
+                $day_exceptions[$forf] = 0;
+                $forf_exception = false;
+            } else {
+                unset($day_exceptions[$forf]);
+                $forf_exception = null;
+            }
+        }
 
         $decision = self::exception_decision($child_id, $date, $service_code, (bool) $on, $pats, $day_exceptions, $forf_exception);
         if ($decision === false) {
@@ -718,7 +762,10 @@ class Psc_Planning {
         // même jour (forfait contre unités, cantine contre « midi sans
         // repas ») : les retirer ici évite de facturer deux fois le même
         // créneau si le navigateur n'a pas envoyé la cascade de décochage.
-        if ($on && $decision === 'upsert') {
+        // Sur un clic de famille, y compris quand l'ajout revient au rythme
+        // (décision « delete » : remettre le forfait du rythme après l'avoir
+        // retiré ce jour-là, sans laisser l'ajout de la prestation choisie).
+        if ($on && ($decision === 'upsert' || $choose)) {
             foreach (psc_conflicting_services($service_code) as $conf) {
                 if (false === $wpdb->delete($t_exc,
                     array('child_id' => $child_id, 'jour_date' => $date, 'service_code' => $conf, 'value' => 1),

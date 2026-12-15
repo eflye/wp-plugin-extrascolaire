@@ -224,6 +224,41 @@ test.describe('Planning : affichage optimiste des cases', () => {
     expect(declared(data.alice_id, data.free_date, 'GM')).toBe('1');
   });
 
+  test('jour au forfait : choisir un service retire le forfait, le recocher le remet', async ({ page }) => {
+    php(`$y = Psc_School_Year::administrative(); Psc_Planning::toggle_pattern(${data.alice_id}, $y->year_key, (int) date('N', strtotime('${data.free_date}')), 'FORF', true);`);
+    await page.reload();
+    const gm = page.getByTestId(`exc-${data.free_date}-GM`);
+    const cant = page.getByTestId(`exc-${data.free_date}-CANT`);
+    const forf = page.getByTestId(`exc-${data.free_date}-FORF`);
+    // Les services couverts par le forfait sont affichés vides et non cochés.
+    await expect(forf).toHaveAttribute('aria-pressed', 'true');
+    await expect(gm).toHaveAttribute('aria-pressed', 'false');
+    await expect(gm).toHaveClass(/psc-exc-none/);
+
+    // Choisir le matin : il est ajouté seul, le forfait est retiré ce jour-là.
+    await gm.click();
+    await expect(gm).toHaveAttribute('aria-pressed', 'true');
+    await expect(gm).toHaveClass(/psc-exc-add/);
+    await settled(page);
+    await expect(forf).toHaveAttribute('aria-pressed', 'false');
+    await expect(forf).toHaveClass(/psc-exc-remove/);
+    await expect(cant).toHaveAttribute('aria-pressed', 'false');
+    expect(declared(data.alice_id, data.free_date, 'GM')).toBe('1');
+    expect(declared(data.alice_id, data.free_date, 'CANT')).toBe('0');
+    expect(declared(data.alice_id, data.free_date, 'FORF')).toBe('0');
+
+    // Recocher le forfait : retour au rythme, sans ajout du matin résiduel.
+    await forf.click();
+    await settled(page);
+    await expect(forf).toHaveAttribute('aria-pressed', 'true');
+    await expect(gm).toHaveAttribute('aria-pressed', 'false');
+    await expect(gm).toHaveClass(/psc-exc-none/);
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
+
+    const results = await new AxeBuilder({ page }).withTags(TAGS).exclude('#wpadminbar').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
   test('page quittée pendant l’envoi : les écritures en file partent quand même', async ({ page }) => {
     const gate = await hold(page, 'psc_toggle_exception');
     const a = page.getByTestId(`exc-${data.free_date}-GM`);
