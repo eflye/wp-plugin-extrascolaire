@@ -280,7 +280,7 @@ final class Psc_Perf_Seed {
 
     private function step($label, callable $fn) {
         $t = microtime(true);
-        WP_CLI::log("→ $label…");
+        WP_CLI::log("→ {$label}…");
         $fn();
         $this->timings[$label] = round(microtime(true) - $t, 1);
         WP_CLI::log(sprintf('  %s : %.1f s', $label, $this->timings[$label]));
