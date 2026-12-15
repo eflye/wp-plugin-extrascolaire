@@ -257,7 +257,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : rechargez la
                 <?php printf(esc_html__('Rectifiée — version %d', 'periscolaire-registration'), (int) $inv->version); ?>
             </span>
             <br><small><?php esc_html_e('Le calcul a changé après l’envoi : les versions précédentes sont archivées telles que la famille les a reçues.', 'periscolaire-registration'); ?></small>
-            <?php foreach (Psc_Invoices::versions_for_invoice((int) $inv->id) as $psc_ver): ?>
+            <?php foreach (($invoice_versions[(int) $inv->id] ?? array()) as $psc_ver): ?>
                 <?php if (empty($psc_ver->pdf_path)) continue; ?>
                 <br><a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=psc_download_invoice_version&version_id=' . (int) $psc_ver->id), 'psc_download_invoice_version_' . (int) $psc_ver->id)); ?>" data-testid="facture-version-<?php echo esc_attr($psc_ver->id); ?>">
                     <?php echo esc_html(sprintf(
