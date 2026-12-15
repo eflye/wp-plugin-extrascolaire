@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.52.0
+Stable tag: 5.53.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,14 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.53.0 =
+Pas de changement de schéma (4.26.0). Thème Montgeroult Familles 1.3.1, à installer en même temps.
+
+* **Planning des familles plus réactif :** une case cochée ou décochée change tout de suite, sans attendre le serveur (0,7 s sur téléphone auparavant). En cas de refus (délai dépassé, jour fermé, session expirée), la case revient à son état et le même message s'affiche. Les clics rapides sont envoyés dans l'ordre, et ceux encore en attente partent même si la page est fermée.
+* **Écrans de la mairie plus légers :** la palette de commandes de WordPress (Ctrl+K) n'est plus chargée sur les écrans de l'extension (environ 1 Mo de moins par écran ; chargement sur téléphone de 10 s à 3 s). Elle reste disponible sur les autres écrans du backoffice.
+* **Portail stable au chargement :** la police est déclarée une seule fois et préchargée, avec une police de repli aux mêmes dimensions ; la page ne « saute » plus sur téléphone.
+* **Moins de requêtes :** pages du portail (85 à 55 requêtes), journal d'audit et factures du mois (lectures groupées) ; le contrôle de la structure de la base n'est plus refait à chaque écran de la mairie (il reste fait après chaque mise à jour et depuis Maintenance).
 
 = 5.52.0 =
 Pas de changement de schéma (4.26.0). Le thème reste en 1.3.0.
