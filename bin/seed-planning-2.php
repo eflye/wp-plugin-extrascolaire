@@ -42,7 +42,6 @@ WP_CLI::add_command('seed-planning-2', function () {
         'enfant_b_prenom' => 'Bob',
         'enfant_c_prenom' => 'Chloe',
         'nom'             => 'PlanningTwoTest',
-        'page_slug'       => null, // non utilisé ; le parcours passe par le portail du site
     );
 
     /* ---------------------------------------------------------------- */

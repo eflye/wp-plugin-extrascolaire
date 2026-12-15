@@ -20,13 +20,15 @@
  * évités par balayage : les attendus sont calculés depuis les jours
  * réellement ouverts.
  *
- * Quatre enfants couvrant la ventilation de l'e-mail : standard, sans
- * porc, végétarien (libellé famille « sans viande »), et un enfant
- * allergique passé par la mairie en « cantine sans repas » (apporte son
- * repas ET son goûter — compté dans aucune colonne). Le signalement seul
- * d'une famille (Aline) ne change rien au comptage. Une inscription Garderie Matin volontairement mêlée vérifie
- * que le calcul ne compte bien QUE la cantine (et le goûter GS), pas les
- * autres prestations.
+ * Une famille, quatre enfants couvrant la ventilation de l'e-mail :
+ * standard (Aline), sans porc (Baptiste), végétarien (Chloé, libellé
+ * famille « sans viande ») et allergique (Théo). Deux enfants sont
+ * signalés par la famille (Aline, Théo) : le signalement seul ne change
+ * rien au comptage. Deux sont passés par la mairie en « cantine sans
+ * repas » (Baptiste, Théo) : ils apportent repas ET goûter, comptés dans
+ * aucune colonne. Une inscription Garderie Matin volontairement mêlée
+ * vérifie que le calcul ne compte bien QUE la cantine (et le goûter GS),
+ * pas les autres prestations.
  */
 
 if (!defined('WP_CLI') || !WP_CLI) {
