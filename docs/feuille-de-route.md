@@ -2,7 +2,7 @@
 
 **Rôle de ce fichier :** la seule liste vivante de ce qui reste à faire sur le plugin. Elle reprend fidèlement les points restés ouverts, partiels, mis de côté ou en risque accepté des campagnes d'audit archivées dans [`docs/audits/`](audits/), plus les points de l'audit du 27/10/2026 et le backlog de l'audit du 11/12/2026.
 
-**Date :** 13/12/2026 (plugin 5.52.0, schéma 4.26.0).
+**Date :** 13/12/2026 (plugin 5.53.0, schéma 4.26.0).
 
 **Règle :** on met à jour **ici**, jamais dans les archives. Un point traité est retiré de ce fichier (ou déplacé dans « Décisions à ne pas rouvrir » si c'est un arbitrage) ; les archives gardent leur état figé et ne sont pas réécrites.
 
@@ -194,6 +194,20 @@ Défauts constatés en relisant le code, hors du périmètre des commentaires (n
 | Message « cantine » | Les enfants « cantine sans repas » sont exclus du ciblage d'un message « cantine », sur les jours restants de l'année : à confirmer par la mairie (une fermeture du midi les concerne aussi) | mairie |
 | Valeurs non justifiées | Plafond de 100 000 centimes des tarifs et horizon de 8 semaines de l'écran des intervenants : raison à documenter | mairie |
 | Schéma | Aucune contrainte en base sur `service` et `service_code` ; la validation repose sur les chemins d'écriture | décision de schéma |
+
+### 6.8 Réactivité (mesures du 15/12/2026)
+
+Mesures « avant » et « après » sur la stack `bin/perf-stack.sh` (500 foyers, serveur bridé à 2 CPU ; méthode dans `docs/performance.md`). Livrés en 5.53.0 : palette de commandes retirée des écrans de l'extension, police unique préchargée, planning optimiste, calculs du portail mutualisés, contrôle de schéma espacé, lectures groupées. Restent, mesurés mais non traités car peu sensibles à l'échelle de Montgeroult (~50 foyers) :
+
+| Sujet | Mesure (500 foyers) | Piste |
+|---|---|---|
+| État des comptes | 148 ms, tout affiché d'un bloc | pagination, totaux calculés en SQL |
+| Calendrier de la mairie | 129 ms, recalcul complet à chaque affichage | effectifs en cache invalidé à chaque écriture |
+| Données de la semaine des intervenants | ~100 ms | réutiliser ce cache |
+| Feuilles de style du portail | 9 feuilles bloquantes | regroupement (−0,5 s de premier affichage en 3G, HTTP/1.1) |
+| Verrou du journal d'audit | sans effet à 100 familles, attente sous saturation | écriture différée |
+| Portail | tous les onglets calculent encore le récapitulatif annuel | calcul limité à l'onglet affiché |
+| Thème non mis à jour | thème 1.3.0 : police déclarée deux fois, pas de préchargement | déployer le thème 1.3.1 avec l'extension |
 
 ## 7. Décisions à ne pas rouvrir
 
