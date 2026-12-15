@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.51.1
+Stable tag: 5.52.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,14 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.52.0 =
+Pas de changement de schéma (4.26.0). Le thème reste en 1.3.0.
+
+* **Messages aux familles :** quand les destinataires sont « Un service », une famille n'est retenue que si l'un de ses enfants est réellement attendu à ce service un jour d'école ouvert d'ici la fin de l'année scolaire (fermetures et enfants sortis exclus). Pour un message « Cantine », les enfants « cantine sans repas » ne sont plus comptés. Le nombre de destinataires annoncé avant l'envoi suit la même règle.
+* **Lien de connexion invalide ou expiré :** le message reste affiché en bandeau, avec le lien « Demander un nouveau lien », au lieu de disparaître au bout de 3 secondes.
+* **Demandes d'inscription :** la colonne « Assurance » disparaît ; l'ancien dépôt de justificatif par le formulaire public (retiré en septembre 2026) n'est plus traité. Les fichiers restés dans l'ancienne zone d'attente sont supprimés par la purge de nuit, qui l'inscrit au journal.
+* **Accessibilité :** les fenêtres du calendrier scolaire et de la commande fournisseur retiennent le focus clavier, se ferment avec Échap et rendent le focus ; les jours du calendrier s'atteignent au clavier ; le motif de fermeture a un libellé visible.
 
 = 5.51.1 =
 Pas de changement de schéma (4.26.0) ni de comportement. Revue des commentaires du code issue de l'audit du 11/12/2026 ; les e-mails n'embarquent plus de commentaires HTML dans leur code source. Le thème reste en 1.3.0.

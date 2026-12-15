@@ -4,8 +4,9 @@
 
 Passer d'une version antérieure à la version courante (schéma de base 4.26.0), en une seule fois depuis la **5.28.0 ou plus récente** : inutile d'installer les versions intermédiaires. Depuis une version plus ancienne (schéma antérieur à 4.15.0), installez d'abord la **5.32.1**, la dernière à porter ces migrations, puis la version courante ; sinon la page **Maintenance** signale que la base est trop ancienne et rien n'est modifié. Depuis 5.28.0, tout se fait **depuis le backoffice**, dans **Périscolaire › Maintenance**, sans ligne de commande : c'est la méthode adaptée à un WordPress en conteneur. Les commandes WP-CLI restent possibles ; elles sont indiquées en encadré.
 
-## Ce qui change entre 5.33 et 5.51
+## Ce qui change entre 5.33 et 5.52
 
+- **Ciblage des messages, accessibilité et dépôt d'assurance hérité** (5.52.0) : pas de changement de schéma. Un message adressé à « Un service » ne part qu'aux familles dont un enfant est réellement attendu à ce service d'ici la fin de l'année ; pour la cantine, les enfants « cantine sans repas » ne sont plus comptés. Après la première nuit, une entrée « Purge » peut apparaître au journal si des justificatifs de l'ancienne zone d'attente restaient sur le serveur : c'est attendu.
 - **Factorisations internes** (5.51.0) : pas de changement de schéma ni de manipulation particulière ; le thème reste en 1.3.0. Seul changement visible : une action d'administration refusée faute de droits affiche « Vous n'avez pas les droits nécessaires. ».
 - **Bascule des espaces et format des montants** (5.50.0) : pas de changement de schéma. **Installez le thème Montgeroult Familles 1.3.0 en même temps que l'extension** : la bascule Espace familles / Espace intervenants est désormais affichée par l'extension, et l'ancien thème afficherait le bandeau des visiteurs en double. Sans le modèle de page « Espace Familles », le bandeau s'affiche en haut du formulaire. Tous les montants s'écrivent « 1 234,50 € » ; les factures déjà émises ne changent pas. Après la mise à jour, ouvrez la page famille sans être connecté et vérifiez qu'un seul bandeau apparaît.
 - **Arbitrages de l'audit du 11/12/2026** (5.49.0) : pas de changement de schéma.
@@ -74,7 +75,7 @@ Passer d'une version antérieure à la version courante (schéma de base 4.26.0)
 4. **Ouvrez Périscolaire › Maintenance.** La mise à jour de la base se fait au premier affichage du backoffice. La page présente cinq étapes, chacune avec son état (**Fait**, **À faire** ou **Bloquant**) :
 
     - **1. Sauvegarde** : cochez la case une fois l'étape 1 ci-dessus réalisée, puis cliquez sur **Confirmer la sauvegarde**.
-    - **2. Base de données** : l'état doit être **Fait**, avec le schéma **4.26.0** (versions 5.47.0 à 5.51.1 ; 4.25.0 de 5.42.0 à 5.46.1, 4.24.0 en 5.41.0, 4.23.0 en 5.40.0, 4.22.0 de 5.38.0 à 5.39.1, 4.18.0 en 5.32, 4.20.0 en 5.35). Les migrations s'enchaînent seules, dans l'ordre. S'il est **Bloquant**, le motif est affiché : cliquez sur **Relancer la mise à jour de la base** une fois la cause levée ; les étapes réussies sont conservées, rien n'est perdu.
+    - **2. Base de données** : l'état doit être **Fait**, avec le schéma **4.26.0** (versions 5.47.0 à 5.52.0 ; 4.25.0 de 5.42.0 à 5.46.1, 4.24.0 en 5.41.0, 4.23.0 en 5.40.0, 4.22.0 de 5.38.0 à 5.39.1, 4.18.0 en 5.32, 4.20.0 en 5.35). Les migrations s'enchaînent seules, dans l'ordre. S'il est **Bloquant**, le motif est affiché : cliquez sur **Relancer la mise à jour de la base** une fois la cause levée ; les étapes réussies sont conservées, rien n'est perdu.
 
 5. **Sortez la clé de chiffrement de la base** (étape **3. Clé de chiffrement des IBAN** de la page) :
 
