@@ -118,7 +118,7 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
       <h4><?php esc_html_e('Enfant(s) déclaré(s) — corrigez si nécessaire', 'periscolaire-registration'); ?></h4>
       <table class="widefat striped">
       <caption class="screen-reader-text"><?php esc_html_e('Enfants déclarés dans la demande', 'periscolaire-registration'); ?></caption>
-        <thead><tr><th scope="col"><?php esc_html_e('Prénom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Nom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Classe', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Naissance', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Régime cantine', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Allergies alimentaires', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Assurance', 'periscolaire-registration'); ?></th></tr></thead>
+        <thead><tr><th scope="col"><?php esc_html_e('Prénom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Nom', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Classe', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Naissance', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Régime cantine', 'periscolaire-registration'); ?></th><th scope="col"><?php esc_html_e('Allergies alimentaires', 'periscolaire-registration'); ?></th></tr></thead>
         <tbody>
         <?php for ($i = 0; $i < Psc_Requests::MAX_CHILDREN; $i++):
             $c = isset($req_children[$i]) ? $req_children[$i] : null;
@@ -156,14 +156,6 @@ psc_admin_notice_map($psc_notices, $psc_msg); ?>
                 <div style="max-width:220px;line-height:1.45;color:#9E4A4A;font-weight:600;"><?php esc_html_e('Signalement alimentaire', 'periscolaire-registration'); ?></div>
                 <p class="description" style="margin:4px 0 0;max-width:220px;"><?php esc_html_e("La mairie contacte la famille. Après l'échange, activez « Cantine sans repas » sur la fiche de l'enfant s'il doit apporter son plat : il n'est alors plus compté dans les commandes et passe au tarif midi sans repas.", 'periscolaire-registration'); ?></p>
               <?php else: ?>
-                <span style="color:#b32d2e">—</span>
-              <?php endif; ?>
-            </td>
-            <td>
-              <?php if ($c && !empty($c['assurance_rel_path'])): ?>
-                <span style="color:#007017">✔ <?php esc_html_e('Fournie', 'periscolaire-registration'); ?></span> —
-                <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=psc_download_pending_assurance&request_id=' . $req->id . '&index=' . $i), 'psc_download_pending_assurance_' . $req->id . '_' . $i)); ?>" target="_blank" rel="noopener"><?php esc_html_e('Voir le fichier', 'periscolaire-registration'); ?></a>
-              <?php elseif ($c): ?>
                 <span style="color:#b32d2e">—</span>
               <?php endif; ?>
             </td>

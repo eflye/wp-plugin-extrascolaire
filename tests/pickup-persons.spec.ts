@@ -8,12 +8,9 @@
  * (purge-et-recrée à chaque fois), donc test.describe.serial.
  *
  * Couverture :
- *   1. Onboarding : une personne autorisée saisie dans le sous-répéteur
- *      de l'étape "Enfants" du wizard public, transmise via
- *      children_json, matérialisée à l'approbation de la mairie en une
- *      ligne wp_psc_pickup_persons + une entrée d'historique 'ajout'
- *      (source='parent', même si c'est le clic d'approbation de la
- *      mairie qui déclenche l'écriture).
+ *   1. Onboarding : le wizard public ne collecte aucune personne
+ *      autorisée ; l'enfant créé à l'approbation de la mairie n'en a
+ *      donc aucune (elles se renseignent ensuite dans "Habilitations").
  *   2. Fiche vivante (portail famille) : un second enfant est ajouté via
  *      le portail, puis dans "Habilitations" une personne autorisée est
  *      ajoutée via le bouton global — elle doit apparaître dans la liste

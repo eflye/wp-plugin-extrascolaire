@@ -11,7 +11,7 @@ La suite `tests/a11y-parcours.spec.ts` tourne dans l'intégration continue. Une 
 - **Contrôle automatique axe (WCAG 2.1 niveaux A et AA)** : l'accueil visiteur (connexion, demande d'inscription) et chacun des écrans du portail (tableau de bord, planning, menus, messages, enfants, personnes autorisées, factures, profil, documents, réinscription) doivent passer sans aucune violation.
 - **Zoom à 400 %** : chaque page est affichée sur 320 pixels de large, et aucune ne doit défiler horizontalement (critère 1.4.10).
 - **Clavier seul** : corriger le planning d'un enfant en n'utilisant que le clavier. On atteint l'onglet de l'enfant et une case avec Tab, on les active avec Entrée et Espace, puis l'écriture est vérifiée en base. On demande aussi un lien de connexion au clavier.
-- **Écrans de la mairie** : les écrans d'envoi (menus, factures, commande fournisseur) et les réglages ont leur propre contrôle axe.
+- **Écrans de la mairie** : les écrans d'envoi (menus, factures, commande fournisseur) et les réglages ont leur propre contrôle axe. Les fenêtres de confirmation (fermeture d'un jour du calendrier, envoi de la commande fournisseur) sont aussi parcourues au clavier : le focus y reste enfermé, Échap les referme et le focus revient à l'élément qui les a ouvertes.
 - **Tableaux** (critères RGAA 5.4, 5.6 et 5.7, que axe ne vérifie pas) : un contrôle statique des gabarits (`tests/unit/run.php`) exige une légende `<caption>` sur chaque tableau de données et un attribut `scope` sur chaque cellule d'en-tête, côté familles comme côté mairie.
 
 ## Contrôle du 27/10/2026 : corrections apportées

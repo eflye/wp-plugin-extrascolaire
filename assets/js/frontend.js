@@ -382,8 +382,23 @@
         }
     }
 
+    // Action d'un bandeau qui vise un champ de la page (« Demander un
+    // nouveau lien » → adresse e-mail) : une ancre ne fait que défiler,
+    // le champ reçoit ici le focus pour une saisie immédiate.
+    function initNoticeActions() {
+        document.querySelectorAll('.psc-notice-action[href^="#"]').forEach(function (link) {
+            link.addEventListener('click', function (e) {
+                var target = document.getElementById(link.getAttribute('href').slice(1));
+                if (!target) return;
+                e.preventDefault();
+                target.focus();
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initToast();
+        initNoticeActions();
         initScrollSave();
 
         document.querySelectorAll('.psc-check').forEach(function (cb) {

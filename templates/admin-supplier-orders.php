@@ -137,22 +137,19 @@ psc_admin_notice_map($psc_notices, $psc_msg, $psc_msg);
     if (!openBtn || !modal) return;
     var cancelBtn = document.getElementById('psc-sup-send-cancel');
 
+    // Sémantique et clavier communs (assets/js/psc-dialog.js, chargé en
+    // pied de page : lu au clic seulement) : Tab piégé dans la popin,
+    // Échap = Retour, focus rendu au bouton d'envoi.
     function open() {
-        modal.hidden = false;
-        var confirmBtn = modal.querySelector('[data-testid="supplier-modal-confirm"]');
-        if (confirmBtn) confirmBtn.focus();
+        window.PscDialog.open(modal, { focus: '[data-testid="supplier-modal-confirm"]' });
     }
     function close() {
-        modal.hidden = true;
-        openBtn.focus();
+        window.PscDialog.close(modal);
     }
 
     openBtn.addEventListener('click', open);
     if (cancelBtn) cancelBtn.addEventListener('click', close);
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !modal.hidden) close();
-    });
 })();
 </script>
 <?php endif; ?>

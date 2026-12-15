@@ -417,8 +417,9 @@ class Psc_Privacy {
     }
 
     /**
-     * Efface les demandes d'inscription déposées depuis ces adresses
-     * (justificatifs en attente compris). Une demande déposée par un autre
+     * Efface les demandes d'inscription déposées depuis ces adresses, et
+     * ce qui resterait de l'ancienne zone d'attente des justificatifs
+     * (cf. Psc_Assurances::purge_legacy_pending()). Une demande déposée par un autre
      * demandeur, qui cite l'une de ces adresses comme second parent, n'est
      * jamais supprimée : seuls ses champs second_parent_* sont vidés, quelle
      * que soit la portée de l'effacement (RGP-07).
@@ -440,9 +441,9 @@ class Psc_Privacy {
                 $count++;
                 continue;
             }
-            Psc_Assurances::delete_pending_files((int) $request->id);
             $count += (int) $wpdb->delete(psc_table('requests'), array('id' => (int) $request->id), array('%d'));
         }
+        Psc_Assurances::purge_legacy_pending();
         return $count;
     }
 

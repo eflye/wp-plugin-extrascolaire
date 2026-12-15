@@ -12,7 +12,7 @@ Connectez-vous avec l'habilitation **Planning, menus et présences**. Renseignez
 
 1. Ouvrez **Périscolaire › Commande fournisseur**. Choisissez la **Semaine du**, puis cliquez sur **Actualiser l'aperçu**.
 2. Contrôlez l'aperçu : pour chaque jour d'école, les repas de midi par régime (**Standard**, **Sans porc**, **Végétarien**) et les **Goûters** de la garderie du soir. Les quantités viennent des plannings déclarés par les familles, familles désactivées comprises : la désactivation ne coupe que la connexion et les e-mails, leurs enfants restent attendus et leurs repas commandés.
-3. Cliquez sur **Envoyer au fournisseur**. La fenêtre de confirmation montre l'e-mail exact qui va partir. Vérifiez-le, puis cliquez sur **Confirmer l'envoi**.
+3. Cliquez sur **Envoyer au fournisseur**. La fenêtre de confirmation montre l'e-mail exact qui va partir. Vérifiez-le, puis cliquez sur **Confirmer l'envoi**. **Retour** ou Échap referme la fenêtre sans rien envoyer.
 4. Consultez l'**Historique des envois** en bas de l'écran. Chaque commande y figure avec son total, son destinataire et sa date d'envoi. Le contenu envoyé reste consultable.
 
 ## Si l'envoi échoue

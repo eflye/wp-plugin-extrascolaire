@@ -17,9 +17,10 @@
  *    fichier orphelin) ;
  *  - réinscription : un deuxième enfant invalide n'écrit rien ; une panne
  *    au deuxième enfant se rattrape en renvoyant le formulaire, sans doublon ;
- *  - rattachement après validation : l'échec est consigné, repris par la
- *    tâche quotidienne, survit à la purge de la demande, et n'écrase jamais
- *    un justificatif déposé depuis par la famille.
+ *  - demande antérieure au 10/09/2026 (FAM-14) : sa pièce en zone
+ *    d'attente et ses personnes autorisées sont ignorées, la validation
+ *    réussit sans rien rattacher ; la purge quotidienne supprime l'ancienne
+ *    zone d'attente sans toucher aux justificatifs des enfants.
  *
  * Usage :
  *   wp --require=bin/verify-document-writes.php verify-document-writes
@@ -80,7 +81,11 @@ WP_CLI::add_command('verify-document-writes', function () {
             @rmdir($base . '/' . $rentree); // phpcs:ignore WordPress.PHP.NoSilencedErrors
         }
         $wpdb->query($wpdb->prepare("DELETE FROM $t_req WHERE email = %s", $email));
-        foreach ($req_ids as $rid) Psc_Assurances::delete_pending_files($rid);
+        foreach ($req_ids as $rid) {
+            $dir = psc_private_path(Psc_Assurances::BASE . '/pending/' . (int) $rid);
+            foreach ((array) glob($dir . '/*') as $f) @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        }
         Psc_School_Year::flush_cache();
     };
     $purge();
@@ -229,50 +234,44 @@ WP_CLI::add_command('verify-document-writes', function () {
         $check($count_target() === 2, 'réinscription renvoyée : ' . $count_target() . ' inscription(s) au lieu de 2');
         $check(strpos($file_text($row($c2, $y2)->assurance_file_path ?? ''), 'REINS-C2') !== false, 'réinscription renvoyée : justificatif du 2e enfant absent');
 
-        // 4. Rattachement après validation, reprise et purge.
-        $wpdb->insert($t_req, array('email' => $email, 'nom' => 'Verif', 'status' => 'approved', 'created_at' => '2000-01-01 00:00:00', 'decided_at' => '2000-01-01 00:00:00'));
+        // 4. Demande antérieure au retrait du dépôt (FAM-14) : pièce en
+        // zone d'attente, manifeste de reprise et personnes autorisées dans
+        // children_json, tels que l'ancien formulaire les écrivait.
+        $wpdb->insert($t_req, array('email' => $email, 'nom' => 'Verif', 'prenom' => 'Ancienne', 'status' => 'pending', 'verified' => 1, 'created_at' => current_time('mysql')));
         $rid = (int) $wpdb->insert_id;
         $req_ids[] = $rid;
-        $pending_rel = Psc_Assurances::pending_rel_path($rid, 0, 'pdf');
-        wp_mkdir_p(Psc_Assurances::pending_dir($rid));
-        file_put_contents(psc_private_path($pending_rel), $pdf_of('ATTENTE-C1')); // phpcs:ignore WordPress.WP.AlternativeFunctions
-
-        // Rattachement en échec (écriture SQL refusée) : échec franc.
-        $sabotage_table = $t_cy;
-        $check(!Psc_Assurances::promote_pending($c1, psc_private_path($pending_rel), 'attente.pdf'), 'rattachement bloqué : annoncé réussi');
-        $check(file_exists(psc_private_path($pending_rel)), 'rattachement bloqué : fichier en attente perdu');
-        Psc_Assurances::record_failed_promotions($rid, array(array($c1, $pending_rel, 'attente.pdf')));
-
-        // Purge de la demande (traitée il y a plus de 90 jours) : la zone
-        // d'attente et son manifeste survivent tant que la reprise échoue.
-        Psc_Requests::cleanup();
-        $check(!$wpdb->get_var($wpdb->prepare("SELECT id FROM $t_req WHERE id = %d", $rid)), 'purge : demande de test non purgée');
-        $check(file_exists(psc_private_path($pending_rel)) && Psc_Assurances::has_failed_promotions($rid), 'purge : justificatif en attente supprimé avant rattachement');
-
-        $sabotage_table = null;
-        // Ancien justificatif d'un autre format : remplacé par le rattachement.
-        $stale_jpg = psc_private_path(Psc_Assurances::rel_path($c1, psc_rentree_year(), 'jpg'));
-        file_put_contents($stale_jpg, 'ancien format'); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        $out = Psc_Assurances::retry_failed_promotions();
-        $check($out['rattaches'] === 1 && $out['restants'] === 0, 'reprise : ' . wp_json_encode($out));
-        $check(strpos($file_text($row($c1, $y1)->assurance_file_path), 'ATTENTE-C1') !== false, 'reprise : justificatif non rattaché');
-        $check(!file_exists($stale_jpg), 'reprise : ancien format laissé sur le disque');
-        $check(!is_dir(Psc_Assurances::pending_dir($rid)), 'reprise : zone d’attente conservée après succès');
-        $check(Psc_Assurances::retry_failed_promotions()['rattaches'] === 0, 'reprise rejouée : rattachement en double');
-
-        // Document déposé par la famille après l'échec : jamais écrasé.
-        $rid2 = $rid + 1000000;
-        $req_ids[] = $rid2;
-        $pending2 = Psc_Assurances::pending_rel_path($rid2, 0, 'pdf');
-        wp_mkdir_p(Psc_Assurances::pending_dir($rid2));
-        file_put_contents(psc_private_path($pending2), $pdf_of('ATTENTE-PERIMEE')); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        // Échec consigné AVANT le dépôt « AJOUT-C2 » de la famille.
-        file_put_contents(Psc_Assurances::pending_dir($rid2) . '/promotions.json', wp_json_encode(array( // phpcs:ignore WordPress.WP.AlternativeFunctions
-            array('child_id' => $c2, 'rel_path' => $pending2, 'filename' => 'attente.pdf', 'failed_at' => '2000-01-01 00:00:00'),
+        $legacy_dir = psc_private_path(Psc_Assurances::BASE . '/pending/' . $rid);
+        $legacy_rel = Psc_Assurances::BASE . '/pending/' . $rid . '/child-0.pdf';
+        wp_mkdir_p($legacy_dir);
+        file_put_contents(psc_private_path($legacy_rel), $pdf_of('ATTENTE-HERITEE')); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents($legacy_dir . '/promotions.json', wp_json_encode(array( // phpcs:ignore WordPress.WP.AlternativeFunctions
+            array('child_id' => $c1, 'rel_path' => $legacy_rel, 'filename' => 'attente.pdf', 'failed_at' => '2000-01-01 00:00:00'),
         )));
-        $out = Psc_Assurances::retry_failed_promotions();
-        $check($out['abandonnes'] === 1 && $out['rattaches'] === 0, 'document plus récent : ' . wp_json_encode($out));
-        $check(strpos($file_text($row($c2, $y1)->assurance_file_path), 'AJOUT-C2') !== false, 'document plus récent : écrasé par l’ancien');
+        $wpdb->update($t_req, array('children_json' => wp_json_encode(array(array(
+            'nom' => 'Verif', 'prenom' => 'Heritee', 'classe' => $classe, 'date_naissance' => '2019-03-10',
+            'assurance_rel_path' => $legacy_rel, 'assurance_original_filename' => 'attente.pdf',
+            'personnes_autorisees' => array(array('nom' => 'Martin', 'prenom' => 'Sophie', 'telephone' => '0600000002', 'lien' => 'Nounou')),
+        )))), array('id' => $rid));
+        $req = Psc_Requests::get($rid);
+        $kids = Psc_Requests::children_of($req);
+        $check(count($kids) === 1 && $kids[0]['prenom'] === 'Heritee', 'demande antérieure : enfant non relu');
+        $check(!array_key_exists('assurance_rel_path', $kids[0] ?? array()) && !array_key_exists('personnes_autorisees', $kids[0] ?? array()), 'demande antérieure : pièce ou personnes autorisées encore relues');
+
+        $approve = new ReflectionMethod('Psc_Requests', 'approve_request');
+        $approve->setAccessible(true);
+        $approved = $approve->invoke(null, $req, $kids, false);
+        $check(is_int($approved) && $approved === (int) $pid, 'demande antérieure : validation refusée (' . (is_wp_error($approved) ? $approved->get_error_code() : var_export($approved, true)) . ')');
+        $heritee = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_child WHERE parent_id = %d AND prenom = 'Heritee'", $pid));
+        $check($heritee > 0, 'demande antérieure : enfant non créé');
+        $check($heritee && empty($row($heritee, $y1)->assurance_file_path), 'demande antérieure : pièce héritée rattachée');
+        $check($heritee && !Psc_Pickup_Persons::for_child($heritee), 'demande antérieure : personnes autorisées reprises de la demande');
+
+        // Purge quotidienne : l'ancienne zone d'attente disparaît entière,
+        // manifeste compris ; les justificatifs des enfants ne bougent pas.
+        Psc_Requests::cleanup();
+        $check(!is_dir(psc_private_path(Psc_Assurances::BASE . '/pending')), 'purge : ancienne zone d’attente conservée');
+        $check(strpos($file_text($row($c1, $y1)->assurance_file_path), 'NOUVEAU-C1') !== false, 'purge : justificatif d’un enfant touché');
+        $check(Psc_Assurances::purge_legacy_pending() === 0, 'purge rejouée : fichiers supprimés en double');
     } finally {
         remove_filter('query', $sabotage);
         remove_all_filters('psc_pre_move_uploaded_file');

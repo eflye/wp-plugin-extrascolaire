@@ -106,6 +106,68 @@ test.describe.serial('Contrats d’une journée : annulation de la cantine d’u
     await expect(page.locator('#psc-cal2-modal')).toBeHidden();
   });
 
+  test('popin de fermeture du calendrier : dialogue au clavier (focus piégé, Échap, retour au jour)', async ({ page }) => {
+    const data = seed();
+    await loginAsAdmin(page);
+    await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&month=${data.date.slice(0, 7)}`);
+    const cell = page.locator(`.psc-cal2-day[data-date="${data.date}"]`);
+    const isFocused = (sel: string) => page.evaluate((s) => document.activeElement?.matches(s) ?? false, sel);
+
+    // Le jour s'atteint par Tab et s'active par Entrée ; Échap referme le
+    // menu et rend le focus au jour.
+    await page.locator('body').focus();
+    for (let i = 0; i < 400 && !(await cell.evaluate((el) => el === document.activeElement)); i++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(cell).toBeFocused();
+    await expect(cell).toHaveAttribute('role', 'button');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.psc-cal2-menu-item').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.psc-cal2-menu')).toHaveCount(0);
+    await expect(cell).toBeFocused();
+
+    // « Fermer tout le jour » : boîte de dialogue nommée par son titre,
+    // focus sur le motif.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: /^Fermer le / });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(page.locator('#psc-cal2-modal-label')).toBeFocused();
+    await expect(page.getByLabel('Motif (optionnel)')).toBeVisible();
+
+    const axe = await new AxeBuilder({ page }).include('#psc-cal2-modal').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
+
+    // Tab reste dans la popin, dans les deux sens.
+    await page.keyboard.press('Tab');
+    expect(await isFocused('#psc-cal2-modal-cancel')).toBe(true);
+    await page.keyboard.press('Tab');
+    expect(await isFocused('#psc-cal2-modal-confirm')).toBe(true);
+    await page.keyboard.press('Tab');
+    expect(await isFocused('#psc-cal2-modal-label')).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    expect(await isFocused('#psc-cal2-modal-confirm')).toBe(true);
+
+    // Échap annule : popin et fond masqués, focus rendu au jour, rien fermé.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#psc-cal2-modal-backdrop')).toBeHidden();
+    await expect(cell).toBeFocused();
+
+    // « Annuler » rend aussi le focus au jour.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.locator('#psc-cal2-modal-cancel').click();
+    await expect(dialog).toBeHidden();
+    await expect(cell).toBeFocused();
+
+    await page.reload();
+    await expect(cell).toHaveAttribute('data-status', 'open');
+  });
+
   test('sans session d’administration, l’annulation est refusée', async ({ page, request }) => {
     const data = seed();
     // Formulaire rejoué hors session : le nonce et la capacité manquent.

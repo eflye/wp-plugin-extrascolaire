@@ -179,8 +179,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'remove'            => __('Retirer', 'periscolaire-registration'),
                 'sending'           => __('Envoi en cours...', 'periscolaire-registration'),
                 'summary_sent'      => __('Récapitulatif envoyé.', 'periscolaire-registration'),
-                'phone'             => __('Téléphone', 'periscolaire-registration'),
-                'insurance_unreadable' => __('Ce fichier est vide ou inaccessible. Enregistrez le PDF dans les fichiers de votre appareil, puis sélectionnez-le à nouveau.', 'periscolaire-registration'),
                 'week_load_failed'  => __('Impossible de charger cette semaine. Merci de réessayer.', 'periscolaire-registration'),
                 'pickup_add_all_title' => __('Ajouter une personne autorisée', 'periscolaire-registration'),
                 'pickup_edit_title' => __('Modifier — %s', 'periscolaire-registration'),
@@ -414,9 +412,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'icon'  => $def['icon'],
                 'url'   => add_query_arg('psc_tab', $key, $base),
                 // Les onglets sans lien de menu (Planning - 1 quand les deux
-                // variantes sont exposées) restent rendus et atteignables
-                // (bascule de Planning - 2, URL directe) — la sidebar, elle,
-                // saute les entrées marquées menu = false.
+                // variantes sont exposées) restent rendus et atteignables par
+                // leur URL directe — la sidebar, elle, saute les entrées
+                // marquées menu = false.
                 'menu'  => $def['menu'] ?? true,
             );
         }
@@ -565,12 +563,6 @@ class Psc_Frontend extends Psc_Frontend_Base {
             'need_child'               => array('step' => 1, 'sepa' => false),
             'child_incomplete'         => array('step' => 1, 'sepa' => false),
             'child_bad_birthdate'      => array('step' => 1, 'sepa' => false),
-            'pickup_person_incomplete' => array('step' => 1, 'sepa' => false),
-            'assurance_required'       => array('step' => 1, 'sepa' => false),
-            'assurance_partial'        => array('step' => 1, 'sepa' => false),
-            'assurance_upload_failed'  => array('step' => 1, 'sepa' => false),
-            'assurance_too_large'      => array('step' => 1, 'sepa' => false),
-            'assurance_invalid_type'   => array('step' => 1, 'sepa' => false),
             'sepa_reglement_required'  => array('step' => 2, 'sepa' => true),
             'sepa_missing'             => array('step' => 2, 'sepa' => true),
             'bad_iban'                 => array('step' => 2, 'sepa' => true),

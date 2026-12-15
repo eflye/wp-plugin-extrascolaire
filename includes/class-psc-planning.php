@@ -4,15 +4,17 @@ if (!defined('ABSPATH')) exit;
 /**
  * Moteur du planning : rythme habituel (psc_pattern) + exceptions
  * (psc_exception), résolution unique Psc_Planning::is_declared() et délai
- * de modification (psc_lock_hours(), 48 h par défaut) sur les deux écritures.
+ * de modification (psc_lock_hours(), réglable par année) sur les deux écritures.
  *
  * ARCHITECTURE — source de vérité unique. Facturation, listes intervenants,
- * effectifs cantine, exports mairie : tout passe par Psc_Planning::is_declared() (à
- * l'unité) ou Psc_Planning::declared_map() (en lot, mêmes règles, deux
- * requêtes). Aucun autre code ne RÉSOUT une déclaration ; seules lectures
- * brutes de psc_pattern et psc_exception hors de cette classe : le ciblage
- * des diffusions par prestation (Psc_Messages::resolve_targets()) et
- * l'export RGPD (Psc_Privacy).
+ * effectifs cantine, exports mairie, ciblage des messages par prestation :
+ * tout passe par Psc_Planning::is_declared() (à l'unité) ou
+ * Psc_Planning::declared_map() (en lot, mêmes règles, deux requêtes).
+ * Aucun autre code ne RÉSOUT une déclaration. Lectures brutes de
+ * psc_pattern et psc_exception hors de cette classe : l'export RGPD
+ * (Psc_Privacy) et le présélecteur SQL du ciblage des messages
+ * (Psc_Messages::resolve_targets()), qui ne fait que borner les enfants
+ * passés ensuite à declared_map().
  *
  * INVARIANT EN ÉCRITURE — jamais d'exception dont la valeur égale le rythme.
  * Un parent qui coche puis décoche un jour provoque la SUPPRESSION de la
@@ -1175,7 +1177,8 @@ class Psc_Planning {
         return $out;
     }
 
-    /** Purge toutes les données de planning d'un enfant (suppression d'enfant). */    public static function delete_for_child($child_id) {
+    /** Purge toutes les données de planning d'un enfant (suppression d'enfant). */
+    public static function delete_for_child($child_id) {
         global $wpdb;
         $child_id = (int) $child_id;
         if (!$child_id) return;

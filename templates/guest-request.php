@@ -34,7 +34,7 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
     <?php endforeach; ?>
   </div>
 
-  <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" enctype="multipart/form-data" class="psc-request-form" data-testid="request-form">
+  <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="psc-request-form" data-testid="request-form">
     <?php wp_nonce_field('psc_submit_request'); ?>
     <input type="hidden" name="action" value="psc_submit_request">
 

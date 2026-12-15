@@ -16,7 +16,7 @@ Le second parent se connecte de la même façon, avec **sa** propre adresse e-ma
 
 - Attendez quelques minutes, puis vérifiez vos courriers indésirables.
 - Vérifiez que vous avez saisi l'adresse connue de la mairie. Par discrétion, l'écran ne dit pas si une adresse est enregistrée ou non.
-- Un lien expiré affiche un message : demandez-en simplement un nouveau.
+- Un lien expiré ou invalide affiche un message en haut de la page, qui reste affiché. Cliquez sur **Demander un nouveau lien** : le curseur se place dans le champ **Adresse e-mail**, saisissez-la et demandez un nouveau lien.
 - Plusieurs demandes rapprochées pour la même adresse sont temporairement bloquées : patientez un quart d'heure.
 
 ## Résultat attendu

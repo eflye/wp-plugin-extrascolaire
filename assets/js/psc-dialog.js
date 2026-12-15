@@ -1,17 +1,20 @@
 /**
- * Sémantique de dialogue pour les popins du portail famille (portal.js)
- * — RGAA 7.1 / 7.3. Sans elle, un lecteur d'écran continuerait à lire la
- * page masquée et la navigation clavier traverserait le fond. Les modales
- * de l'administration n'y passent pas. Deux appels suffisent :
+ * Sémantique de dialogue des popins du plugin — portail famille
+ * (portal.js), calendrier scolaire (admin-calendar-v2.js) et commande
+ * fournisseur (admin-supplier-orders.php) — RGAA 7.1 / 7.3. Sans elle, un
+ * lecteur d'écran continuerait à lire la page masquée et la navigation
+ * clavier traverserait le fond. Deux appels suffisent :
  *
- *   PscDialog.open(overlay, { focus: '#champ-initial', onEscape: fn });
+ *   PscDialog.open(overlay, { focus: '#champ-initial', onEscape: fn, returnFocus: el });
  *   PscDialog.close(overlay);
  *
- * Le conteneur passé est l'élément affiché/masqué (l'overlay) ; la boîte
- * de dialogue elle-même porte role="dialog" aria-modal="true" dans le
- * markup, avec tabindex="-1" pour rester focalisable par repli. Tab est
- * piégé dans la popin, Échap la ferme (ou déclenche onEscape), et la
- * fermeture restitue le focus au déclencheur.
+ * Le conteneur passé est l'élément affiché/masqué (l'overlay, ou la boîte
+ * elle-même quand le fond est un élément à part) ; la boîte de dialogue
+ * porte role="dialog" aria-modal="true" dans le markup, avec
+ * tabindex="-1" pour rester focalisable par repli. Tab est piégé dans la
+ * popin, Échap la ferme (ou déclenche onEscape), et la fermeture restitue
+ * le focus au déclencheur — ou à returnFocus quand le déclencheur
+ * disparaît à l'ouverture (entrée d'un menu contextuel).
  */
 (function () {
     'use strict';
@@ -74,7 +77,7 @@
     function open(container, options) {
         options = options || {};
         container.__pscOnEscape = options.onEscape || null;
-        container.__pscReturnFocus = document.activeElement;
+        container.__pscReturnFocus = options.returnFocus || document.activeElement;
         container.hidden = false;
         container.addEventListener('keydown', onKeydown);
         focusInitial(container, options.focus);

@@ -112,11 +112,11 @@ class Psc_Frontend_Enfants extends Psc_Frontend_Base {
 
         $food_signal = !empty($_POST['new_food_signal']) ? 1 : 0;
 
-        // Le justificatif d'assurance scolaire est obligatoire dès la
-        // création de la fiche enfant, quel que soit le point d'entrée
-        // (ici le portail connecté ; cf. Psc_Requests::handle_submit()
-        // pour le wizard public). Validé AVANT toute écriture en base : pas
-        // de fiche enfant orpheline si le fichier est absent/invalide.
+        // Le justificatif d'assurance scolaire est obligatoire dès l'ajout
+        // d'un enfant depuis le portail (la demande d'inscription publique
+        // n'en porte pas : la famille le dépose après validation). Validé
+        // AVANT toute écriture en base : pas de fiche enfant orpheline si
+        // le fichier est absent/invalide.
         $file_check = Psc_Assurances::validate_upload(isset($_FILES['new_assurance_file']) ? $_FILES['new_assurance_file'] : null);
         if ($file_check !== true) {
             self::parent_form_redirect(Psc_Assurances::upload_error_notice($file_check));
