@@ -24,6 +24,8 @@
  *    envoyée jamais recalculée ; calendrier préchargé sans relecture ;
  *  - PERF-10 : maybe_upgrade() sans requête ni appel système sur une
  *    page publique ;
+ *  - PERF-ASSETS : palette de commandes de WordPress (≈ 1 Mo de JS)
+ *    retirée des seuls écrans psc_* ;
  *  - PRA-17 (partiel) : progression des classes validée, journal limité
  *    aux options modifiées ;
  *  - PRA-14/L3 : horloges cohérentes (plus de current_time('timestamp')).
@@ -310,6 +312,28 @@ WP_CLI::add_command('verify-performance', function () {
         $check($wpdb->num_queries === $q, 'PERF-10 : maybe_upgrade() public : ' . ($wpdb->num_queries - $q) . ' requête(s)');
         $src = (string) file_get_contents(PSC_PATH . 'includes/helpers/files.php');
         $check(strpos($src, "psc_private_path(\$rel_path) {\n    // Tout accès") !== false, 'PERF-10 : garde-fous non posés au premier accès à un document');
+    };
+
+    /* PERF-ASSETS : palette de commandes du cœur absente des seuls écrans psc_*. */
+    $sections['PERF-ASSETS'] = function () use ($check) {
+        $core = 'wp_enqueue_command_palette_assets';
+        $check(has_action('current_screen', array('Psc_Admin', 'skip_command_palette')) !== false, 'PERF-ASSETS : retrait de la palette non branché sur current_screen');
+        if (!function_exists($core)) return; // WordPress sans palette (< 6.9) : rien à retirer.
+        $prio = has_action('admin_enqueue_scripts', $core);
+        if ($prio === false) { $check(false, 'PERF-ASSETS : palette du cœur non accrochée, test impossible'); return; }
+        try {
+            Psc_Admin::skip_command_palette((object) array('id' => 'dashboard'));
+            $check(has_action('admin_enqueue_scripts', $core) === $prio, 'PERF-ASSETS : palette retirée hors des écrans du plugin');
+            Psc_Admin::skip_command_palette((object) array('id' => 'edit-page'));
+            $check(has_action('admin_enqueue_scripts', $core) === $prio, 'PERF-ASSETS : palette retirée de l\'éditeur de pages');
+            foreach (array('toplevel_page_psc_dashboard', 'periscolaire_page_psc_factures', 'admin_page_psc_message_edit') as $id) {
+                Psc_Admin::skip_command_palette((object) array('id' => $id));
+                $check(has_action('admin_enqueue_scripts', $core) === false, "PERF-ASSETS : palette encore chargée sur $id");
+                add_action('admin_enqueue_scripts', $core, $prio);
+            }
+        } finally {
+            if (has_action('admin_enqueue_scripts', $core) === false) add_action('admin_enqueue_scripts', $core, $prio);
+        }
     };
 
     /* PRA-17 (partiel) : progression des classes validée, journal limité aux options modifiées. */

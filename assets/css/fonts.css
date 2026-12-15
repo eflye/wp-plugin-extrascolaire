@@ -13,7 +13,20 @@
    Fichier variable converti depuis la version officielle
    github.com/uswds/public-sans (v2.001, licence OFL). L'italique n'est
    plus utilisé nulle part dans cette direction ; le fichier reste
-   chargé pour ne pas casser un <em>/<i> égaré. ---- */
+   déclaré pour ne pas casser un <em>/<i> égaré.
+
+   Seule déclaration de la page : le thème du site renonce à la sienne
+   quand psc-fonts est enfilée (theme/Archive/functions.php). Deux
+   @font-face identiques à deux adresses formaient une police composite :
+   le navigateur téléchargeait la seconde copie pour chercher un glyphe
+   absent de la première (Planning : 2 × 41 Ko, mesure du 15/12/2026).
+   Psc_Frontend::preload_font() précharge le fichier droit : l'adresse
+   de la balise <link rel="preload"> doit rester celle de src ci-dessous.
+
+   font-display : swap pour le droit (texte lisible tout de suite, en
+   police de repli aux métriques ajustées, cf. plus bas) ; optional pour
+   l'italique, que rien ne réclame au premier affichage — s'il arrive
+   tard, la page garde l'italique de repli au lieu de se redessiner. ---- */
 @font-face {
     font-family: 'Public Sans';
     font-style: normal;
@@ -26,7 +39,43 @@
     font-family: 'Public Sans';
     font-style: italic;
     font-weight: 100 900;
-    font-display: swap;
+    font-display: optional;
     src: url('../fonts/publicsans-italic-variable.woff2') format('woff2-variations'),
          url('../fonts/publicsans-italic-variable.woff2') format('woff2');
+}
+
+/* ---- Police de repli aux métriques de Public Sans (CLS) : tant que le
+   fichier n'est pas arrivé, le texte s'affiche en Arial / Helvetica
+   (Liberation Sans ou Arimo sous Linux, mêmes chasses) recalibrée pour
+   occuper la même place, et l'arrivée de la police ne fait plus sauter
+   la page (CLS mobile 0,238 le 15/12/2026, en-tête décalé de 52 px).
+
+   Valeurs calculées sur les fichiers (fontTools) : largeur moyenne d'un
+   texte français pondérée par la fréquence des lettres, Public Sans 400
+   0,4628 em contre Arial 0,4432 em → size-adjust 104,42 % ; 700 :
+   0,4732 contre Arial Bold 0,4764 → 99,33 %. Hauteurs : Public Sans
+   0,95 / 0,225 em sans interligne, divisées par size-adjust.
+
+   À citer juste après 'Public Sans' dans chaque pile de polices. Sans
+   aucune des polices locales (Android), la face est ignorée et la pile
+   continue normalement. ---- */
+@font-face {
+    font-family: 'Public Sans Fallback';
+    font-style: normal;
+    font-weight: 100 500;
+    src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+    size-adjust: 104.42%;
+    ascent-override: 90.98%;
+    descent-override: 21.55%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Public Sans Fallback';
+    font-style: normal;
+    font-weight: 600 900;
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Helvetica-Bold'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
+    size-adjust: 99.33%;
+    ascent-override: 95.64%;
+    descent-override: 22.65%;
+    line-gap-override: 0%;
 }

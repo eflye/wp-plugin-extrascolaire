@@ -29,6 +29,12 @@
         ],
         "createdAt": "2026-09-15T16:10:42.349Z",
         "reason": "user confirmed: the left-border accent on .psc-conv-delay (L42) and the family bubble .psc-conv-bubble-wrap.is-famille .psc-conv-bubble (L80) is the deliberate 'liseré, pas d'encadré' treatment from the approved Habit de Marianne comp (https://claude.ai/artifact/DE3Afh4hAE4mQv4ptfAV5y), which the user explicitly locked in via AskUserQuestion and then asked to be applied after spotting it missing from the first rollout — not an unreviewed AI default"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "public sans fallback",
+        "createdAt": "2026-12-15T11:15:14.339Z",
+        "reason": "Police de repli métrique (size-adjust) de Public Sans, pas une nouvelle police de marque : correction 2 du chantier perf validée"
       }
     ]
   }

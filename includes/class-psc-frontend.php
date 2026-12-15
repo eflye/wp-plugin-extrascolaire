@@ -19,6 +19,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
     public static function init() {
         add_shortcode('periscolaire_form', array(__CLASS__, 'shortcode'));
         add_action('wp_enqueue_scripts', array(__CLASS__, 'assets'));
+        // Préchargement de Public Sans (portail et écran intervenants).
+        add_filter('wp_preload_resources', array(__CLASS__, 'preload_font'));
 
         // En-têtes anti-cache émis avant tout octet de sortie : le callback
         // du shortcode s'exécute après l'envoi du <head>, trop tard sans le
@@ -121,6 +123,38 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 return strpos($href, 's.w.org') === false;
             }));
         }, 10, 2);
+    }
+
+    /**
+     * <link rel="preload"> de Public Sans droite sur les pages qui
+     * enfilent psc-fonts (portail, écran intervenants).
+     *
+     * Sans lui, le navigateur ne découvre la police qu'après avoir lu
+     * portal.css : sur mobile elle arrivait après le premier affichage et
+     * la page sautait (CLS 0,238, mesure du 15/12/2026). Préchargée, elle
+     * part avec les feuilles de style.
+     *
+     * Filtre wp_preload_resources : appelé dans wp_head après
+     * wp_enqueue_scripts, quand les feuilles de la page sont connues.
+     * L'adresse est celle du src de assets/css/fonts.css (sans ?ver=),
+     * crossorigin obligatoire pour une police. Pas de préchargement si le
+     * thème déclare encore sa propre copie (montgeroult-fonts, thème
+     * antérieur à 1.3.1) : c'est elle que le navigateur utiliserait, le
+     * fichier préchargé serait perdu.
+     *
+     * @param mixed $resources Ressources à précharger (tableau attendu).
+     * @return array
+     */
+    public static function preload_font($resources) {
+        if (!wp_style_is('psc-fonts', 'enqueued') || wp_style_is('montgeroult-fonts', 'enqueued')) return $resources;
+        $resources = is_array($resources) ? $resources : array();
+        $resources[] = array(
+            'href'        => PSC_URL . 'assets/fonts/publicsans-variable.woff2',
+            'as'          => 'font',
+            'type'        => 'font/woff2',
+            'crossorigin' => 'anonymous',
+        );
+        return $resources;
     }
 
     public static function assets() {
