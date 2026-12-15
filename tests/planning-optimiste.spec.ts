@@ -259,6 +259,42 @@ test.describe('Planning : affichage optimiste des cases', () => {
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 
+  test('forfait coché sur un jour « matin + cantine + soir » : les trois se vident, puis un service choisi reste seul', async ({ page }) => {
+    const wd = `(int) date('N', strtotime('${data.free_date}'))`;
+    php(`$y = Psc_School_Year::administrative(); foreach (array('GM', 'CANT', 'GS') as $s) Psc_Planning::toggle_pattern(${data.alice_id}, $y->year_key, ${wd}, $s, true);`);
+    await page.reload();
+    const cell = (s: string) => page.getByTestId(`exc-${data.free_date}-${s}`);
+    for (const s of ['GM', 'CANT', 'GS']) await expect(cell(s)).toHaveAttribute('aria-pressed', 'true');
+
+    // Forfait coché : matin, cantine et soir se vident (couverts par le forfait).
+    await cell('FORF').click();
+    await settled(page);
+    await expect(cell('FORF')).toHaveAttribute('aria-pressed', 'true');
+    for (const s of ['GM', 'CANT', 'GS']) {
+      await expect(cell(s)).toHaveAttribute('aria-pressed', 'false');
+      await expect(cell(s)).toHaveClass(/psc-exc-none/);
+      expect(declared(data.alice_id, data.free_date, s), `${s} couvert par le forfait`).toBe('1');
+    }
+    // Rechargé : même affichage (rendu serveur).
+    await page.reload();
+    for (const s of ['GM', 'CANT', 'GS']) await expect(cell(s)).toHaveAttribute('aria-pressed', 'false');
+
+    // Le matin choisi reste seul : forfait, cantine et soir retirés ce jour-là.
+    await cell('GM').click();
+    await settled(page);
+    await expect(cell('GM')).toHaveAttribute('aria-pressed', 'true');
+    for (const s of ['CANT', 'GS', 'FORF']) {
+      await expect(cell(s)).toHaveAttribute('aria-pressed', 'false');
+      expect(declared(data.alice_id, data.free_date, s), `${s} retiré`).toBe('0');
+    }
+
+    // Retour au forfait : journée complète, plus aucun retrait résiduel.
+    await cell('FORF').click();
+    await settled(page);
+    for (const s of ['GM', 'CANT', 'GS', 'FORF']) expect(declared(data.alice_id, data.free_date, s), `${s} au forfait`).toBe('1');
+    expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
+  });
+
   test('page quittée pendant l’envoi : les écritures en file partent quand même', async ({ page }) => {
     const gate = await hold(page, 'psc_toggle_exception');
     const a = page.getByTestId(`exc-${data.free_date}-GM`);
