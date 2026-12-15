@@ -63,7 +63,17 @@ WP_CLI::add_command('verify-message-targets', function () {
     };
     $purge();
 
+    // Base vierge (CI) : pas encore d'année administrative ; on active
+    // l'année par défaut qui couvre aujourd'hui, comme le ferait la mairie.
     $year = Psc_School_Year::administrative();
+    if (!$year) {
+        $default = Psc_School_Year::ensure_default();
+        if ($default) {
+            $activated = Psc_School_Year::activate((int) $default->id);
+            if (is_wp_error($activated)) WP_CLI::error($activated->get_error_message());
+        }
+        $year = Psc_School_Year::administrative();
+    }
     if (!$year) WP_CLI::error('Aucune année scolaire active.');
     $dates = Psc_Messages::service_target_dates($year);
 
