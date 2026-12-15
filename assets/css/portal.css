@@ -91,7 +91,7 @@ body.psc-portal-active main.site-main > .entry-content {
     --psc-error: #9E4A4A;
 
     background: var(--psc-cream);
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     color: var(--psc-ink);
     box-sizing: border-box;
 }
@@ -163,7 +163,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     box-sizing: border-box;
 }
 .psc-portal button, .psc-guest button {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
 }
 
 /* Hauteur naturelle : c'est l'étirement du shell (align-items:stretch
@@ -233,7 +233,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-bottom: 4px;
 }
 .psc-portal-account-email {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-size: 13px;
     color: var(--psc-cream);
     margin-bottom: 10px;
@@ -270,7 +270,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin: 0 0 8px;
 }
 .psc-portal-h1 {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 34px;
     color: var(--psc-forest);
@@ -279,7 +279,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 .psc-portal-h1--dashboard { font-size: 38px; margin-bottom: 6px; }
 .psc-portal-subtitle {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-style: normal;
     font-weight: 500;
     font-size: 19px;
@@ -295,7 +295,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-bottom: 16px;
 }
 .psc-portal-numeral {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-style: normal;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -381,7 +381,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-bottom: 10px;
 }
 .psc-portal-card-value {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 26px;
     color: var(--psc-forest);
@@ -435,7 +435,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 .psc-portal-dash-menu-empty {
     grid-column: 1 / -1;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-style: normal;
     font-weight: 500;
     font-size: 15px;
@@ -454,7 +454,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     min-width: 220px;
 }
 .psc-portal-dash-child-name {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 16px;
     color: var(--psc-ink);
@@ -493,7 +493,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     max-width: 420px;
 }
 .psc-portal-modal-title {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 19px;
     color: var(--psc-forest);
@@ -622,7 +622,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-bottom: 14px;
 }
 .psc-portal-child-header h2 {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 19px;
     color: var(--psc-ink);
@@ -632,12 +632,12 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-size: 12px;
     color: var(--psc-stone);
     font-weight: 400;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
 }
 .psc-portal-pickup-child-block { margin: 20px 0 24px; }
 .psc-portal-pickup-child-block:last-of-type { margin-bottom: 12px; }
 .psc-portal-pickup-child-name {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 15px;
     color: var(--psc-ink);
@@ -807,7 +807,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-top: 8px;
 }
 .psc-portal-confirm-title {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 15px;
     color: var(--psc-ink);
@@ -854,7 +854,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-portal-menu-nav-btn:hover { background: var(--psc-paper); }
 .psc-portal-menu-week { text-align: center; flex: 1; min-width: 160px; }
 .psc-portal-menu-week-label {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 17px;
     color: var(--psc-forest);
@@ -905,7 +905,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     padding: 40px;
     text-align: center;
     color: var(--psc-stone);
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-style: normal;
     font-weight: 500;
     font-size: 17px;
@@ -965,7 +965,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     max-width: none;
 }
 .psc-portal-panel-title {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 17px;
     color: var(--psc-ink);
@@ -979,7 +979,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 }
 .psc-portal-reins-child:last-of-type { border-bottom: none; margin-bottom: 8px; }
 .psc-portal-reins-child legend {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 15px;
     color: var(--psc-ink);
@@ -1008,7 +1008,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     background: transparent;
     padding: 6px 2px;
     font-size: 14px;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     color: var(--psc-ink);
     border-radius: 0;
 }
@@ -1064,7 +1064,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     border: none;
     padding: 0;
     margin-top: 6px;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-size: 12.5px;
     color: var(--psc-forest);
     text-decoration: underline;
@@ -1278,7 +1278,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-bottom: 2px;
 }
 .psc-guest-menu-week {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 16px;
     color: var(--psc-forest);
@@ -1317,7 +1317,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     padding: 28px;
     text-align: center;
     color: var(--psc-stone);
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-style: normal;
     font-weight: 500;
     font-size: 15px;
@@ -1350,14 +1350,14 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin: 0 0 10px;
 }
 .psc-guest-h1 {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 27px;
     color: var(--psc-forest);
     margin: 0 0 8px;
 }
 .psc-guest-intro {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-style: normal;
     font-weight: 500;
     font-size: 17px;
@@ -1456,7 +1456,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     font-weight: 700;
     font-size: 13px;
     cursor: pointer;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     padding: 0;
 }
 .psc-wizard-circle.is-current { border: none; background: var(--psc-gold); color: var(--psc-ink); }
@@ -1589,7 +1589,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     color: var(--psc-ink);
 }
 .psc-wizard-payment-card.is-active { background: rgba(224, 138, 95, 0.12); border-color: var(--psc-gold); }
-.psc-wizard-payment-card-title { font-family: 'Public Sans', Helvetica, Arial, sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.psc-wizard-payment-card-title { font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
 .psc-wizard-payment-card-sub { font-size: 12px; color: #3F5A77; /* moss assombri : ≥ 4,5:1 sur la carte sélectionnée */ }
 
 .psc-wizard-sepa-panel { background: var(--psc-paper); padding: 22px 24px; margin-bottom: 8px; }
@@ -1778,7 +1778,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     background: #fff;
     border: 1px solid rgba(36, 64, 92, 0.18);
     color: var(--psc-ink);
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 15px;
     line-height: 1.25;
@@ -1787,7 +1787,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-child-tab .psc-child-tab-meta {
     display: block;
     margin-top: 3px;
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 500;
     font-size: 11px;
     letter-spacing: 0.06em;
@@ -1829,7 +1829,7 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     margin-bottom: 3px;
 }
 .psc-panel-title {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 17px;
     color: var(--psc-forest);
@@ -2140,13 +2140,13 @@ button.psc-exc-locked[aria-pressed="false"] { background: transparent; border-co
     min-width: 0;
 }
 .psc-sibling-card-name {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 700;
     font-size: 14px;
     color: var(--psc-ink);
 }
 .psc-sibling-card-name span {
-    font-family: 'Public Sans', Helvetica, Arial, sans-serif;
+    font-family: 'Public Sans', 'Public Sans Fallback', Helvetica, Arial, sans-serif;
     font-weight: 400;
     font-size: 11px;
     color: var(--psc-stone);
