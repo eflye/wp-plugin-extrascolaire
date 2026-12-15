@@ -121,6 +121,17 @@ class Psc_Messages {
         return array();
     }
 
+    /**
+     * Familles destinataires d'un ciblage, parmi les familles actives ayant
+     * au moins un enfant inscrit à l'année administrative.
+     *
+     * Ciblage « service » : la famille n'est retenue que si l'un de ces
+     * enfants est réellement attendu à la prestation un jour ouvert de la
+     * période (service_target_dates()), selon la règle commune du planning
+     * (Psc_Planning::declared_map() : fermetures, sortie, forfait, cantine
+     * sans repas). Un enfant « cantine sans repas » n'est pas attendu à la
+     * cantine : son midi est un « midi sans repas », hors de ce ciblage.
+     */
     public static function resolve_targets($type, $value = null) {
         global $wpdb;
         if (!in_array($type, self::TARGETS, true)) return array();
@@ -134,15 +145,65 @@ class Psc_Messages {
             $classes = $value['ecole'] === 'maternelle' ? array('PS', 'MS', 'GS') : array('CP', 'CE1', 'CE2', 'CM1', 'CM2');
             $base .= ' AND cy.classe IN (' . implode(',', array_fill(0, count($classes), '%s')) . ')'; $args = array_merge($args, $classes);
         } elseif ($type === 'service') {
-            $map = array('cantine' => 'CANT', 'accueil_matin' => 'GM', 'accueil_soir' => 'GS'); $code = $map[$value['service']];
-            $pat = psc_table('pattern'); $exc = psc_table('exception');
-            $base .= " AND (EXISTS (SELECT 1 FROM $pat pt WHERE pt.child_id=c.id AND pt.school_year=%s AND pt.service_code IN (%s,'FORF')) OR EXISTS (SELECT 1 FROM $exc ex WHERE ex.child_id=c.id AND ex.jour_date BETWEEN %s AND %s AND ex.value=1 AND ex.service_code IN (%s,'FORF')))";
-            $args = array_merge($args, array($year->year_key, $code, $year->date_debut, $year->date_fin, $code));
+            return self::resolve_service_targets($year, $value['service']);
         } elseif ($type === 'familles') {
             $ids = $value['family_ids']; if (!$ids) return array();
             $base .= ' AND p.id IN (' . implode(',', array_fill(0, count($ids), '%d')) . ')'; $args = array_merge($args, $ids);
         }
         return array_values(array_unique(array_map('intval', $wpdb->get_col($wpdb->prepare($base, $args)))));
+    }
+
+    /**
+     * Jours d'école sur lesquels porte le ciblage « service » : ceux qui
+     * restent dans l'année administrative à partir d'aujourd'hui (la
+     * famille dont l'enfant ne vient plus n'est pas destinataire), ou
+     * l'année entière quand aucun ne reste (année pas encore commencée,
+     * été avant le passage d'année).
+     *
+     * @return string[] Dates Y-m-d.
+     */
+    public static function service_target_dates($year = null) {
+        $year = $year ?: Psc_School_Year::administrative();
+        if (!$year) return array();
+        $today = current_time('Y-m-d');
+        $from = $today > $year->date_start ? $today : $year->date_start;
+        $dates = Psc_School_Year::school_days($from, $year->date_end);
+        return $dates ? $dates : Psc_School_Year::school_days($year->date_start, $year->date_end);
+    }
+
+    /**
+     * Ciblage « service » : un présélecteur SQL (rythme ou ajout sur la
+     * prestation ou le forfait) borne les enfants à résoudre, puis
+     * Psc_Planning::declared_map() tranche en lot — nombre de requêtes
+     * constant, quel que soit le nombre d'enfants et de jours.
+     */
+    private static function resolve_service_targets($year, $service) {
+        global $wpdb;
+        $map = array('cantine' => 'CANT', 'accueil_matin' => 'GM', 'accueil_soir' => 'GS');
+        if (!isset($map[$service])) return array();
+        $code = $map[$service];
+        $forf = psc_forfait_code();
+        $dates = self::service_target_dates($year);
+        if (!$dates) return array();
+        $parents = psc_table('parents'); $children = psc_table('children'); $enrol = psc_table('child_school_years');
+        $pat = psc_table('pattern'); $exc = psc_table('exception');
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT DISTINCT p.id AS parent_id, c.id AS child_id FROM $parents p INNER JOIN $children c ON c.parent_id=p.id INNER JOIN $enrol cy ON cy.child_id=c.id AND cy.school_year_id=%d"
+            . " WHERE p.active=1 AND cy.statut='inscrit' AND (EXISTS (SELECT 1 FROM $pat pt WHERE pt.child_id=c.id AND pt.school_year=%s AND pt.service_code IN (%s,%s))"
+            . " OR EXISTS (SELECT 1 FROM $exc ex WHERE ex.child_id=c.id AND ex.jour_date BETWEEN %s AND %s AND ex.value=1 AND ex.service_code IN (%s,%s)))",
+            array((int) $year->id, $year->year_key, $code, $forf, $dates[0], $dates[count($dates) - 1], $code, $forf)
+        ));
+        if (!$rows) return array();
+        $declared = Psc_Planning::declared_map(wp_list_pluck($rows, 'child_id'), $dates, array($code));
+        $ids = array();
+        foreach ($rows as $r) {
+            $pid = (int) $r->parent_id;
+            if (isset($ids[$pid])) continue;
+            foreach ((array) ($declared[(int) $r->child_id] ?? array()) as $by_service) {
+                if (!empty($by_service[$code])) { $ids[$pid] = $pid; break; }
+            }
+        }
+        return array_values($ids);
     }
 
     public static function count_targets($type, $value = null) {
