@@ -385,6 +385,7 @@ class Psc_Planning {
         $first = $dates[0];
         $year_key = Psc_School_Year::year_key_for_date($first);
         $forf = psc_forfait_code();
+        $covered = psc_unit_services();
 
         $patterns = self::load_patterns(array($child_id));
         $pats     = isset($patterns[$child_id][$year_key]) ? $patterns[$child_id][$year_key] : array();
@@ -439,11 +440,16 @@ class Psc_Planning {
                     $origin = 'none';
                 }
 
-                // Prestation déclarée par le seul repli du forfait (ni rythme
-                // ni exception propres) : la case reste VIDE à l'écran — le
-                // forfait est coché dans sa colonne — et un clic dessus la
-                // choisit seule (toggle_exception retire alors le forfait).
-                $via_forfait = $declared && $svc !== $forf && $origin === 'none';
+                // Jour au forfait : les prestations qu'il couvre (matin,
+                // cantine, soir) restent VIDES à l'écran — le forfait est coché
+                // dans sa colonne —, qu'elles viennent du repli du forfait ou
+                // du rythme habituel (forfait ajouté sur un jour « matin +
+                // cantine »). Un clic dessus la choisit (toggle_exception
+                // retire alors le forfait). La facturation n'en dépend pas :
+                // elle part de « declared ».
+                $via_forfait = $declared && $svc !== $forf && $exc === null
+                    && !empty($declared_day[$forf]) && in_array($svc, $covered, true);
+                if ($via_forfait) $origin = 'none';
 
                 $per_service[$svc] = array(
                     'declared' => (bool) $declared,
@@ -732,6 +738,23 @@ class Psc_Planning {
                 unset($day_exceptions[$forf]);
                 $forf_exception = null;
             }
+            // Forfait ajouté sur un jour du rythme (ex. matin + cantine) :
+            // l'écran montrait les autres prestations vides, sous le forfait.
+            // La prestation choisie reste SEULE : les autres prestations du
+            // rythme sont retirées ce jour-là, sinon elles réapparaîtraient.
+            foreach (psc_unit_services() as $other) {
+                if ($other === $service_code || empty($pats[$other]) || array_key_exists($other, $day_exceptions)) continue;
+                $written = $wpdb->query($wpdb->prepare(
+                    "INSERT INTO $t_exc (child_id, jour_date, service_code, `value`, created_at)
+                     VALUES (%d, %s, %s, 0, %s)
+                     ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+                    $child_id, $date, $other, current_time('mysql')
+                ));
+                if (false === $written) {
+                    return self::abort_write();
+                }
+                $day_exceptions[$other] = 0;
+            }
         }
 
         $decision = self::exception_decision($child_id, $date, $service_code, (bool) $on, $pats, $day_exceptions, $forf_exception);
@@ -772,6 +795,20 @@ class Psc_Planning {
                     array('%d', '%s', '%s', '%d')
                 )) {
                     return self::abort_write();
+                }
+            }
+            // Une famille qui coche le forfait veut la journée complète : les
+            // retraits du jour sur le matin, la cantine ou le soir (laissés
+            // par un choix précédent) sont effacés, sinon le forfait serait
+            // incomplet et facturé au détail.
+            if ($choose && $service_code === $forf) {
+                foreach (psc_unit_services() as $unit) {
+                    if (false === $wpdb->delete($t_exc,
+                        array('child_id' => $child_id, 'jour_date' => $date, 'service_code' => $unit),
+                        array('%d', '%s', '%s')
+                    )) {
+                        return self::abort_write();
+                    }
                 }
             }
         }
