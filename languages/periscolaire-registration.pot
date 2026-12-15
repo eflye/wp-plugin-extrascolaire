@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Périscolaire - Inscriptions 5.53.1\n"
+"Project-Id-Version: Périscolaire - Inscriptions 5.53.2\n"
 "Report-Msgid-Bugs-To: https://github.com/eflye/wp-plugin-extrascolaire/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Mairie de Montgeroult\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-15T15:21:53+00:00\n"
+"POT-Creation-Date: 2026-12-15T16:19:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -684,7 +684,7 @@ msgstr ""
 #: templates/email/supplier-order.php:57
 #: templates/portal-planning-1.php:117
 #: templates/portal-planning-2.php:184
-#: templates/portal-planning-2.php:251
+#: templates/portal-planning-2.php:253
 #: templates/sidscm.php:46
 msgid "Jour"
 msgstr ""
@@ -1697,7 +1697,7 @@ msgstr ""
 #: includes/class-psc-frontend.php:241
 #: includes/class-psc-privacy.php:777
 #: templates/admin-menu-choix-detail.php:173
-#: templates/portal-planning-2.php:279
+#: templates/portal-planning-2.php:281
 msgid "Aucun"
 msgstr ""
 
@@ -2267,40 +2267,52 @@ msgstr ""
 msgid "Ce jour n'est plus modifiable en ligne (délai de %d h dépassé). Contactez la mairie."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:353
+#: includes/class-psc-frontend-inscriptions.php:364
 #, php-format
 msgid "%d jour(s) modifié(s) en bloc pour le service %s."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:448
+#. translators: 1 : tarif du forfait, 2 : total matin + cantine + soir
+#: includes/class-psc-frontend-inscriptions.php:391
+#, php-format
+msgid "Matin, cantine et soir : ce jour de la semaine passe au forfait (%1$s au lieu de %2$s)."
+msgstr ""
+
+#. translators: 1 : tarif du forfait, 2 : total matin + cantine + soir
+#: includes/class-psc-frontend-inscriptions.php:393
+#, php-format
+msgid "Matin, cantine et soir : ce jour passe au forfait (%1$s au lieu de %2$s)."
+msgstr ""
+
+#: includes/class-psc-frontend-inscriptions.php:486
 #, php-format
 msgid "Rythme appliqué à %d enfant(s) de la fratrie."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:478
+#: includes/class-psc-frontend-inscriptions.php:516
 #, php-format
 msgid "%d exception(s) supprimée(s) pour revenir au rythme (%s)."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:520
+#: includes/class-psc-frontend-inscriptions.php:558
 msgid "Plusieurs récapitulatifs viennent d'être envoyés. Merci de patienter quelques minutes."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:539
+#: includes/class-psc-frontend-inscriptions.php:577
 msgid "L'envoi de l'e-mail a échoué. Vos inscriptions sont bien enregistrées ; contactez la mairie si besoin."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:546
+#: includes/class-psc-frontend-inscriptions.php:584
 msgid "Récapitulatif annuel du planning envoyé."
 msgstr ""
 
-#: includes/class-psc-frontend-inscriptions.php:550
+#: includes/class-psc-frontend-inscriptions.php:588
 #, php-format
 msgid "Récapitulatif envoyé à %s."
 msgstr ""
 
 #. translators: 1: identifiant de l'enfant, 2: nombre de jours
-#: includes/class-psc-frontend-inscriptions.php:622
+#: includes/class-psc-frontend-inscriptions.php:660
 #, php-format
 msgid "Absence signalée pour l’enfant #%1$d sur %2$d jour."
 msgid_plural "Absence signalée pour l’enfant #%1$d sur %2$d jours."
@@ -2405,7 +2417,7 @@ msgid "L'assurance scolaire de cet enfant n'est pas encore acceptée pour l'ann�
 msgstr ""
 
 #: includes/class-psc-frontend.php:202
-#: templates/portal-planning-2.php:317
+#: templates/portal-planning-2.php:319
 msgid "Cette prestation est fermée ce jour-là. Contactez la mairie."
 msgstr ""
 
@@ -2446,7 +2458,7 @@ msgstr ""
 #: includes/class-psc-mailer.php:340
 #: templates/portal-planning-1.php:79
 #: templates/portal-planning-1.php:99
-#: templates/portal-planning-2.php:240
+#: templates/portal-planning-2.php:242
 msgid "jour"
 msgid_plural "jours"
 msgstr[0] ""
@@ -2463,7 +2475,7 @@ msgstr ""
 #: includes/class-psc-frontend.php:214
 #: includes/class-psc-frontend.php:240
 #: templates/portal-planning-1.php:151
-#: templates/portal-planning-2.php:279
+#: templates/portal-planning-2.php:281
 msgid "Tout"
 msgstr ""
 
@@ -2562,44 +2574,44 @@ msgid "Sam."
 msgstr ""
 
 #: includes/class-psc-frontend.php:242
-#: templates/portal-planning-2.php:240
-#: templates/portal-planning-2.php:356
+#: templates/portal-planning-2.php:242
+#: templates/portal-planning-2.php:359
 msgid "ce mois"
 msgstr ""
 
 #: includes/class-psc-frontend.php:243
-#: templates/portal-planning-2.php:359
+#: templates/portal-planning-2.php:362
 msgid "sur l'année"
 msgstr ""
 
 #: includes/class-psc-frontend.php:244
-#: templates/portal-planning-2.php:308
-#: templates/portal-planning-2.php:316
+#: templates/portal-planning-2.php:310
+#: templates/portal-planning-2.php:318
 msgid "Verrouillé (délai de modification dépassé)"
 msgstr ""
 
 #: includes/class-psc-frontend.php:245
 #: includes/class-psc-mailer.php:303
-#: templates/portal-planning-2.php:312
-#: templates/portal-planning-2.php:331
+#: templates/portal-planning-2.php:314
+#: templates/portal-planning-2.php:334
 msgid "Rythme habituel"
 msgstr ""
 
 #: includes/class-psc-frontend.php:246
 #: includes/class-psc-mailer.php:320
-#: templates/portal-planning-2.php:313
-#: templates/portal-planning-2.php:332
+#: templates/portal-planning-2.php:315
+#: templates/portal-planning-2.php:335
 msgid "Ajout exceptionnel"
 msgstr ""
 
 #: includes/class-psc-frontend.php:247
-#: templates/portal-planning-2.php:314
-#: templates/portal-planning-2.php:333
+#: templates/portal-planning-2.php:316
+#: templates/portal-planning-2.php:336
 msgid "Retiré ce jour-là"
 msgstr ""
 
 #: includes/class-psc-frontend.php:248
-#: templates/portal-planning-2.php:315
+#: templates/portal-planning-2.php:317
 msgid "Non déclaré"
 msgstr ""
 
@@ -11999,12 +12011,12 @@ msgid ""
 msgstr ""
 
 #: templates/portal-planning-1.php:61
-#: templates/portal-planning-2.php:234
+#: templates/portal-planning-2.php:236
 msgid "Mois précédent"
 msgstr ""
 
 #: templates/portal-planning-1.php:67
-#: templates/portal-planning-2.php:235
+#: templates/portal-planning-2.php:237
 msgid "Mois suivant"
 msgstr ""
 
@@ -12017,7 +12029,7 @@ msgid "Calendrier périscolaire de"
 msgstr ""
 
 #: templates/portal-planning-1.php:113
-#: templates/portal-planning-2.php:247
+#: templates/portal-planning-2.php:249
 msgid "pour"
 msgstr ""
 
@@ -12034,7 +12046,7 @@ msgid "(assurance scolaire non acceptée)"
 msgstr ""
 
 #: templates/portal-planning-1.php:207
-#: templates/portal-planning-2.php:367
+#: templates/portal-planning-2.php:370
 msgid "Confirmer mon planning"
 msgstr ""
 
@@ -12046,7 +12058,7 @@ msgid ""
 msgstr ""
 
 #: templates/portal-planning-1.php:213
-#: templates/portal-planning-2.php:372
+#: templates/portal-planning-2.php:375
 msgid "Valider et recevoir mon planning"
 msgstr ""
 
@@ -12100,48 +12112,48 @@ msgstr ""
 msgid "Rythme habituel de %s, par jour de la semaine et par prestation"
 msgstr ""
 
-#: templates/portal-planning-2.php:219
+#: templates/portal-planning-2.php:221
 msgid "Appliquer ce rythme à toute la fratrie"
 msgstr ""
 
-#: templates/portal-planning-2.php:229
+#: templates/portal-planning-2.php:231
 msgid "Étape 2 — Ajuster le planning"
 msgstr ""
 
-#: templates/portal-planning-2.php:231
+#: templates/portal-planning-2.php:233
 msgid "Ajustez votre planning jusqu’à"
 msgstr ""
 
 #. translators: %s : nombre d'heures du délai de modification
-#: templates/portal-planning-2.php:231
+#: templates/portal-planning-2.php:233
 #, php-format
 msgid "%s heures avant le jour concerné"
 msgstr ""
 
 #. translators: %s : nombre d'heures du délai de modification
-#: templates/portal-planning-2.php:231
+#: templates/portal-planning-2.php:233
 msgid "Ensuite, contactez la mairie."
 msgstr ""
 
-#: templates/portal-planning-2.php:247
+#: templates/portal-planning-2.php:249
 msgid "Écarts au rythme habituel de"
 msgstr ""
 
-#: templates/portal-planning-2.php:259
+#: templates/portal-planning-2.php:261
 msgid "Mois entier"
 msgstr ""
 
-#: templates/portal-planning-2.php:334
+#: templates/portal-planning-2.php:337
 msgid "Verrouillé (délai dépassé)"
 msgstr ""
 
 #. translators: %s : libellé du mois
-#: templates/portal-planning-2.php:343
+#: templates/portal-planning-2.php:346
 #, php-format
 msgid "Récapitulatif de la fratrie — %s"
 msgstr ""
 
-#: templates/portal-planning-2.php:369
+#: templates/portal-planning-2.php:372
 msgid ""
 "Vos déclarations sont déjà enregistrées. Ce bouton vous envoie par e-mail\n"
 "      un récapitulatif complet de l'année scolaire, à conserver comme preuve de votre saisie."

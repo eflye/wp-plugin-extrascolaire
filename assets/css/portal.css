@@ -1919,6 +1919,18 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
     min-height: 15px;
 }
 
+/* Annonce de la bascule automatique au forfait (étapes 1 et 2) : vide,
+   elle ne prend pas de place mais reste rendue (une zone live masquée
+   par display: none n'est pas toujours annoncée à son remplissage). */
+.psc-forfait-switch-note {
+    font-size: 13px;
+    color: var(--psc-gold-ink);
+    font-weight: 600;
+    margin: 8px 0 0;
+}
+.psc-forfait-switch-note:empty { margin: 0; }
+#psc-forfait-switch-exc:not(:empty) { margin: 8px 16px 0; }
+
 /* En-tête du panneau exceptions : libellés + navigation mois 30×30. */
 .psc-exc-head {
     display: flex;

@@ -212,6 +212,8 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
           <?php endforeach; ?>
         </tbody>
       </table>
+      <?php /* Bascule automatique au forfait (matin + cantine + soir cochés) : annonce polie. */ ?>
+      <p class="psc-forfait-switch-note" id="psc-forfait-switch-pattern" role="status" aria-live="polite" data-testid="forfait-switch-pattern"></p>
       <?php if (count($children) > 1): ?>
       <?php /* La copie n'a de sens qu'à partir de deux enfants : famille
                mono-enfant, pas de bouton (et pas de feedback orphelin). */ ?>
@@ -327,6 +329,7 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
       </table>
       </div>
 
+      <p class="psc-forfait-switch-note" id="psc-forfait-switch-exc" role="status" aria-live="polite" data-testid="forfait-switch-exc"></p>
       <div class="psc-exc-legend" data-testid="exc-legend">
         <span><span class="psc-exc-swatch psc-exc-pattern" aria-hidden="true"></span> <?php esc_html_e('Rythme habituel', 'periscolaire-registration'); ?></span>
         <span><span class="psc-exc-swatch psc-exc-add" aria-hidden="true"></span> <?php esc_html_e('Ajout exceptionnel', 'periscolaire-registration'); ?></span>
