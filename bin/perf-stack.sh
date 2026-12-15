@@ -209,7 +209,7 @@ cmd_snapshot() {
 
 cmd_restore() {
     [ -f "$SNAPSHOT" ] || { echo "Aucune sauvegarde : bin/perf-stack.sh snapshot après le peuplement." >&2; exit 1; }
-    echo "Rechargement de $SNAPSHOT…"
+    echo "Rechargement de ${SNAPSHOT}…"
     gunzip -c "$SNAPSHOT" | mysql_root wordpress
     echo "Base rechargée. Liens de connexion périmés ? bin/perf-stack.sh tokens"
 }
