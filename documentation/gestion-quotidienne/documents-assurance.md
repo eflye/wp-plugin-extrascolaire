@@ -16,8 +16,8 @@ Connectez-vous à WordPress avec un rôle autorisé à gérer les familles. Dema
 
    Si l'enregistrement échoue à cause d'un incident sur le serveur (disque plein, base indisponible), rien n'est enregistré à moitié. Le justificatif précédent reste en place, et un enfant n'est jamais ajouté sans son justificatif. La famille voit un message d'erreur qui lui demande de réessayer. Lors d'une réinscription de plusieurs enfants, tous les fichiers sont contrôlés avant le premier enregistrement.
 
-   !!! note "Justificatif déposé avec une demande d'inscription"
-       Quand vous validez une demande, le justificatif joint est rattaché à l'enfant créé. Si ce rattachement échoue, la demande est quand même validée, le fichier reste conservé, et le plugin retente le rattachement une fois par jour. Il ne remplace jamais un justificatif que la famille aurait déposé entre-temps. Chaque échec puis chaque reprise est noté dans le **Journal d'audit** (« assurance.promotion_echec », puis « assurance.promotion_reprise »). Si l'échec persiste, demandez à la famille de déposer le justificatif depuis **Mes enfants**.
+   !!! note "Demande d'inscription"
+       La demande d'inscription ne contient pas de justificatif : la famille le dépose depuis **Mes enfants** une fois sa demande validée. Le planning de l'enfant reste fermé d'ici là.
 2. Ouvrez **Périscolaire › Assurances scolaires**. Le tableau liste chaque enfant actif, l'état du document, la date du dépôt et l'action de revue.
 
    ![Liste des assurances scolaires affichant l'enfant, l'état du document, la date du dépôt et le bouton Examiner](../assets/screenshots/documents-assurance-liste.png)
