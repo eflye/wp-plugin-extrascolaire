@@ -199,6 +199,51 @@ foreach ($front as $profile => $data) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Étapes de la requête PHP (médianes)                                */
+/* ------------------------------------------------------------------ */
+
+foreach ($back as $name => $data) {
+    $rows = array();
+    $cols = array('mu', 'plugins', 'init', 'loaded', 'route', 'traitement');
+    foreach ($data['probe'] ?? array() as $label => $p) {
+        if (empty($p['phases'])) continue;
+        $row = array("`$label`");
+        foreach ($cols as $c) $row[] = isset($p['phases'][$c]) ? psc_report_num($p['phases'][$c], 1) : '—';
+        $rows[] = $row;
+    }
+    if ($rows) {
+        $md .= "## Étapes de la requête : $name\n\nMédiane de la durée de chaque étape (ms) : amorçage jusqu'à la sonde (mu), extensions chargées, init, wp_loaded, routage (admin_init ou template_redirect), puis traitement propre à l'écran.\n\n";
+        $md .= psc_report_table(array('Étiquette', 'mu', 'plugins', 'init', 'loaded', 'route', 'traitement'), $rows) . "\n";
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Requêtes répétées et temps en base (SAVEQUERIES)                   */
+/* ------------------------------------------------------------------ */
+
+foreach ($back as $name => $data) {
+    $rows = array();
+    $callers = array();
+    foreach ($data['probe'] ?? array() as $label => $p) {
+        foreach ($p['repeats'] ?? array() as $r) {
+            $sql = strlen($r['sql']) > 120 ? substr($r['sql'], 0, 117) . '…' : $r['sql'];
+            $rows[] = array("`$label`", '`' . str_replace('`', '', $sql) . '`', psc_report_num($r['n_avg'], 1), psc_report_num($r['n_max']), psc_report_num($r['ms_avg'], 1), $r['caller']);
+        }
+        foreach ($p['callers'] ?? array() as $c) {
+            $callers[] = array("`$label`", $c['caller'], psc_report_num($c['n_avg'], 1), psc_report_num($c['ms_avg'], 1));
+        }
+    }
+    if ($rows) {
+        $md .= "## Requêtes répétées : $name\n\nFormes SQL exécutées au moins trois fois dans une même requête PHP (moyenne par requête) :\n\n";
+        $md .= psc_report_table(array('Étiquette', 'Forme', 'Exécutions', 'Max', 'Durée (ms)', 'Appelant'), $rows) . "\n";
+    }
+    if ($callers) {
+        $md .= "## Temps en base par fonction : $name\n\n";
+        $md .= psc_report_table(array('Étiquette', 'Fonction', 'Requêtes', 'Durée (ms)'), $callers) . "\n";
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Requêtes SQL lentes                                                */
 /* ------------------------------------------------------------------ */
 

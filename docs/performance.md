@@ -104,6 +104,14 @@ Résultats dans `.cache/perf/results/<libellé>/` (ignoré par git) :
 5. `PERF_LABEL=apres bin/perf-stack.sh report avant` : chaque valeur est
    suivie de son écart à la référence ; moins de 5 % est affiché « ≈ ».
 
+Latence unitaire : avec un seul utilisateur virtuel et des pauses, la
+machine virtuelle de podman est presque au repos et chaque requête paie son
+réveil (fréquence du processeur, ordonnancement) : le 15/12/2026,
+`psc_load_month` répondait en 61 ms médians avec pauses, 22 ms sans pause
+(`THINK=0`) et 26 ms à 100 utilisateurs. Mesurer la latence unitaire avec
+`VUS=1 THINK=0` (`PERF_RUN=…-1vu-continu`), et comparer des passages faits
+dans le même régime.
+
 Règles pour une comparaison honnête : même graine et même nombre de foyers,
 base rechargée entre deux mesures (les scénarios défont leurs écritures, mais
 le journal d'audit et les compteurs de limitation grossissent), même machine
@@ -208,10 +216,17 @@ de performance. Une ligne JSON par requête PHP dans
 `wp-content/uploads/psc-perf/probe.jsonl` : étiquette, code HTTP, durée PHP,
 nombre de requêtes SQL, pic mémoire. Aucune URL ni donnée personnelle.
 
-- `PSC_PERF_SAVEQUERIES=1` (au `up`) ajoute le temps passé en base et les
-  trois requêtes les plus lentes de chaque appel, avec leur appelant. Coûteux :
-  à réserver à une passe de profilage à faible concurrence
-  (`VUS=5 THINK=0`), pas à une mesure de charge.
+- Toujours : la fin de chaque étape de WordPress (`phases` : sonde chargée,
+  `plugins_loaded`, `init`, `wp_loaded`, `admin_init` ou `template_redirect`).
+  Le rapport en tire la durée médiane de chaque étape et du traitement propre
+  à l'écran : amorçage et travail de l'extension se lisent séparément.
+- `PSC_PERF_SAVEQUERIES=1` (au `up`) ajoute le temps passé en base, les
+  trois requêtes les plus lentes de chaque appel avec leur appelant, les
+  formes SQL exécutées au moins trois fois dans la même requête (N+1, avec la
+  fonction de l'extension qui les lance) et le temps en base par fonction.
+  Coûteux : à réserver à une passe de profilage à faible concurrence
+  (`VUS=1`, `PERF_RUN=profil-…`), pas à une mesure de charge. Relancer `up`
+  sans la variable pour revenir à la mesure normale.
 - `PSC_PERF_HEADERS=1` ajoute un en-tête `Server-Timing` lisible dans les
   outils du navigateur ; la sortie est alors retenue jusqu'à la fin de la
   requête, ce qui fausse le TTFB.

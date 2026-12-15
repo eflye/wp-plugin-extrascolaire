@@ -75,9 +75,34 @@ if (!empty($opts['probe']) && is_readable($opts['probe'])) {
         // distingue deux usages d'un même écran (ex. chargement / bascule).
         $label = !empty($row['header']) ? (string) $row['header'] : (string) $row['label'];
         if (!isset($acc[$label])) {
-            $acc[$label] = array('ms' => array(), 'queries' => array(), 'db_ms' => array(), 'mem_kb' => array(), 'status' => array(), 'slowest' => array());
+            $acc[$label] = array('ms' => array(), 'queries' => array(), 'db_ms' => array(), 'mem_kb' => array(), 'status' => array(), 'slowest' => array(), 'repeats' => array(), 'callers' => array(), 'phases' => array(), 'n' => 0);
+        }
+        $acc[$label]['n']++;
+        // Durée de chaque étape (écart entre deux instants de la sonde),
+        // « traitement » = de la dernière étape à la fin de la requête.
+        if (!empty($row['phases']) && is_array($row['phases'])) {
+            $prev = 0.0;
+            foreach (array('mu', 'plugins', 'init', 'loaded', 'route') as $ph) {
+                if (!isset($row['phases'][$ph])) continue;
+                $acc[$label]['phases'][$ph][] = max(0, (float) $row['phases'][$ph] - $prev);
+                $prev = (float) $row['phases'][$ph];
+            }
+            $acc[$label]['phases']['traitement'][] = max(0, (float) ($row['ms'] ?? 0) - $prev);
         }
         $acc[$label]['ms'][] = (float) ($row['ms'] ?? 0);
+        // Avec SAVEQUERIES : formes répétées (N+1) et temps en base par
+        // fonction de l'extension, cumulés puis ramenés à une requête PHP.
+        foreach (array('repeats' => 'sql', 'callers' => 'caller') as $kind => $key) {
+            foreach ((array) ($row[$kind] ?? array()) as $q) {
+                if (empty($q[$key])) continue;
+                $k = $q[$key];
+                if (!isset($acc[$label][$kind][$k])) $acc[$label][$kind][$k] = array($key => $k, 'caller' => $q['caller'] ?? '', 'seen' => 0, 'n' => 0, 'n_max' => 0, 'ms' => 0.0);
+                $acc[$label][$kind][$k]['seen']++;
+                $acc[$label][$kind][$k]['n'] += (int) ($q['n'] ?? 0);
+                $acc[$label][$kind][$k]['n_max'] = max($acc[$label][$kind][$k]['n_max'], (int) ($q['n'] ?? 0));
+                $acc[$label][$kind][$k]['ms'] += (float) ($q['ms'] ?? 0);
+            }
+        }
         $acc[$label]['queries'][] = (int) ($row['queries'] ?? 0);
         $acc[$label]['db_ms'][] = isset($row['db_ms']) ? (float) $row['db_ms'] : null;
         $acc[$label]['mem_kb'][] = (int) ($row['mem_kb'] ?? 0);
@@ -96,6 +121,17 @@ if (!empty($opts['probe']) && is_readable($opts['probe'])) {
         ksort($a['status']);
         $slowest = array_values($a['slowest']);
         usort($slowest, function ($x, $y) { return $y['max_ms'] <=> $x['max_ms']; });
+        $per_request = function (array $list) use ($a) {
+            $list = array_values($list);
+            foreach ($list as &$x) {
+                $x['n_avg'] = round($x['n'] / max(1, $a['n']), 1);
+                $x['ms_avg'] = round($x['ms'] / max(1, $a['n']), 2);
+                unset($x['n'], $x['ms']);
+            }
+            unset($x);
+            usort($list, function ($x, $y) { return $y['ms_avg'] <=> $x['ms_avg']; });
+            return array_slice($list, 0, 5);
+        };
         $probe[$label] = array(
             'count'   => count($a['ms']),
             'status'  => $a['status'],
@@ -104,6 +140,9 @@ if (!empty($opts['probe']) && is_readable($opts['probe'])) {
             'db_ms'   => psc_perf_stats($a['db_ms']),
             'mem_kb'  => psc_perf_stats($a['mem_kb'], 0),
             'slowest' => array_slice($slowest, 0, 3),
+            'phases'  => array_map(function ($v) { return psc_perf_pct($v, 50); }, $a['phases']),
+            'repeats' => $per_request($a['repeats']),
+            'callers' => $per_request($a['callers']),
         );
     }
     ksort($probe);

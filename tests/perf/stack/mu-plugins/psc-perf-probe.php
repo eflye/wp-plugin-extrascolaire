@@ -19,6 +19,16 @@
  *   mem_kb   pic mémoire PHP
  *   slowest  avec SAVEQUERIES : les 3 requêtes les plus lentes (SQL
  *            normalisé, durée, appelant)
+ *   repeats  avec SAVEQUERIES : les 5 formes SQL exécutées au moins 3 fois
+ *            dans la requête (nombre, durée cumulée, appelant) — repère
+ *            les N+1
+ *   phases   instants (ms depuis le début de la requête) où se terminent
+ *            les étapes de WordPress : mu (sonde chargée), plugins
+ *            (plugins_loaded), init, loaded (wp_loaded), route (admin_init
+ *            ou template_redirect) ; le reste jusqu'à ms est le traitement
+ *            propre à l'écran ou à l'action
+ *   callers  avec SAVEQUERIES : les 5 fonctions de l'extension qui passent
+ *            le plus de temps en base (nombre de requêtes, durée cumulée)
  *
  * SAVEQUERIES coûte cher (une pile d'appels par requête SQL) : le garder
  * coupé pendant une mesure de charge, l'activer pour une passe de
@@ -41,6 +51,20 @@ if (defined('WP_CLI') && WP_CLI) return; // seed et WP-CLI : rien à mesurer
 if (defined('PSC_PERF_HEADERS') && PSC_PERF_HEADERS) {
     ob_start();
 }
+
+/** Instant courant, en ms depuis le début de la requête. */
+function psc_perf_probe_now() {
+    $start = isset($_SERVER['REQUEST_TIME_FLOAT']) ? (float) $_SERVER['REQUEST_TIME_FLOAT'] : microtime(true);
+    return round((microtime(true) - $start) * 1000, 1);
+}
+
+$GLOBALS['psc_perf_phases'] = array('mu' => psc_perf_probe_now());
+foreach (array('plugins_loaded' => 'plugins', 'init' => 'init', 'wp_loaded' => 'loaded', 'admin_init' => 'route', 'template_redirect' => 'route') as $psc_perf_hook => $psc_perf_phase) {
+    add_action($psc_perf_hook, function () use ($psc_perf_phase) {
+        if (!isset($GLOBALS['psc_perf_phases'][$psc_perf_phase])) $GLOBALS['psc_perf_phases'][$psc_perf_phase] = psc_perf_probe_now();
+    }, PHP_INT_MAX);
+}
+unset($psc_perf_hook, $psc_perf_phase);
 
 /**
  * Étiquette stable d'une requête, identique aux tags `endpoint` des
@@ -90,6 +114,18 @@ function psc_perf_probe_fingerprint($sql) {
     return mb_substr(trim($sql), 0, 300);
 }
 
+/**
+ * Appelant lisible d'une requête : les deux dernières fonctions de
+ * l'extension dans la pile résumée par $wpdb (« A::b > C::d »), sinon la
+ * dernière fonction tout court.
+ */
+function psc_perf_probe_caller($trace) {
+    $frames = explode(', ', (string) $trace);
+    $own = array_values(array_filter($frames, function ($f) { return preg_match('/^(Psc_|psc_)/', $f); }));
+    $pick = $own ? array_slice($own, -2) : array_slice($frames, -1);
+    return mb_substr(implode(' > ', $pick), 0, 160);
+}
+
 /** Mesures de la requête courante. */
 function psc_perf_probe_measure() {
     global $wpdb;
@@ -100,6 +136,9 @@ function psc_perf_probe_measure() {
         'db_ms'   => null,
         'mem_kb'  => (int) round(memory_get_peak_usage(true) / 1024),
         'slowest' => null,
+        'repeats' => null,
+        'callers' => null,
+        'phases'  => isset($GLOBALS['psc_perf_phases']) ? $GLOBALS['psc_perf_phases'] : null,
     );
     if (defined('SAVEQUERIES') && SAVEQUERIES && !empty($wpdb->queries) && is_array($wpdb->queries)) {
         $total = 0.0;
@@ -109,6 +148,28 @@ function psc_perf_probe_measure() {
             $total += $t;
             $rows[] = array($t, isset($q[0]) ? $q[0] : '', isset($q[2]) ? $q[2] : '');
         }
+        $forms = array();
+        $callers = array();
+        foreach ($rows as $r) {
+            $f = psc_perf_probe_fingerprint($r[1]);
+            $c = psc_perf_probe_caller($r[2]);
+            if (!isset($forms[$f])) $forms[$f] = array('n' => 0, 'ms' => 0.0, 'sql' => $f, 'caller' => $c);
+            $forms[$f]['n']++;
+            $forms[$f]['ms'] += $r[0] * 1000;
+            $inner = explode(' > ', $c);
+            $inner = end($inner);
+            if (!isset($callers[$inner])) $callers[$inner] = array('n' => 0, 'ms' => 0.0, 'caller' => $inner);
+            $callers[$inner]['n']++;
+            $callers[$inner]['ms'] += $r[0] * 1000;
+        }
+        $forms = array_values(array_filter($forms, function ($f) { return $f['n'] >= 3; }));
+        usort($forms, function ($a, $b) { return $b['n'] <=> $a['n']; });
+        $callers = array_values($callers);
+        usort($callers, function ($a, $b) { return $b['ms'] <=> $a['ms']; });
+        $round = function ($x) { $x['ms'] = round($x['ms'], 2); return $x; };
+        $out['repeats'] = array_map($round, array_slice($forms, 0, 5));
+        $out['callers'] = array_map($round, array_slice($callers, 0, 5));
+
         usort($rows, function ($a, $b) { return $b[0] <=> $a[0]; });
         $out['db_ms'] = round($total * 1000, 1);
         $out['slowest'] = array();
