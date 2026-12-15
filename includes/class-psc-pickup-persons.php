@@ -6,10 +6,9 @@ if (!defined('ABSPATH')) exit;
  *
  * Deux tables : wp_psc_pickup_persons (liste courante, soft-delete via
  * statut) et wp_psc_pickup_history (journal append-only). Point d'entrée
- * UNIQUE pour toute écriture sur ces deux tables — famille (portail),
- * mairie (aucune écriture dans ce périmètre, lecture seule) et
- * approbation de demande (Psc_Requests) passent tous par add()/update()/
- * remove(), qui garantissent qu'aucune modification de la liste courante
+ * UNIQUE pour toute écriture sur ces deux tables — famille (portail) et
+ * mairie (aucune écriture dans ce périmètre, lecture seule) passent par
+ * add()/update()/remove(), qui garantissent qu'aucune modification de la liste courante
  * n'existe sans son entrée d'historique correspondante. Aucune méthode
  * d'update/delete n'existe sur pickup_history : c'est ce qui la rend
  * inviolable, pas un verrou technique.
@@ -144,8 +143,7 @@ class Psc_Pickup_Persons {
     /**
      * Normalise un tableau de champs POST-controlled en valeurs sûres pour
      * écriture — jamais fait confiance à la forme d'entrée, que ce soit
-     * depuis le portail famille ou depuis le sous-tableau
-     * personnes_autorisees d'une demande d'inscription.
+     * depuis le portail famille ou depuis la reprise de la fratrie.
      */
     protected static function sanitize_fields($fields) {
         return array(
@@ -242,12 +240,9 @@ class Psc_Pickup_Persons {
     /**
      * Ajoute une personne autorisée. $source = 'parent' (portail famille)
      * ou 'mairie'. $actor_parent_id permet d'attribuer l'action à une
-     * famille précise sans session live — cas de l'approbation d'une
-     * demande (Psc_Requests::handle_approve()) : c'est la mairie qui
-     * clique "Valider", mais l'information vient bien de la famille, dont
-     * on connaît déjà l'identité à cet instant. Sans cet override,
-     * resolve_actor() retombe sur Psc_Parents::current() (session live du
-     * portail). Renvoie l'id créé, ou WP_Error.
+     * famille précise sans passer par la session (cf. copy_from_siblings()).
+     * Sans cet override, resolve_actor() retombe sur Psc_Parents::current()
+     * (session live du portail). Renvoie l'id créé, ou WP_Error.
      */
     public static function add($child_id, $fields, $source, $actor_parent_id = null) {
         global $wpdb;

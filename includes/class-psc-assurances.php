@@ -163,31 +163,6 @@ class Psc_Assurances {
     }
 
     /**
-     * Chemin relatif d'un justificatif encore rattaché à une demande, avant
-     * qu'un enfant n'existe. Exposé parce que ce chemin est enregistré dans
-     * la demande elle-même : le reconstruire à la main ailleurs ferait de
-     * nouveau dépendre l'emplacement des fichiers de deux endroits.
-     *
-     * Réservé aux scripts (bin/verify-document-writes.php) : aucun appelant
-     * dans le plugin lui-même.
-     */
-    public static function pending_rel_path($request_id, $child_index, $ext) {
-        return self::BASE . '/pending/' . (int) $request_id . '/child-' . (int) $child_index . '.' . $ext;
-    }
-
-    /**
-     * Zone d'attente pour les justificatifs d'assurance scolaire uploadés
-     * avec le wizard public : aucun child_id n'existe encore à ce stade
-     * (la demande doit d'abord être vérifiée par e-mail PUIS approuvée par
-     * la mairie). Les fichiers y restent jusqu'à ce que handle_approve()
-     * les rattache à un vrai enfant (Psc_Assurances::promote_pending())
-     * ou que la demande soit purgée sans jamais avoir été approuvée.
-     */
-    public static function pending_dir($request_id) {
-        return psc_private_path(self::BASE . '/pending/' . (int) $request_id);
-    }
-
-    /**
      * Validation pure d'un fichier d'assurance scolaire (présence, taille,
      * type), sans aucun effet de bord — utilisable en pré-contrôle avant de
      * créer quoi que ce soit en base (ex : ajout d'un enfant, où l'on ne
@@ -242,8 +217,7 @@ class Psc_Assurances {
      * préparation, pas encore active). Chaque dépôt réinitialise la revue
      * selon le mode configuré par la mairie. $file doit
      * être un upload de LA REQUÊTE EN COURS (move_uploaded_file() échoue
-     * sinon) — cf. promote_pending() pour le cas d'un fichier
-     * déplacé lors d'une requête précédente.
+     * sinon).
      * Retourne true, ou un code : 'required'|'too_large'|'invalid_type'|'failed'.
      */
     public static function store_upload($child_id, $file, $school_year_id = null) {
@@ -305,146 +279,6 @@ class Psc_Assurances {
     }
 
     /**
-     * Rattache à un enfant un justificatif déjà présent sur le disque mais
-     * NE PROVENANT PAS de l'upload de la requête en cours (ex : fichier
-     * déposé en zone d'attente lors de la soumission du wizard public,
-     * promu ici seulement après approbation de la mairie, potentiellement
-     * plusieurs jours plus tard). move_uploaded_file() échouerait sur un tel
-     * fichier ; rename() est la bonne primitive.
-     */
-    public static function promote_pending($child_id, $abs_source_path, $original_filename) {
-        $ext = strtolower(pathinfo($abs_source_path, PATHINFO_EXTENSION));
-        if (!in_array($ext, self::extensions(), true)) return false;
-        // Même contrôle de contenu qu'un dépôt direct : un fichier en
-        // attente déposé avant ce contrôle n'est pas rattaché s'il n'est
-        // pas un document valide (la zone d'attente est alors conservée).
-        if (psc_validate_document_file($abs_source_path, $abs_source_path, self::max_bytes()) !== true) return false;
-
-        $rentree_year = psc_rentree_year();
-        $rel_dir = self::BASE . '/' . $rentree_year;
-        $dir = psc_private_path($rel_dir);
-        if (!wp_mkdir_p($dir)) return false;
-
-        $rel_path = self::rel_path($child_id, $rentree_year, $ext);
-        $target   = psc_private_path($rel_path);
-
-        $backup = $target . '.previous';
-        if (file_exists($target) && !@rename($target, $backup)) return false;
-        if (!rename($abs_source_path, $target)) {
-            if (file_exists($backup)) @rename($backup, $target);
-            return false;
-        }
-
-        if (!self::upsert_row($child_id, $rel_path, $original_filename ?: basename($abs_source_path))) {
-            @rename($target, $abs_source_path);
-            if (file_exists($backup)) @rename($backup, $target);
-            return false;
-        }
-        if (file_exists($backup)) @unlink($backup);
-        self::remove_stale_extensions($dir, $child_id, $ext);
-        return true;
-    }
-
-    /**
-     * Rattachements en échec à l'approbation d'une demande : consignés
-     * dans la zone d'attente elle-même (promotions.json), qui devient la
-     * source de reprise. Le manifeste se suffit à lui-même : la demande
-     * peut être purgée sans que la reprise perde l'enfant de destination.
-     *
-     * @param int   $request_id
-     * @param array $entries Liste de [child_id, chemin relatif, nom d'origine].
-     */
-    public static function record_failed_promotions($request_id, array $entries) {
-        $manifest = array();
-        foreach ($entries as $e) {
-            $manifest[] = array(
-                'child_id'  => (int) $e[0],
-                'rel_path'  => (string) $e[1],
-                'filename'  => (string) $e[2],
-                'failed_at' => current_time('mysql'),
-            );
-        }
-        return self::write_manifest($request_id, $manifest);
-    }
-
-    /** Vrai tant qu'une demande garde des justificatifs à rattacher. */
-    public static function has_failed_promotions($request_id) {
-        return file_exists(self::manifest_path($request_id));
-    }
-
-    /**
-     * Reprend les rattachements en échec de toutes les demandes (tâche
-     * quotidienne, avant la purge). Idempotente : une entrée réussie ou
-     * devenue sans objet quitte le manifeste, et la zone d'attente n'est
-     * supprimée qu'une fois le manifeste vide. Un justificatif déposé
-     * depuis par la famille n'est jamais écrasé par l'ancien.
-     *
-     * @return array{rattaches:int, abandonnes:int, restants:int}
-     */
-    public static function retry_failed_promotions() {
-        $out = array('rattaches' => 0, 'abandonnes' => 0, 'restants' => 0);
-        $manifests = glob(trailingslashit(psc_private_path(self::BASE . '/pending')) . '*/promotions.json');
-        foreach ((array) $manifests as $path) {
-            $request_id = (int) basename(dirname($path));
-            $entries = json_decode((string) file_get_contents($path), true); // phpcs:ignore WordPress.WP.AlternativeFunctions
-            if (!$request_id || !is_array($entries)) continue;
-
-            $left = array();
-            foreach ($entries as $e) {
-                $child_id = (int) ($e['child_id'] ?? 0);
-                $source = psc_private_path((string) ($e['rel_path'] ?? ''));
-                $enrollment = Psc_School_Years::enrollment($child_id);
-                // Sans objet : enfant supprimé, fichier disparu, ou document
-                // plus récent déposé par la famille entre-temps.
-                $moot = !file_exists($source) || !self::child_exists($child_id)
-                    || ($enrollment && $enrollment->assurance_uploaded_at && $enrollment->assurance_uploaded_at > ($e['failed_at'] ?? ''));
-                if ($moot) {
-                    $out['abandonnes']++;
-                } elseif (!$enrollment) {
-                    // Pas (ou plus) inscrit à l'année active : on attend,
-                    // sans créer d'inscription par effet de bord.
-                    $left[] = $e;
-                } elseif (self::promote_pending((int) $e['child_id'], $source, (string) ($e['filename'] ?? ''))) {
-                    $out['rattaches']++;
-                } else {
-                    $left[] = $e;
-                }
-            }
-            $out['restants'] += count($left);
-            if ($left) {
-                self::write_manifest($request_id, $left);
-            } else {
-                self::delete_pending_files($request_id);
-            }
-        }
-        if ($out['rattaches'] || $out['abandonnes'] || $out['restants']) {
-            Psc_Audit::log('assurance.promotion_reprise', array(
-                'objet_type' => 'demande',
-                'meta'       => $out,
-                'resume'     => sprintf(
-                    /* translators: 1: justificatifs rattachés, 2: toujours en échec */
-                    __('Reprise des justificatifs en attente : %1$d rattaché(s), %2$d toujours en échec.', 'periscolaire-registration'),
-                    $out['rattaches'], $out['restants']
-                ),
-            ));
-        }
-        return $out;
-    }
-
-    protected static function child_exists($child_id) {
-        global $wpdb;
-        return (bool) $wpdb->get_var($wpdb->prepare('SELECT id FROM ' . psc_table('children') . ' WHERE id = %d', $child_id));
-    }
-
-    protected static function manifest_path($request_id) {
-        return trailingslashit(self::pending_dir($request_id)) . 'promotions.json';
-    }
-
-    protected static function write_manifest($request_id, array $manifest) {
-        return false !== file_put_contents(self::manifest_path($request_id), wp_json_encode($manifest), LOCK_EX); // phpcs:ignore WordPress.WP.AlternativeFunctions
-    }
-
-    /**
      * Sur une ligne enfant x année existante, n'écrit QUE les colonnes
      * assurance_* — classe, statut et règlement sont posés par ailleurs
      * (approbation de demande, passage d'année). À défaut de ligne pour
@@ -503,12 +337,34 @@ class Psc_Assurances {
         psc_send_file($path, $filename);
     }
 
-    public static function delete_pending_files($request_id) {
-        $dir = self::pending_dir($request_id);
-        if (!is_dir($dir)) return;
-        foreach (glob(trailingslashit($dir) . '*') as $file) {
-            @unlink($file); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    /**
+     * Ancienne zone d'attente des justificatifs joints à une demande
+     * d'inscription (BASE/pending/<demande>/), plus alimentée depuis le
+     * retrait du dépôt au formulaire public (10/09/2026) : aucune pièce n'y
+     * est plus lue ni rattachée à un enfant. Ce qui pourrait y rester
+     * (pièce d'une demande antérieure, manifeste de reprise) est supprimé
+     * par la purge quotidienne des demandes et par l'effacement RGPD ; la
+     * famille dépose le justificatif depuis « Mes enfants », comme toute
+     * nouvelle famille.
+     *
+     * @return int Nombre de fichiers supprimés.
+     */
+    public static function purge_legacy_pending() {
+        $root = psc_private_path(self::BASE . '/pending');
+        if (!$root || !is_dir($root)) return 0;
+        $deleted = 0;
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($items as $item) {
+            if ($item->isDir() && !$item->isLink()) {
+                @rmdir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            } elseif (@unlink($item->getPathname())) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                $deleted++;
+            }
         }
-        @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @rmdir($root); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        return $deleted;
     }
 }

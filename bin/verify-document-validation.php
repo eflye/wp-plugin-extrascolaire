@@ -12,8 +12,6 @@
  *    d'upload, fichier tronqué, image indécodable, PDF porteur de
  *    JavaScript ou de fichiers embarqués, même en noms encodés #xx : refusés ;
  *  - un dépôt refusé ne détruit pas l'ancien justificatif ;
- *  - un justificatif en attente invalide n'est pas rattaché, et reste en
- *    zone d'attente ;
  *  - les pièces jointes des conversations suivent la même règle.
  *
  * Usage :
@@ -155,14 +153,7 @@ WP_CLI::add_command('verify-document-validation', function () {
         $check($row && $row->assurance_file_path === $old_rel, 'dépôt refusé : ancien justificatif remplacé en base');
         $check(file_exists(psc_private_path($old_rel)) && file_get_contents(psc_private_path($old_rel)) === $pdf, 'dépôt refusé : ancien fichier détruit');
 
-        // 5. Justificatif en attente invalide : pas de rattachement, zone conservée.
-        $pending = $put('child-0.pdf', "Pas un PDF\n%%EOF");
-        $check(Psc_Assurances::promote_pending($cid, $pending, 'attente.pdf') === false, 'attente : faux PDF rattaché');
-        $check(file_exists($pending), 'attente : fichier en attente supprimé malgré le refus');
-        $row = $wpdb->get_row($wpdb->prepare("SELECT assurance_file_path FROM $t_cy WHERE child_id = %d AND school_year_id = %d", $cid, $year_id));
-        $check($row && $row->assurance_file_path === $old_rel, 'attente : ancien justificatif remplacé');
-
-        // 6. Analyse antivirus éventuelle de l'hébergement.
+        // 5. Analyse antivirus éventuelle de l'hébergement.
         $scan = function () { return false; };
         add_filter('psc_document_scan', $scan);
         $check(Psc_Assurances::validate_upload($cases_ok['PDF']) === 'invalid_type', 'analyse : refus de l’antivirus ignoré');

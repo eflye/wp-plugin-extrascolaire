@@ -119,7 +119,6 @@ WP_CLI::add_command('verify-sessions-demandes', function () {
     $purge_requests = function () use ($wpdb, $emails, $t_req) {
         foreach (array('demande', 'sepa_refus', 'sepa_ok', 'perf1', 'perf2', 'perf3', 'sau02') as $k) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_req WHERE email = %s", $emails[$k])) as $rid) {
-                Psc_Assurances::delete_pending_files((int) $rid);
                 $wpdb->delete($t_req, array('id' => (int) $rid));
             }
         }
