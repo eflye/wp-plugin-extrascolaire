@@ -89,11 +89,10 @@ function psc_capability_map() {
         'psc_send_link'                     => 'psc_manage_families',
         'psc_edit_parent'                   => 'psc_manage_families',
         'psc_family_reglement_pdf'          => 'psc_manage_families',
-        // Justificatifs d'assurance : nonce propre à l'enfant, à l'année ou
-        // à la pièce d'une demande (suffixe _<id>…).
+        // Justificatifs d'assurance : nonce propre à l'enfant et à l'année
+        // (suffixe _<id>…).
         'psc_download_assurance'            => 'psc_manage_families',
         'psc_review_assurance'              => 'psc_manage_families',
-        'psc_download_pending_assurance'    => 'psc_manage_families',
         // Demandes d'inscription (modération).
         'psc_approve_request'               => 'psc_manage_families',
         'psc_reject_request'                => 'psc_manage_families',

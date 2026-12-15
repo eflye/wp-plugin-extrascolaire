@@ -51,9 +51,9 @@ class Psc_Requests {
     const DECIDED_RETENTION_DAYS = 90;
 
     /**
-     * Purge les demandes échues (durées ci-dessus) et, avec elles, leur
-     * zone d'attente de justificatifs d'assurance. Le formulaire n'en
-     * dépose plus : seules des demandes antérieures en portent encore.
+     * Purge les demandes échues (durées ci-dessus), puis ce qui resterait
+     * de l'ancienne zone d'attente des justificatifs joints aux demandes
+     * (cf. Psc_Assurances::purge_legacy_pending()).
      */
     public static function cleanup() {
         global $wpdb;
@@ -79,15 +79,6 @@ class Psc_Requests {
             "SELECT id FROM $t WHERE status = 'pending' AND created_at < %s",
             $pending_cutoff
         ));
-        // Les rattachements en échec sont repris avant la purge ; une zone
-        // d'attente qui en garde encore survit à sa demande (P1-13).
-        Psc_Assurances::retry_failed_promotions();
-        foreach (array_merge($unverified_ids, $stale_ids, $pending_ids) as $id) {
-            if (!Psc_Assurances::has_failed_promotions($id)) {
-                Psc_Assurances::delete_pending_files($id);
-            }
-        }
-
         $wpdb->query($wpdb->prepare(
             "DELETE FROM $t WHERE status = 'unverified' AND created_at < %s",
             $unverified_cutoff
@@ -105,6 +96,16 @@ class Psc_Requests {
             "UPDATE $t SET verify_hash = NULL, verify_expires = NULL WHERE status <> 'unverified' AND verify_expires < %s",
             gmdate('Y-m-d H:i:s')
         ));
+
+        $legacy_files = Psc_Assurances::purge_legacy_pending();
+        if ($legacy_files > 0) {
+            Psc_Audit::log('systeme.purge', array(
+                'objet_type' => 'demande',
+                'meta'       => array('portee' => 'justificatifs_demandes_anciennes', 'fichiers' => $legacy_files),
+                /* translators: %d: nombre de fichiers supprimés */
+                'resume'     => sprintf(_n('%d fichier de l’ancienne zone d’attente des justificatifs supprimé.', '%d fichiers de l’ancienne zone d’attente des justificatifs supprimés.', $legacy_files, 'periscolaire-registration'), $legacy_files),
+            ));
+        }
 
         $total = count($unverified_ids) + count($stale_ids) + count($pending_ids);
         if ($total > 0) {
@@ -157,6 +158,11 @@ class Psc_Requests {
      * Décode la liste d'enfants stockée en JSON.
      * Les données proviennent d'une saisie publique : on revalide la
      * structure au lieu de faire confiance au contenu stocké.
+     *
+     * Seuls les champs que le formulaire collecte encore sont relus : les
+     * clés personnes_autorisees et assurance_* d'une demande antérieure au
+     * 10/09/2026 sont ignorées (la famille les renseigne depuis son
+     * espace après validation).
      */
     public static function children_of($request) {
         if (empty($request->children_json)) return array();
@@ -183,41 +189,8 @@ class Psc_Requests {
                 // 4.20.0, RGPD-10). Une ancienne demande qui portait encore
                 // un texte vaut signalement.
                 'food_allergy_signal'          => (!empty($c['food_allergy_signal']) || trim((string) ($c['food_allergies'] ?? '')) !== '') ? 1 : 0,
-                'assurance_rel_path'           => isset($c['assurance_rel_path']) ? sanitize_text_field($c['assurance_rel_path']) : '',
-                'assurance_original_filename'  => isset($c['assurance_original_filename']) ? sanitize_text_field($c['assurance_original_filename']) : '',
-                'personnes_autorisees'         => self::pickup_persons_of($c),
             );
             if (count($out) >= self::MAX_CHILDREN) break;
-        }
-        return $out;
-    }
-
-    /**
-     * Décode et revalide le sous-tableau personnes_autorisees d'un enfant
-     * (children_json) — même principe que children_of() : jamais fait
-     * confiance au contenu stocké. Le formulaire public n'en collecte plus
-     * (submit_children() écrit une liste vide) : seules des demandes
-     * antérieures en portent encore. Une ligne sans nom/prénom/téléphone
-     * est ignorée (la liste est facultative).
-     */
-    protected static function pickup_persons_of($child) {
-        if (empty($child['personnes_autorisees']) || !is_array($child['personnes_autorisees'])) {
-            return array();
-        }
-        $out = array();
-        foreach ($child['personnes_autorisees'] as $p) {
-            if (!is_array($p)) continue;
-            $nom       = isset($p['nom']) ? sanitize_text_field($p['nom']) : '';
-            $prenom    = isset($p['prenom']) ? sanitize_text_field($p['prenom']) : '';
-            $telephone = isset($p['telephone']) ? sanitize_text_field($p['telephone']) : '';
-            if ($nom === '' || $prenom === '' || $telephone === '') continue;
-            $out[] = array(
-                'nom'            => $nom,
-                'prenom'         => $prenom,
-                'telephone'      => $telephone,
-                'lien'           => isset($p['lien']) ? sanitize_text_field($p['lien']) : '',
-            );
-            if (count($out) >= psc_max_pickup_persons_per_child()) break;
         }
         return $out;
     }
@@ -521,7 +494,6 @@ class Psc_Requests {
                 'sans_porc'               => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                   => isset($_POST['child_vegan_' . $i]) ? 1 : 0,
                 'food_allergy_signal'     => $food_signal,
-                'personnes_autorisees'    => array(),
             );
         }
 
@@ -761,7 +733,7 @@ class Psc_Requests {
 
     /**
      * Supprime les demandes non confirmées de la même adresse que $req,
-     * qui vient d'être confirmée, et leurs justificatifs en attente.
+     * qui vient d'être confirmée.
      */
     private static function delete_superseded_unverified($req) {
         global $wpdb;
@@ -771,7 +743,6 @@ class Psc_Requests {
             strtolower((string) $req->email), (int) $req->id
         ));
         foreach ($ids as $id) {
-            Psc_Assurances::delete_pending_files((int) $id);
             $wpdb->delete($t, array('id' => (int) $id), array('%d'));
         }
         if ($ids) {
@@ -814,11 +785,6 @@ class Psc_Requests {
         }
 
         // La mairie peut avoir corrigé les noms/classes avant validation.
-        // Le justificatif d'assurance (demandes antérieures au retrait du
-        // dépôt à l'inscription), lui, n'est jamais éditable depuis ce
-        // formulaire : toujours re-dérivé de children_json par index
-        // d'origine, jamais d'un champ POST (évite qu'un chemin de fichier
-        // arbitraire puisse être soumis).
         $req_children = self::children_of($req);
         $children = array();
         for ($i = 0; $i < self::MAX_CHILDREN; $i++) {
@@ -840,15 +806,11 @@ class Psc_Requests {
                 'date_naissance'               => $cb ?: '',
                 'sans_porc'                    => isset($_POST['child_sans_porc_' . $i]) ? 1 : 0,
                 'vegan'                        => isset($_POST['child_vegan_' . $i]) ? 1 : 0,
-                'assurance_rel_path'           => $req_children[$i]['assurance_rel_path'] ?? '',
-                'assurance_original_filename'  => $req_children[$i]['assurance_original_filename'] ?? '',
-                // Comme le justificatif d'assurance : jamais re-lu depuis un
-                // champ POST (ce formulaire n'en propose pas l'édition),
-                // toujours re-dérivé de la demande d'origine par index —
-                // sinon l'édition mairie des autres champs effacerait
-                // le signalement déclaré par la famille.
+                // Jamais re-lu depuis un champ POST (ce formulaire n'en
+                // propose pas l'édition), toujours re-dérivé de la demande
+                // d'origine par index — sinon l'édition mairie des autres
+                // champs effacerait le signalement déclaré par la famille.
                 'food_allergy_signal'          => !empty($req_children[$i]['food_allergy_signal']) ? 1 : 0,
-                'personnes_autorisees'         => $req_children[$i]['personnes_autorisees'] ?? array(),
             );
         }
         if (empty($children)) {
@@ -885,10 +847,11 @@ class Psc_Requests {
 
     /**
      * Cœur de l'approbation d'une demande : crée ou retrouve la famille,
-     * crée les enfants, les inscrit dans l'année active, matérialise les
-     * personnes autorisées déclarées, rattache le justificatif d'assurance
-     * en attente, clôt la demande, envoie le lien d'accès. Partagé par
-     * handle_approve() (validation manuelle par la mairie) et
+     * crée les enfants, les inscrit dans l'année active, clôt la demande,
+     * envoie le lien d'accès. Justificatif d'assurance et personnes
+     * autorisées ne font plus partie de la demande : la famille les
+     * renseigne depuis son espace (« Mes enfants », « Habilitations »).
+     * Partagé par handle_approve() (validation manuelle par la mairie) et
      * maybe_verify() (validation automatique, cf. Réglages > Demandes
      * d'inscription) — aucun des deux appelants ne doit dupliquer cette
      * logique. $children est déjà résolu par l'appelant (édité par la
@@ -914,9 +877,8 @@ class Psc_Requests {
         // d'écriture à mi-course ne laisse jamais une famille sans ses
         // enfants, et une ré-approbation ne duplique pas ce qu'un premier
         // passage aurait créé. Les tables sont sur le moteur par défaut de la stack
-        // cible (MySQL 8 : InnoDB). Les opérations non transactionnelles
-        // (déplacement des justificatifs, e-mail) attendent le commit
-        // (approve_after_commit()).
+        // cible (MySQL 8 : InnoDB). Les e-mails, non transactionnels,
+        // attendent le commit (approve_after_commit()).
         $rollback = static function ($cause) use ($wpdb) {
             $wpdb->query('ROLLBACK');
             // Une cause déjà typée (validation du foyer, e-mail…) est
@@ -969,7 +931,7 @@ class Psc_Requests {
         }
         Psc_Audit::log('demande.validation', $audit);
 
-        self::approve_after_commit($req, $parent_id, $created['food_alerts'], $created['promotions'], $send_login_email);
+        self::approve_after_commit($req, $parent_id, $created['food_alerts'], $send_login_email);
 
         return $parent_id;
     }
@@ -1047,24 +1009,18 @@ class Psc_Requests {
     }
 
     /**
-     * Enfants de la demande : fiche, inscription à l'année active,
-     * personnes autorisées ; dans la transaction. Ce qui ne suit pas un
-     * rollback (justificatifs à déplacer, alertes alimentation) est
-     * rendu à l'appelant pour après le commit.
+     * Enfants de la demande : fiche et inscription à l'année active,
+     * dans la transaction. Ce qui ne suit pas un rollback (alertes
+     * alimentation) est rendu à l'appelant pour après le commit.
      *
-     * @return array|string Clés promotions et food_alerts, ou le message
-     *                      d'échec à passer au rollback.
+     * @return array|string Clé food_alerts, ou le message d'échec à
+     *                      passer au rollback.
      */
     private static function approve_children($req, array $children, $parent_id) {
         global $wpdb;
 
         $active_year_id = Psc_School_Year::administrative_id();
 
-        // Justificatifs d'assurance à déplacer hors de la zone d'attente
-        // (demandes antérieures au retrait du dépôt à l'inscription) :
-        // le rename() ne suit pas un rollback, le déplacement attend donc
-        // le commit (cf. $promotions), les lignes enfants d'abord.
-        $promotions = array();
         // Alertes alimentation : envoyées après le commit seulement — un
         // e-mail ne suit pas un rollback, et annoncerait un enfant jamais créé.
         $food_alerts = array();
@@ -1096,35 +1052,9 @@ class Psc_Requests {
             if (!empty($c['food_allergy_signal'])) {
                 $food_alerts[] = $child_id;
             }
-
-            // Personnes autorisées d'une demande antérieure (le formulaire
-            // public n'en collecte plus, cf. pickup_persons_of()) : l'auteur réel
-            // de l'information est la famille (source='parent'), même si
-            // c'est ce code (déclenché par un clic mairie ou par la
-            // validation automatique) qui effectue l'écriture — aucune
-            // session parent n'existe à ce moment-là. Best-effort assumé :
-            // un échec (ex. maximum atteint) ne doit pas bloquer
-            // l'approbation, ces personnes restant modifiables par la
-            // mairie sur la fiche famille.
-            if (!empty($c['personnes_autorisees']) && is_array($c['personnes_autorisees'])) {
-                foreach ($c['personnes_autorisees'] as $p) {
-                    Psc_Pickup_Persons::add($child_id, $p, 'parent', $parent_id);
-                }
-            }
-
-            // Rattache le justificatif d'une demande antérieure, resté en
-            // zone d'attente, au nouvel enfant. Pas de blocage dur si le fichier est introuvable
-            // (cas limite) : la demande doit toujours pouvoir être
-            // approuvée, l'enfant reste rattrapable via « Mes enfants ».
-            if (!empty($c['assurance_rel_path'])) {
-                $abs = psc_private_path($c['assurance_rel_path']);
-                if (file_exists($abs)) {
-                    $promotions[] = array($child_id, $abs, $c['assurance_original_filename'] ?? '', $c['assurance_rel_path']);
-                }
-            }
         }
 
-        return array('promotions' => $promotions, 'food_alerts' => $food_alerts);
+        return array('food_alerts' => $food_alerts);
     }
 
     /**
@@ -1155,12 +1085,10 @@ class Psc_Requests {
     }
 
     /**
-     * Approbation acquise : les opérations non transactionnelles
-     * reprennent. Un échec ici ne laisse qu'un état rattrapable
-     * manuellement (justificatif encore en zone d'attente), jamais
-     * une famille amputée de ses enfants.
+     * Approbation acquise : les e-mails partent. Un échec ici ne laisse
+     * jamais une famille amputée de ses enfants.
      */
-    private static function approve_after_commit($req, $parent_id, array $food_alerts, array $promotions, $send_login_email) {
+    private static function approve_after_commit($req, $parent_id, array $food_alerts, $send_login_email) {
         global $wpdb;
 
         if ($food_alerts) {
@@ -1172,23 +1100,6 @@ class Psc_Requests {
                     Psc_Mailer::notify_food_allergy($parent_row, $child_id);
                 }
             }
-        }
-
-        $failed_promotions = array();
-        foreach ($promotions as $promotion) {
-            if (!Psc_Assurances::promote_pending($promotion[0], $promotion[1], $promotion[2])) {
-                $failed_promotions[] = array($promotion[0], $promotion[3], $promotion[2]);
-            }
-        }
-        // Ne jamais supprimer la zone d'attente si un rattachement a
-        // échoué : son manifeste est la source de la reprise quotidienne
-        // (Psc_Assurances::retry_failed_promotions()). Les fichiers déjà
-        // promus sont traités normalement.
-        if (!$failed_promotions) {
-            Psc_Assurances::delete_pending_files($req->id);
-        } else {
-            Psc_Assurances::record_failed_promotions($req->id, $failed_promotions);
-            Psc_Audit::log('assurance.promotion_echec', array('objet_type' => 'demande', 'objet_id' => (int) $req->id, 'resume' => __('Un justificatif n’a pas pu être rattaché ; la zone d’attente est conservée pour reprise.', 'periscolaire-registration')));
         }
 
         // Le parent reçoit directement son lien d'accès — sauf s'il est
@@ -1253,7 +1164,6 @@ class Psc_Requests {
             }
         }
         if ($id) {
-            Psc_Assurances::delete_pending_files($id);
             $deleted = $wpdb->delete(psc_table('requests'), array('id' => $id), array('%d'));
             if ($from_families && !$deleted) {
                 Psc_Admin::redirect('psc_parents', 'request_delete_failed');

@@ -471,9 +471,6 @@ function psc_audit_action_registry() {
         'psc_review_assurance' => array(
             'action' => 'assurance.validation', 'categorie' => 'documents', 'objet' => 'assurance', 'niveau' => 'normal',
         ),
-        'psc_download_pending_assurance' => array(
-            'action' => 'assurance.telechargement', 'categorie' => 'documents', 'objet' => 'assurance', 'niveau' => 'normal',
-        ),
 
         /* ---------------- Présences déclarées ---------------- */
         'psc_admin_update_registrations' => array(
@@ -614,7 +611,9 @@ function psc_audit_semantic_extra() {
         'systeme.purge'                 => array('categorie' => 'systeme', 'niveau' => 'normal'),
         // Données bancaires rechiffrées avec la clé courante (wp psc chiffrement rechiffrer).
         'systeme.rechiffrement'         => array('categorie' => 'securite', 'niveau' => 'critique'),
-        // Justificatif joint à une demande : rattachement en échec, puis reprise quotidienne.
+        // Rattachement d'un justificatif joint à une demande, retiré avec
+        // l'ancienne zone d'attente (FAM-14) : plus émises, gardées pour
+        // classer et purger les entrées déjà au journal.
         'assurance.promotion_echec'     => array('categorie' => 'donnees_famille', 'niveau' => 'normal'),
         'assurance.promotion_reprise'   => array('categorie' => 'donnees_famille', 'niveau' => 'normal'),
         // Enfant décoché par la famille après une réinscription déjà envoyée.

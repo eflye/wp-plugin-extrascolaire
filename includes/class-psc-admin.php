@@ -101,7 +101,6 @@ class Psc_Admin extends Psc_Admin_Base {
             'Psc_Menu_Affiche',
             'Psc_Admin_Invoices',
             'Psc_Admin_Config',
-            'Psc_Admin_Requests',
         ) as $domain) {
             call_user_func(array($domain, 'init'));
         }

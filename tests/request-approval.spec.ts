@@ -136,7 +136,7 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     // approuvées restent 90 jours en base et alourdiraient les écrans).
     wpCliEval(
       `global $wpdb;
-       foreach (array('demande-manuelle.e2e+', 'demande-auto.e2e+', 'demande-rap-proch.e2e+', 'demande-revoc.e2e+', 'profil-sepa.e2e+', 'demande-meme.e2e+', 'demande-pris.e2e+', 'pris-ailleurs.e2e+', 'demande-conflit.e2e+', 'conflit-ailleurs.e2e+') as $prefix) {
+       foreach (array('demande-heritee.e2e+', 'demande-manuelle.e2e+','demande-auto.e2e+', 'demande-rap-proch.e2e+', 'demande-revoc.e2e+', 'profil-sepa.e2e+', 'demande-meme.e2e+', 'demande-pris.e2e+', 'pris-ailleurs.e2e+', 'demande-conflit.e2e+', 'conflit-ailleurs.e2e+') as $prefix) {
          $like = $prefix . '%@example.test';
          $wpdb->query($wpdb->prepare("DELETE r FROM {$wpdb->prefix}psc_requests r WHERE r.email LIKE %s", $like));
          $ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email LIKE %s", $like));
@@ -471,6 +471,65 @@ test.describe('P0-01 — signalement alimentaire et approbation des demandes', (
     await validate.click();
     await expect(page.locator('.notice-error:has-text("second parent est déjà utilisée par un autre foyer")')).toBeVisible();
     await expect(page.locator(`.psc-request:has-text("${email}")`)).toBeVisible();
+  });
+
+  test('FAM-14 — demande antérieure au 10/09/2026 : pièce et personnes autorisées ignorées, ancienne zone d’attente purgée', async ({ page }) => {
+    const email = `demande-heritee.e2e+${Date.now()}@example.test`;
+    page.on('dialog', (d) => d.accept());
+    // Demande telle que l'ancien formulaire l'écrivait : justificatif en
+    // zone d'attente et personnes autorisées dans children_json.
+    const rid = Number(wpCliEval(
+      `global $wpdb; $t = psc_table('requests');
+       $wpdb->insert($t, array('email' => '${email}', 'nom' => 'Heritee', 'prenom' => 'Famille', 'telephone' => '0612345678', 'status' => 'pending', 'verified' => 1, 'reglement_accepted_at' => current_time('mysql'), 'created_at' => current_time('mysql')));
+       $rid = (int) $wpdb->insert_id;
+       $rel = Psc_Assurances::BASE . '/pending/' . $rid . '/child-0.pdf';
+       wp_mkdir_p(dirname(psc_private_path($rel)));
+       file_put_contents(psc_private_path($rel), '%PDF-1.4 heritee %%EOF');
+       $wpdb->update($t, array('children_json' => wp_json_encode(array(array('prenom' => 'Lina', 'nom' => 'Heritee', 'classe' => 'CP', 'date_naissance' => '2019-03-10',
+         'assurance_rel_path' => $rel, 'assurance_original_filename' => 'assurance.pdf',
+         'personnes_autorisees' => array(array('prenom' => 'Sophie', 'nom' => 'Martin', 'telephone' => '0600000002', 'lien' => 'Nounou')))))), array('id' => $rid));
+       echo $rid;`
+    ).split('\n').pop());
+    expect(rid).toBeGreaterThan(0);
+
+    try {
+      await loginAsAdmin(page);
+      await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_requests`);
+      const box = page.locator(`.psc-request:has-text("${email}")`);
+      await expect(box).toBeVisible();
+      // Plus de colonne « Assurance » ni de lien vers la pièce en attente.
+      await expect(box.locator('thead th', { hasText: 'Assurance' })).toHaveCount(0);
+      await expect(box.getByRole('link', { name: 'Voir le fichier' })).toHaveCount(0);
+      const axe = await new AxeBuilder({ page }).include(`.psc-request:has(input[name="id"][value="${rid}"])`).withTags(['wcag2a', 'wcag2aa']).analyze();
+      expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+      // L'ancienne action de téléchargement ne sert plus la pièce.
+      const legacy = await page.request.get(`${APP_BASE}/wp-admin/admin-post.php?action=psc_download_pending_assurance&request_id=${rid}&index=0`);
+      expect(await legacy.text()).not.toContain('%PDF');
+
+      // La validation réussit : enfant créé, rien de la demande rattaché.
+      await box.locator('button:has-text("Valider et donner l\'accès")').click();
+      await expect(page.locator('.notice-success:has-text("Demande validée")')).toBeVisible();
+      const state = JSON.parse(wpCliEval(
+        `global $wpdb;
+         $p = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${email}'));
+         $c = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_children WHERE parent_id = %d AND prenom = 'Lina'", $p));
+         $e = $c ? Psc_School_Years::enrollment($c) : null;
+         echo wp_json_encode(array('enfant' => $c > 0, 'inscrit' => (bool) $e, 'assurance' => $e ? (string) $e->assurance_file_path : '', 'personnes' => $c ? count(Psc_Pickup_Persons::for_child($c)) : -1));`
+      ).split('\n').pop()!);
+      expect(state).toEqual({ enfant: true, inscrit: true, assurance: '', personnes: 0 });
+
+      // La purge quotidienne supprime l'ancienne zone d'attente.
+      expect(wpCliEval(`Psc_Requests::cleanup(); echo is_dir(psc_private_path(Psc_Assurances::BASE . '/pending')) ? 'present' : 'absent';`).split('\n').pop()).toBe('absent');
+    } finally {
+      wpCliEval(
+        `global $wpdb;
+         $p = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}psc_parents WHERE email = %s", '${email}'));
+         if ($p) Psc_Admin_Familles::delete_family($p);
+         $wpdb->delete(psc_table('requests'), array('id' => ${rid}));
+         Psc_Assurances::purge_legacy_pending(); echo 'ok';`
+      );
+    }
   });
 
   test('RES-14 — la validation automatique est inscrite au journal', async ({ page }) => {

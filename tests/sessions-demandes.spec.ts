@@ -180,7 +180,7 @@ test.describe('Sessions et demandes', () => {
   test('PRA-03 : le signalement alimentaire de l\'enfant 2 atteint la demande', async ({ page }) => {
     const EMAIL = 'e2e-sessions-pra03@example.test';
     const t = "psc_table('requests')";
-    const cleanup = () => wpCliEval(`global $wpdb; foreach ($wpdb->get_col($wpdb->prepare('SELECT id FROM ' . ${t} . ' WHERE email = %s', '${EMAIL}')) as $id) { Psc_Assurances::delete_pending_files((int) $id); $wpdb->delete(${t}, array('id' => (int) $id)); } echo 'ok';`);
+    const cleanup = () => wpCliEval(`global $wpdb; foreach ($wpdb->get_col($wpdb->prepare('SELECT id FROM ' . ${t} . ' WHERE email = %s', '${EMAIL}')) as $id) { $wpdb->delete(${t}, array('id' => (int) $id)); } echo 'ok';`);
     cleanup();
     try {
       await page.goto(readFormPageUrl());
