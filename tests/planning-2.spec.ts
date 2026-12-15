@@ -83,6 +83,14 @@ function unlockedExceptionRowsInMonth(childId: number, month: string): string {
   );
 }
 
+/**
+ * Les cases s'affichent avant la réponse du serveur (affichage optimiste) :
+ * attendre que la file d'écritures soit vide avant de lire la base.
+ */
+async function settled(page: Page) {
+  await expect(page.getByTestId('portal-root')).not.toHaveAttribute('data-psc-saving', '1');
+}
+
 async function loginAsSeedParent(page: Page, parentEmail: string) {
   await page.goto(readFormPageUrl());
   await page.getByTestId('login-email-input').fill(parentEmail);
@@ -120,11 +128,14 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     const weekday = new Date(date + 'T12:00:00Z').getUTCDay();
     await page.getByTestId(`pattern-${weekday}-FORF`).click();
     await expect(page.getByTestId(`pattern-${weekday}-FORF`)).toHaveClass(/is-on/);
+    await settled(page);
     await page.getByTestId(`exc-${date}-FORF`).click();
     await expect(page.getByTestId(`exc-${date}-FORF`)).toHaveAttribute('aria-pressed', 'false');
+    await settled(page);
     for (const service of ['GM', 'CANT', 'GS']) {
       await page.getByTestId(`exc-${date}-${service}`).click();
       await expect(page.getByTestId(`exc-${date}-${service}`)).toHaveAttribute('aria-pressed', 'true');
+      await settled(page);
       expect(wpCliEval(`echo Psc_Planning::is_declared(${data.alice_id}, '${date}', '${service}') ? '1' : '0';`)).toBe('1');
     }
     await page.reload();
@@ -132,10 +143,12 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
       await expect(page.getByTestId(`exc-${date}-${service}`)).toHaveAttribute('aria-pressed', 'true');
       await page.getByTestId(`exc-${date}-${service}`).click();
       await expect(page.getByTestId(`exc-${date}-${service}`)).toHaveAttribute('aria-pressed', 'false');
+      await settled(page);
     }
     expect(exceptionRows(data.alice_id, date)).toBe('1');
     await page.getByTestId(`exc-${date}-FORF`).click();
     await expect(page.getByTestId(`exc-${date}-FORF`)).toHaveAttribute('aria-pressed', 'true');
+    await settled(page);
     expect(exceptionRows(data.alice_id, date)).toBe('0');
   });
 
@@ -163,6 +176,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
       await page.getByTestId('pattern-2-MSR').click();
       await expect(page.getByTestId('pattern-2-MSR')).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByTestId('pattern-2-CANT')).toBeHidden();
+      await settled(page);
 
       await page.getByTestId(`child-tab-${data.bob_id}`).click();
       await expect(page.getByTestId('planning-sans-repas')).toBeHidden();
@@ -277,6 +291,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await gmLundi.click();
     await expect(gmLundi).toHaveClass(/is-on/);
     await expect(gmLundi).toHaveAttribute('aria-pressed', 'true');
+    await settled(page);
     expect(patternRows(data.alice_id)).toBe('5');
     expect(
       wpCliEval(
@@ -291,6 +306,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await gmLundi.click();
     await expect(gmLundi).not.toHaveClass(/is-on/);
     await expect(gmLundi).toHaveAttribute('aria-pressed', 'false');
+    await settled(page);
     expect(patternRows(data.alice_id)).toBe('4');
   });
 
@@ -306,6 +322,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(cell).toHaveClass(/psc-exc-remove/);
     await expect(cell).toHaveAttribute('aria-pressed', 'false');
     await expect(cell.locator('.psc-exc-glyph')).toHaveText('–');
+    await settled(page);
 
     // Base : l'exception de retrait existe, value = 0.
     expect(exceptionRows(data.alice_id, data.pattern_date)).toBe('1');
@@ -328,6 +345,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(cell).toHaveClass(/psc-exc-pattern/);
     await expect(cell).toHaveAttribute('aria-pressed', 'true');
     await expect(cell.locator('.psc-exc-glyph')).toHaveText('✓');
+    await settled(page);
 
     // …et l'INVARIANT : aucune ligne résiduelle en base.
     expect(exceptionRows(data.alice_id, data.pattern_date)).toBe('0');
@@ -343,6 +361,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     // Rendu : fond abricot + bordure pointillée encre, glyphe ✓.
     await expect(cell).toHaveClass(/psc-exc-add/);
     await expect(cell).toHaveAttribute('aria-pressed', 'true');
+    await settled(page);
 
     // Base : exception value = 1, la résolution déclare.
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
@@ -354,6 +373,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await cell.click();
     await expect(cell).toHaveClass(/psc-exc-none/);
     await expect(cell).toHaveAttribute('aria-pressed', 'false');
+    await settled(page);
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('0');
   });
 
@@ -391,10 +411,11 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     const lockedBefore = await lockedCells.count();
     const lockedGlyphsBefore = await lockedCells.locator('.psc-exc-glyph').allTextContents();
 
-    // Un clic ailleurs redessine toute la grille (planning-2.js).
+    // Un clic ailleurs réaligne toute la grille sur la réponse (planning-2.js).
     const cell = page.getByTestId(`exc-${data.free_date}-GM`);
     await cell.click();
     await expect(cell).toHaveClass(/psc-exc-add/);
+    await settled(page);
 
     await expect(witness).toHaveAttribute('title', serverTitle!);
     await expect(lockedCells).toHaveCount(lockedBefore);
@@ -440,6 +461,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(gm).toBeChecked();
     await expect(forf).not.toBeChecked();
     await expect(gm).toBeEnabled();
+    await settled(page);
 
     const declared = (svc: string) =>
       wpCliEval(`Psc_Planning::flush_cache(); echo Psc_Planning::is_declared(${data.alice_id}, '${data.pattern_date}', '${svc}') ? '1' : '0';`);
@@ -453,6 +475,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     const cell = page.getByTestId(`exc-${data.free_date}-GM`);
     await cell.click();
     await expect(cell).toHaveClass(/psc-exc-add/);
+    await settled(page);
     expect(exceptionRows(data.alice_id, data.free_date)).toBe('1');
 
     await page.goto(`${APP_BASE}/?psc_tab=dashboard`);
@@ -483,6 +506,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await tout.click();
 
     await expect(page.getByTestId(`exc-${data.free_date}-GS`)).toHaveClass(/psc-exc-add/);
+    await settled(page);
 
     // Base : autant d'exceptions GS que de jours non verrouillés du mois.
     const gsCount = wpCliEval(
@@ -502,6 +526,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(page.getByTestId('exc-tout-GS')).toHaveText('Aucun');
     await tout.click();
     await expect(page.getByTestId(`exc-${data.free_date}-GS`)).toHaveClass(/psc-exc-none/);
+    await settled(page);
 
     // …et la base ne garde RIEN sur les jours modifiables (invariant du
     // lot ; les figeages légitimes des jours verrouillés restent en place).
@@ -561,6 +586,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
       await expect(button).not.toHaveClass(/is-on/);
       await button.click();
       await expect(button).toHaveClass(/is-on/);
+      await settled(page);
 
       await feedback.evaluate((el) => { el.textContent = ''; });
       await page.getByTestId('apply-siblings').click();
@@ -584,6 +610,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(page.getByTestId(`exc-${data.pattern_date}-CANT`)).toHaveClass(/psc-exc-remove/);
     await page.getByTestId(`exc-${data.free_date}-GS`).click();
     await expect(page.getByTestId(`exc-${data.free_date}-GS`)).toHaveClass(/psc-exc-add/);
+    await settled(page);
 
     // Le lien de purge porte le compte exact et est visible.
     const reset = page.getByTestId('exc-reset');
@@ -594,6 +621,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(page.getByTestId(`exc-${data.pattern_date}-CANT`)).toHaveClass(/psc-exc-pattern/);
     await expect(page.getByTestId(`exc-${data.free_date}-GS`)).toHaveClass(/psc-exc-none/);
     await expect(reset).toBeHidden();
+    await settled(page);
 
     expect(unlockedExceptionRowsInMonth(data.alice_id, data.month)).toBe('0');
   });
@@ -603,6 +631,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     const cell = page.getByTestId(`exc-${data.pattern_date}-CANT`);
     await cell.click();
     await expect(cell).toHaveClass(/psc-exc-remove/);
+    await settled(page);
     expect(exceptionRows(data.alice_id, data.pattern_date)).toBe('1');
 
     // Planning - 1 lit le MÊME modèle : la case du jour doit être décochée…
@@ -615,6 +644,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await check.click();
     await expect(check).toBeChecked();
     await expect(page.getByTestId(`check-0-${data.pattern_date}-CANT`)).toBeChecked();
+    await settled(page);
     expect(exceptionRows(data.alice_id, data.pattern_date)).toBe('0');
 
     // Retour sur Planning - 2 : la case montre de nouveau le rythme.

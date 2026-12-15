@@ -119,45 +119,77 @@
 
         if (table) recomputeToutButtonsIn(table);
 
-        post({
-            action: 'psc_toggle_exception_bulk',
-            child_id: btn.dataset.child,
-            service_code: btn.dataset.service,
-            checked: willCheck ? '1' : '0',
-            dates: dates.join(',')
-        }).then(function (res) {
-            if (res && res.success) {
-                var applied = (res.data && res.data.applied) || [];
-                var appliedSet = {};
-                applied.forEach(function (d) { appliedSet[d] = true; });
+        // Dans la file commune, après les cases cliquées avant lui.
+        writes.push(null, function () {
+            return post({
+                action: 'psc_toggle_exception_bulk',
+                child_id: btn.dataset.child,
+                service_code: btn.dataset.service,
+                checked: willCheck ? '1' : '0',
+                dates: dates.join(',')
+            }).then(function (res) {
+                if (res && res.success) {
+                    var applied = (res.data && res.data.applied) || [];
+                    var appliedSet = {};
+                    applied.forEach(function (d) { appliedSet[d] = true; });
 
-                // Dates non réellement appliquées (verrou tombé entre le
-                // chargement de la page et le clic, etc.) : reviennent à
-                // leur état précédent plutôt que de mentir sur l'écran.
-                dates.forEach(function (d) {
-                    if (!appliedSet[d]) targets[d].checked = previousChecked[d];
-                });
+                    // Dates non réellement appliquées (verrou tombé entre le
+                    // chargement de la page et le clic, etc.) : reviennent à
+                    // leur état précédent plutôt que de mentir sur l'écran.
+                    dates.forEach(function (d) {
+                        if (!appliedSet[d]) targets[d].checked = previousChecked[d];
+                    });
 
-                applyServerState(res.data && res.data.state);
-                window.PSC_DATA_STALE = true;
-            } else {
+                    applyServerStateKeepingQueued(res.data && res.data.state, null);
+                    window.PSC_DATA_STALE = true;
+                } else {
+                    dates.forEach(function (d) { targets[d].checked = previousChecked[d]; });
+                    btnNotice(btn, messageFor(res, 'generic'));
+                }
+
+                btn.disabled = false;
+                if (table) recomputeToutButtonsIn(table);
+            }).catch(function () {
                 dates.forEach(function (d) { targets[d].checked = previousChecked[d]; });
-                btnNotice(btn, messageFor(res, 'generic'));
-            }
-
-            btn.disabled = false;
-            if (table) recomputeToutButtonsIn(table);
-        }).catch(function () {
-            dates.forEach(function (d) { targets[d].checked = previousChecked[d]; });
-            btn.disabled = false;
-            if (table) recomputeToutButtonsIn(table);
-            btnNotice(btn, t('network'));
+                btn.disabled = false;
+                if (table) recomputeToutButtonsIn(table);
+                btnNotice(btn, t('network'));
+            });
         });
     }
 
-    function onToggle(cb) {
-        cb.disabled = true;
+    // Affichage optimiste (Planning - 1) : la case cochée l'est tout de
+    // suite et reste utilisable ; l'écriture part dans la file commune
+    // (PscPortail.writeQueue : une requête à la fois, dans l'ordre des
+    // clics). Un refus remet la case dans l'état du serveur et l'annonce.
+    var writes = null;
+    var jobSeq = 0;
+    // Bascules cliquées dont l'écriture attend son tour, par clé de file.
+    var queuedJobs = {};
 
+    function cellKey(cb) {
+        return cb.dataset.child + '|' + cb.dataset.date + '|' + cb.dataset.service + '#';
+    }
+
+    function queuedInOrder() {
+        return Object.keys(queuedJobs).map(function (k) { return queuedJobs[k]; })
+            .sort(function (a, b) { return a.id - b.id; });
+    }
+
+    /**
+     * État du serveur, puis, par-dessus, les bascules qui attendent encore
+     * leur envoi : elles restent affichées telles que cliquées.
+     */
+    function applyServerStateKeepingQueued(state, table) {
+        applyServerState(state);
+        queuedInOrder().forEach(function (job) {
+            job.cb.checked = job.will;
+            job.siblings.forEach(function (sib) { sib.checked = false; });
+        });
+        if (table) recomputeToutButtonsIn(table);
+    }
+
+    function onToggle(cb) {
         var willBeChecked = cb.checked;
         var table = cb.closest('table');
 
@@ -193,6 +225,19 @@
 
         if (table) recomputeToutButtonsIn(table);
 
+        var job = { id: ++jobSeq, cb: cb, will: willBeChecked, siblings: siblingsToUncheck, table: table };
+        job.key = cellKey(cb) + job.id;
+        queuedJobs[job.key] = job;
+        writes.push(job.key, function () { return runToggle(job); });
+    }
+
+    function runToggle(job) {
+        delete queuedJobs[job.key];
+        var cb = job.cb;
+        var willBeChecked = job.will;
+        var table = job.table;
+        var siblingsToUncheck = job.siblings;
+
         // Une unité cochée sur un jour au forfait : le forfait est retiré
         // AVANT l'écriture de l'unité. Dans l'ordre inverse, l'unité, déjà
         // couverte par le forfait, ne s'écrivait pas et le retrait du
@@ -224,7 +269,24 @@
             });
         }
 
-        before.then(function (prev) {
+        // Échec : la case revient à l'état du serveur. Les clics suivants
+        // sur la même case partaient de l'état affiché, que le refus vient
+        // de démentir : ils sont retirés de la file, et les cases qu'ils
+        // avaient décochées par exclusion reviennent cochées.
+        function revert() {
+            var prefix = cellKey(cb);
+            queuedInOrder().forEach(function (other) {
+                if (other.key.indexOf(prefix) !== 0) return;
+                delete queuedJobs[other.key];
+                other.siblings.forEach(function (sib) { sib.checked = true; });
+            });
+            writes.drop(function (key) { return key.indexOf(prefix) === 0; });
+            cb.checked = !willBeChecked;
+            restoreSiblings();
+            if (table) recomputeToutButtonsIn(table);
+        }
+
+        return before.then(function (prev) {
             if (prev && !prev.success) return prev;
             forfaitRemoved = forfaitFirst.length > 0;
             return post({
@@ -236,7 +298,6 @@
             });
         }).then(function (res) {
             if (res && res.success) {
-                cb.disabled = false;
                 var cell = cb.closest('td');
                 cell.classList.add('psc-ok');
                 setTimeout(function () { cell.classList.remove('psc-ok'); }, 700);
@@ -248,14 +309,12 @@
                 // changement d'onglet plutôt qu'une bascule client instantanée.
                 window.PSC_DATA_STALE = true;
 
-                applyServerState(res.data && res.data.state);
-
                 // Boutons « Tout » après réalignement serveur : l'état
                 // explicite peut différer de l'optimiste (invariant, cascade).
-                if (table) recomputeToutButtonsIn(table);
+                applyServerStateKeepingQueued(res.data && res.data.state, table);
 
-                cascadeAfter.forEach(function (sib) {
-                    post({
+                return Promise.all(cascadeAfter.map(function (sib) {
+                    return post({
                         action: 'psc_toggle_exception',
                         child_id: sib.dataset.child,
                         date: sib.dataset.date,
@@ -266,33 +325,26 @@
                         // réaligne, sinon la case cascade reste visuellement
                         // cochée alors que le serveur l'a retirée.
                         if (res2 && res2.success) {
-                            applyServerState(res2.data && res2.data.state);
+                            applyServerStateKeepingQueued(res2.data && res2.data.state, table);
                         }
                     });
-                });
-                return;
+                }));
             }
 
-            cb.checked = !willBeChecked;
-            restoreSiblings();
-            if (table) recomputeToutButtonsIn(table);
+            revert();
 
             var code = res && res.data && res.data.code;
 
             // Si le serveur signale un verrou ou une assurance manquante, la
-            // case reste désactivée : la situation a pu changer pendant que
+            // case est désactivée : la situation a pu changer pendant que
             // la page était ouverte (délai expiré, ou document retiré).
             if (code === 'locked' || code === 'assurance_missing' || code === 'day_closed' || code === 'service_closed') {
+                cb.disabled = true;
                 cb.closest('tr').classList.add('psc-row-locked');
-            } else {
-                cb.disabled = false;
             }
             cellNotice(cb, messageFor(res, 'generic'));
         }).catch(function () {
-            cb.disabled = false;
-            cb.checked = !willBeChecked;
-            restoreSiblings();
-            if (table) recomputeToutButtonsIn(table);
+            revert();
             cellNotice(cb, t('network'));
         });
     }
@@ -401,7 +453,9 @@
         initNoticeActions();
         initScrollSave();
 
-        document.querySelectorAll('.psc-check').forEach(function (cb) {
+        var checks = document.querySelectorAll('.psc-check');
+        if (checks.length) writes = portail.writeQueue();
+        checks.forEach(function (cb) {
             cb.addEventListener('change', function () { onToggle(cb); });
         });
 
