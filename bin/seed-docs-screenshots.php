@@ -274,7 +274,7 @@ WP_CLI::add_command('seed-docs-screenshots', function ($args, $assoc_args) {
     WP_CLI::log("Année (active) .......... {$config['year_label']} (id $year_id, year_key $year_key)");
     WP_CLI::log("Foyer Rivière ............ {$config['parent_email']} (id $parent_id)");
     WP_CLI::log("  Noé Rivière (CP, id $noe_id) — sans porc, assurance en attente, personne autorisée Sophie Martin (id $sophie_id)");
-    WP_CLI::log("  Alma Rivière (CE2, id $alma_id) — allergie arachides consentie");
+    WP_CLI::log("  Alma Rivière (CE2, id $alma_id) — signalement alimentaire");
     WP_CLI::log("Demande tierce en attente : {$config['request_email']}");
     WP_CLI::log("Menu semaine du $next_week (id $menu_id)");
     WP_CLI::log("Factures : $mois_envoye (envoyée), $mois_a_envoyer (non envoyée)");

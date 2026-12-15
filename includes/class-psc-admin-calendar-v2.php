@@ -38,7 +38,9 @@ class Psc_Admin_Calendar_V2 extends Psc_Admin_Base {
         // Mécanique AJAX commune (assets/js/psc-ajax.js) : déclarée en
         // dépendance pour que WordPress garantisse l'ordre de chargement.
         wp_enqueue_script('psc-ajax', PSC_URL . 'assets/js/psc-ajax.js', array(), PSC_VERSION, true);
-        wp_enqueue_script('psc-admin-calendar-v2', PSC_URL . 'assets/js/admin-calendar-v2.js', array('psc-ajax'), PSC_VERSION, true);
+        // Popins de fermeture : sémantique de dialogue commune (PscDialog).
+        wp_enqueue_script('psc-dialog', PSC_URL . 'assets/js/psc-dialog.js', array(), PSC_VERSION, true);
+        wp_enqueue_script('psc-admin-calendar-v2', PSC_URL . 'assets/js/admin-calendar-v2.js', array('psc-ajax', 'psc-dialog'), PSC_VERSION, true);
         wp_localize_script('psc-admin-calendar-v2', 'PSC_CAL_V2', array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce'    => wp_create_nonce('psc_calendar_v2'),

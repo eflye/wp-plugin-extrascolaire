@@ -5,6 +5,9 @@
     // la composition du forfait, PHP et JavaScript confondus.
     var SERVICES = PSC_CAL_V2.unit_services;
     var menuEl = null;
+    // Jour dont le menu ou la popin est ouvert : le focus y revient à la
+    // fermeture (l'entrée du menu qui a ouvert la popin a disparu).
+    var activeCell = null;
 
     // Chaînes traduites côté serveur (PSC_CAL_V2.i18n, cf.
     // Psc_Admin_Calendar_V2::assets()) : t('cle', args…) remplace les %s
@@ -43,6 +46,14 @@
         if (menuEl) { menuEl.remove(); menuEl = null; }
     }
 
+    // Un jour n'a de menu que s'il propose une action (mêmes conditions
+    // que openMenu()) : seuls ceux-là entrent dans l'ordre de tabulation.
+    function hasActions(cell) {
+        var status = cell.getAttribute('data-status');
+        return status === 'open'
+            || (status === 'closed_day' && cell.getAttribute('data-reopenable') === '1');
+    }
+
     function positionNear(el, anchor) {
         var r = anchor.getBoundingClientRect();
         el.style.position = 'fixed';
@@ -54,8 +65,9 @@
         items.push({ label: label, run: run });
     }
 
-    function openMenu(cell) {
+    function openMenu(cell, fromKeyboard) {
         closeMenu();
+        activeCell = cell;
         var date = cell.getAttribute('data-date');
         var status = cell.getAttribute('data-status');
         var items = [];
@@ -101,8 +113,16 @@
             });
             menuEl.appendChild(btn);
         });
+        // Échap referme le menu et rend le focus au jour.
+        menuEl.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            closeMenu();
+            cell.focus();
+        });
         document.body.appendChild(menuEl);
         positionNear(menuEl, cell);
+        if (fromKeyboard) menuEl.querySelector('button').focus();
     }
 
     function confirmSimple(message, run) {
@@ -112,6 +132,9 @@
 
     /* ---------------- Modal de confirmation (fermetures avec preview) ---------------- */
 
+    // Fermeture de la popin en cours (Annuler, Échap, clic sur le fond).
+    var closeModal = null;
+
     function showConfirmModal(opts) {
         var modal = document.getElementById('psc-cal2-modal');
         var backdrop = document.getElementById('psc-cal2-modal-backdrop');
@@ -119,20 +142,28 @@
         document.getElementById('psc-cal2-modal-body').textContent = opts.body;
         var labelInput = document.getElementById('psc-cal2-modal-label');
         labelInput.value = '';
-        modal.hidden = false;
         backdrop.hidden = false;
+        // Sémantique et clavier communs (assets/js/psc-dialog.js) : focus
+        // sur le motif, Tab piégé, Échap = Annuler, retour au jour.
+        window.PscDialog.open(modal, {
+            focus: '#psc-cal2-modal-label',
+            onEscape: function () { onCancel(); },
+            returnFocus: activeCell,
+        });
 
         var confirmBtn = document.getElementById('psc-cal2-modal-confirm');
         var cancelBtn = document.getElementById('psc-cal2-modal-cancel');
         confirmBtn.disabled = false;
 
         function cleanup() {
-            modal.hidden = true;
+            closeModal = null;
+            window.PscDialog.close(modal);
             backdrop.hidden = true;
             confirmBtn.removeEventListener('click', onConfirm);
             cancelBtn.removeEventListener('click', onCancel);
         }
         function onCancel() { cleanup(); }
+        closeModal = onCancel;
         function onConfirm() {
             confirmBtn.disabled = true;
             opts.onConfirm(labelInput.value)
@@ -184,13 +215,22 @@
         document.querySelectorAll('.psc-cal2-day[data-date]').forEach(function (cell) {
             cell.addEventListener('click', function (e) {
                 e.stopPropagation();
-                openMenu(cell);
+                openMenu(cell, false);
+            });
+            if (!hasActions(cell)) return;
+            // Atteignable et activable au clavier comme un bouton.
+            cell.setAttribute('tabindex', '0');
+            cell.setAttribute('role', 'button');
+            cell.addEventListener('keydown', function (e) {
+                if (e.target !== cell || (e.key !== 'Enter' && e.key !== ' ')) return;
+                e.preventDefault();
+                e.stopPropagation();
+                openMenu(cell, true);
             });
         });
         document.addEventListener('click', closeMenu);
         document.getElementById('psc-cal2-modal-backdrop').addEventListener('click', function () {
-            document.getElementById('psc-cal2-modal').hidden = true;
-            document.getElementById('psc-cal2-modal-backdrop').hidden = true;
+            if (closeModal) closeModal();
         });
     });
 })();

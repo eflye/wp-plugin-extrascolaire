@@ -306,8 +306,6 @@ $assert('fiche enfant : date dans le futur', psc_validate_child_identity('Léa',
    elle-même, qui arbitre facturation, listes intervenants et effectifs
    cantine. */
 
-$forf = psc_forfait_code(); // 'FORF'
-
 // 1. Pattern seul : « cet enfant mange à la cantine tous les mardis ».
 $assert('résolution : pattern seul -> déclaré', psc_resolve_declaration(false, true, null, false, null, true, true, true), true);
 $assert('résolution : pas de pattern -> non déclaré', psc_resolve_declaration(false, false, null, false, null, true, true, true), false);
@@ -419,8 +417,8 @@ $assert('conflits : MSR -> CANT + FORF', psc_conflicting_services('MSR'), array(
 $assert('conflits : GM -> FORF seul', psc_conflicting_services('GM'), array('FORF'));
 $assert('conflits : GS -> FORF seul', psc_conflicting_services('GS'), array('FORF'));
 
-// 10quater. Enfant flagué « cantine sans repas » (children.cantine_sans_repas,
-//          posée par la mairie) : ses déclarations de cantine valent MSR à la
+// 10quater. Enfant flagué « cantine sans repas » (statut daté psc_sans_repas,
+//          posé par la mairie) : ses déclarations de cantine valent MSR à la
 //          résolution — facturation MSR, aucun repas compté, présent au créneau.
 $conv = psc_cantine_sans_repas_convert(
     array('CANT' => true, 'MSR' => false, 'FORF' => false, 'GM' => true),

@@ -60,6 +60,8 @@
 }
 .psc-admin .psc-cal2-day[data-date] { cursor: pointer; }
 .psc-admin .psc-cal2-day[data-date]:hover { border-color: #2271b1; }
+/* Jours activables au clavier (tabindex posé par admin-calendar-v2.js). */
+.psc-admin .psc-cal2-day[tabindex]:focus-visible { outline: 2px solid #2271b1; outline-offset: 2px; }
 .psc-admin .psc-cal2-day--out_of_term { background: #f6f7f7; color: #646970; }
 /* Jours hors du mois affiché : bordure pointillée plutôt qu'une opacité,
    qui faisait tomber le texte sous le contraste AA (RGAA 3.2). */
@@ -165,6 +167,8 @@
     box-shadow: 0 8px 30px rgba(0, 0, 0, .3);
 }
 .psc-cal2-modal h3 { margin-top: 0; }
+.psc-cal2-modal:focus { outline: none; }
+.psc-cal2-modal-actions label { font-weight: 600; }
 .psc-cal2-modal-actions {
     display: flex;
     justify-content: flex-end;

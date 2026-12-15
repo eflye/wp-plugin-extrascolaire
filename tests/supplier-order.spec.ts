@@ -22,6 +22,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
@@ -178,6 +179,50 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     // complète (ventilation par régime + goûters).
     await expect(frame.locator('body')).toContainText(`Total semaine ${expected.totaux.standard} ${expected.totaux.sans_porc} ${expected.totaux.vegetarien} ${expected.totaux.midi} ${expected.totaux.gouter}`);
     await expect(frame.locator('body')).toContainText('Végétarien');
+  });
+
+  test('popin « Confirmer l’envoi » : dialogue au clavier (focus piégé, Échap, retour au bouton)', async ({ page }) => {
+    const data = seed();
+    await loginAsAdmin(page);
+    await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&tab=reglages`);
+    await page.locator('#psc-supplier-mail').fill(SUPPLIER_EMAIL);
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.locator('.notice-success')).toBeVisible();
+
+    await page.goto(`${ADMIN_BASE}/admin.php?page=psc_supplier_orders&semaine_debut=${data.semaine_debut}`);
+    const openBtn = page.getByTestId('supplier-send-button');
+    const confirm = page.getByTestId('supplier-modal-confirm');
+    const cancel = page.getByTestId('supplier-modal-cancel');
+
+    await openBtn.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Confirmer l’envoi au fournisseur' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(confirm).toBeFocused();
+
+    const axe = await new AxeBuilder({ page }).include('#psc-sup-send-modal').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
+
+    // Tab reste dans la popin : du dernier bouton au premier, et retour.
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(confirm).toBeFocused();
+
+    // Échap referme sans envoyer et rend le focus au bouton d'envoi.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(openBtn).toBeFocused();
+
+    // « Retour » au clavier : même retour du focus.
+    await page.keyboard.press('Enter');
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(openBtn).toBeFocused();
+    await expect(page.getByTestId('notice-sent')).toHaveCount(0);
   });
 
   test('pied de mail configurable : variables interpolées, vide → aucun filet résiduel', async ({ page }) => {

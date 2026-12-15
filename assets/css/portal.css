@@ -1112,6 +1112,9 @@ body.admin-bar .psc-impersonation-banner { top: 32px; }
 .psc-guest .psc-notice-ok { background: var(--psc-paper); border-left: 4px solid var(--psc-forest); color: var(--psc-forest); }
 .psc-portal .psc-notice-err,
 .psc-guest .psc-notice-err { background: rgba(179, 45, 46, 0.08); border-left: 4px solid #b32d2e; }
+/* Action proposée dans un bandeau (« Demander un nouveau lien ») : couleur
+   du texte du bandeau, contraste acquis dans les deux thèmes. */
+.psc-guest .psc-notice-action { color: inherit; font-weight: 600; text-decoration: underline; }
 .psc-portal .psc-toast-close:hover { background: rgba(0, 0, 0, 0.08); }
 
 /* ---- Responsive : la sidebar bascule en barre horizontale sous 900px

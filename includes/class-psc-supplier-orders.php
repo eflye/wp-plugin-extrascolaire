@@ -295,9 +295,9 @@ class Psc_Supplier_Orders {
      * Annule la cantine pour toute une classe un jour donné : écrit une
      * exception de RETRAIT pour chaque enfant concerné (elles ne seront
      * jamais facturées) et notifie chaque famille par e-mail avec le motif
-     * indiqué. La mairie n'est pas soumise au verrou de 48 h — elle annule
-     * au dernier moment. Seules les familles dont l'enfant a bien perdu sa
-     * cantine sont prévenues. Renvoie array('annules' => enfants retirés,
+     * indiqué. La mairie n'est pas soumise au délai de modification des
+     * familles (psc_lock_hours()) — elle annule au dernier moment. Seules
+     * les familles dont l'enfant a bien perdu sa cantine sont prévenues. Renvoie array('annules' => enfants retirés,
      * 'refus' => retraits non enregistrés, 'mails_echoues' => e-mails
      * refusés), ou WP_Error si la date ou le motif manque.
      */

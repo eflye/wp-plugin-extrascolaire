@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) exit;
 /**
  * Moteur du planning : rythme habituel (psc_pattern) + exceptions
  * (psc_exception), résolution unique Psc_Planning::is_declared() et délai
- * de modification (psc_lock_hours(), 48 h par défaut) sur les deux écritures.
+ * de modification (psc_lock_hours(), réglable par année) sur les deux écritures.
  *
  * ARCHITECTURE — source de vérité unique. Facturation, listes intervenants,
  * effectifs cantine, exports mairie, ciblage des messages par prestation :
@@ -1177,7 +1177,8 @@ class Psc_Planning {
         return $out;
     }
 
-    /** Purge toutes les données de planning d'un enfant (suppression d'enfant). */    public static function delete_for_child($child_id) {
+    /** Purge toutes les données de planning d'un enfant (suppression d'enfant). */
+    public static function delete_for_child($child_id) {
         global $wpdb;
         $child_id = (int) $child_id;
         if (!$child_id) return;
