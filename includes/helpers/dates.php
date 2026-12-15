@@ -64,9 +64,9 @@ function psc_day_date_label($date_str) {
 }
 
 /**
- * Libellé compact d'un jour de planning, maquette Family Portal v3 :
- * « Mar. 08/09 ». Abréviation figurent dans la grille des exceptions —
- * la largeur min-content du tableau en dépend.
+ * Libellé compact d'un jour de planning : « Mar. 08/09 ». Abréviation
+ * imposée par la grille des exceptions — la largeur min-content du
+ * tableau en dépend.
  */
 function psc_day_short($date_str) {
     $abrs = array(

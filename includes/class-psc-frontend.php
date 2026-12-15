@@ -414,9 +414,9 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 'icon'  => $def['icon'],
                 'url'   => add_query_arg('psc_tab', $key, $base),
                 // Les onglets sans lien de menu (Planning - 1 quand les deux
-                // variantes sont exposées) restent rendus et atteignables
-                // (bascule de Planning - 2, URL directe) — la sidebar, elle,
-                // saute les entrées marquées menu = false.
+                // variantes sont exposées) restent rendus et atteignables par
+                // leur URL directe — la sidebar, elle, saute les entrées
+                // marquées menu = false.
                 'menu'  => $def['menu'] ?? true,
             );
         }
