@@ -41,7 +41,14 @@ Les variables se passent devant la commande, par exemple
 s'appliquent qu'à la création des conteneurs (`reset` pour en changer).
 
 Limites CPU et mémoire : elles s'appliquent dans la machine virtuelle de podman,
-qui doit elle-même en disposer (`podman machine inspect`). Sur un poste chargé
+qui doit elle-même en disposer (`podman machine inspect` ; 6 CPU et 16 Go sur
+le poste de mesure). `podman compose` délègue à `docker-compose` quand il est
+installé, qui transmet `cpus` et `mem_limit` ; `podman-compose` les a
+longtemps ignorés. `up` et `status` lisent donc les fichiers du cgroup
+(`cpu.max`, `memory.max`) de chaque conteneur et, en l'absence de limite, les
+imposent par `podman update --cpus --memory`. Mesure du 15/12/2026 :
+`cpu.max` 200000/100000 (2 CPU) et `memory.max` 2 Gio pour WordPress,
+100000/100000 (1 CPU) et 1 Gio pour MySQL. Sur un poste chargé
 par d'autres conteneurs, les chiffres absolus varient : comparer deux mesures
 prises dans les mêmes conditions, jamais un chiffre isolé.
 

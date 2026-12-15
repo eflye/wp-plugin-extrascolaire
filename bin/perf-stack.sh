@@ -100,6 +100,27 @@ ensure_wp_cli() {
     "$ENGINE" exec "$name" chmod +x "$CONTAINER_WP_CLI"
 }
 
+# Limites CPU et mémoire lues dans le cgroup du conteneur. podman compose
+# délègue à docker-compose quand il est installé (limites appliquées) ;
+# podman-compose a longtemps ignoré cpus / mem_limit : on les impose alors
+# avec podman update.
+check_limits() {
+    local service cpus mem name cpu_max mem_max
+    for service in wordpress db; do
+        if [ "$service" = wordpress ]; then cpus="${PSC_PERF_WP_CPUS:-2}"; mem="${PSC_PERF_WP_MEM:-2g}"; else cpus="${PSC_PERF_DB_CPUS:-1}"; mem="${PSC_PERF_DB_MEM:-1g}"; fi
+        name="$(container_of "$service")"
+        cpu_max="$("$ENGINE" exec "$name" cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo '?')"
+        mem_max="$("$ENGINE" exec "$name" cat /sys/fs/cgroup/memory.max 2>/dev/null || echo '?')"
+        if [ "${cpu_max%% *}" = max ] || [ "$mem_max" = max ]; then
+            echo "Limites absentes sur $name (cpu.max=$cpu_max, memory.max=$mem_max) : podman update --cpus=$cpus --memory=$mem"
+            "$ENGINE" update --cpus="$cpus" --memory="$mem" "$name" >/dev/null
+            cpu_max="$("$ENGINE" exec "$name" cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo '?')"
+            mem_max="$("$ENGINE" exec "$name" cat /sys/fs/cgroup/memory.max 2>/dev/null || echo '?')"
+        fi
+        echo "Limites $service : cpu.max=$cpu_max, memory.max=$mem_max"
+    done
+}
+
 cmd_up() {
     compose up -d db wordpress
 
@@ -113,6 +134,7 @@ cmd_up() {
         sleep 1
     done
     wait_for WordPress "$APP_BASE/"
+    check_limits
 
     local name
     name="$(wp_container)"
@@ -294,6 +316,7 @@ cmd_report() {
 
 cmd_status() {
     compose ps
+    check_limits
     if curl -fsS "$APP_BASE/" -o /dev/null 2>/dev/null; then
         echo "Site : $APP_BASE répond."
     else
