@@ -126,8 +126,10 @@ class Psc_Frontend extends Psc_Frontend_Base {
     }
 
     /**
-     * <link rel="preload"> de Public Sans droite sur les pages qui
-     * enfilent psc-fonts (portail, écran intervenants).
+     * <link rel="preload"> de Public Sans droite sur les pages du portail
+     * (psc-portal). Pas sur l'écran des intervenants : il ne sautait pas,
+     * et le préchargement y retardait l'analyse de la page de ~0,4 s en
+     * mobile (mesure « après » du 15/12/2026).
      *
      * Sans lui, le navigateur ne découvre la police qu'après avoir lu
      * portal.css : sur mobile elle arrivait après le premier affichage et
@@ -146,7 +148,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
      * @return array
      */
     public static function preload_font($resources) {
-        if (!wp_style_is('psc-fonts', 'enqueued') || wp_style_is('montgeroult-fonts', 'enqueued')) return $resources;
+        if (!wp_style_is('psc-portal', 'enqueued') || wp_style_is('montgeroult-fonts', 'enqueued')) return $resources;
         $resources = is_array($resources) ? $resources : array();
         $resources[] = array(
             'href'        => PSC_URL . 'assets/fonts/publicsans-variable.woff2',
