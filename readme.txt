@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.53.1
+Stable tag: 5.53.2
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,11 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.53.2 =
+Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
+
+* **Planning, forfait sur un jour du rythme :** cocher le forfait un jour où le rythme habituel prévoit le matin, la cantine ou le soir vide désormais ces cases (elles sont comprises dans le forfait) ; elles restaient cochées à côté. Choisir ensuite un service le laisse seul ce jour-là, et recocher le forfait redonne la journée complète. La facturation n'est pas modifiée.
 
 = 5.53.1 =
 Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
