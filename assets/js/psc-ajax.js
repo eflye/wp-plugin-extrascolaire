@@ -84,6 +84,11 @@
             method: 'POST',
             body: body,
             credentials: 'same-origin',
+            // La requête va au bout même si la page se ferme : une écriture
+            // partie (ou vidée de la file au pagehide) n'est pas perdue. Le
+            // navigateur plafonne keepalive à 64 Ko : au-delà (long message),
+            // envoi ordinaire.
+            keepalive: body.toString().length < 60000,
             // Permet au serveur de reconnaître un appel AJAX.
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         }).then(function (res) {
@@ -315,6 +320,28 @@
         var keys = {};
         var busy = false;
         installNavigationGuard();
+
+        // Rechargement, retour arrière ou fermeture moins d'une seconde
+        // après une série de clics : les écritures encore en file partent
+        // toutes tout de suite (keepalive les laisse aboutir après la
+        // fermeture). Leur ordre n'est plus garanti, mais chacune porte sa
+        // propre case : rien n'est perdu. Chaque envoi libère son repère
+        // d'enregistrement à sa réponse (page restaurée du cache arrière).
+        window.addEventListener('pagehide', function () {
+            var pending = tasks;
+            tasks = [];
+            keys = {};
+            pending.forEach(function (task) {
+                var release = function () { setSaving(-1); };
+                var p;
+                try {
+                    p = Promise.resolve(task.run());
+                } catch (err) {
+                    p = Promise.resolve();
+                }
+                p.then(release, release);
+            });
+        });
 
         function next() {
             if (busy) return;

@@ -224,6 +224,30 @@ test.describe('Planning : affichage optimiste des cases', () => {
     expect(declared(data.alice_id, data.free_date, 'GM')).toBe('1');
   });
 
+  test('page quittée pendant l’envoi : les écritures en file partent quand même', async ({ page }) => {
+    const gate = await hold(page, 'psc_toggle_exception');
+    const a = page.getByTestId(`exc-${data.free_date}-GM`);
+    const b = page.getByTestId(`exc-${data.free_date}-GS`);
+    await a.click();
+    await b.click();
+    // A est en vol (retenu), B attend son tour dans la file.
+    await expect(b).toHaveAttribute('aria-pressed', 'true');
+    expect(gate.sent).toHaveLength(1);
+
+    // Rechargement, retour arrière ou fermeture : le navigateur émet
+    // pagehide, qui doit envoyer B sans attendre la réponse de A (une
+    // page qui se ferme n'attend plus rien). L'événement est émis à la
+    // main : une vraie navigation abandonne aussi A, ce qui relancerait la
+    // file et masquerait l'absence de vidage.
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+    await expect.poll(() => gate.sent.map((p) => p.get('service_code'))).toEqual(['GM', 'GS']);
+    gate.release();
+    // Page restée affichée (cas du cache arrière) : plus rien en attente.
+    await settled(page);
+    expect(declared(data.alice_id, data.free_date, 'GS')).toBe('1');
+    expect(declared(data.alice_id, data.free_date, 'GM')).toBe('1');
+  });
+
   test('Planning - 1 : case utilisable pendant l’envoi, refus annoncé et case remise', async ({ page }) => {
     await page.goto(`${APP_BASE}/?psc_tab=cantine&psc_mois=${data.month}`);
     const block = page.locator(`.psc-portal-child-block[data-child-id="${data.alice_id}"]`);
