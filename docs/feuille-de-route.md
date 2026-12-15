@@ -130,16 +130,16 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | Sécurité (dont SAU-13, commentaire relevé par l'audit sécurité) | 25 | 24 | 1 | 6.3, 6.5 |
 | Données personnelles | 13 | 10 | 3 | 6.3, 6.5 |
 | Redondances | 34 | 34 | 0 | — |
-| Code mort | 17 | 16 | 1 | 6.5 |
+| Code mort | 17 | 17 | 0 | — |
 | Outillage | 11 | 11 | 0 | — |
-| Commentaires | 177 | 175 | 2 | 6.6 |
-| **Total** | **421** | **414** | **7** | |
+| Commentaires | 177 | 176 | 1 | 6.6 |
+| **Total** | **421** | **416** | **5** | |
 
 Restent sur le code 5 constats, aucun de gravité haute. Les factorisations transverses RED-09, RED-11 et RED-12 sont faites le 13/12/2026 ; restes assumés : le paramètre psc_msg des liens de lecture déjà envoyés par e-mail garde son nom, les redirections avec ancre et celles du portail ne passent pas par redirect(), syncAddress, svcLabel et le formatage des dates restent en double entre écrans aux sources différentes (INT-13, RED-08 et RED-15 corrigés, OUT-12 clos sans changement : le zip du thème garde son nom, arbitrages du 13/12/2026). Le 13/12/2026 au soir, neuf constats sont corrigés selon les arbitrages de l'utilisateur (SAU-02, SAU-10, SAC-02, SDO-09, ANN-17, COH-11, MEN-13, RGP-14, COM-10) ; SLI-08 est clos sans correction : l'historique git n'est pas réécrit, risque accepté. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
 
 **Incohérences, traitées les 12 et 13/12/2026** (PR #124 pour RES-01, publié en 5.46.1 ; PR #127 pour les 143 autres) : 120 corrigées directement, OUT-13 (P3-02, section 3) et les 22 qui demandaient un arbitrage, implémentées selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0).
 
-**Ordre conseillé pour la suite.** D'abord le ciblage des messages et l'accessibilité des deux modales (6.7), puis CME-23 et la décision sur PHPCS (CME-27) ; le reste attend le DPO, la mairie ou une vérification en production.
+**Ordre conseillé pour la suite.** La décision sur PHPCS (CME-27), le contraste du gabarit d'e-mail et le helper de connexion des tests (6.7) ; le reste attend le DPO ou la mairie.
 
 **Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Sans objet tant que la production n'a pas d'usage réel (constat du 12/12/2026). Qui débloque : exploitation, mairie.
 
@@ -162,7 +162,6 @@ Aucun : SAC-01, le dernier, est corrigé (13/12/2026).
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [FAM-14](audits/2026-12-11/fam.md#fam-14) | Vestiges du dépôt d'assurance et des personnes autorisées dans le formulaire public (retirés le 10/09/2026) *(vu aussi en [RES-17](audits/2026-12-11/res.md#res-17), [SFI-11](audits/2026-12-11/sfi.md#sfi-11))* | M | non contre-vérifié | développement | partiel, vérification en production avant retrait |
 
 **E-mails, diffusions, échanges**
 
@@ -178,25 +177,21 @@ Un lot par domaine et par nature. Chaque référence renvoie au détail (emplace
 
 ### 6.6 Commentaires
 
-Passage du 14/12/2026 sur les 177 constats : 151 commentaires corrigés ou supprimés, 23 déjà réglés par les versions 5.46.1 à 5.51.0, 1 infondé (CME-11). Restent deux constats qu'un commentaire ne peut pas régler :
+Passage du 14/12/2026 sur les 177 constats : 151 commentaires corrigés ou supprimés, 23 déjà réglés par les versions 5.46.1 à 5.51.0, 1 infondé (CME-11). Restent deux constats qu'un commentaire ne peut pas régler ; CME-23 (code mort) est retiré le 15/12/2026 :
 
 | Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
 |---|---|---|---|---|---|
-| [CME-23](audits/2026-12-11/cme.md#cme-23) | Deux lignes de code mortes : la clé `page_slug` de `bin/seed-planning-2.php` et `$forf` dans `tests/unit/run.php` | S | grep | développement | ouvert |
 | [CME-27](audits/2026-12-11/cme.md#cme-27) | 126 annotations `phpcs:ignore` (bin, includes, templates) alors qu'aucun PHPCS n'est installé ni lancé en CI : brancher PHPCS/WPCS ou retirer toutes les annotations | M | CI | décision d'outillage | ouvert |
 
 ### 6.7 Relevés du passage sur les commentaires
 
-Défauts constatés en relisant le code, hors du périmètre des commentaires (non contre-vérifiés) :
+Défauts constatés en relisant le code, hors du périmètre des commentaires (non contre-vérifiés). Le 15/12/2026 sont corrigés : le ciblage des messages par service (règle du planning), les deux modales d'administration (PscDialog), l'erreur du lien de connexion (bandeau persistant), les commentaires restants, le texte de console et, avec FAM-14, la relecture des demandes antérieures. Restent :
 
 | Sujet | Constat | Qui débloque |
 |---|---|---|
-| Ciblage des messages | `Psc_Messages::resolve_targets()` (ciblage par service) lit `psc_pattern` et `psc_exception` en SQL direct au lieu de `Psc_Planning::declared_map()` : il ignore les fermetures, la sortie d'un enfant et la cantine sans repas | développement |
-| Accessibilité | Les modales `#psc-cal2-modal` (calendrier) et de commande fournisseur n'utilisent pas `PscDialog` : pas de piège de focus, et la première n'a pas `role="dialog"` | développement |
-| Lien de connexion | Les erreurs `bad_token` et `expired_token` s'affichent dans une popin qui disparaît au bout de 3 s, au lieu d'un bandeau persistant comme sur le portail | développement |
-| Commentaires restants | « Verrou de 48 h » dans `class-psc-planning.php` et `class-psc-supplier-orders.php` (le délai est `psc_lock_hours()`) ; renvois à des maquettes absentes (`class-psc-frontend.php`, `class-psc-frontend-menus.php`, `class-psc-mailer.php`, `helpers/dates.php`) ; `tests/unit/run.php` cite la colonne `cantine_sans_repas` supprimée en 4.17.0 ; en-tête de `bin/seed-supplier-order.php` (une ou deux familles) | développement |
-| Texte de console | `bin/seed-docs-screenshots.php` affiche « allergie arachides consentie » (texte libre et consentement supprimés en 4.20.0) | développement |
-| Demandes antérieures | Les branches qui relisent `personnes_autorisees` et `assurance_rel_path` dans `children_json` (et la zone d'attente des assurances) ne servent qu'aux demandes antérieures, purgées en 180 jours : à retirer ensuite, avec FAM-14 | développement, après vérification en production |
+| Contraste des e-mails | Le gabarit d'e-mail (aperçu du fournisseur) utilise #e08a5f et #8b8279 sur blanc, sous le seuil AA ; le test de la popin d'envoi l'exclut désormais de l'analyse axe | développement |
+| Tests | `loginAsAdmin` recopié dans 19 specs perd parfois le mot de passe (échec aléatoire) : un helper commun qui attend une page de connexion stable | développement |
+| Message « cantine » | Les enfants « cantine sans repas » sont exclus du ciblage d'un message « cantine », sur les jours restants de l'année : à confirmer par la mairie (une fermeture du midi les concerne aussi) | mairie |
 | Valeurs non justifiées | Plafond de 100 000 centimes des tarifs et horizon de 8 semaines de l'écran des intervenants : raison à documenter | mairie |
 | Schéma | Aucune contrainte en base sur `service` et `service_code` ; la validation repose sur les chemins d'écriture | décision de schéma |
 
