@@ -93,11 +93,14 @@
 </div>
 
 <div id="psc-cal2-modal-backdrop" class="psc-cal2-modal-backdrop" hidden></div>
-<div id="psc-cal2-modal" class="psc-cal2-modal" hidden>
+<?php /* Boîte de dialogue pilotée par PscDialog (assets/js/psc-dialog.js) :
+   focus piégé, Échap, retour du focus au jour du calendrier. */ ?>
+<div id="psc-cal2-modal" class="psc-cal2-modal" role="dialog" aria-modal="true" aria-labelledby="psc-cal2-modal-title" aria-describedby="psc-cal2-modal-body" tabindex="-1" hidden>
     <h3 id="psc-cal2-modal-title"></h3>
     <p id="psc-cal2-modal-body"></p>
     <div class="psc-cal2-modal-actions" style="flex-direction:column;align-items:stretch;">
-        <input type="text" id="psc-cal2-modal-label" placeholder="<?php esc_attr_e('Motif (optionnel)', 'periscolaire-registration'); ?>" maxlength="191">
+        <label for="psc-cal2-modal-label"><?php esc_html_e('Motif (optionnel)', 'periscolaire-registration'); ?></label>
+        <input type="text" id="psc-cal2-modal-label" maxlength="191">
         <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="button" id="psc-cal2-modal-cancel"><?php esc_html_e('Annuler', 'periscolaire-registration'); ?></button>
             <button type="button" class="button button-primary" id="psc-cal2-modal-confirm"><?php esc_html_e('Confirmer', 'periscolaire-registration'); ?></button>

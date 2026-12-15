@@ -427,6 +427,10 @@ class Psc_Admin extends Psc_Admin_Base {
         if (strpos($hook, 'psc_settings') !== false) {
             wp_enqueue_media();
         }
+        // Commande fournisseur : popin « Confirmer l'envoi » (PscDialog).
+        if (strpos($hook, 'psc_supplier_orders') !== false) {
+            wp_enqueue_script('psc-dialog', PSC_URL . 'assets/js/psc-dialog.js', array(), PSC_VERSION, true);
+        }
     }
 
     /**
