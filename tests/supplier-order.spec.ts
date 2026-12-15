@@ -201,7 +201,14 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
     await expect(confirm).toBeFocused();
 
-    const axe = await new AxeBuilder({ page }).include('#psc-sup-send-modal').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    // L'aperçu (iframe) est l'e-mail destiné au fournisseur, pas l'écran
+    // d'administration : exclu comme dans menu-choix-fournisseur.spec.ts.
+    // Le contraste de ce gabarit d'e-mail ne relève pas de la popin.
+    const axe = await new AxeBuilder({ page })
+      .include('#psc-sup-send-modal')
+      .exclude('[data-testid="supplier-modal-iframe"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
     expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);
 
     // Tab reste dans la popin : du dernier bouton au premier, et retour.
