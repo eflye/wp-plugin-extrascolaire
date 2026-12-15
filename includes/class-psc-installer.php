@@ -112,13 +112,27 @@ class Psc_Installer {
      * Évite les erreurs après une mise à jour du plugin par simple copie
      * de fichiers (cas fréquent : le hook d'activation n'est pas rejoué).
      */
-    public static function maybe_upgrade() {
+    public static function maybe_upgrade($force_admin_check = false) {
+        // Écran Maintenance, « Relancer la mise à jour » : constat complet
+        // immédiat, sans attendre l'échéance de admin_check_due().
+        self::$force_admin_check = (bool) $force_admin_check;
+        try {
+            self::maybe_upgrade_now();
+        } finally {
+            self::$force_admin_check = false;
+        }
+    }
+
+    private static function maybe_upgrade_now() {
         // Chemin courant, sans écriture : rien à migrer ni à déménager. Le
         // répertoire privé et ses garde-fous sont (re)posés au premier accès
         // à un document (psc_private_path()) et à chaque écran de la mairie
-        // (run_upgrade()) — plus à chaque page publique du site (PERF-10).
+        // (run_upgrade(), ou ci-dessous entre deux constats complets : de
+        // simples tests de fichiers, sans requête) — plus à chaque page
+        // publique du site (PERF-10).
         // Les options lues ici sont chargées d'office (autoload).
         if (!self::has_pending_work()) {
+            if (self::is_admin_screen()) psc_ensure_private_dir();
             return;
         }
 
@@ -138,7 +152,8 @@ class Psc_Installer {
     /**
      * Écran d'administration consulté par la mairie : seul contexte où le
      * chemin complet (contraintes, répertoire privé, reprise immédiate
-     * d'une montée en échec) est rejoué à chaque chargement.
+     * d'une montée en échec) est rejoué — à chaque chargement pour une
+     * montée en échec, à l'échéance de admin_check_due() sinon.
      *
      * is_admin() seul est vrai aussi sur admin-ajax.php (planning,
      * pointage, notifications des familles toutes les 30 s) et sur
@@ -155,8 +170,59 @@ class Psc_Installer {
         return function_exists('current_user_can') && current_user_can(psc_manage_cap());
     }
 
+    /**
+     * Intervalle minimal entre deux constats complets (contraintes,
+     * répertoire privé) sur les écrans de la mairie.
+     */
+    const ADMIN_CHECK_TTL = 600;
+
+    /** Option (chargée d'office) : version et horodatage du dernier constat complet. */
+    const ADMIN_CHECK_OPTION = 'psc_schema_checked';
+
+    /** Constat complet demandé pour la requête (« Relancer la mise à jour »). */
+    protected static $force_admin_check = false;
+
+    /**
+     * Le constat complet est-il dû sur cet écran de la mairie ?
+     *
+     * Il coûtait une dizaine de requêtes (SHOW TABLES, information_schema,
+     * verrou) à CHAQUE écran. Il est désormais rejoué :
+     *  - sur l'écran Maintenance et par « Relancer la mise à jour » ;
+     *  - au premier écran après une mise à jour du plugin (version du
+     *    schéma ou des rôles différente de celle du dernier constat) ;
+     *  - tant qu'une contrainte reste non posée (l'alerte promet une
+     *    nouvelle tentative à chaque ouverture du backoffice) ;
+     *  - sinon au plus toutes les ADMIN_CHECK_TTL secondes.
+     * Une base pas à jour reste détectée à chaque requête, indépendamment
+     * de ce délai : has_pending_work() compare psc_db_version à DB_VERSION.
+     */
+    protected static function admin_check_due() {
+        if (!self::is_admin_screen()) return false;
+        if (self::$force_admin_check || self::is_maintenance_screen()) return true;
+        $last = get_option(self::ADMIN_CHECK_OPTION);
+        if (!is_array($last) || ($last['v'] ?? '') !== self::admin_check_signature()) return true;
+        $age = time() - (int) ($last['ts'] ?? 0);
+        if ($age < 0 || $age >= self::ADMIN_CHECK_TTL) return true;
+        return (bool) get_option('psc_constraints_missing');
+    }
+
+    /** Versions couvertes par un constat : une montée de version le rend caduc. */
+    protected static function admin_check_signature() {
+        return self::DB_VERSION . '|' . self::ROLES_VERSION;
+    }
+
+    /** Écran Périscolaire › Maintenance (admin.php?page=psc_maintenance). */
+    protected static function is_maintenance_screen() {
+        return isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'admin.php'
+            && isset($_GET['page']) && $_GET['page'] === 'psc_maintenance'; // phpcs:ignore WordPress.Security.NonceVerification -- lecture seule
+    }
+
+    protected static function mark_admin_check_done() {
+        update_option(self::ADMIN_CHECK_OPTION, array('v' => self::admin_check_signature(), 'ts' => time()), true);
+    }
+
     protected static function has_pending_work() {
-        return self::is_admin_screen()
+        return self::admin_check_due()
             || get_option('psc_db_version') !== self::DB_VERSION
             || get_option('psc_roles_version') !== self::ROLES_VERSION
             || get_option('psc_storage_move_failed')
@@ -190,8 +256,12 @@ class Psc_Installer {
         // (Psc_Admin::notice_db_constraints). Hors écran de la mairie
         // (portail, admin-ajax, admin-post des familles, cron) : le coût des
         // requêtes sur information_schema ne doit pas peser sur ces appels.
-        if (self::is_admin_screen()) {
+        // Sur les écrans de la mairie eux-mêmes, au plus toutes les
+        // ADMIN_CHECK_TTL secondes hors Maintenance, mise à jour du plugin
+        // ou contrainte manquante (admin_check_due()).
+        if (self::admin_check_due()) {
             self::store_constraints_state();
+            self::mark_admin_check_done();
         }
     }
 

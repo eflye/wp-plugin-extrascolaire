@@ -17,13 +17,14 @@ $niveau_labels    = psc_audit_niveau_labels();
 $resultat_labels  = psc_audit_resultat_labels();
 $acteur_labels    = psc_audit_acteur_labels();
 
-/** Libellé d'une famille par id, pour la colonne Acteur et "pour le compte de". */
-$psc_audit_family_label = function ($id) use ($wpdb) {
+/**
+ * Libellé d'une famille par id, pour la colonne Acteur et "pour le compte
+ * de" : toutes les familles de la page sont lues d'un seul lot.
+ */
+$psc_audit_family_labels = Psc_Admin_Audit::family_labels($items);
+$psc_audit_family_label = function ($id) use ($psc_audit_family_labels) {
     if (!$id) return '';
-    $row = $wpdb->get_row($wpdb->prepare('SELECT nom, prenom, email FROM ' . psc_table('parents') . ' WHERE id = %d', $id));
-    if (!$row) return sprintf(__('famille #%d (supprimée)', 'periscolaire-registration'), $id);
-    $name = trim($row->nom . ' ' . $row->prenom);
-    return $name !== '' ? $name : $row->email;
+    return isset($psc_audit_family_labels[$id]) ? $psc_audit_family_labels[$id] : sprintf(__('famille #%d (supprimée)', 'periscolaire-registration'), $id);
 };
 
 $total_pages = (int) ceil($total / max(1, Psc_Admin_Audit::PER_PAGE));

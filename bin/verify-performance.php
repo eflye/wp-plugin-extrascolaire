@@ -14,7 +14,10 @@
  *  - PRA-12 : détection commune des pages à shortcode, cache invalidé à
  *    la publication, option de Réglages prioritaire ;
  *  - PERF-03 : le chemin admin complet de maybe_upgrade() est réservé aux
- *    écrans de la mairie (ni admin-post famille, ni ajax, ni cron) ;
+ *    écrans de la mairie (ni admin-post famille, ni ajax, ni cron), et
+ *    n'y est rejoué qu'à l'échéance (10 min), sur Maintenance, après une
+ *    mise à jour du plugin ou tant qu'une contrainte manque — sans
+ *    requête entre deux constats, base pas à jour toujours détectée ;
  *  - PERF-04 : le portail n'est rendu qu'une fois par requête ;
  *  - PRA-07/L3 : marqueurs numérotés, pluriels, pas de msgid concaténé
  *    ni balisé ;
@@ -24,6 +27,8 @@
  *    envoyée jamais recalculée ; calendrier préchargé sans relecture ;
  *  - PERF-10 : maybe_upgrade() sans requête ni appel système sur une
  *    page publique ;
+ *  - PERF-ASSETS : palette de commandes de WordPress (≈ 1 Mo de JS)
+ *    retirée des seuls écrans psc_* ;
  *  - PRA-17 (partiel) : progression des classes validée, journal limité
  *    aux options modifiées ;
  *  - PRA-14/L3 : horloges cohérentes (plus de current_time('timestamp')).
@@ -103,6 +108,77 @@ WP_CLI::add_command('verify-performance', function () {
 
     /* PERF-03 : le chemin admin complet de maybe_upgrade() réservé aux écrans de la mairie. */
     $sections['PERF-03'] = function () use ($check) {
+        // Constat complet (contraintes, information_schema, verrou) sur un
+        // écran de la mairie : au plus toutes les ADMIN_CHECK_TTL secondes,
+        // sauf Maintenance, « Relancer », mise à jour du plugin ou
+        // contrainte manquante ; une base pas à jour reste toujours détectée.
+        // Appelé avec un écran admin simulé et un compte de la mairie.
+        $admin_check_cases = function ($check) {
+            global $wpdb;
+            $due = new ReflectionMethod('Psc_Installer', 'admin_check_due');
+            $due->setAccessible(true);
+            $pending = new ReflectionMethod('Psc_Installer', 'has_pending_work');
+            $pending->setAccessible(true);
+            $run = new ReflectionMethod('Psc_Installer', 'run_upgrade');
+            $run->setAccessible(true);
+            $opt = Psc_Installer::ADMIN_CHECK_OPTION;
+            $signature = Psc_Installer::DB_VERSION . '|' . Psc_Installer::ROLES_VERSION;
+            $saved = get_option($opt);
+            $prev_pagenow = $GLOBALS['pagenow'] ?? null;
+            $prev_page = $_GET['page'] ?? null;
+            $old_version = function () { return '4.15.0'; };
+            try {
+                if (get_option('psc_db_version') !== Psc_Installer::DB_VERSION) {
+                    $check(false, 'PERF-03 : schéma pas à jour, constat espacé non testable');
+                    return;
+                }
+                delete_option($opt);
+                $check($due->invoke(null) === true, 'PERF-03 : constat complet non dû sans constat antérieur');
+                $run->invoke(null);
+                $last = get_option($opt);
+                $check(is_array($last) && $last['v'] === $signature && abs(time() - (int) $last['ts']) < 5, 'PERF-03 : constat complet non horodaté');
+                $check(array_key_exists($opt, wp_load_alloptions(true)), "PERF-03 : option $opt non chargée d'office");
+
+                $constraints_missing = (bool) get_option('psc_constraints_missing');
+                $check($due->invoke(null) === $constraints_missing, $constraints_missing
+                    ? 'PERF-03 : contrainte manquante sans nouvelle tentative à l’écran suivant'
+                    : 'PERF-03 : constat complet rejoué avant l’échéance');
+                if (!$constraints_missing) {
+                    Psc_Installer::maybe_upgrade(); // amorce les caches de la requête
+                    $q = $wpdb->num_queries;
+                    Psc_Installer::maybe_upgrade();
+                    $check($wpdb->num_queries === $q, 'PERF-03 : écran mairie entre deux constats : ' . ($wpdb->num_queries - $q) . ' requête(s)');
+
+                    // Une base pas à jour reste détectée, constat récent ou non.
+                    add_filter('pre_option_psc_db_version', $old_version);
+                    $check($pending->invoke(null) === true, 'PERF-03 : base pas à jour masquée par le constat récent');
+                    remove_filter('pre_option_psc_db_version', $old_version);
+
+                    $GLOBALS['pagenow'] = 'admin.php';
+                    $_GET['page'] = 'psc_maintenance';
+                    $check($due->invoke(null) === true, 'PERF-03 : écran Maintenance sans constat complet');
+                    $_GET['page'] = 'psc_settings';
+                    $check($due->invoke(null) === false, 'PERF-03 : constat complet rejoué sur un écran ordinaire');
+                }
+
+                update_option($opt, array('v' => $signature, 'ts' => time() - Psc_Installer::ADMIN_CHECK_TTL - 1), true);
+                $check($due->invoke(null) === true, 'PERF-03 : constat complet non rejoué après l’échéance');
+                update_option($opt, array('v' => '0.0.0|0.0.0', 'ts' => time()), true);
+                $check($due->invoke(null) === true, 'PERF-03 : constat complet non rejoué après une mise à jour du plugin');
+
+                // « Relancer la mise à jour » : constat immédiat.
+                update_option($opt, array('v' => $signature, 'ts' => time() - 60), true);
+                Psc_Installer::maybe_upgrade(true);
+                $last = get_option($opt);
+                $check(is_array($last) && (int) $last['ts'] >= time() - 5, 'PERF-03 : « Relancer la mise à jour » sans constat complet');
+            } finally {
+                remove_filter('pre_option_psc_db_version', $old_version);
+                if ($prev_pagenow === null) unset($GLOBALS['pagenow']); else $GLOBALS['pagenow'] = $prev_pagenow;
+                if ($prev_page === null) unset($_GET['page']); else $_GET['page'] = $prev_page;
+                if ($saved === false) delete_option($opt); else update_option($opt, $saved, true);
+            }
+        };
+
         $m = new ReflectionMethod('Psc_Installer', 'is_admin_screen');
         $m->setAccessible(true);
         $prev_screen = isset($GLOBALS['current_screen']) ? $GLOBALS['current_screen'] : null;
@@ -122,6 +198,7 @@ WP_CLI::add_command('verify-performance', function () {
                 add_filter('wp_doing_cron', '__return_true');
                 $check($m->invoke(null) === false, 'PERF-03 : cron traité comme écran mairie');
                 remove_filter('wp_doing_cron', '__return_true');
+                $admin_check_cases($check);
             } else {
                 $check(false, 'PERF-03 : aucun compte avec la capacité du backoffice pour le test');
             }
@@ -310,6 +387,28 @@ WP_CLI::add_command('verify-performance', function () {
         $check($wpdb->num_queries === $q, 'PERF-10 : maybe_upgrade() public : ' . ($wpdb->num_queries - $q) . ' requête(s)');
         $src = (string) file_get_contents(PSC_PATH . 'includes/helpers/files.php');
         $check(strpos($src, "psc_private_path(\$rel_path) {\n    // Tout accès") !== false, 'PERF-10 : garde-fous non posés au premier accès à un document');
+    };
+
+    /* PERF-ASSETS : palette de commandes du cœur absente des seuls écrans psc_*. */
+    $sections['PERF-ASSETS'] = function () use ($check) {
+        $core = 'wp_enqueue_command_palette_assets';
+        $check(has_action('current_screen', array('Psc_Admin', 'skip_command_palette')) !== false, 'PERF-ASSETS : retrait de la palette non branché sur current_screen');
+        if (!function_exists($core)) return; // WordPress sans palette (< 6.9) : rien à retirer.
+        $prio = has_action('admin_enqueue_scripts', $core);
+        if ($prio === false) { $check(false, 'PERF-ASSETS : palette du cœur non accrochée, test impossible'); return; }
+        try {
+            Psc_Admin::skip_command_palette((object) array('id' => 'dashboard'));
+            $check(has_action('admin_enqueue_scripts', $core) === $prio, 'PERF-ASSETS : palette retirée hors des écrans du plugin');
+            Psc_Admin::skip_command_palette((object) array('id' => 'edit-page'));
+            $check(has_action('admin_enqueue_scripts', $core) === $prio, 'PERF-ASSETS : palette retirée de l\'éditeur de pages');
+            foreach (array('toplevel_page_psc_dashboard', 'periscolaire_page_psc_factures', 'admin_page_psc_message_edit') as $id) {
+                Psc_Admin::skip_command_palette((object) array('id' => $id));
+                $check(has_action('admin_enqueue_scripts', $core) === false, "PERF-ASSETS : palette encore chargée sur $id");
+                add_action('admin_enqueue_scripts', $core, $prio);
+            }
+        } finally {
+            if (has_action('admin_enqueue_scripts', $core) === false) add_action('admin_enqueue_scripts', $core, $prio);
+        }
     };
 
     /* PRA-17 (partiel) : progression des classes validée, journal limité aux options modifiées. */

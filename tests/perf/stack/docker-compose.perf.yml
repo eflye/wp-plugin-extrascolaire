@@ -1,0 +1,107 @@
+# Stack de performance — WordPress + MySQL dimensionnés comme un petit
+# serveur, isolés des stacks de travail (:8080) et de test (:8081).
+#
+# Toujours piloté par bin/perf-stack.sh (projet compose psc-perf), jamais
+# directement : le script installe WordPress, peuple la base et lance les
+# mesures. Fichier autonome (pas un override de docker-compose.yml) : les
+# fusions de listes (volumes, ports) diffèrent entre docker compose et
+# podman-compose, un fichier complet se lit pareil partout.
+#
+# Les chemins relatifs partent de ce dossier (tests/perf/stack) : ../../..
+# est la racine du dépôt.
+#
+# Ce qui rapproche la stack de la production :
+#  - WP_ENVIRONMENT_TYPE=production : limitation de fréquence active
+#    (psc_rate_limit_enabled()), WP_DEBUG coupé ;
+#  - OPcache actif (image officielle + php/zz-psc-perf.ini) ;
+#  - MySQL à 256 Mo de buffer pool, 1 CPU et 1 Go ; WordPress à 2 CPU et
+#    2 Go, Apache plafonné à PSC_PERF_APACHE_WORKERS processus ;
+#  - aucun mu-plugin de développement hormis la coupure des appels à
+#    wordpress.org : pas d'horloge figée, pas de Mailpit.
+#
+# Ce qui l'en éloigne, volontairement :
+#  - sonde de mesure (mu-plugins/psc-perf-probe.php) et e-mails court-
+#    circuités (mu-plugins/psc-perf-mail.php) ;
+#  - WP-Cron coupé par défaut (PSC_PERF_WP_CRON=1 pour le rétablir) : une
+#    purge ou un envoi différé au milieu d'une mesure la fausserait ;
+#  - l'adresse IP du client lue dans X-Forwarded-For, pour que chaque
+#    utilisateur virtuel k6 ait la sienne (sinon toutes les familles
+#    partageraient les seaux de limitation d'une seule adresse).
+#
+# Apache écoute aussi sur 8082 DANS le conteneur (apache/psc-perf.conf) :
+# k6 partage l'espace réseau du conteneur WordPress et vise
+# http://localhost:8082, la même URL que le navigateur du poste — mêmes
+# cookies, mêmes redirections, aucune réécriture d'hôte.
+
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+    command:
+      - --innodb-buffer-pool-size=${PSC_PERF_DB_BUFFER_POOL:-256M}
+      - --max-connections=${PSC_PERF_DB_MAX_CONNECTIONS:-100}
+      # Journal des requêtes lentes, dans le datadir (seul dossier
+      # appartenant à l'utilisateur mysql) ; lu et vidé par
+      # bin/perf-stack.sh. Le seuil se change à chaud avant chaque mesure
+      # (PSC_PERF_LONG_QUERY_TIME).
+      - --slow-query-log=ON
+      - --slow-query-log-file=/var/lib/mysql/psc-slow.log
+      - --long-query-time=${PSC_PERF_LONG_QUERY_TIME:-0.05}
+      - --log-slow-extra=ON
+      - --log-output=FILE
+    cpus: ${PSC_PERF_DB_CPUS:-1}
+    mem_limit: ${PSC_PERF_DB_MEM:-1g}
+    volumes:
+      - db_data:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    depends_on:
+      - db
+    ports:
+      # Boucle locale seulement, port fixe : Apache écoute sur 8082 dans le
+      # conteneur (cf. en-tête), l'URL du site est http://localhost:8082.
+      - "127.0.0.1:8082:8082"
+    cpus: ${PSC_PERF_WP_CPUS:-2}
+    mem_limit: ${PSC_PERF_WP_MEM:-2g}
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DEBUG: "0"
+      # Clé de chiffrement des IBAN hors base, comme en production (sans
+      # elle, l'écran Maintenance alerte et la signature des sessions
+      # retombe sur un sel en base). Valeur propre à cette stack jetable.
+      PSC_ENCRYPTION_KEY: "psc-perf-cle-de-chiffrement-jetable-0001"
+      PSC_PERF_APACHE_WORKERS: "${PSC_PERF_APACHE_WORKERS:-32}"
+      # Off : connexions courtes, comme derrière le proxy de production
+      # (cf. apache/psc-perf.conf).
+      PSC_PERF_KEEPALIVE: "${PSC_PERF_KEEPALIVE:-Off}"
+      PSC_PERF_WP_CRON: "${PSC_PERF_WP_CRON:-0}"
+      PSC_PERF_SAVEQUERIES: "${PSC_PERF_SAVEQUERIES:-0}"
+      PSC_PERF_HEADERS: "${PSC_PERF_HEADERS:-0}"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'production');
+        define('PSC_PERF_STACK', true);
+        define('PSC_CLIENT_IP_HEADER', 'HTTP_X_FORWARDED_FOR');
+        define('PSC_TRUSTED_PROXIES', 1);
+        define('DISABLE_WP_CRON', getenv('PSC_PERF_WP_CRON') !== '1');
+        define('SAVEQUERIES', getenv('PSC_PERF_SAVEQUERIES') === '1');
+        define('PSC_PERF_HEADERS', getenv('PSC_PERF_HEADERS') === '1');
+    volumes:
+      - ../../..:/var/www/html/wp-content/plugins/periscolaire-registration
+      # Dossier propre à cette stack : pas d'horloge figée ni de Mailpit.
+      - ./mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+      - ../../../theme/Archive:/var/www/html/wp-content/themes/Archive
+      - ./php/zz-psc-perf.ini:/usr/local/etc/php/conf.d/zz-psc-perf.ini:ro
+      - ./apache/psc-perf.conf:/etc/apache2/conf-enabled/psc-perf.conf:ro
+      - wp_data:/var/www/html
+
+volumes:
+  db_data:
+  wp_data:

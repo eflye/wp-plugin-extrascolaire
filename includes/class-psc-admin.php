@@ -73,6 +73,9 @@ class Psc_Admin extends Psc_Admin_Base {
         // redirect_section_slugs()).
         add_action('admin_init', array(__CLASS__, 'redirect_section_slugs'));
         add_action('admin_enqueue_scripts', array(__CLASS__, 'assets'));
+        // Avant admin_enqueue_scripts : la palette de commandes du cœur y
+        // est accrochée à la même priorité que assets(), et passe avant.
+        add_action('current_screen', array(__CLASS__, 'skip_command_palette'));
         // Le menu du plugin est visible sur TOUS les écrans d'administration :
         // ses intitulés de section doivent y être stylés (non cliquables),
         // pas seulement sur les écrans psc_ où admin.css est chargé (PRA-11).
@@ -406,6 +409,30 @@ class Psc_Admin extends Psc_Admin_Base {
             . 'text-transform:uppercase;color:#a7aaad;white-space:nowrap;cursor:default;pointer-events:none}'
             . '#adminmenu li a:has(.psc-menu-section){cursor:default;background:none!important;pointer-events:none}';
         wp_add_inline_style('admin-menu', $css);
+    }
+
+    /**
+     * Palette de commandes (Ctrl+K) retirée des écrans du plugin.
+     *
+     * wp_enqueue_command_palette_assets() est accrochée par le cœur à
+     * admin_enqueue_scripts sur tout le backoffice (wp-includes/
+     * default-filters.php) : wp-commands et wp-core-commands entraînent
+     * block-editor, components, core-data, react-dom… soit plus d'un
+     * mégaoctet de JavaScript (≈ 93 % du poids d'un écran psc_*, mesure
+     * du 15/12/2026), qu'aucun script du plugin n'utilise — ils ne
+     * dépendent que de psc-ajax, psc-dialog, jquery et des médias.
+     *
+     * Retirée sur les seuls écrans psc_* (même règle que assets()) ; les
+     * autres écrans gardent la palette. Le bouton Ctrl+K de la barre
+     * d'administration disparaît avec elle : il ne s'affiche que si
+     * wp-core-commands est enfilé (wp_admin_bar_command_palette_menu()).
+     *
+     * @param mixed $screen Écran courant (WP_Screen, action current_screen).
+     */
+    public static function skip_command_palette($screen) {
+        $id = is_object($screen) && isset($screen->id) ? (string) $screen->id : '';
+        if (strpos($id, 'psc_') === false) return;
+        remove_action('admin_enqueue_scripts', 'wp_enqueue_command_palette_assets');
     }
 
     public static function assets($hook) {

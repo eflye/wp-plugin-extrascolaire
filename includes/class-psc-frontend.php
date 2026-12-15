@@ -19,6 +19,8 @@ class Psc_Frontend extends Psc_Frontend_Base {
     public static function init() {
         add_shortcode('periscolaire_form', array(__CLASS__, 'shortcode'));
         add_action('wp_enqueue_scripts', array(__CLASS__, 'assets'));
+        // Préchargement de Public Sans (portail et écran intervenants).
+        add_filter('wp_preload_resources', array(__CLASS__, 'preload_font'));
 
         // En-têtes anti-cache émis avant tout octet de sortie : le callback
         // du shortcode s'exécute après l'envoi du <head>, trop tard sans le
@@ -121,6 +123,40 @@ class Psc_Frontend extends Psc_Frontend_Base {
                 return strpos($href, 's.w.org') === false;
             }));
         }, 10, 2);
+    }
+
+    /**
+     * <link rel="preload"> de Public Sans droite sur les pages du portail
+     * (psc-portal). Pas sur l'écran des intervenants : il ne sautait pas,
+     * et le préchargement y retardait l'analyse de la page de ~0,4 s en
+     * mobile (mesure « après » du 15/12/2026).
+     *
+     * Sans lui, le navigateur ne découvre la police qu'après avoir lu
+     * portal.css : sur mobile elle arrivait après le premier affichage et
+     * la page sautait (CLS 0,238, mesure du 15/12/2026). Préchargée, elle
+     * part avec les feuilles de style.
+     *
+     * Filtre wp_preload_resources : appelé dans wp_head après
+     * wp_enqueue_scripts, quand les feuilles de la page sont connues.
+     * L'adresse est celle du src de assets/css/fonts.css (sans ?ver=),
+     * crossorigin obligatoire pour une police. Pas de préchargement si le
+     * thème déclare encore sa propre copie (montgeroult-fonts, thème
+     * antérieur à 1.3.1) : c'est elle que le navigateur utiliserait, le
+     * fichier préchargé serait perdu.
+     *
+     * @param mixed $resources Ressources à précharger (tableau attendu).
+     * @return array
+     */
+    public static function preload_font($resources) {
+        if (!wp_style_is('psc-portal', 'enqueued') || wp_style_is('montgeroult-fonts', 'enqueued')) return $resources;
+        $resources = is_array($resources) ? $resources : array();
+        $resources[] = array(
+            'href'        => PSC_URL . 'assets/fonts/publicsans-variable.woff2',
+            'as'          => 'font',
+            'type'        => 'font/woff2',
+            'crossorigin' => 'anonymous',
+        );
+        return $resources;
     }
 
     public static function assets() {
@@ -649,8 +685,61 @@ class Psc_Frontend extends Psc_Frontend_Base {
         return self::$rendered[$key];
     }
 
+    /**
+     * Options du plugin lues en rendant le portail, chargées en UNE
+     * requête au début du rendu. Les options jamais enregistrées (valeur
+     * par défaut) ou non chargées d'office coûtaient sinon une requête
+     * chacune ; WordPress mémorise aussi leur absence. Liste indicative :
+     * une option oubliée ici est simplement lue comme avant.
+     */
+    const PORTAL_OPTIONS = array(
+        'psc_session_epoch', 'psc_login_link_ttl_minutes', 'psc_email_confirmation_ttl_days',
+        'psc_service_prices', 'psc_lock_hours', 'psc_impersonation_visible_famille',
+        'psc_reinscription_debut', 'psc_reinscription_fin',
+        'psc_doc_reglement_interieur_id', 'psc_doc_reglement_prelevement_id',
+        'psc_billing_org_ics', 'psc_billing_org_name', 'psc_classe_progression',
+        'psc_assurance_review_mode', 'psc_conversations_delai_heures',
+        'psc_conversations_telephone_urgence', 'psc_form_page_id', 'psc_sidscm_page_id',
+    );
+
+    /** Charge les options de PORTAL_OPTIONS absentes des caches, en une requête. */
+    public static function prime_portal_options() {
+        if (function_exists('wp_prime_option_caches')) {
+            wp_prime_option_caches(self::PORTAL_OPTIONS);
+        }
+    }
+
+    /**
+     * Carte des déclarations ([child_id][date][service]) d'enfants sur des
+     * dates, reprise d'une carte déjà résolue : même résultat que
+     * Psc_Planning::declared_map() sur ces enfants et ces dates, dont la
+     * résolution ne dépend que du couple (enfant, date). Les dates absentes
+     * de la carte (hors des mois de l'année résolue) sont résolues à part.
+     */
+    protected static function declared_subset(array $map, array $child_ids, array $dates) {
+        $missing = array();
+        foreach ($dates as $date) {
+            foreach ($child_ids as $cid) {
+                if (!isset($map[$cid][$date])) { $missing[] = $date; break; }
+            }
+        }
+        if ($missing) {
+            foreach (Psc_Planning::declared_map($child_ids, $missing) as $cid => $days) {
+                foreach ($days as $date => $services) $map[$cid][$date] = $services;
+            }
+        }
+        $out = array();
+        foreach ($child_ids as $cid) {
+            foreach ($dates as $date) {
+                if (isset($map[$cid][$date])) $out[$cid][$date] = $map[$cid][$date];
+            }
+        }
+        return $out;
+    }
+
     private static function render() {
         ob_start();
+        self::prime_portal_options();
 
         $psc_msg = psc_notice_code();
         $parent = Psc_Parents::current();
@@ -695,8 +784,10 @@ class Psc_Frontend extends Psc_Frontend_Base {
         }
 
         // Année scolaire : récap fratrie + estimation (frise, cartes,
-        // tableau de bord) — un seul lot de résolutions.
-        $psc_year_summary = Psc_Planning::year_summary($children);
+        // tableau de bord) — un seul lot de résolutions, dont la carte sert
+        // aussi aux annulations possibles (popin du tableau de bord).
+        $psc_year_resolution = Psc_Planning::year_summary_with_map($children);
+        $psc_year_summary = $psc_year_resolution['summary'];
 
         $active_tab       = self::resolve_active_tab($psc_msg);
         $psc_portal_tabs  = self::portal_tabs_data();
@@ -773,7 +864,11 @@ class Psc_Frontend extends Psc_Frontend_Base {
         // quelle que soit la variante de planning exposée.
         $psc_portal_absence_days = ($children && $psc_year) ? self::absence_candidates(
             $children,
-            Psc_Planning::declared_map($child_ids, Psc_School_Year::school_days(current_time('Y-m-d'), $psc_year->date_end))
+            self::declared_subset(
+                $psc_year_resolution['map'],
+                $child_ids,
+                Psc_School_Year::school_days(current_time('Y-m-d'), $psc_year->date_end)
+            )
         ) : array();
 
         $psc_portal_reinscription = null;

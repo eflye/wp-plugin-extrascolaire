@@ -375,6 +375,10 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         }
         $invoices = $selected_mois ? Psc_Invoices::get_for_month($selected_mois) : array();
         $invoice_bilans = Psc_Envois::bilans('facture', wp_list_pluck((array) $invoices, 'id'));
+        // Versions archivées des factures rectifiées, lues d'un seul lot.
+        $invoice_versions = Psc_Invoices::versions_for_invoices(array_map(function ($inv) {
+            return (int) ($inv->version ?? 1) > 1 ? (int) $inv->id : 0;
+        }, (array) $invoices));
         $psc_ok = psc_get_int('psc_ok');
         $psc_ko = psc_get_int('psc_ko');
         $psc_n  = psc_get_int('psc_n');

@@ -42,13 +42,23 @@ function montgeroult_assets() {
 
     // Police servie par le thème : aucune requête vers un service tiers
     // (Google Fonts recevait l'adresse IP de chaque visiteur).
-    wp_enqueue_style(
-        'montgeroult-fonts',
-        get_template_directory_uri() . '/assets/css/fonts.css',
-        array(),
-        $version
-    );
-    wp_enqueue_style('montgeroult-style', get_stylesheet_uri(), array('montgeroult-fonts'), $version);
+    //
+    // Sur le portail et l'écran intervenants, le plugin (priorité 10,
+    // avant ce rappel) déclare déjà Public Sans (handle "psc-fonts") et la
+    // précharge : le thème s'appuie alors sur elle. Deux déclarations
+    // identiques à deux adresses formaient une police composite dont le
+    // navigateur téléchargeait parfois les deux copies.
+    $fonts = 'psc-fonts';
+    if (!wp_style_is('psc-fonts', 'enqueued')) {
+        $fonts = 'montgeroult-fonts';
+        wp_enqueue_style(
+            'montgeroult-fonts',
+            get_template_directory_uri() . '/assets/css/fonts.css',
+            array(),
+            $version
+        );
+    }
+    wp_enqueue_style('montgeroult-style', get_stylesheet_uri(), array($fonts), $version);
 
     // Restyle the "Périscolaire - Inscriptions" plugin (handle "psc-frontend")
     // with the commune's palette, without touching the plugin itself.

@@ -504,9 +504,24 @@ class Psc_Planning {
      *  'year'       => ['days' => n, 'amount' => f, 'per_child' => [cid => ['days','amount']]]
      */
     public static function year_summary($children, $year_key = null) {
+        return self::year_summary_with_map($children, $year_key)['summary'];
+    }
+
+    /**
+     * year_summary() et la carte des déclarations de l'année dont il
+     * découle ([child_id][date][service_code] = bool, jours d'école des mois
+     * de l'année) : le portail en tire aussi les annulations possibles, sans
+     * seconde résolution des mêmes jours.
+     *
+     * @return array{summary: array, map: array}
+     */
+    public static function year_summary_with_map($children, $year_key = null) {
         $year = $year_key !== null ? Psc_School_Year::get($year_key) : Psc_School_Year::active();
         if (!$year || empty($children)) {
-            return array('months' => array(), 'year' => array('days' => 0, 'amount' => 0.0, 'per_child' => array()));
+            return array(
+                'summary' => array('months' => array(), 'year' => array('days' => 0, 'amount' => 0.0, 'per_child' => array())),
+                'map'     => array(),
+            );
         }
 
         $child_ids = array();
@@ -518,6 +533,8 @@ class Psc_Planning {
         }
 
         $months = Psc_School_Year::months($year->year_key);
+        // Fermetures de toute l'année en deux requêtes, pas deux par mois.
+        Psc_School_Year::preload_months(wp_list_pluck($months, 'key'));
         $dates_by_month = array();
         $all_dates = array();
         foreach ($months as $m) {
@@ -564,7 +581,7 @@ class Psc_Planning {
         $converted = self::to_euros(array('year' => $year_out) + $months_out, array('amount'));
         $year_out = $converted['year'];
         unset($converted['year']);
-        return array('months' => $converted, 'year' => $year_out);
+        return array('summary' => array('months' => $converted, 'year' => $year_out), 'map' => $map);
     }
 
     /**

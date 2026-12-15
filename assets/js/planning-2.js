@@ -110,6 +110,18 @@
 
     function applyServiceColumns(selector, order, isHidden, columns) {
         document.querySelectorAll(selector).forEach(function (row) {
+            // Déjà dans l'ordre voulu : rien à déplacer. Déplacer une cellule
+            // (appendChild) retirerait le focus de la case qu'elle contient,
+            // et la grille est réalignée après chaque écriture.
+            var wanted = order.map(function (svc) {
+                return row.querySelector('[data-service-column="' + svc + '"]');
+            }).filter(Boolean);
+            var present = Array.prototype.filter.call(row.children, function (el) {
+                return el.hasAttribute('data-service-column');
+            });
+            var inOrder = wanted.length === present.length && wanted.every(function (cell, i) {
+                return cell === present[i];
+            });
             order.forEach(function (svc) {
                 var cell = row.querySelector('[data-service-column="' + svc + '"]');
                 if (!cell) return;
@@ -123,7 +135,7 @@
                 if (price) price.textContent = euro(columns[svc].price);
                 // appendChild déplace la cellule existante : les colonnes
                 // suivent l'ordre de `order` (MSR à la place de CANT).
-                row.appendChild(cell);
+                if (!inOrder) row.appendChild(cell);
             });
         });
     }
@@ -245,13 +257,239 @@
                 + (cell.closed && !day.locked ? ' ' + t('service_closed') : '');
             btn.appendChild(sr);
 
-            if (!btn.disabled) btn.addEventListener('click', onExceptionClick);
-
+            // Clic : écouteur délégué sur le corps du tableau (cf.
+            // DOMContentLoaded), valable pour les cases réalignées en place.
             td.appendChild(btn);
             tr.appendChild(td);
         });
 
         return tr;
+    }
+
+    /**
+     * Réaligne une ligne existante sur celle que buildRow() vient de
+     * produire (même jour) : la ligne, son en-tête et chaque case prennent
+     * l'état du serveur, mais les boutons restent les mêmes nœuds. Faux si
+     * la ligne n'a pas les mêmes colonnes : l'appelant la remplace alors.
+     */
+    function syncRow(tr, fresh) {
+        var freshCells = Array.prototype.slice.call(fresh.querySelectorAll('td'));
+        var pairs = [];
+        var complete = tr.querySelectorAll('td').length === freshCells.length && freshCells.every(function (td) {
+            var old = tr.querySelector('td[data-service-column="' + td.dataset.serviceColumn + '"] .psc-exc-cell');
+            var btn = td.querySelector('.psc-exc-cell');
+            if (!old || !btn) return false;
+            pairs.push([old, btn]);
+            return true;
+        });
+        var oldTh = tr.querySelector('th');
+        var freshTh = fresh.querySelector('th');
+        if (!complete || !oldTh || !freshTh) return false;
+
+        tr.className = fresh.className;
+        tr.replaceChild(freshTh, oldTh);
+        pairs.forEach(function (pair) {
+            var btn = pair[0];
+            var model = pair[1];
+            btn.className = model.className;
+            btn.dataset.state = model.dataset.state;
+            btn.setAttribute('aria-pressed', model.getAttribute('aria-pressed'));
+            btn.title = model.title;
+            btn.disabled = model.disabled;
+            // Comme une case reconstruite : setBusy() ne lui rendra pas un
+            // état antérieur à celui que le serveur vient de donner.
+            delete btn.dataset.pscBusyWasDisabled;
+            while (btn.firstChild) btn.removeChild(btn.firstChild);
+            while (model.firstChild) btn.appendChild(model.firstChild);
+        });
+        return true;
+    }
+
+    /* ---------- Affichage optimiste des cases ---------- */
+
+    // Un clic change la case tout de suite, puis l'écriture part dans la
+    // file (PscPortail.writeQueue : une requête à la fois, dans l'ordre des
+    // clics). La réponse réaligne la grille sur l'état du serveur (totaux,
+    // conflits, verrous) ; un refus remet la case dans l'état du serveur
+    // et l'annonce comme avant.
+    //
+    // pending[clé] : une case modifiée dont l'écriture n'est pas terminée.
+    //   base   : dernier état connu du serveur ({ state, pressed }) ;
+    //   target : état voulu par le dernier clic (booléen).
+    // La clé porte le numéro de navigation et l'enfant : une écriture
+    // lancée avant un changement d'enfant ou de mois ne se confond jamais
+    // avec un clic sur la nouvelle grille.
+    var writes = null;
+    var pending = {};
+    // Dernier état reçu du serveur pour la grille affichée.
+    var lastState = null;
+
+    function excButton(date, svc) {
+        return document.querySelector('#psc-exception-body [data-testid="exc-' + date + '-' + svc + '"]');
+    }
+
+    function patButton(weekday, svc) {
+        return document.querySelector('[data-testid="pattern-grid"] [data-testid="pattern-' + weekday + '-' + svc + '"]');
+    }
+
+    function recButton(rec) {
+        return rec.kind === 'exc' ? excButton(rec.date, rec.service) : patButton(rec.weekday, rec.service);
+    }
+
+    function readLook(rec, btn) {
+        return {
+            state: rec.kind === 'exc' ? (btn.dataset.state || 'none') : '',
+            pressed: btn.getAttribute('aria-pressed') === 'true'
+        };
+    }
+
+    /**
+     * Origine probable d'une case après bascule, en attendant le serveur :
+     * cocher un jour retiré revient au rythme, cocher un autre jour est un
+     * ajout ; décocher un ajout revient à « non déclaré », décocher un
+     * autre jour est un retrait. La réponse corrige les cas particuliers
+     * (forfait, cantine sans repas).
+     */
+    function optimisticState(from, on) {
+        if (on) return from === 'remove' ? 'pattern' : 'add';
+        return from === 'add' ? 'none' : 'remove';
+    }
+
+    /** Apparence voulue : celle du serveur si le clic y revient. */
+    function wantedLook(rec) {
+        if (rec.target === rec.base.pressed) return rec.base;
+        return { state: rec.kind === 'exc' ? optimisticState(rec.base.state, rec.target) : '', pressed: rec.target };
+    }
+
+    function paint(rec, look) {
+        var btn = recButton(rec);
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', look.pressed ? 'true' : 'false');
+        if (rec.kind === 'pat') {
+            btn.classList.toggle('is-on', look.pressed);
+            btn.textContent = look.pressed ? '✓' : '';
+            return;
+        }
+        ['pattern', 'add', 'remove', 'none'].forEach(function (s) {
+            btn.classList.toggle('psc-exc-' + s, s === look.state);
+        });
+        btn.dataset.state = look.state;
+        var glyph = btn.querySelector('.psc-exc-glyph');
+        if (glyph) glyph.textContent = (look.state === 'pattern' || look.state === 'add') ? '✓' : (look.state === 'remove' ? '–' : '');
+        // Case modifiable (jamais verrouillée ni fermée) : le nom
+        // accessible est le seul libellé d'état, comme dans buildRow().
+        var sr = btn.querySelector('.screen-reader-text');
+        if (sr) sr.textContent = t('exc_state_' + look.state);
+    }
+
+    /** État de la case d'après le dernier état reçu du serveur, sinon null. */
+    function serverLook(rec) {
+        if (!lastState || !stillCurrent(rec.ctx)) return null;
+        if (rec.kind === 'exc') {
+            var day = lastState.cells && lastState.cells[rec.date];
+            var cell = day && day.services && day.services[rec.service];
+            return cell ? { state: stateForCell(cell), pressed: !!cell.declared } : null;
+        }
+        var patterns = lastState.patterns;
+        return { state: '', pressed: !!(patterns && patterns[rec.weekday] && patterns[rec.weekday][rec.service]) };
+    }
+
+    /**
+     * Applique un état renvoyé par le serveur, puis remet par-dessus les
+     * cases dont l'écriture attend encore son tour : elles gardent l'état
+     * cliqué, sur la base de ce que le serveur vient de dire.
+     */
+    function applyServerState(state) {
+        if (!state) return;
+        applyState(state);
+        lastState = state;
+        Object.keys(pending).forEach(function (key) {
+            var rec = pending[key];
+            if (!stillCurrent(rec.ctx)) return;
+            var truth = serverLook(rec);
+            if (truth) rec.base = truth;
+            paint(rec, wantedLook(rec));
+        });
+    }
+
+    /** Fin d'une case : elle reprend l'état du serveur. */
+    function settle(rec) {
+        delete pending[rec.key];
+        if (stillCurrent(rec.ctx)) paint(rec, serverLook(rec) || rec.base);
+    }
+
+    function announceFailure(rec, message) {
+        if (rec.kind === 'exc') {
+            var btn = recButton(rec);
+            if (btn) btnNotice(btn, message);
+        } else {
+            flashNote(message);
+        }
+    }
+
+    function failRec(rec, res, message) {
+        var code = res && res.data && res.data.code;
+        // Clic suivant sur la même case : il partait de l'état affiché,
+        // que le refus vient de démentir.
+        writes.drop(function (key) { return key === rec.key; });
+        settle(rec);
+        // Session expirée : toutes les écritures en attente échoueraient
+        // de même. Elles sont retirées et leurs cases reviennent à l'état du
+        // serveur ; un seul message, sur la case qui l'a révélé.
+        if (code === 'expired') {
+            writes.drop(function (key) { return !!pending[key]; });
+            Object.keys(pending).forEach(function (key) { settle(pending[key]); });
+        }
+        if (!stillCurrent(rec.ctx)) return;
+        announceFailure(rec, message);
+    }
+
+    function sendRec(rec) {
+        // Revenu à l'état du serveur avant son tour (double clic) : rien à écrire.
+        if (rec.target === rec.base.pressed) {
+            settle(rec);
+            return null;
+        }
+        var sent = rec.target;
+        var sentLook = wantedLook(rec);
+        var payload = rec.kind === 'exc'
+            ? { action: 'psc_toggle_exception', child_id: rec.ctx.child, date: rec.date, service_code: rec.service, checked: sent ? '1' : '0' }
+            : { action: 'psc_toggle_pattern', child_id: rec.ctx.child, weekday: rec.weekday, service_code: rec.service, checked: sent ? '1' : '0' };
+
+        return post(payload).then(function (res) {
+            if (!(res && res.success)) {
+                failRec(rec, res, messageFor(res, 'generic'));
+                return;
+            }
+            window.PSC_DATA_STALE = true;
+            rec.base = sentLook;
+            // Plus de clic en attente sur cette case : l'état du serveur
+            // fait foi, y compris s'il diffère de l'affichage optimiste.
+            if (!writes.has(rec.key)) delete pending[rec.key];
+            if (!stillCurrent(rec.ctx)) return;
+            // Le figeage des jours verrouillés (frozen > 0, rythme) est un
+            // comportement attendu, pas une anomalie : ces jours sont de
+            // toute façon grisés comme non modifiables — pas de message.
+            applyServerState(res.data.state);
+        }).catch(function () {
+            failRec(rec, null, t('network'));
+        });
+    }
+
+    /** Bascule immédiate d'une case, puis écriture mise en file. */
+    function toggleOptimistic(kind, btn, ids) {
+        var ctx = writeContext();
+        var key = [kind, ctx.seq, ctx.child, kind === 'exc' ? ids.date : ids.weekday, ids.service].join('|');
+        var rec = pending[key];
+        if (!rec) {
+            rec = { kind: kind, key: key, ctx: ctx, date: ids.date, weekday: ids.weekday, service: ids.service };
+            rec.base = readLook(rec, btn);
+            rec.target = rec.base.pressed;
+            pending[key] = rec;
+        }
+        rec.target = !rec.target;
+        paint(rec, wantedLook(rec));
+        writes.push(key, function () { return sendRec(rec); });
     }
 
     function renderExceptionTable(state) {
@@ -261,10 +499,29 @@
 
         table.dataset.child = String(state.active_child ? state.active_child.id : '');
 
-        body.innerHTML = '';
         var openDates = {};
-        Object.keys(state.cells).forEach(function (date) {
-            body.appendChild(buildRow(date, state.cells[date]));
+        var dates = Object.keys(state.cells);
+        var rows = body.children;
+        // Mêmes jours, dans le même ordre (réponse à une écriture) : les
+        // cases sont réalignées en place, sans être recréées — le focus
+        // clavier reste sur la case cliquée, et un message d'erreur posé
+        // dans une cellule n'est pas effacé. Autre mois ou autre enfant :
+        // le corps du tableau est reconstruit.
+        var sameDays = rows.length === dates.length && dates.every(function (date, i) {
+            return rows[i].getAttribute('data-testid') === 'exc-row-' + date;
+        });
+        if (sameDays) {
+            dates.forEach(function (date, i) {
+                var fresh = buildRow(date, state.cells[date]);
+                if (!syncRow(rows[i], fresh)) body.replaceChild(fresh, rows[i]);
+            });
+        } else {
+            body.innerHTML = '';
+            dates.forEach(function (date) {
+                body.appendChild(buildRow(date, state.cells[date]));
+            });
+        }
+        dates.forEach(function (date) {
             if (!state.cells[date].locked) openDates[date] = true;
         });
 
@@ -418,68 +675,17 @@
         portail.notice(btn, message);
     }
 
-    function onExceptionClick(e) {
+    function onExceptionClick(btn) {
         if (refuseWriteInConsultation()) return;
-        var btn = e.currentTarget;
-        var declared = btn.getAttribute('aria-pressed') === 'true';
-        var target = !declared;
-        var ctx = writeContext();
-
-        btn.disabled = true;
-
-        post({
-            action: 'psc_toggle_exception',
-            child_id: ctx.child,
-            date: btn.dataset.date,
-            service_code: btn.dataset.service,
-            checked: target ? '1' : '0'
-        }).then(function (res) {
-            if (res && res.success) window.PSC_DATA_STALE = true;
-            if (!stillCurrent(ctx)) return;
-            if (res && res.success) {
-                applyState(res.data.state);
-            } else {
-                btn.disabled = false;
-                btnNotice(btn, messageFor(res, 'generic'));
-            }
-        }).catch(function () {
-            if (!stillCurrent(ctx)) return;
-            btn.disabled = false;
-            btnNotice(btn, t('network'));
-        });
+        if (!btn || btn.disabled) return;
+        toggleOptimistic('exc', btn, { date: btn.dataset.date, service: btn.dataset.service });
     }
 
     function onPatternClick(e) {
         if (refuseWriteInConsultation()) return;
         var btn = e.currentTarget;
-        var target = btn.getAttribute('aria-pressed') !== 'true';
-        var ctx = writeContext();
-        btn.disabled = true;
-
-        post({
-            action: 'psc_toggle_pattern',
-            child_id: ctx.child,
-            weekday: btn.dataset.weekday,
-            service_code: btn.dataset.service,
-            checked: target ? '1' : '0'
-        }).then(function (res) {
-            if (res && res.success) window.PSC_DATA_STALE = true;
-            if (!stillCurrent(ctx)) return;
-            if (res && res.success) {
-                // Le figeage des jours verrouillés (frozen > 0) est un
-                // comportement attendu, pas une anomalie : ces jours sont
-                // de toute façon grisés comme non modifiables — pas de
-                // message, une notice ici n'aurait jamais été comprise.
-                applyState(res.data.state);
-            } else {
-                btn.disabled = false;
-                flashNote(messageFor(res, 'generic'));
-            }
-        }).catch(function () {
-            if (!stillCurrent(ctx)) return;
-            btn.disabled = false;
-            flashNote(t('network'));
-        });
+        if (btn.disabled) return;
+        toggleOptimistic('pat', btn, { weekday: btn.dataset.weekday, service: btn.dataset.service });
     }
 
     function onToutClick(e) {
@@ -492,25 +698,29 @@
         var ctx = writeContext();
         btn.disabled = true;
 
-        post({
-            action: 'psc_toggle_exception_bulk',
-            child_id: ctx.child,
-            service_code: btn.dataset.service,
-            checked: willCheck ? '1' : '0',
-            dates: dates.join(',')
-        }).then(function (res) {
-            if (res && res.success) window.PSC_DATA_STALE = true;
-            if (!stillCurrent(ctx)) return;
-            if (res && res.success) {
-                applyState(res.data.state);
-            } else {
+        // Dans la file, après les cases cliquées avant lui : l'état du
+        // mois qu'il renvoie tient compte de leurs écritures.
+        writes.push(null, function () {
+            return post({
+                action: 'psc_toggle_exception_bulk',
+                child_id: ctx.child,
+                service_code: btn.dataset.service,
+                checked: willCheck ? '1' : '0',
+                dates: dates.join(',')
+            }).then(function (res) {
+                if (res && res.success) window.PSC_DATA_STALE = true;
+                if (!stillCurrent(ctx)) return;
+                if (res && res.success) {
+                    applyServerState(res.data.state);
+                } else {
+                    btn.disabled = false;
+                    btnNotice(btn, messageFor(res, 'generic'));
+                }
+            }).catch(function () {
+                if (!stillCurrent(ctx)) return;
                 btn.disabled = false;
-                btnNotice(btn, messageFor(res, 'generic'));
-            }
-        }).catch(function () {
-            if (!stillCurrent(ctx)) return;
-            btn.disabled = false;
-            btnNotice(btn, t('network'));
+                btnNotice(btn, t('network'));
+            });
         });
     }
 
@@ -522,68 +732,77 @@
         if (!window.confirm(t('exc_reset_confirm'))) return;
 
         setBusy(true);
-        post({
-            action: 'psc_reset_month_exceptions',
-            child_id: shownChild,
-            month: boot.month
-        }).then(function (res) {
-            setBusy(false);
-            if (res && res.success) {
-                window.PSC_DATA_STALE = true;
-                applyState(res.data.state);
-                flashNote(t('exc_reset_done', res.data.deleted));
-            } else {
-                flashNote(messageFor(res, 'generic'));
-            }
-        }).catch(function () {
-            setBusy(false);
-            flashNote(t('network'));
+        writes.push(null, function () {
+            return post({
+                action: 'psc_reset_month_exceptions',
+                child_id: shownChild,
+                month: boot.month
+            }).then(function (res) {
+                setBusy(false);
+                if (res && res.success) {
+                    window.PSC_DATA_STALE = true;
+                    applyServerState(res.data.state);
+                    flashNote(t('exc_reset_done', res.data.deleted));
+                } else {
+                    flashNote(messageFor(res, 'generic'));
+                }
+            }).catch(function () {
+                setBusy(false);
+                flashNote(t('network'));
+            });
         });
     }
 
     function onApplySiblings() {
         if (refuseWriteInConsultation()) return;
-        var mine = (boot.patterns && boot.patterns[boot.active_child]) || {};
-        var sourcePatterns = (mine && mine[boot.year_key]) || {};
-        var sourceNonEmpty = Object.keys(sourcePatterns).some(function (wd) {
-            return Object.keys(sourcePatterns[wd] || {}).length > 0;
-        });
+        var ctx = writeContext();
+        // À son tour dans la file : le rythme à copier est celui que le
+        // serveur a enregistré après les clics qui précèdent (boot.patterns
+        // n'est mis à jour que par ses réponses).
+        writes.push(null, function () {
+            if (!stillCurrent(ctx)) return null;
+            var mine = (boot.patterns && boot.patterns[boot.active_child]) || {};
+            var sourcePatterns = (mine && mine[boot.year_key]) || {};
+            var sourceNonEmpty = Object.keys(sourcePatterns).some(function (wd) {
+                return Object.keys(sourcePatterns[wd] || {}).length > 0;
+            });
 
-        // Aucun rythme à copier : la copie est sans effet, on le dit
-        // plutôt que de laisser croire à une action réussie.
-        if (!sourceNonEmpty) {
-            flashNote(t('apply_siblings_empty'));
-            return;
-        }
-
-        // Confirmation avant d'écraser des patterns non vides.
-        var siblingsFilled = boot.children.some(function (c) {
-            if (c.id === boot.active_child) return false;
-            var p = (boot.patterns && boot.patterns[c.id]) || {};
-            var yearly = (p && p[boot.year_key]) || {};
-            return Object.keys(yearly).some(function (wd) { return Object.keys(yearly[wd] || {}).length > 0; });
-        });
-        if (siblingsFilled && !window.confirm(t('apply_siblings_confirm'))) return;
-
-        setBusy(true);
-        post({
-            action: 'psc_apply_pattern_to_siblings',
-            source_child_id: shownChild
-        }).then(function (res) {
-            setBusy(false);
-            if (res && res.success) {
-                window.PSC_DATA_STALE = true;
-                applyState(res.data.state);
-                if (res.data.state && res.data.state.all_patterns) {
-                    boot.patterns = res.data.state.all_patterns;
-                }
-                flashNote(t('apply_siblings_done'));
-            } else {
-                flashNote(messageFor(res, 'generic'));
+            // Aucun rythme à copier : la copie est sans effet, on le dit
+            // plutôt que de laisser croire à une action réussie.
+            if (!sourceNonEmpty) {
+                flashNote(t('apply_siblings_empty'));
+                return null;
             }
-        }).catch(function () {
-            setBusy(false);
-            flashNote(t('network'));
+
+            // Confirmation avant d'écraser des patterns non vides.
+            var siblingsFilled = boot.children.some(function (c) {
+                if (c.id === boot.active_child) return false;
+                var p = (boot.patterns && boot.patterns[c.id]) || {};
+                var yearly = (p && p[boot.year_key]) || {};
+                return Object.keys(yearly).some(function (wd) { return Object.keys(yearly[wd] || {}).length > 0; });
+            });
+            if (siblingsFilled && !window.confirm(t('apply_siblings_confirm'))) return null;
+
+            setBusy(true);
+            return post({
+                action: 'psc_apply_pattern_to_siblings',
+                source_child_id: shownChild
+            }).then(function (res) {
+                setBusy(false);
+                if (res && res.success) {
+                    window.PSC_DATA_STALE = true;
+                    applyServerState(res.data.state);
+                    if (res.data.state && res.data.state.all_patterns) {
+                        boot.patterns = res.data.state.all_patterns;
+                    }
+                    flashNote(t('apply_siblings_done'));
+                } else {
+                    flashNote(messageFor(res, 'generic'));
+                }
+            }).catch(function () {
+                setBusy(false);
+                flashNote(t('network'));
+            });
         });
     }
 
@@ -619,7 +838,7 @@
                 boot.active_child = shownChild;
                 if (state.all_patterns) boot.patterns = state.all_patterns;
                 if (state.children_list) boot.children = state.children_list;
-                applyState(state);
+                applyServerState(state);
                 syncTabs(shownChild);
                 // L'année peut avoir changé de clé si un état inattendu est
                 // revenu : on réaligne silencieusement.
@@ -687,8 +906,13 @@
         document.querySelectorAll('.psc-pat-btn').forEach(function (btn) {
             btn.addEventListener('click', onPatternClick);
         });
-        document.querySelectorAll('.psc-exc-cell').forEach(function (btn) {
-            btn.addEventListener('click', onExceptionClick);
+        writes = portail.writeQueue();
+        // Un seul écouteur pour toutes les cases du mois, rendues par le
+        // serveur ou par buildRow() : le corps du tableau, lui, ne change pas.
+        var excBody = document.getElementById('psc-exception-body');
+        if (excBody) excBody.addEventListener('click', function (e) {
+            var cell = e.target && e.target.closest ? e.target.closest('.psc-exc-cell') : null;
+            if (cell && excBody.contains(cell)) onExceptionClick(cell);
         });
         document.querySelectorAll('.psc-exc-tout').forEach(function (btn) {
             btn.addEventListener('click', onToutClick);

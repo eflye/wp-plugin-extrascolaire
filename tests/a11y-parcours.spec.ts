@@ -120,6 +120,10 @@ test.describe('Accessibilité des parcours essentiels', () => {
     await page.keyboard.press('Space');
     await expect(page.locator(`[data-testid="exception-grid"] .psc-exc-cell[data-date="${date}"][data-service="${service}"]`))
       .not.toHaveAttribute('aria-pressed', String(before));
+    // Affichage optimiste : la case change avant la réponse ; la base se lit
+    // une fois la file d'écritures vide. Le focus reste sur la case.
+    await expect(page.getByTestId('portal-root')).not.toHaveAttribute('data-psc-saving', '1');
+    await expect(page.locator(`[data-testid="exception-grid"] .psc-exc-cell[data-date="${date}"][data-service="${service}"]`)).toBeFocused();
     const declared = php(`echo Psc_Planning::is_declared(${data.bob_id}, '${date}', '${service}') ? 'true' : 'false';`);
     expect(declared).toBe(before === 'true' ? 'false' : 'true');
     await context.close();

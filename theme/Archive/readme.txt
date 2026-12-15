@@ -33,7 +33,10 @@ graphique de la commune (bleu encre/abricot terracotta, Public Sans).
 - La police (Public Sans) est servie par le thème lui-même
   (assets/fonts, déclarée dans assets/css/fonts.css) : aucune requête vers
   un service tiers. Licence : assets/fonts/LICENSE-PublicSans.md (OFL 1.1
-  et CC0).
+  et CC0). Sur les pages où le plugin déclare déjà la même police (portail
+  familles, écran intervenants : feuille "psc-fonts"), le thème s'appuie
+  sur celle du plugin au lieu de charger la sienne : une seule déclaration
+  par page, que le plugin précharge.
 - Le blason utilisé dans l'en-tête est un espace réservé (SVG stylisé,
   bouclier abricot à deux formes sombres) : remplacer par le blason officiel
   de la commune si un fichier vectoriel est disponible.
