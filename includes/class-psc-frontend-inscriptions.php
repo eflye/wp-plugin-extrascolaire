@@ -267,7 +267,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
 
         $child = self::ajax_owned_child($parent, $child_id);
 
-        $result = Psc_Planning::toggle_exception($child_id, $date, $service, $checked);
+        $result = Psc_Planning::toggle_exception($child_id, $date, $service, $checked, false, true);
 
         if ($result['status'] === 'locked') {
             wp_send_json_error(array(
