@@ -22,7 +22,8 @@ Rien ici ne touche à l'extension elle-même : tout vit dans `bin/perf-*`,
 Fichier compose autonome : `tests/perf/stack/docker-compose.perf.yml`.
 
 - **WordPress** : 2 CPU, 2 Go (`PSC_PERF_WP_CPUS`, `PSC_PERF_WP_MEM`), Apache
-  plafonné à 32 processus (`PSC_PERF_APACHE_WORKERS`), OPcache actif
+  plafonné à 32 processus (`PSC_PERF_APACHE_WORKERS`), connexions persistantes
+  coupées (`PSC_PERF_KEEPALIVE=On` pour les rétablir, voir plus bas), OPcache actif
   (`tests/perf/stack/php/zz-psc-perf.ini`), WP-Cron coupé (`PSC_PERF_WP_CRON=1`
   pour le rétablir).
 - **MySQL 8** : 1 CPU, 1 Go (`PSC_PERF_DB_CPUS`, `PSC_PERF_DB_MEM`), buffer pool
@@ -36,9 +37,20 @@ Fichier compose autonome : `tests/perf/stack/docker-compose.perf.yml`.
   connectées de chez elles. Sans cela, toutes partageraient les seaux de
   limitation d'une seule adresse et la mesure porterait sur des refus 429.
 
+Connexions persistantes : en production, le proxy garde les connexions des
+navigateurs et n'occupe un processus Apache que le temps d'une réponse. Sans
+proxy et avec `KeepAlive On`, chaque utilisateur virtuel k6 garde sa
+connexion entre deux gestes et monopolise un processus : au-delà de
+`PSC_PERF_APACHE_WORKERS` utilisateurs, les suivants attendent 60 s sans
+être servis (mesures `*-keepalive` du 15/12/2026). La stack coupe donc
+`KeepAlive` par défaut ; `PSC_PERF_KEEPALIVE=On` reproduit un Apache exposé
+directement.
+
 Les variables se passent devant la commande, par exemple
-`PSC_PERF_WP_CPUS=1 PSC_PERF_WP_MEM=1g bin/perf-stack.sh up` ; elles ne
-s'appliquent qu'à la création des conteneurs (`reset` pour en changer).
+`PSC_PERF_WP_CPUS=1 PSC_PERF_WP_MEM=1g bin/perf-stack.sh up` ; elles
+s'appliquent à la création des conteneurs. Relancer `up` avec d'autres
+valeurs recrée le conteneur concerné sans toucher aux volumes (base et
+WordPress conservés) ; `reset` repart d'une base vide.
 
 Limites CPU et mémoire : elles s'appliquent dans la machine virtuelle de podman,
 qui doit elle-même en disposer (`podman machine inspect` ; 6 CPU et 16 Go sur

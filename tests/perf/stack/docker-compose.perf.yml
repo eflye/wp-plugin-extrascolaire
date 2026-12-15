@@ -79,6 +79,9 @@ services:
       # retombe sur un sel en base). Valeur propre à cette stack jetable.
       PSC_ENCRYPTION_KEY: "psc-perf-cle-de-chiffrement-jetable-0001"
       PSC_PERF_APACHE_WORKERS: "${PSC_PERF_APACHE_WORKERS:-32}"
+      # Off : connexions courtes, comme derrière le proxy de production
+      # (cf. apache/psc-perf.conf).
+      PSC_PERF_KEEPALIVE: "${PSC_PERF_KEEPALIVE:-Off}"
       PSC_PERF_WP_CRON: "${PSC_PERF_WP_CRON:-0}"
       PSC_PERF_SAVEQUERIES: "${PSC_PERF_SAVEQUERIES:-0}"
       PSC_PERF_HEADERS: "${PSC_PERF_HEADERS:-0}"
