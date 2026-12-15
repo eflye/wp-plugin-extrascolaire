@@ -196,6 +196,15 @@
         return 'none';
     }
 
+    /**
+     * Case cochée à l'écran. Une prestation couverte par le seul forfait
+     * est déclarée mais affichée vide (le forfait est coché dans sa
+     * colonne) : un clic la choisit, il ne la retire pas.
+     */
+    function cellPressed(cell) {
+        return cell.pressed !== undefined ? !!cell.pressed : !!cell.declared;
+    }
+
     function dayShortLabel(date) {
         // Midi local : une date seule serait lue en UTC et pourrait
         // basculer sur la veille selon le fuseau.
@@ -239,7 +248,7 @@
             btn.dataset.date = date;
             btn.dataset.service = svc;
             btn.dataset.state = state;
-            btn.setAttribute('aria-pressed', cell.declared ? 'true' : 'false');
+            btn.setAttribute('aria-pressed', cellPressed(cell) ? 'true' : 'false');
             btn.title = day.locked ? t('locked_title') : (day.lock_message || '');
             btn.disabled = !!day.locked || !!cell.closed;
             btn.setAttribute('data-testid', 'exc-' + date + '-' + svc);
@@ -388,7 +397,7 @@
         if (rec.kind === 'exc') {
             var day = lastState.cells && lastState.cells[rec.date];
             var cell = day && day.services && day.services[rec.service];
-            return cell ? { state: stateForCell(cell), pressed: !!cell.declared } : null;
+            return cell ? { state: stateForCell(cell), pressed: cellPressed(cell) } : null;
         }
         var patterns = lastState.patterns;
         return { state: '', pressed: !!(patterns && patterns[rec.weekday] && patterns[rec.weekday][rec.service]) };
