@@ -63,15 +63,19 @@
         'second_parent_bad_phone'   => array('err', __('Le numéro de téléphone du second parent n\'est pas valide.', 'periscolaire-registration')),
         'second_parent_email_same'  => array('err', __('L’adresse e-mail du second parent doit être différente de la vôtre.', 'periscolaire-registration')),
     );
-    // Confirmations et liens de connexion invalides ou expirés (bad_token,
-    // expired_token) : popin auto-masquée (cf. assets/js/frontend.js).
-    // Autres erreurs : bandeau classique en haut de page.
+    // Confirmations : popin auto-masquée (cf. assets/js/frontend.js).
+    // Erreurs, dont le lien de connexion invalide ou expiré : bandeau
+    // persistant en haut de page, annoncé (role="alert") — une erreur ne
+    // doit pas disparaître avant d'avoir été lue (RGAA 7.5).
     // Erreurs du wizard d'inscription (need_child, bad_iban, ...) :
     // affichées DANS le wizard lui-même (cf. templates/guest-request.php)
     // plutôt qu'ici, tout en haut — sinon le message n'a aucun lien visuel
     // avec l'étape qui vient de s'ouvrir automatiquement pour le corriger,
     // cf. Psc_Frontend::wizard_error_context().
-    $psc_toast_messages = array('link_sent', 'logged_out', 'bad_token', 'expired_token', 'request_sent');
+    $psc_toast_messages = array('link_sent', 'logged_out', 'request_sent');
+    // Erreurs qui se règlent en redemandant un lien : le bandeau mène au
+    // champ e-mail du formulaire de connexion.
+    $psc_relink_messages = array('bad_token', 'expired_token');
     $psc_wizard_messages = array(
         'coordonnees_incomplete',
         'need_child', 'child_incomplete', 'child_bad_birthdate', 'pickup_person_incomplete',
@@ -90,7 +94,12 @@
         <button type="button" class="psc-toast-close" aria-label="<?php esc_attr_e('Fermer', 'periscolaire-registration'); ?>">&times;</button>
       </div>
       <?php else: ?>
-      <p class="psc-notice psc-notice-<?php echo esc_attr($type); ?>" data-testid="notice-<?php echo esc_attr($psc_msg); ?>"><?php echo esc_html($text); ?></p>
+      <p class="psc-notice psc-notice-<?php echo esc_attr($type); ?>"<?php echo $type === 'err' ? ' role="alert"' : ''; ?> data-testid="notice-<?php echo esc_attr($psc_msg); ?>">
+        <?php echo esc_html($text); ?>
+        <?php if (in_array($psc_msg, $psc_relink_messages, true)): ?>
+        <a href="#psc-email" class="psc-notice-action" data-testid="notice-relink"><?php esc_html_e('Demander un nouveau lien', 'periscolaire-registration'); ?></a>
+        <?php endif; ?>
+      </p>
       <?php endif; ?>
     <?php endif; ?>
 
