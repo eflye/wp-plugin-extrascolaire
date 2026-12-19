@@ -279,7 +279,7 @@ class Psc_Mailer {
             $cid = (int) $child->id;
             $child_classe = Psc_School_Years::classe_for($cid);
             $child_label = esc_html(mb_strtoupper($child->prenom . ' ' . $child->nom, 'UTF-8'))
-                . ($child_classe ? ' <span style="color:#8B8279;font-weight:normal;font-size:13px;">(' . esc_html($child_classe) . ')</span>' : '');
+                . ($child_classe ? ' <span style="color:#665F58;font-weight:normal;font-size:13px;">(' . esc_html($child_classe) . ')</span>' : '');
 
             $body .= '<div style="margin:24px 0;">';
             $body .= '<h3 style="font-size:15px;font-family:Georgia,\'Times New Roman\',serif;font-weight:bold;color:#24405C;margin:0 0 10px;padding:8px 12px;background-color:#F5E7DC;">' . $child_label . '</h3>';
@@ -308,7 +308,7 @@ class Psc_Mailer {
                     . self::th(__('Prestations', 'periscolaire-registration'))
                     . '</tr></thead><tbody>' . $rhythm_rows . '</tbody></table>';
             } else {
-                $body .= '<p style="color:#8B8279;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun rythme habituel déclaré : chaque jour est déclaré à l\'unité.', 'periscolaire-registration') . '</p>';
+                $body .= '<p style="color:#665F58;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun rythme habituel déclaré : chaque jour est déclaré à l\'unité.', 'periscolaire-registration') . '</p>';
             }
 
             $child_exceptions = isset($upcoming[$cid]) ? $upcoming[$cid] : array();
@@ -331,7 +331,7 @@ class Psc_Mailer {
                     . self::th(__('Type', 'periscolaire-registration'))
                     . '</tr></thead><tbody>' . $exc_rows . '</tbody></table>';
             } else {
-                $body .= '<p style="color:#8B8279;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun écart à venir : les mois à venir suivent le rythme habituel.', 'periscolaire-registration') . '</p>';
+                $body .= '<p style="color:#665F58;font-size:13px;font-style:italic;margin:0 0 12px;">' . __('Aucun écart à venir : les mois à venir suivent le rythme habituel.', 'periscolaire-registration') . '</p>';
             }
 
             $year_child = isset($summary['year']['per_child'][$cid]) ? $summary['year']['per_child'][$cid] : array('days' => 0, 'amount' => 0.0);
@@ -463,7 +463,7 @@ class Psc_Mailer {
      */
     private static function _build_diff_table($diff_added, $diff_removed, $child_index, $services) {
         if (empty($diff_added) && empty($diff_removed)) {
-            return '<p style="color:#8B8279;font-size:14px;font-style:italic;margin:0 0 24px;">' . __('Aucune modification.', 'periscolaire-registration') . '</p>';
+            return '<p style="color:#665F58;font-size:14px;font-style:italic;margin:0 0 24px;">' . __('Aucune modification.', 'periscolaire-registration') . '</p>';
         }
 
         $diff_rows = array();
@@ -584,7 +584,7 @@ class Psc_Mailer {
                 . '<p style="margin:0;font-size:13px;line-height:1.6;">' . nl2br(esc_html($origin)) . '</p></div>';
         }
         if (!$has_content) {
-            $body .= '<p style="color:#8B8279;font-size:14px;font-style:italic;">' . __('Menu non encore renseigné pour cette semaine.', 'periscolaire-registration') . '</p>';
+            $body .= '<p style="color:#665F58;font-size:14px;font-style:italic;">' . __('Menu non encore renseigné pour cette semaine.', 'periscolaire-registration') . '</p>';
         }
 
         return array('subject' => $subject, 'body' => $body);
@@ -895,8 +895,8 @@ class Psc_Mailer {
             if (!empty($c['food_allergy_signal'])) $badges[] = __('échange alimentation à prévoir', 'periscolaire-registration');
             $children_list .= '<li style="color:#1A1A1A;font-size:14px;margin-bottom:4px;">'
                 . esc_html($c['prenom'] . ' ' . $c['nom'])
-                . (!empty($c['classe']) ? ' <span style="color:#8B8279;">(' . esc_html($c['classe']) . ')</span>' : '')
-                . ($badges ? ' <span style="color:#8B8279;">— ' . esc_html(implode(', ', $badges)) . '</span>' : '')
+                . (!empty($c['classe']) ? ' <span style="color:#665F58;">(' . esc_html($c['classe']) . ')</span>' : '')
+                . ($badges ? ' <span style="color:#665F58;">— ' . esc_html(implode(', ', $badges)) . '</span>' : '')
                 . '</li>';
         }
         $children_list .= '</ul>';

@@ -67,14 +67,12 @@ async function login(page: Page, user: string, pass: string): Promise<void> {
 }
 
 /**
- * L'aperçu de l'e-mail (iframe) est exclu : il affiche le gabarit commun
- * des e-mails (templates/email/layout.php), dont le pied de page ne relève
- * pas de cet écran — son contraste est suivi dans docs/feuille-de-route.md.
+ * Écran entier, aperçu de l'e-mail compris (iframe) : le gabarit commun
+ * des e-mails respecte les contrastes AA depuis la 5.55.1.
  */
 async function expectAccessible(page: Page): Promise<void> {
   const axe = await new AxeBuilder({ page })
     .include('#wpbody-content .wrap')
-    .exclude('[data-testid="choix-apercu"]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(axe.violations).toEqual([]);

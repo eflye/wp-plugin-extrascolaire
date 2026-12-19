@@ -181,11 +181,10 @@ Passage du 14/12/2026 sur les 177 constats : 151 commentaires corrigés ou suppr
 
 ### 6.7 Relevés du passage sur les commentaires
 
-Défauts constatés en relisant le code, hors du périmètre des commentaires (non contre-vérifiés). Le 15/12/2026 sont corrigés : le ciblage des messages par service (règle du planning), les deux modales d'administration (PscDialog), l'erreur du lien de connexion (bandeau persistant), les commentaires restants, le texte de console et, avec FAM-14, la relecture des demandes antérieures. Restent :
+Défauts constatés en relisant le code, hors du périmètre des commentaires (non contre-vérifiés). Le 15/12/2026 sont corrigés : le ciblage des messages par service (règle du planning), les deux modales d'administration (PscDialog), l'erreur du lien de connexion (bandeau persistant), les commentaires restants, le texte de console et, avec FAM-14, la relecture des demandes antérieures. Le 19/12/2026, le contraste des e-mails (textes orange et gris foncés à #9A5B2E et #665F58, nom du site éclairci à #EBA27F sur le bandeau ; aperçus de nouveau analysés par axe). Restent :
 
 | Sujet | Constat | Qui débloque |
 |---|---|---|
-| Contraste des e-mails | Le gabarit d'e-mail (aperçu du fournisseur) utilise #e08a5f et #8b8279 sur blanc, sous le seuil AA ; le test de la popin d'envoi l'exclut désormais de l'analyse axe | développement |
 | Tests | `loginAsAdmin` recopié dans 19 specs perd parfois le mot de passe (échec aléatoire) : un helper commun qui attend une page de connexion stable | développement |
 | Message « cantine » | Les enfants « cantine sans repas » sont exclus du ciblage d'un message « cantine », sur les jours restants de l'année : à confirmer par la mairie (une fermeture du midi les concerne aussi) | mairie |
 | Valeurs non justifiées | Plafond de 100 000 centimes des tarifs et horizon de 8 semaines de l'écran des intervenants : raison à documenter | mairie |
