@@ -61,7 +61,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         $id = psc_post_int('id');
         // Tableau imbriqué semaine > jour > catégorie : chaque valeur est
         // validée contre les plats proposés par Psc_Menu_Propositions::save_choix().
-        $choix  = isset($_POST['choix']) && is_array($_POST['choix']) ? wp_unslash($_POST['choix']) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $choix  = isset($_POST['choix']) && is_array($_POST['choix']) ? wp_unslash($_POST['choix']) : array();
         $result = Psc_Menu_Propositions::save_choix($id, $choix);
         if (is_wp_error($result)) {
             self::back(self::error_msg($result), $result->get_error_code() === 'psc_proposition_introuvable' ? 0 : $id);
@@ -147,7 +147,7 @@ class Psc_Admin_Menu_Propositions extends Psc_Admin_Base {
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment; filename="' . Psc_Menu_Propositions::response_name($row) . '"');
         header('Content-Length: ' . (int) filesize($file));
-        readfile($file); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        readfile($file);
         if ($snapshot === '') Psc_Menu_Propositions::discard_file($file);
         exit;
     }

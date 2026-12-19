@@ -233,7 +233,7 @@ class Psc_Invoices {
         }
         $pdf = self::pdf_file($invoice->pdf_path);
         if ($pdf !== '') {
-            @unlink($pdf); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($pdf);
         }
         return true;
     }
@@ -676,7 +676,7 @@ class Psc_Invoices {
                         $version
                     ));
                 }
-                if (!@rename($current_abs, $archived_abs)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if (!@rename($current_abs, $archived_abs)) {
                     return new WP_Error('psc_archive_failed', __('Impossible d’archiver le PDF de la facture précédente.', 'periscolaire-registration'));
                 }
                 $archived_rel = str_replace(trailingslashit(psc_private_dir()), '', $archived_abs);
@@ -863,13 +863,13 @@ class Psc_Invoices {
         foreach ($paths as $rel) {
             $abs = psc_private_path($rel);
             if ($abs && file_exists($abs)) {
-                @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                @unlink($abs);
             }
         }
         // Le répertoire du mois, s'il est désormais vide, disparaît.
         $dir = psc_private_path('periscolaire/factures/' . $mois);
         if ($dir && is_dir($dir)) {
-            @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @rmdir($dir);
         }
 
         return array('deleted' => $deleted, 'kept' => max(0, $total - $deleted), 'debug' => $debug);
@@ -1408,7 +1408,7 @@ class Psc_Invoices {
      * @return array{0:float,1:float} [largeur, hauteur] en mm.
      */
     private static function logo_drawn_size($path, $max_w, $max_h) {
-        $size = @getimagesize($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        $size = @getimagesize($path);
         $w_px = is_array($size) && !empty($size[0]) ? $size[0] : 0;
         $h_px = is_array($size) && !empty($size[1]) ? $size[1] : 0;
         return psc_logo_fit_dimensions($w_px, $h_px, $max_w, $max_h);

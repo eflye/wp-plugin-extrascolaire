@@ -192,7 +192,7 @@ function psc_ensure_private_dir_now($dir) {
         if (!file_exists($path)) {
             // @ : même raison que ci-dessus — un échec d'écriture ne doit
             // jamais produire de sortie avant les en-têtes.
-            @file_put_contents($path, $contents); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+            @file_put_contents($path, $contents);
         }
     }
 
@@ -217,14 +217,14 @@ function psc_private_temp_file($prefix, $suffix = '') {
         return false;
     }
     $path = $dir . '/' . $prefix . wp_generate_password(16, false, false) . $suffix;
-    $handle = @fopen($path, 'x'); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+    $handle = @fopen($path, 'x');
     if (!$handle) {
         return false;
     }
-    fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions
-    @chmod($path, 0600); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    fclose($handle);
+    @chmod($path, 0600);
     register_shutdown_function(function () use ($path) {
-        if (file_exists($path)) @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        if (file_exists($path)) @unlink($path);
     });
     return $path;
 }
@@ -243,7 +243,7 @@ function psc_purge_private_tmp($now = null) {
     $cutoff = ($now === null ? time() : (int) $now) - DAY_IN_SECONDS;
     $removed = 0;
     foreach ((array) glob($dir . '/*') as $file) {
-        if (is_string($file) && is_file($file) && filemtime($file) < $cutoff && @unlink($file)) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        if (is_string($file) && is_file($file) && filemtime($file) < $cutoff && @unlink($file)) $removed++;
     }
     return $removed;
 }
@@ -376,18 +376,18 @@ function psc_validate_document_file($path, $name, $max_size) {
     if (!isset($types[$ext])) return 'invalid_type';
     $expected = $types[$ext];
 
-    $handle = @fopen($path, 'rb'); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+    $handle = @fopen($path, 'rb');
     if (!$handle) return 'failed';
-    $head = (string) fread($handle, 1024); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    $head = (string) fread($handle, 1024);
     fseek($handle, max(0, $size - 1024));
-    $tail = (string) fread($handle, 1024); // phpcs:ignore WordPress.WP.AlternativeFunctions
-    fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    $tail = (string) fread($handle, 1024);
+    fclose($handle);
 
     if ($expected === 'pdf') {
         // L'en-tête peut suivre quelques octets parasites (tolérés par la
         // norme dans le premier kilo-octet) ; la fin doit porter %%EOF.
         if (strpos($head, '%PDF-') === false || strpos($tail, '%%EOF') === false) return 'invalid_type';
-        $body = (string) file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        $body = (string) file_get_contents($path);
         if (psc_pdf_declares_active_content($body)) return 'invalid_type';
     } elseif ($expected === 'jpeg') {
         if (strncmp($head, "\xFF\xD8\xFF", 3) !== 0) return 'invalid_type';
@@ -404,7 +404,7 @@ function psc_validate_document_file($path, $name, $max_size) {
     }
 
     if ($expected !== 'pdf') {
-        $info = @getimagesize($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        $info = @getimagesize($path);
         $image_type = $expected === 'jpeg' ? IMAGETYPE_JPEG : IMAGETYPE_PNG;
         if (!$info || (int) $info[2] !== $image_type || empty($info[0]) || empty($info[1])) return 'invalid_type';
     }
@@ -483,7 +483,7 @@ function psc_send_file($path, $filename, $content_type = null, $disposition = 'i
     header('Content-Disposition: ' . ($disposition === 'attachment' ? 'attachment' : 'inline') . '; filename="' . sanitize_file_name($filename) . '"');
     header('Content-Length: ' . filesize($path));
     header('X-Content-Type-Options: nosniff');
-    readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions
+    readfile($path);
     exit;
 }
 

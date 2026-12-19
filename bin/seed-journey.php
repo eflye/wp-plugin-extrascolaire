@@ -115,7 +115,7 @@ function psc_seed_attach_assurance($child_id, $school_year_id) {
     // PDF minimal mais valide : une page blanche. Suffit à ce que le
     // téléchargement renvoie un document que le navigateur accepte.
     if (!file_exists($abs)) {
-        $written = @file_put_contents($abs, // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+        $written = @file_put_contents($abs,
             "%PDF-1.4\n"
             . "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
             . "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"

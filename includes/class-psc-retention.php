@@ -171,7 +171,7 @@ class Psc_Retention {
         foreach ((array) $rows as $row) {
             $abs = psc_private_path($row->assurance_file_path);
             if ($abs && file_exists($abs)) {
-                @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                @unlink($abs);
             }
             if ($abs) $dirs[dirname($abs)] = true;
             $updated = $wpdb->update($t_cy, array(
@@ -187,7 +187,7 @@ class Psc_Retention {
         }
         foreach (array_keys($dirs) as $dir) {
             // Répertoire de l'année retiré s'il est désormais vide.
-            if (is_dir($dir)) @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (is_dir($dir)) @rmdir($dir);
         }
 
         if ($done) {
@@ -257,14 +257,14 @@ class Psc_Retention {
             foreach ($paths as $rel) {
                 $abs = psc_private_path($rel);
                 if ($abs && file_exists($abs)) {
-                    @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                    @unlink($abs);
                 }
             }
             foreach ($months as $mois) {
                 // Répertoire du mois retiré s'il est désormais vide.
                 $dir = psc_private_path('periscolaire/factures/' . $mois);
                 if ($dir && is_dir($dir)) {
-                    @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                    @rmdir($dir);
                 }
             }
         }

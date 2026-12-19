@@ -106,7 +106,7 @@ class Psc_Document_Versions {
         $dest = psc_private_path($rel);
         if (!$dest) return null;
         if (!file_exists($dest)) {
-            if (!wp_mkdir_p(dirname($dest)) || !@copy($source, $dest)) return null; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (!wp_mkdir_p(dirname($dest)) || !@copy($source, $dest)) return null;
         }
         return $rel;
     }

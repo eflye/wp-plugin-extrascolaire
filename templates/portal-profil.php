@@ -232,9 +232,9 @@ $psc_profil_error = function ($key) use ($psc_profil_missing, $psc_profil_errors
 
         <p style="font-weight:600;font-size:13px;margin-bottom:8px;"><?php esc_html_e('Règlement concernant le prélèvement', 'periscolaire-registration'); ?></p>
         <div class="psc-wizard-reglement-box" tabindex="0">
-          <?php echo psc_reglement_prelevement_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- texte échappé à la source ?>
+          <?php echo psc_reglement_prelevement_html(); // texte échappé à la source ?>
         </div>
-        <?php echo psc_reglement_pdf_link_html('reglement_prelevement'); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé à la source ?>
+        <?php echo psc_reglement_pdf_link_html('reglement_prelevement'); // échappé à la source ?>
         <label class="psc-wizard-check-line">
           <input type="checkbox" name="sepa_reglement_accepted" value="1" data-testid="profil-sepa-accept" required>
           <?php esc_html_e("J'ai pris connaissance du règlement concernant le prélèvement automatique et je l'approuve, ainsi que du mandat SEPA autorisant la mairie à débiter le compte ci-dessus.", 'periscolaire-registration'); ?>

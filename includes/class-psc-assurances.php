@@ -246,10 +246,10 @@ class Psc_Assurances {
         // ou simuler un échec disque ; null = déplacement PHP ordinaire.
         $moved = apply_filters('psc_pre_move_uploaded_file', null, $file['tmp_name'], $temp);
         if (null === $moved) {
-            $moved = @move_uploaded_file($file['tmp_name'], $temp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            $moved = @move_uploaded_file($file['tmp_name'], $temp);
         }
         if (!$moved) {
-            @unlink($temp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($temp);
             return 'failed';
         }
 
@@ -274,7 +274,7 @@ class Psc_Assurances {
     protected static function remove_stale_extensions($dir, $child_id, $keep_ext) {
         foreach (self::extensions() as $ext) {
             $stale = trailingslashit($dir) . 'child-' . (int) $child_id . '.' . $ext;
-            if ($ext !== $keep_ext && file_exists($stale)) @unlink($stale); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if ($ext !== $keep_ext && file_exists($stale)) @unlink($stale);
         }
     }
 
@@ -359,12 +359,12 @@ class Psc_Assurances {
         );
         foreach ($items as $item) {
             if ($item->isDir() && !$item->isLink()) {
-                @rmdir($item->getPathname()); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-            } elseif (@unlink($item->getPathname())) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                @rmdir($item->getPathname());
+            } elseif (@unlink($item->getPathname())) {
                 $deleted++;
             }
         }
-        @rmdir($root); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @rmdir($root);
         return $deleted;
     }
 }

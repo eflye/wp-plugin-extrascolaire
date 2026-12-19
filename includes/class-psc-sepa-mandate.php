@@ -26,7 +26,7 @@ class Psc_Sepa_Mandate {
         try {
             self::build_pdf($rum, $ics, $debtor, $path);
         } catch (Exception $e) {
-            @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($path);
             return null;
         }
 

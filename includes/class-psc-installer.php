@@ -214,7 +214,7 @@ class Psc_Installer {
     /** Écran Périscolaire › Maintenance (admin.php?page=psc_maintenance). */
     protected static function is_maintenance_screen() {
         return isset($GLOBALS['pagenow']) && $GLOBALS['pagenow'] === 'admin.php'
-            && isset($_GET['page']) && $_GET['page'] === 'psc_maintenance'; // phpcs:ignore WordPress.Security.NonceVerification -- lecture seule
+            && isset($_GET['page']) && $_GET['page'] === 'psc_maintenance'; // lecture seule
     }
 
     protected static function mark_admin_check_done() {
@@ -878,7 +878,7 @@ class Psc_Installer {
             foreach ((array) $paths as $rel) {
                 $abs = $rel ? psc_private_path($rel) : '';
                 if ($abs && file_exists($abs)) {
-                    @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                    @unlink($abs);
                 }
             }
         }
@@ -912,20 +912,20 @@ class Psc_Installer {
                 continue;
             }
             if (!file_exists($to)) {
-                if (!@rename($from, $to)) $ok = false; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if (!@rename($from, $to)) $ok = false;
             } else {
                 $same = is_file($to) && hash_file('sha256', $from) === hash_file('sha256', $to);
-                if (!$same || !@unlink($from)) $ok = false; // phpcs:ignore WordPress.PHP.NoSilencedErrors — déjà migré
+                if (!$same || !@unlink($from)) $ok = false; // déjà migré
             }
         }
         if (!$ok) return false;
 
         foreach ($keep as $guard) {
-            if (file_exists(trailingslashit($src) . $guard)) @unlink(trailingslashit($src) . $guard); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (file_exists(trailingslashit($src) . $guard)) @unlink(trailingslashit($src) . $guard);
         }
         // Tous les documents sont sortis : un dossier vide qui résiste à
         // rmdir() (droits du parent) n'expose plus rien.
-        if (count(scandir($src)) === 2) @rmdir($src); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        if (count(scandir($src)) === 2) @rmdir($src);
         return true;
     }
 

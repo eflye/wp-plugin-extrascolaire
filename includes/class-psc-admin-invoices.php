@@ -146,7 +146,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         }
         $built = $format === 'csv' ? Psc_Invoices::build_sepa_csv($tmp, $rows) : Psc_Invoices::build_sepa_ods($tmp, $rows);
         if (is_wp_error($built)) {
-            @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($tmp);
             self::back_to_month($mois, 'sepa_failed');
         }
 
@@ -162,7 +162,7 @@ class Psc_Admin_Invoices extends Psc_Admin_Base {
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         header('Content-Length: ' . (string) filesize($tmp));
         readfile($tmp);
-        @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @unlink($tmp);
         exit;
     }
 

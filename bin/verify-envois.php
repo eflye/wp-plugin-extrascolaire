@@ -74,7 +74,7 @@ WP_CLI::add_command('verify-envois', function () {
             $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_parent WHERE email = %s", $email));
             if (!$pid) continue;
             foreach ($wpdb->get_results($wpdb->prepare("SELECT id, pdf_path FROM $t_inv WHERE parent_id = %d", $pid)) as $inv) {
-                if ($inv->pdf_path) @unlink(psc_private_path($inv->pdf_path)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ($inv->pdf_path) @unlink(psc_private_path($inv->pdf_path));
                 $wpdb->delete($t_env, array('objet_type' => 'facture', 'objet_id' => (int) $inv->id));
                 $wpdb->delete($t_inv, array('id' => (int) $inv->id));
             }
@@ -224,7 +224,7 @@ WP_CLI::add_command('verify-envois', function () {
         $pdf = new FPDF(); $pdf->AddPage();
         $rel = 'factures/verify-envois-' . $pids[$e1] . '.pdf';
         wp_mkdir_p(dirname(psc_private_path($rel)));
-        file_put_contents(psc_private_path($rel), $pdf->Output('S')); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($rel), $pdf->Output('S'));
         $wpdb->insert($t_inv, array('parent_id' => $pids[$e1], 'mois' => $mois, 'total' => 12.5, 'pdf_path' => $rel, 'created_at' => current_time('mysql')));
         $inv_id = (int) $wpdb->insert_id;
 
@@ -252,7 +252,7 @@ WP_CLI::add_command('verify-envois', function () {
         $check($count($e1) === $after, 'facture : datation en échec, facture renvoyée en double');
 
         // PDF manquant : échec identifié, aucun succès annoncé.
-        @unlink(psc_private_path($rel)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @unlink(psc_private_path($rel));
         $result = Psc_Invoices::send($inv_id, 'verif-facture-d');
         $check(is_wp_error($result) && $result->get_error_code() === 'no_file', 'facture : PDF manquant non signalé');
 

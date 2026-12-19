@@ -56,9 +56,9 @@ WP_CLI::add_command('verify-channel-contracts', function () {
             $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_par WHERE email = %s", $email));
             if (!$pid) continue;
             foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT id, pdf_path FROM $t_inv WHERE parent_id = %d", $pid)) as $inv) {
-                if ($inv->pdf_path) @unlink(psc_private_path($inv->pdf_path)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ($inv->pdf_path) @unlink(psc_private_path($inv->pdf_path));
                 foreach ((array) $wpdb->get_col($wpdb->prepare('SELECT pdf_path FROM ' . psc_table('invoice_versions') . ' WHERE invoice_id = %d', $inv->id)) as $p) {
-                    if ($p) @unlink(psc_private_path($p)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                    if ($p) @unlink(psc_private_path($p));
                 }
                 $wpdb->delete(psc_table('invoice_versions'), array('invoice_id' => (int) $inv->id));
             }

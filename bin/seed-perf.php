@@ -644,7 +644,7 @@ final class Psc_Perf_Seed {
         $abs = psc_private_path($rel);
         wp_mkdir_p(dirname($abs));
         if (!file_exists($abs)) {
-            $ok = @file_put_contents($abs, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"); // phpcs:ignore
+            $ok = @file_put_contents($abs, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
             if ($ok === false) WP_CLI::error("Écriture impossible dans " . dirname($abs) . ' : le peuplement doit tourner sous www-data.');
         }
         $reglement = class_exists('Psc_Document_Versions') ? Psc_Document_Versions::current_id('reglement_interieur') : null;
@@ -1365,8 +1365,8 @@ final class Psc_Perf_Seed {
         );
 
         if (!wp_mkdir_p($this->out_dir)) WP_CLI::error("Dossier d'export impossible à créer : {$this->out_dir}");
-        file_put_contents($this->out_dir . '/families.json', wp_json_encode($list)); // phpcs:ignore
-        file_put_contents($this->out_dir . '/perf-seed.json', wp_json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); // phpcs:ignore
+        file_put_contents($this->out_dir . '/families.json', wp_json_encode($list));
+        file_put_contents($this->out_dir . '/perf-seed.json', wp_json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         WP_CLI::log(sprintf('  %d foyers exportés (liens valables jusqu\'au %s UTC) → %s', count($list), $expires, $this->out_dir));
     }
 

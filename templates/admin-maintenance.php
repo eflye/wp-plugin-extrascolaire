@@ -69,7 +69,7 @@ printf(
 </style>
 
 <section aria-labelledby="psc-m-1" data-testid="maintenance-sauvegarde">
-<h2 id="psc-m-1"><?php esc_html_e('1. Sauvegarde', 'periscolaire-registration'); ?> <?php echo $psc_status('sauvegarde'); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+<h2 id="psc-m-1"><?php esc_html_e('1. Sauvegarde', 'periscolaire-registration'); ?> <?php echo $psc_status('sauvegarde'); ?></h2>
 <p><?php esc_html_e('Avant toute opération : sauvegardez la base de données (volume du conteneur MySQL ou outil de l’hébergeur), le dossier privé des documents et la clé de chiffrement si elle est déjà hors de la base. Vérifiez que la sauvegarde se restaure.', 'periscolaire-registration'); ?></p>
 <p><?php esc_html_e('Dossier privé à sauvegarder :', 'periscolaire-registration'); ?> <code><?php echo esc_html(psc_private_dir()); ?></code></p>
 <?php if ($psc_sauvegarde_ok): ?>
@@ -85,7 +85,7 @@ printf(
 </section>
 
 <section aria-labelledby="psc-m-2" data-testid="maintenance-base">
-<h2 id="psc-m-2"><?php esc_html_e('2. Base de données', 'periscolaire-registration'); ?> <?php echo $psc_status('base'); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+<h2 id="psc-m-2"><?php esc_html_e('2. Base de données', 'periscolaire-registration'); ?> <?php echo $psc_status('base'); ?></h2>
 <?php $psc_b = $steps['base']; ?>
 <p>
 <?php
@@ -115,7 +115,7 @@ printf(
 </section>
 
 <section aria-labelledby="psc-m-3" data-testid="maintenance-cle">
-<h2 id="psc-m-3"><?php esc_html_e('3. Clé de chiffrement des IBAN', 'periscolaire-registration'); ?> <?php echo $psc_status('cle'); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+<h2 id="psc-m-3"><?php esc_html_e('3. Clé de chiffrement des IBAN', 'periscolaire-registration'); ?> <?php echo $psc_status('cle'); ?></h2>
 <?php $psc_c = $steps['cle']; $psc_r = $psc_c['rapport']; ?>
 <p data-testid="maintenance-cle-source"><?php
 $psc_sources = array(
@@ -171,7 +171,7 @@ echo esc_html($psc_sources[$psc_c['source']] ?? $psc_c['source']);
 </section>
 
 <section aria-labelledby="psc-m-4" data-testid="maintenance-reglages">
-<h2 id="psc-m-4"><?php esc_html_e('4. Nouveaux réglages', 'periscolaire-registration'); ?> <?php echo $psc_status('reglages'); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+<h2 id="psc-m-4"><?php esc_html_e('4. Nouveaux réglages', 'periscolaire-registration'); ?> <?php echo $psc_status('reglages'); ?></h2>
 <?php
 $psc_k = $steps['reglages']['checks'];
 $psc_rows = array(
@@ -207,7 +207,7 @@ $psc_rows = array(
 </section>
 
 <section aria-labelledby="psc-m-5" data-testid="maintenance-recette">
-<h2 id="psc-m-5"><?php esc_html_e('5. Recette', 'periscolaire-registration'); ?> <?php echo $psc_status('recette'); // phpcs:ignore WordPress.Security.EscapeOutput ?></h2>
+<h2 id="psc-m-5"><?php esc_html_e('5. Recette', 'periscolaire-registration'); ?> <?php echo $psc_status('recette'); ?></h2>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 <?php wp_nonce_field('psc_config_maintenance_recette'); ?>
 <input type="hidden" name="action" value="psc_config_maintenance_recette">

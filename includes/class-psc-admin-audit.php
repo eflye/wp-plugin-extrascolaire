@@ -418,7 +418,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
 
         $zip = new ZipArchive();
         if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($tmp);
             wp_die(esc_html__('Création du fichier d’export impossible.', 'periscolaire-registration'));
         }
         $zip->addFromString('mimetype', psc_ods_mimetype());
@@ -441,7 +441,7 @@ class Psc_Admin_Audit extends Psc_Admin_Base {
         header('X-Content-Type-Options: nosniff');
         header('Content-Length: ' . (string) filesize($tmp));
         readfile($tmp);
-        @unlink($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @unlink($tmp);
         exit;
     }
 }

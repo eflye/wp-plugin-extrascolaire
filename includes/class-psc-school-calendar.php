@@ -207,7 +207,7 @@ class Psc_School_Calendar {
         } else {
             $ips = gethostbynamel($host) ?: array();
             if (function_exists('dns_get_record')) {
-                foreach ((array) @dns_get_record($host, DNS_AAAA) as $record) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                foreach ((array) @dns_get_record($host, DNS_AAAA) as $record) {
                     if (!empty($record['ipv6'])) $ips[] = $record['ipv6'];
                 }
             }

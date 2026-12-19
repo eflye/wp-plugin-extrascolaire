@@ -219,6 +219,6 @@ register_shutdown_function(function () {
     ) + $m;
 
     $dir = WP_CONTENT_DIR . '/uploads/psc-perf';
-    if (!is_dir($dir)) @mkdir($dir, 0775, true); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-    @file_put_contents($dir . '/probe.jsonl', wp_json_encode($line) . "\n", FILE_APPEND | LOCK_EX); // phpcs:ignore WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+    @file_put_contents($dir . '/probe.jsonl', wp_json_encode($line) . "\n", FILE_APPEND | LOCK_EX);
 });

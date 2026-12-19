@@ -440,7 +440,7 @@ class Psc_Conversations {
         foreach ($paths as $rel_path) {
             if (strpos((string) $rel_path, 'conversations/') !== 0) continue;
             $abs = psc_private_path($rel_path);
-            if ($abs && is_file($abs) && @unlink($abs)) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if ($abs && is_file($abs) && @unlink($abs)) $removed++;
         }
         return $removed;
     }
@@ -469,7 +469,7 @@ class Psc_Conversations {
             // Fichiers cachés et .php : protections du répertoire privé
             // (.htaccess, index.php), jamais des pièces jointes.
             if (isset($known[$rel]) || $file->getFilename()[0] === '.' || $file->getExtension() === 'php') continue;
-            if (@unlink($file->getPathname())) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (@unlink($file->getPathname())) $removed++;
         }
         return $removed;
     }
@@ -658,7 +658,7 @@ class Psc_Conversations {
 
         $rel_path = $rel_dir . '/' . wp_generate_password(24, false) . '.' . $filetype['ext'];
         $dest = psc_private_path($rel_path);
-        if (!@move_uploaded_file($file['tmp_name'], $dest)) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        if (!@move_uploaded_file($file['tmp_name'], $dest)) {
             return 'failed';
         }
 

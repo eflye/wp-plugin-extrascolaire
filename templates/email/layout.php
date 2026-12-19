@@ -37,7 +37,7 @@
 
     <tr>
       <td style="background-color:#ffffff;padding:20px 32px 32px;font-family:Helvetica,Arial,sans-serif;color:#1A1A1A;font-size:14px;line-height:1.5;">
-        <?php echo $body_html; // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par chaque modèle ?>
+        <?php echo $body_html; // échappé par chaque modèle ?>
       </td>
     </tr>
 

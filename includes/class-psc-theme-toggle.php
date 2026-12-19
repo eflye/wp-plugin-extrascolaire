@@ -89,7 +89,7 @@ class Psc_Theme_Toggle {
         if (function_exists('wp_print_inline_script_tag')) {
             wp_print_inline_script_tag($js);
         } else {
-            echo '<script>' . $js . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- chaîne littérale.
+            echo '<script>' . $js . '</script>' . "\n"; // chaîne littérale.
         }
     }
 

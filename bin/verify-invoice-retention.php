@@ -52,12 +52,12 @@ WP_CLI::add_command('verify-invoice-retention', function () {
                 $wpdb->get_col($wpdb->prepare("SELECT pdf_path FROM $t_invv WHERE mois = %s", $m))
             );
             foreach ($paths as $rel) {
-                if ($rel) @unlink(psc_private_path($rel)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ($rel) @unlink(psc_private_path($rel));
             }
             $wpdb->delete($t_invv, array('mois' => $m));
             $wpdb->delete($t_inv, array('mois' => $m));
             $dir = psc_private_path('periscolaire/factures/' . $m);
-            if ($dir && is_dir($dir)) @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if ($dir && is_dir($dir)) @rmdir($dir);
         }
         $wpdb->delete($t_parent, array('email' => $email_active));
         foreach ($created_parents as $pid) $wpdb->delete($t_parent, array('id' => (int) $pid));
@@ -74,7 +74,7 @@ WP_CLI::add_command('verify-invoice-retention', function () {
     $invoice = function ($pid, $mois, $tag) use ($wpdb, $t_inv) {
         $rel = 'periscolaire/factures/' . $mois . "/verify-retention-$tag.pdf";
         wp_mkdir_p(dirname(psc_private_path($rel)));
-        file_put_contents(psc_private_path($rel), "%PDF-1.4\n%%EOF\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($rel), "%PDF-1.4\n%%EOF\n");
         $wpdb->insert($t_inv, array('parent_id' => $pid, 'mois' => $mois, 'total' => 10, 'pdf_path' => $rel, 'sent_at' => current_time('mysql'), 'created_at' => current_time('mysql')));
         return array((int) $wpdb->insert_id, $rel);
     };
@@ -91,7 +91,7 @@ WP_CLI::add_command('verify-invoice-retention', function () {
         $wpdb->update($t_parent, Psc_Privacy::anonymized_parent_fields($anon), array('id' => $anon));
         list($anon_inv, $anon_pdf) = $invoice($anon, $old_month, 'anon');
         $archived_pdf = 'periscolaire/factures/' . $old_month . '/verify-retention-anon-v1.pdf';
-        file_put_contents(psc_private_path($archived_pdf), "%PDF-1.4\n%%EOF\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($archived_pdf), "%PDF-1.4\n%%EOF\n");
         $wpdb->insert($t_invv, array('invoice_id' => $anon_inv, 'parent_id' => $anon, 'mois' => $old_month, 'version' => 1, 'total' => 8, 'pdf_path' => $archived_pdf, 'sent_at' => current_time('mysql'), 'created_at' => current_time('mysql'), 'archived_at' => current_time('mysql')));
 
         // Famille active : une facture expirée, une facture récente.

@@ -43,7 +43,7 @@ WP_CLI::add_command('verify-dated-tariffs', function () {
         $pid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_par WHERE email = %s", $email));
         if ($pid) {
             foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT id, pdf_path FROM $t_inv WHERE parent_id = %d", $pid)) as $inv) {
-                if ($inv->pdf_path) @unlink(psc_private_path($inv->pdf_path)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ($inv->pdf_path) @unlink(psc_private_path($inv->pdf_path));
                 $wpdb->delete(psc_table('invoice_versions'), array('invoice_id' => (int) $inv->id));
             }
             $wpdb->delete($t_inv, array('parent_id' => $pid));

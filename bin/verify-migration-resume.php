@@ -60,10 +60,10 @@ WP_CLI::add_command('verify-migration-resume', function () {
 
     $put = function ($path, $content) {
         wp_mkdir_p(dirname($path));
-        file_put_contents($path, $content); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents($path, $content);
     };
     $read = function ($path) {
-        return is_file($path) ? (string) file_get_contents($path) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
+        return is_file($path) ? (string) file_get_contents($path) : null;
     };
     $failed = function ($source) {
         $f = get_option('psc_storage_move_failed');
@@ -81,11 +81,11 @@ WP_CLI::add_command('verify-migration-resume', function () {
     };
     $rm = function ($dir) use (&$rm) {
         if (!is_dir($dir)) return;
-        @chmod($dir, 0755); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @chmod($dir, 0755);
         foreach (array_diff(scandir($dir), array('.', '..')) as $e) {
-            is_dir("$dir/$e") ? $rm("$dir/$e") : @unlink("$dir/$e"); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            is_dir("$dir/$e") ? $rm("$dir/$e") : @unlink("$dir/$e");
         }
-        @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @rmdir($dir);
     };
 
     try {
