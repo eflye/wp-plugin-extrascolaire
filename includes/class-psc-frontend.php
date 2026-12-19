@@ -283,7 +283,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
             // Écran Planning - 2 (rythme + exceptions) : re-rendu des zones
             // après chaque écriture AJAX, navigation mois et onglets enfants.
             // psc-frontend en dépendance : il porte window.PSC (services).
-            wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax', 'psc-montants', 'psc-frontend'), PSC_VERSION, true);
+            wp_enqueue_script('psc-planning-2', PSC_URL . 'assets/js/planning-2.js', array('psc-ajax', 'psc-montants', 'psc-frontend', 'psc-dialog'), PSC_VERSION, true);
         } else {
             // psc-ajax : traduction commune (window.PscPortail).
             wp_enqueue_script('psc-guest', PSC_URL . 'assets/js/guest.js', array('psc-ajax', 'psc-frontend'), PSC_VERSION, true);
