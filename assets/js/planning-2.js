@@ -903,9 +903,36 @@
         });
     }
 
+    /**
+     * « Valider et recevoir mon planning » : l'e-mail ne part qu'après
+     * confirmation dans une popin (un clic involontaire n'envoie rien).
+     * Annuler, Échap ou un clic sur le fond ferment sans envoyer.
+     */
     function onConfirm(btn, feedback) {
         if (refuseWriteInConsultation()) return;
-        portail.confirmation(btn, feedback, post);
+        var overlay = document.getElementById('psc-confirm-modal-2');
+        if (!overlay || !window.PscDialog) {
+            portail.confirmation(btn, feedback, post);
+            return;
+        }
+        window.PscDialog.open(overlay, { focus: '[data-testid="confirm-cancel-2"]', returnFocus: btn });
+    }
+
+    function initConfirmModal(btn, feedback) {
+        var overlay = document.getElementById('psc-confirm-modal-2');
+        if (!overlay) return;
+        function close() { window.PscDialog.close(overlay); }
+        overlay.querySelectorAll('[data-confirm-close]').forEach(function (el) {
+            el.addEventListener('click', close);
+        });
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) close();
+        });
+        var send = overlay.querySelector('[data-testid="confirm-send-2"]');
+        if (send) send.addEventListener('click', function () {
+            close();
+            portail.confirmation(btn, feedback, post);
+        });
     }
 
     function bootFromDom() {
@@ -952,6 +979,7 @@
         var feedback = document.getElementById('psc-confirm-feedback-2');
         if (btn && feedback) {
             btn.addEventListener('click', function () { onConfirm(btn, feedback); });
+            initConfirmModal(btn, feedback);
         }
         enforceReadonlyControls();
     });
