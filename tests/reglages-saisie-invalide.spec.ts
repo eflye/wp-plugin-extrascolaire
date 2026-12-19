@@ -5,23 +5,16 @@
  * silence (adresse de la mairie), bloquants (IBAN) ou acceptés sans
  * contrôle (fenêtre de réinscription inversée).
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const OPTIONS = ['psc_mairie_email', 'psc_billing_org_iban', 'psc_billing_org_city', 'psc_reinscription_debut', 'psc_reinscription_fin'];
 
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 test('réglages : les champs invalides sont refusés et énumérés, le reste est enregistré', async ({ page }) => {

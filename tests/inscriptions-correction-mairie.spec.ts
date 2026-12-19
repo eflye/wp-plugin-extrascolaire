@@ -13,6 +13,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
+import { loginWordPress } from '../helpers/wp-login';
 
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
@@ -32,11 +33,7 @@ function exceptions(childId: number, date: string): string[] {
 }
 
 async function loginAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
+  await loginWordPress(page, 'admin', 'admin');
 }
 
 test.describe('Inscriptions : correction manuelle par la mairie', () => {

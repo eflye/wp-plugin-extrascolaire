@@ -32,14 +32,12 @@ import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 /** Page portant le formulaire (cf. readFormPageUrl()). */
 const appPage = () => readFormPageUrl();
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 
-
-const ADMIN_USER = process.env.PSC_WP_ADMIN_USER ?? 'admin';
-const ADMIN_PASS = process.env.PSC_WP_ADMIN_PASS ?? 'admin';
 
 interface SeedResult {
   year_a_id: number;
@@ -70,14 +68,6 @@ function seed(): SeedResult {
 /** Requête WP-CLI eval en lecture seule, pour vérifier un invariant côté base. */
 function wpCliEval(php: string): string {
   return wp('eval', php).trim();
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(ADMIN_USER);
-  await page.locator('#user_pass').fill(ADMIN_PASS);
-  await page.locator('#wp-submit').click();
-  await expect(page.locator('#wpadminbar')).toBeVisible();
 }
 
 /** Connexion famille sans mot de passe — même séquence que parent-connu.spec.ts. */

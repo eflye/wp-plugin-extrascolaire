@@ -8,6 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginWordPress } from '../helpers/wp-login';
 
 const USER = 'cron-facturation';
 const PASSWORD = 'cron-facturation-test-2026';
@@ -23,11 +24,7 @@ function schedule(offset: number, only?: string) {
 }
 
 async function login(page: Page, user: string, pass: string) {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(pass);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
+  await loginWordPress(page, user, pass);
 }
 
 test.describe.serial('Tâches planifiées en retard', () => {

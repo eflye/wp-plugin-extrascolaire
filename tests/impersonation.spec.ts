@@ -3,6 +3,7 @@ import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin, loginWordPress } from '../helpers/wp-login';
 
 const EMAIL = 'impersonation.e2e@example.test';
 const LIMITED_USER = 'impersonation-limited-e2e';
@@ -67,20 +68,8 @@ function planningState(childId: number): string {
     ));`);
 }
 
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
-}
-
 async function loginAsWordPressUser(page: Page, login: string, password: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(login);
-  await page.locator('#user_pass').fill(password);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
+  await loginWordPress(page, login, password);
 }
 
 async function loginAsFamily(page: Page): Promise<void> {

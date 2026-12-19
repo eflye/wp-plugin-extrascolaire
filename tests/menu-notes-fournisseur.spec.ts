@@ -22,6 +22,7 @@ import * as path from 'node:path';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
+import { loginWordPress } from '../helpers/wp-login';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 const FICHIER = 'Note changement de menus 06-02-90.docx';
@@ -51,11 +52,7 @@ function cleanup(): void {
 }
 
 async function login(page: Page, user: string, pass: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(pass);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, user, pass);
 }
 
 async function expectAccessible(page: Page): Promise<void> {

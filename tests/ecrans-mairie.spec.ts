@@ -14,6 +14,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin, loginWordPress } from '../helpers/wp-login';
 
 const AGENT_LOGIN = 'psc-e2e-ecrans-presence';
 const AGENT_PASSWORD = 'Ecrans-Presence-E2E-2026';
@@ -45,11 +46,7 @@ test.describe('Écrans de la mairie', () => {
     test.afterAll(() => { cleanupAgent(); });
 
     async function loginAs(page: Page): Promise<void> {
-      await page.goto(`${APP_BASE}/wp-login.php`);
-      await page.locator('#user_login').fill(AGENT_LOGIN);
-      await page.locator('#user_pass').fill(AGENT_PASSWORD);
-      await page.locator('#wp-submit').click();
-      await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+      await loginWordPress(page, AGENT_LOGIN, AGENT_PASSWORD);
     }
 
     test('un agent « présences » voit l\'adresse sans formulaire, et l\'enregistrement lui reste refusé', async ({ page }) => {
@@ -74,11 +71,7 @@ test.describe('Écrans de la mairie', () => {
   });
 
   test('PERF-02 : les envois en cours sont annoncés (role=status, pluriel) et l\'écran reste accessible', async ({ page }) => {
-    await page.goto(`${APP_BASE}/wp-login.php`);
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
 
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_factures&psc_msg=sent_all_queued&psc_n=3&psc_ok=2&psc_ko=0`);
     const notice = page.getByTestId('notice-sent-all-queued');
@@ -95,11 +88,7 @@ test.describe('Écrans de la mairie', () => {
   });
 
   test('PRA-08 : aucun lien vide dans le menu, l\'écran d\'origine reste en surbrillance', async ({ page }) => {
-    await page.goto(`${APP_BASE}/wp-login.php`);
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
 
     for (const [slug, origin] of [['psc_message_edit', 'psc_messages'], ['psc_passage_annee', 'psc_school_calendar_v2']]) {
       await page.goto(`${APP_BASE}/wp-admin/admin.php?page=${slug}`);
@@ -113,11 +102,7 @@ test.describe('Écrans de la mairie', () => {
   });
 
   test('PRA-11 : intitulés de section du menu stylés hors des écrans du plugin', async ({ page }) => {
-    await page.goto(`${APP_BASE}/wp-login.php`);
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
     await page.goto(`${APP_BASE}/wp-admin/index.php`);
     const section = page.locator('#adminmenu .psc-menu-section').first();
     await expect(section).toHaveCSS('pointer-events', 'none');

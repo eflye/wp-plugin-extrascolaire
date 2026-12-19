@@ -14,6 +14,7 @@ import { readFormPageUrl } from '../playwright/seed-result';
 import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE, MAILPIT_API } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const EMAIL_A = 'conversations-a.e2e@example.test';
 const EMAIL_A_SECOND = 'conversations-a-second.e2e@example.test';
@@ -92,14 +93,6 @@ async function loginAsFamily(page: Page, email: string): Promise<void> {
   expect(link, 'lien de connexion famille introuvable').toBeTruthy();
   await page.goto(link![0]);
   await expect(page.getByTestId('portal-root')).toBeVisible();
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 async function openEchanges(page: Page): Promise<void> {

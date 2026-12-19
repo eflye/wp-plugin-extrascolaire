@@ -10,6 +10,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginWordPress } from '../helpers/wp-login';
 
 const PASSWORD = 'Habilitations-E2E-2026';
 const EMAIL = 'habilitations.e2e@example.test';
@@ -41,11 +42,7 @@ function cleanup(): void {
 }
 
 async function loginAs(page: Page, user: string, password: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(password);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, user, password);
 }
 
 function childRow(page: Page) {

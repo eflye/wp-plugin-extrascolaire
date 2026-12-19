@@ -10,6 +10,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp as wpRaw } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 
 function wp(...args: string[]): string {
@@ -20,11 +21,7 @@ test('réglages : une adresse de calendrier interne est refusée et l’ancienne
   const previous = wp('eval', "echo get_option('psc_school_calendar_ics_url', '');");
   try {
     wp('option', 'update', 'psc_school_calendar_ics_url', '');
-    await page.goto(`${APP_BASE}/wp-login.php`);
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
 
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_settings`);
     await page.locator('#psc-ics-url').fill('http://169.254.169.254/latest/meta-data');

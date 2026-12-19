@@ -14,6 +14,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const WEEK = '2090-01-02';
 const MOIS = '2090-01';
@@ -33,14 +34,6 @@ function cleanup(): void {
     if($pid){ foreach($wpdb->get_results($wpdb->prepare('SELECT id,pdf_path FROM '.psc_table('invoices').' WHERE parent_id=%d',$pid)) as $i){ if($i->pdf_path) @unlink(psc_private_path($i->pdf_path)); $wpdb->delete($e,array('objet_type'=>'facture','objet_id'=>(int)$i->id)); $wpdb->delete(psc_table('invoices'),array('id'=>(int)$i->id)); }
       $wpdb->delete(psc_table('children'),array('parent_id'=>$pid)); $wpdb->delete(psc_table('parents'),array('id'=>$pid)); }
     echo 'ok';`);
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 /** Contrôle axe limité au contenu du plugin (le cadre de WordPress n'est pas de son ressort). */

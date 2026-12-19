@@ -23,7 +23,7 @@ import { readFormPageUrl } from '../playwright/seed-result';
 import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
-
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const EMAIL = 'factures.e2e@example.test';
 const IBAN = 'FR7630006000011234567890189';
@@ -44,14 +44,6 @@ function wpCli(args: string[]): string {
 
 function wpCliEval(php: string): string {
   return wpCli(['eval', php]);
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**', { timeout: 30_000 });
 }
 
 async function loginAsFamily(page: Page): Promise<void> {
@@ -314,7 +306,6 @@ test.describe('Facturation libre + export prélèvements', () => {
     await expect(page.getByTestId('notice-generation-sans-declaration')).toHaveCount(0);
     expect(invoiceState()).toEqual({ version: 2, total: '0.00', sent: false, archived: 1 });
   });
-
 
   test('famille désactivée : facturée et prélevée, jamais envoyée par e-mail (CPT-01, FAC-01)', async ({ page }) => {
     page.on('dialog', (d) => d.accept());
