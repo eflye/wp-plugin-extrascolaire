@@ -18,9 +18,10 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { clearMessages, findLatestMessage } from '../helpers/mailpit';
-import { APP_BASE } from '../helpers/env';
+import { APP_BASE, MAILPIT_API } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
 
 
@@ -152,6 +153,45 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     expect(exceptionRows(data.alice_id, date)).toBe('0');
     await page.reload();
     await expect(page.getByTestId(`exc-${date}-FORF`)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('« Valider et recevoir mon planning » : popin de confirmation avant l’e-mail', async ({ page }) => {
+    const subject = 'Votre planning périscolaire';
+    const mailpitCount = async () => {
+      const res = await fetch(`${MAILPIT_API}/search?${new URLSearchParams({ query: `to:${data.parent_email} subject:"${subject}"` })}`);
+      return ((await res.json()) as { messages: unknown[] }).messages.length;
+    };
+    await clearMessages(data.parent_email, subject);
+    const open = page.getByTestId('confirm-button-2');
+    const modal = page.getByTestId('confirm-modal-2');
+
+    // Annuler : rien n'est envoyé, le focus revient au bouton.
+    await open.click();
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole('dialog')).toHaveAccessibleName('Recevoir mon planning par e-mail ?');
+    await expect(page.getByTestId('confirm-cancel-2')).toBeFocused();
+    const axe = await new AxeBuilder({ page }).include('[data-testid="confirm-modal-2"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(axe.violations.map((v) => v.id)).toEqual([]);
+    await page.getByTestId('confirm-cancel-2').click();
+    await expect(modal).toBeHidden();
+    await expect(open).toBeFocused();
+
+    // Échap : même chose.
+    await open.click();
+    await expect(modal).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await page.waitForTimeout(1500);
+    expect(await mailpitCount(), 'aucun e-mail sans confirmation').toBe(0);
+    await expect(page.getByTestId('confirm-feedback-2')).toHaveText('');
+
+    // Confirmer : le récapitulatif part, une seule fois.
+    await open.click();
+    await page.getByTestId('confirm-send-2').click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByTestId('confirm-feedback-2')).not.toHaveText('');
+    await findLatestMessage(data.parent_email, subject);
+    expect(await mailpitCount()).toBe(1);
   });
 
   test('forfait sans repas : tarif, résumés, badges et facture', async ({ page }) => {
@@ -522,7 +562,13 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
        }
        echo (int) $n;`
     );
-    expect(parseInt(gsCount, 10)).toBeGreaterThanOrEqual(5);
+    // Jours encore modifiables du mois : moins de cinq en fin de mois
+    // (le 19/12, il n'en reste que quatre avant les vacances).
+    const modifiables = parseInt(wpCliEval(
+      `echo count(array_filter(Psc_School_Year::school_days_in_month('${data.month}'), function ($d) { return $d >= psc_today() && !psc_is_locked($d); }));`
+    ), 10);
+    expect(modifiables).toBeGreaterThan(0);
+    expect(parseInt(gsCount, 10)).toBeGreaterThanOrEqual(Math.min(5, modifiables));
 
     // « Aucun » : la colonne revient à vide…
     await expect(page.getByTestId('exc-tout-GS')).toHaveText('Aucun');
