@@ -35,7 +35,7 @@ echo ' ' . esc_html__('Les envois se poursuivent en arrière-plan : le menu sera
 <p><?php esc_html_e("Pour signaler une mention du fournisseur, ajoutez son mot-clé après le nom du plat, précédé d’un croisillon. Un plat peut en porter plusieurs : l’icône s’affiche automatiquement côté familles, dans l’e-mail et sur l’affiche, avec sa légende.", 'periscolaire-registration'); ?></p>
 <ul class="psc-menu-examples" data-testid="menu-mentions-aide">
 <?php foreach (Psc_Menus::quality_labels() as $psc_label_key => $psc_label) : ?>
-    <li><code>#<?php echo esc_html($psc_label_key); ?></code> → <?php echo Psc_Menus::label_image($psc_label_key); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html($psc_label['alt']); ?></li>
+    <li><code>#<?php echo esc_html($psc_label_key); ?></code> → <?php echo Psc_Menus::label_image($psc_label_key); ?> <?php echo esc_html($psc_label['alt']); ?></li>
 <?php endforeach; ?>
 </ul>
 <p><?php
@@ -83,7 +83,7 @@ echo wp_kses(sprintf(__('Exemple : %1$s. Les étoiles restent acceptées en fin 
     <th scope="row" id="psc-menu-<?php echo esc_attr($key); ?>-titre"><?php echo esc_html($label); ?> <span class="description">(<?php echo esc_html(date_i18n('d/m', strtotime($open_days[$key]))); ?>)</span></th>
     <td>
         <div role="group" aria-labelledby="psc-menu-<?php echo esc_attr($key); ?>-titre" data-testid="menu-jour-<?php echo esc_attr($key); ?>">
-        <?php echo Psc_Menus::render_type_fields($key, 'psc-menu-' . $key, Psc_Menus::par_type($editing ? $editing->$key : '', $editing && isset($editing->{$key . '_types'}) ? $editing->{$key . '_types'} : ''), true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        <?php echo Psc_Menus::render_type_fields($key, 'psc-menu-' . $key, Psc_Menus::par_type($editing ? $editing->$key : '', $editing && isset($editing->{$key . '_types'}) ? $editing->{$key . '_types'} : ''), true); ?>
         </div>
     </td>
 </tr>

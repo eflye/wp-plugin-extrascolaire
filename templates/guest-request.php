@@ -197,9 +197,9 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
 
         <p style="font-weight:600;font-size:13px;margin-bottom:8px;"><?php esc_html_e('Règlement concernant le prélèvement', 'periscolaire-registration'); ?></p>
         <div class="psc-wizard-reglement-box" tabindex="0">
-          <?php echo psc_reglement_prelevement_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- texte échappé à la source ?>
+          <?php echo psc_reglement_prelevement_html(); // texte échappé à la source ?>
         </div>
-        <?php echo psc_reglement_pdf_link_html('reglement_prelevement'); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé à la source ?>
+        <?php echo psc_reglement_pdf_link_html('reglement_prelevement'); // échappé à la source ?>
         <label class="psc-wizard-check-line">
           <input type="checkbox" name="sepa_reglement_accepted" id="psc-sepa-reglement-cb" value="1">
           <?php esc_html_e("J'ai pris connaissance du règlement concernant le prélèvement automatique et je l'approuve, ainsi que du mandat de prélèvement SEPA autorisant la mairie à débiter le compte ci-dessus.", 'periscolaire-registration'); ?>
@@ -210,9 +210,9 @@ $psc_wizard_payment = $psc_wizard_ctx['payment_mode'];
 
     <div class="psc-wizard-step" data-wizard-step="3" data-testid="wizard-step-3">
       <div class="psc-wizard-reglement-box" tabindex="0">
-        <?php echo psc_reglement_interieur_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- texte échappé à la source ?>
+        <?php echo psc_reglement_interieur_html(); // texte échappé à la source ?>
       </div>
-      <?php echo psc_reglement_pdf_link_html('reglement_interieur'); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé à la source ?>
+      <?php echo psc_reglement_pdf_link_html('reglement_interieur'); // échappé à la source ?>
       <label class="psc-wizard-check-line">
         <input type="checkbox" name="reglement_accepted" value="1" required>
         <?php esc_html_e("J'ai pris connaissance du règlement intérieur des services périscolaires et je l'approuve dans sa totalité.", 'periscolaire-registration'); ?>

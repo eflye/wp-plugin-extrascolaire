@@ -138,7 +138,7 @@ echo esc_html(sprintf(__('La note parle de « %1$s », mais la date retenue est 
         <div>
             <h4 id="psc-note-menu-corrige-titre"><?php esc_html_e('Menu corrigé', 'periscolaire-registration'); ?></h4>
             <div role="group" aria-labelledby="psc-note-menu-corrige-titre" aria-describedby="psc-note-menu-aide" data-testid="note-menu-corrige">
-            <?php echo Psc_Menus::render_type_fields('menu_jour', 'psc-note-menu-jour', Psc_Menus::par_type(implode("\n", $menu_propose), isset($ctx['menu']->{$ctx['jour'] . '_types'}) ? $ctx['menu']->{$ctx['jour'] . '_types'} : '')); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+            <?php echo Psc_Menus::render_type_fields('menu_jour', 'psc-note-menu-jour', Psc_Menus::par_type(implode("\n", $menu_propose), isset($ctx['menu']->{$ctx['jour'] . '_types'}) ? $ctx['menu']->{$ctx['jour'] . '_types'} : '')); ?>
             </div>
             <p class="description" id="psc-note-menu-aide"><?php esc_html_e('Un plat par ligne, chacun dans son type. Relisez et corrigez librement : ce sont ces champs qui remplaceront le menu de ce jour. Terminez une ligne par une étoile (*) pour un produit bio.', 'periscolaire-registration'); ?></p>
         </div>

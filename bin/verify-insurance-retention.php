@@ -43,7 +43,7 @@ WP_CLI::add_command('verify-insurance-retention', function () {
             $yid = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t_years WHERE year_key = %s", $k));
             if (!$yid) continue;
             foreach ($wpdb->get_col($wpdb->prepare("SELECT assurance_file_path FROM $t_cy WHERE school_year_id = %d", $yid)) as $rel) {
-                if ($rel) @unlink(psc_private_path($rel)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ($rel) @unlink(psc_private_path($rel));
             }
             $wpdb->delete($t_cy, array('school_year_id' => $yid));
             $wpdb->delete($t_years, array('id' => $yid));
@@ -70,7 +70,7 @@ WP_CLI::add_command('verify-insurance-retention', function () {
     $attest = function ($child, $year_id, $rentree) use ($wpdb, $t_cy) {
         $rel = Psc_Assurances::rel_path($child, $rentree, 'pdf');
         wp_mkdir_p(dirname(psc_private_path($rel)));
-        file_put_contents(psc_private_path($rel), "%PDF-1.4\n%%EOF\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($rel), "%PDF-1.4\n%%EOF\n");
         $wpdb->insert($t_cy, array(
             'child_id' => $child, 'school_year_id' => $year_id, 'classe' => 'CP', 'statut' => 'inscrit',
             'assurance_file_path' => $rel, 'assurance_original_filename' => 'attestation.pdf',

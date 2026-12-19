@@ -288,7 +288,7 @@ class Psc_School_Years {
         if (false === $wpdb->delete(psc_table('child_school_years'), array('id' => (int) $row->id), array('%d'))) return false;
         if ($row->assurance_file_path) {
             $abs = psc_private_path($row->assurance_file_path);
-            if (file_exists($abs)) @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (file_exists($abs)) @unlink($abs);
         }
         return true;
     }
@@ -311,7 +311,7 @@ class Psc_School_Years {
         foreach ($paths as $rel_path) {
             $abs = psc_private_path($rel_path);
             if (file_exists($abs)) {
-                @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                @unlink($abs);
             }
         }
         $wpdb->delete($t_cy, array('school_year_id' => $school_year_id), array('%d'));
@@ -496,7 +496,7 @@ class Psc_School_Years {
         }
         foreach ($files as $rel_path) {
             $abs = psc_private_path($rel_path);
-            if (file_exists($abs)) @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (file_exists($abs)) @unlink($abs);
         }
         return $count;
     }

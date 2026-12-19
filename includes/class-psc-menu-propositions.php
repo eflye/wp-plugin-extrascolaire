@@ -405,7 +405,7 @@ class Psc_Menu_Propositions {
         if (is_file($path)) wp_delete_file($path);
         $dir = dirname($path);
         if (strpos(wp_basename($dir), 'psc-menus-') === 0 && is_dir($dir)) {
-            @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+            @rmdir($dir);
         }
     }
 
@@ -446,7 +446,7 @@ class Psc_Menu_Propositions {
         if (is_file($abs)) wp_delete_file($abs);
         $dir = dirname($abs);
         if (strpos(wp_basename($dir), 'reponse-') === 0 && is_dir($dir)) {
-            @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+            @rmdir($dir);
         }
     }
 

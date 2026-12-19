@@ -133,7 +133,7 @@ function psc_finish_response() {
     }
     header('Connection: close');
     header('Content-Length: ' . strlen($body));
-    echo $body; // phpcs:ignore WordPress.Security.EscapeOutput -- sortie déjà produite par la requête, renvoyée telle quelle
+    echo $body; // sortie déjà produite par la requête, renvoyée telle quelle
     flush();
     return 'flush';
 }

@@ -119,7 +119,7 @@ class Psc_Admin_Familles extends Psc_Admin_Base {
         foreach ($paths as $rel_path) {
             $abs = psc_private_path($rel_path);
             if (file_exists($abs)) {
-                @unlink($abs); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                @unlink($abs);
             }
         }
 

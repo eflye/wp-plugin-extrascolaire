@@ -111,7 +111,7 @@ WP_CLI::add_command('verify-document-versions', function () {
         foreach ($attachments as $id) wp_delete_attachment($id, true);
         update_option($option, $saved_option);
         foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT id, pdf_fichier FROM $t WHERE id > %d", $max_before)) as $row) {
-            if ($row->pdf_fichier) @unlink(psc_private_path($row->pdf_fichier)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if ($row->pdf_fichier) @unlink(psc_private_path($row->pdf_fichier));
             $wpdb->delete($t, array('id' => (int) $row->id));
         }
         Psc_Document_Versions::flush_cache();

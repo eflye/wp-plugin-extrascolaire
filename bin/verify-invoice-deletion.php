@@ -36,7 +36,7 @@ WP_CLI::add_command('verify-invoice-deletion', function () {
 
     $purge = function () use ($wpdb, $mois, $email, $t_inv, $t_invv, $t_parent) {
         foreach (array_merge($wpdb->get_col($wpdb->prepare("SELECT pdf_path FROM $t_inv WHERE mois = %s", $mois)), $wpdb->get_col($wpdb->prepare("SELECT pdf_path FROM $t_invv WHERE mois = %s", $mois))) as $rel) {
-            if ($rel) @unlink(psc_private_path($rel)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if ($rel) @unlink(psc_private_path($rel));
         }
         $wpdb->delete($t_invv, array('mois' => $mois));
         $wpdb->delete($t_inv, array('mois' => $mois));
@@ -56,7 +56,7 @@ WP_CLI::add_command('verify-invoice-deletion', function () {
         $pid = (int) $wpdb->insert_id;
         $rel = 'periscolaire/factures/' . $mois . "/verify-$tag.pdf";
         wp_mkdir_p(dirname(psc_private_path($rel)));
-        file_put_contents(psc_private_path($rel), "%PDF-1.4\n%%EOF\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($rel), "%PDF-1.4\n%%EOF\n");
         $wpdb->insert($t_inv, array('parent_id' => $pid, 'mois' => $mois, 'total' => 10, 'pdf_path' => $rel, 'sent_at' => $sent ? current_time('mysql') : null, 'created_at' => current_time('mysql')));
         return array((int) $wpdb->insert_id, $rel, $pid);
     };
@@ -67,7 +67,7 @@ WP_CLI::add_command('verify-invoice-deletion', function () {
         // Rectifiée après envoi : ligne « à envoyer », version reçue archivée.
         list($rectified, $rect_pdf, $rect_pid) = $create('c', false);
         $archived_pdf = 'periscolaire/factures/' . $mois . '/verify-c-v1.pdf';
-        file_put_contents(psc_private_path($archived_pdf), "%PDF-1.4\n%%EOF\n"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($archived_pdf), "%PDF-1.4\n%%EOF\n");
         $wpdb->insert($t_invv, array('invoice_id' => $rectified, 'parent_id' => $rect_pid, 'mois' => $mois, 'version' => 1, 'total' => 8, 'pdf_path' => $archived_pdf, 'sent_at' => current_time('mysql'), 'created_at' => current_time('mysql'), 'archived_at' => current_time('mysql')));
 
         // Mode production.

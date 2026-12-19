@@ -48,7 +48,7 @@ function psc_logo_fit_dimensions($w_px, $h_px, $max_w, $max_h) {
  */
 function psc_pdf_image_supported($path) {
     if (!is_string($path) || $path === '' || !is_file($path) || !is_readable($path)) return false;
-    $info = @getimagesize($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    $info = @getimagesize($path);
     if (!is_array($info) || empty($info[2])) return false;
     switch (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
         case 'jpg':
@@ -60,7 +60,7 @@ function psc_pdf_image_supported($path) {
             if ($info[2] !== IMAGETYPE_PNG) return false;
             // En-tête IHDR : profondeur (octet 24), compression (26),
             // filtre (27) et entrelacement (28).
-            $head = @file_get_contents($path, false, null, 0, 29); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            $head = @file_get_contents($path, false, null, 0, 29);
             if (!is_string($head) || strlen($head) < 29 || substr($head, 12, 4) !== 'IHDR') return false;
             return ord($head[24]) <= 8 && ord($head[26]) === 0 && ord($head[27]) === 0 && ord($head[28]) === 0;
     }

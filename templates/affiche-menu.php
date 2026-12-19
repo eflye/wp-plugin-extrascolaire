@@ -89,12 +89,12 @@ if ($affiches) {
     ?>
     <article class="sheet" data-testid="affiche-feuille" data-semaine="<?php echo esc_attr(isset($affiche['semaine']) ? $affiche['semaine'] : ''); ?>">
         <header class="head">
-            <svg class="feuille" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><?php echo $feuille; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG statique défini plus haut. ?></svg>
+            <svg class="feuille" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><?php echo $feuille; // SVG statique défini plus haut. ?></svg>
             <div class="titles">
                 <h1 class="title" id="<?php echo esc_attr($id_titre); ?>"><?php esc_html_e('Menu de la cantine', 'periscolaire-registration'); ?></h1>
                 <p class="week" id="<?php echo esc_attr($id_semaine); ?>"><?php echo esc_html(isset($affiche['titre']) ? $affiche['titre'] : ''); ?></p>
             </div>
-            <svg class="feuille feuille--droite" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><?php echo $feuille; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG statique défini plus haut. ?></svg>
+            <svg class="feuille feuille--droite" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><?php echo $feuille; // SVG statique défini plus haut. ?></svg>
         </header>
 
         <div class="grid" role="table" aria-labelledby="<?php echo esc_attr($id_titre . ' ' . $id_semaine); ?>" style="<?php echo esc_attr('--jours:' . max(1, count($jours)) . ';--categories:' . count($categories)); ?>">
@@ -109,7 +109,7 @@ if ($affiches) {
                     <div class="cat" role="rowheader" data-categorie="<?php echo esc_attr($categorie); ?>">
                         <?php
                         if (isset($icones[$categorie])) {
-                            echo $icones[$categorie]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG statique défini plus haut.
+                            echo $icones[$categorie]; // SVG statique défini plus haut.
                         }
                         ?>
                         <span><?php echo esc_html($libelle_categorie); ?></span>
@@ -129,7 +129,7 @@ if ($affiches) {
                                         <?php if ($labels) : ?>
                                             <span class="pastilles">
                                                 <?php foreach ($labels as $label) : ?>
-                                                    <?php echo $marque($label); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque. ?>
+                                                    <?php echo $marque($label); // échappé dans $marque. ?>
                                                 <?php endforeach; ?>
                                             </span>
                                         <?php endif; ?>
@@ -150,7 +150,7 @@ if ($affiches) {
             <?php foreach ($legendes as $n => $legende) : ?>
                 <?php if ($n > 0) : ?><span class="sep" aria-hidden="true">·</span><?php endif; ?>
                 <span class="legende" data-legende="<?php echo esc_attr($legende['label']); ?>">
-                    <?php echo str_replace(' alt="' . esc_attr($mentions[$legende['label']]['alt']) . '"', ' alt=""', $marque($legende['label'])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- échappé dans $marque ; l'icône est décorative ici, son texte suit. ?>
+                    <?php echo str_replace(' alt="' . esc_attr($mentions[$legende['label']]['alt']) . '"', ' alt=""', $marque($legende['label'])); // échappé dans $marque ; l'icône est décorative ici, son texte suit. ?>
                     <span><?php echo esc_html($legende['texte']); ?></span>
                 </span>
             <?php endforeach; ?>

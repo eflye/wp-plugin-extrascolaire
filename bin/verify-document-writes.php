@@ -58,7 +58,7 @@ WP_CLI::add_command('verify-document-writes', function () {
         if ($pid) {
             foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_child WHERE parent_id = %d", $pid)) as $cid) {
                 foreach ((array) glob($base . '/*/child-' . (int) $cid . '.*') as $f) {
-                    is_dir($f) ? @rmdir($f) : @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                    is_dir($f) ? @rmdir($f) : @unlink($f);
                 }
                 $wpdb->delete($t_cy, array('child_id' => (int) $cid));
             }
@@ -77,14 +77,14 @@ WP_CLI::add_command('verify-document-writes', function () {
         // Répertoires des années de test (rentrées 2093 et 2094) : entièrement
         // à ce script, fichiers cachés compris (.upload-*, *.previous).
         foreach (array('2093', '2094') as $rentree) {
-            foreach ((array) glob($base . '/' . $rentree . '/{,.}[!.]*', GLOB_BRACE) as $f) @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-            @rmdir($base . '/' . $rentree); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            foreach ((array) glob($base . '/' . $rentree . '/{,.}[!.]*', GLOB_BRACE) as $f) @unlink($f);
+            @rmdir($base . '/' . $rentree);
         }
         $wpdb->query($wpdb->prepare("DELETE FROM $t_req WHERE email = %s", $email));
         foreach ($req_ids as $rid) {
             $dir = psc_private_path(Psc_Assurances::BASE . '/pending/' . (int) $rid);
-            foreach ((array) glob($dir . '/*') as $f) @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-            @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            foreach ((array) glob($dir . '/*') as $f) @unlink($f);
+            @rmdir($dir);
         }
         Psc_School_Year::flush_cache();
     };
@@ -112,12 +112,12 @@ WP_CLI::add_command('verify-document-writes', function () {
     };
     $upload = function ($text, $name = 'attestation.pdf') use ($tmp, $pdf_of) {
         $path = $tmp . '/' . wp_generate_password(8, false) . '.pdf';
-        file_put_contents($path, $pdf_of($text)); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents($path, $pdf_of($text));
         return array('name' => $name, 'tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'size' => filesize($path));
     };
     $invalid = function () use ($tmp) {
         $path = $tmp . '/faux.pdf';
-        file_put_contents($path, "Ceci n'est pas un PDF.\n%%EOF"); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents($path, "Ceci n'est pas un PDF.\n%%EOF");
         return array('name' => 'attestation.pdf', 'tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'size' => filesize($path));
     };
     $copy_mover = function ($moved, $src, $dst) { return copy($src, $dst); };
@@ -138,7 +138,7 @@ WP_CLI::add_command('verify-document-writes', function () {
     };
     $file_text = function ($rel) {
         $path = $rel ? psc_private_path($rel) : '';
-        return ($path && is_file($path)) ? (string) file_get_contents($path) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions
+        return ($path && is_file($path)) ? (string) file_get_contents($path) : '';
     };
     $leftovers = function ($dir) {
         return count(array_merge((array) glob($dir . '/.upload-*'), (array) glob($dir . '/*.previous')));
@@ -187,7 +187,7 @@ WP_CLI::add_command('verify-document-writes', function () {
 
         // Nouveau format : l'ancien fichier d'un autre format disparaît.
         $jpg = $dir_2093 . '/child-' . $c1 . '.jpg';
-        file_put_contents($jpg, 'ancien format'); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents($jpg, 'ancien format');
         $check(Psc_Assurances::store_upload($c1, $upload('NOUVEAU-C1'), $y1) === true, 'remplacement : dépôt refusé');
         $check(strpos($file_text($row($c1, $y1)->assurance_file_path), 'NOUVEAU-C1') !== false, 'remplacement : nouveau justificatif absent');
         $check(!file_exists($jpg), 'remplacement : ancien format laissé sur le disque');
@@ -243,8 +243,8 @@ WP_CLI::add_command('verify-document-writes', function () {
         $legacy_dir = psc_private_path(Psc_Assurances::BASE . '/pending/' . $rid);
         $legacy_rel = Psc_Assurances::BASE . '/pending/' . $rid . '/child-0.pdf';
         wp_mkdir_p($legacy_dir);
-        file_put_contents(psc_private_path($legacy_rel), $pdf_of('ATTENTE-HERITEE')); // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents($legacy_dir . '/promotions.json', wp_json_encode(array( // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($legacy_rel), $pdf_of('ATTENTE-HERITEE'));
+        file_put_contents($legacy_dir . '/promotions.json', wp_json_encode(array(
             array('child_id' => $c1, 'rel_path' => $legacy_rel, 'filename' => 'attente.pdf', 'failed_at' => '2000-01-01 00:00:00'),
         )));
         $wpdb->update($t_req, array('children_json' => wp_json_encode(array(array(
@@ -276,8 +276,8 @@ WP_CLI::add_command('verify-document-writes', function () {
         remove_filter('query', $sabotage);
         remove_all_filters('psc_pre_move_uploaded_file');
         $purge();
-        foreach ((array) glob($tmp . '/*') as $f) @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-        @rmdir($tmp); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        foreach ((array) glob($tmp . '/*') as $f) @unlink($f);
+        @rmdir($tmp);
     }
 
     if ($failures) {

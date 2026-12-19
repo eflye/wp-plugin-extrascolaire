@@ -469,7 +469,7 @@ $logo_right_id = (int) get_option('psc_billing_logo_right_id', 0);
 <th scope="row"><?php esc_html_e('Aperçu', 'periscolaire-registration'); ?></th>
 <td>
   <div class="psc-privacy-preview" data-testid="privacy-preview" role="group" aria-label="<?php esc_attr_e('Aperçu de la notice telle que les familles la voient', 'periscolaire-registration'); ?>" style="max-width:640px;padding:12px 16px;background:#fff;border:1px solid #dcdcde;border-left:4px solid #24405C;">
-    <?php echo Psc_Privacy::privacy_notice_html('preview'); // phpcs:ignore WordPress.Security.EscapeOutput -- échappé par privacy_notice_html() ?>
+    <?php echo Psc_Privacy::privacy_notice_html('preview'); // échappé par privacy_notice_html() ?>
   </div>
   <p class="description"><?php esc_html_e('Telle que les familles la voient, avec les valeurs enregistrées : enregistrez pour mettre l’aperçu à jour.', 'periscolaire-registration'); ?></p>
 </td>

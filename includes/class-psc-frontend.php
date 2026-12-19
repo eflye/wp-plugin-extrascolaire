@@ -677,7 +677,7 @@ class Psc_Frontend extends Psc_Frontend_Base {
         $key = md5((string) wp_json_encode(array(
             $parent ? (int) $parent->id : 0,
             Psc_Parents::is_impersonated(),
-            wp_unslash($_GET), // phpcs:ignore WordPress.Security.NonceVerification -- clé de cache, aucune action
+            wp_unslash($_GET), // clé de cache, aucune action
         )));
         if (!isset(self::$rendered[$key])) {
             self::$rendered[$key] = self::render();

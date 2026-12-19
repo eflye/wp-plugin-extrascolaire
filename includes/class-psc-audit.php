@@ -347,9 +347,9 @@ class Psc_Audit {
         if (!$path) return;
         clearstatcache(true, $path);
         if (is_file($path) && filesize($path) + strlen($entry) > psc_audit_fallback_max_bytes()) {
-            @rename($path, $path . '.1'); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @rename($path, $path . '.1');
         }
-        @file_put_contents($path, $entry, FILE_APPEND | LOCK_EX); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        @file_put_contents($path, $entry, FILE_APPEND | LOCK_EX);
     }
 
     /** Chemin du fichier de repli, ou false si le répertoire privé est indisponible. */
@@ -370,7 +370,7 @@ class Psc_Audit {
         $removed = 0;
         foreach (array($path . '.1', $path) as $file) {
             clearstatcache(true, $file);
-            if (is_file($file) && filemtime($file) < $cutoff && @unlink($file)) $removed++; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            if (is_file($file) && filemtime($file) < $cutoff && @unlink($file)) $removed++;
         }
         return $removed;
     }

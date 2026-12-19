@@ -122,7 +122,7 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 
 **Lecture des tableaux.** La référence renvoie à la fiche du constat. Effort : S (moins d'une heure), M (une demi-journée), L (plus). Vérification : « confirmé » = relu et confirmé par un second agent ; « non contre-vérifié » = constat du seul lecteur, à relire avant de corriger. Un point traité est retiré d'ici.
 
-**Progression au 13/12/2026**
+**Progression au 19/12/2026**
 
 | Catégorie | Constats | Traités | Restants | Où |
 |---|---|---|---|---|
@@ -132,14 +132,14 @@ Audit complet en lecture seule de la 5.46.0 : incohérences fonctionnelles, redo
 | Redondances | 34 | 34 | 0 | — |
 | Code mort | 17 | 17 | 0 | — |
 | Outillage | 11 | 11 | 0 | — |
-| Commentaires | 177 | 176 | 1 | 6.6 |
-| **Total** | **421** | **416** | **5** | |
+| Commentaires | 177 | 177 | 0 | — |
+| **Total** | **421** | **417** | **4** | |
 
-Restent sur le code 5 constats, aucun de gravité haute. Les factorisations transverses RED-09, RED-11 et RED-12 sont faites le 13/12/2026 ; restes assumés : le paramètre psc_msg des liens de lecture déjà envoyés par e-mail garde son nom, les redirections avec ancre et celles du portail ne passent pas par redirect(), syncAddress, svcLabel et le formatage des dates restent en double entre écrans aux sources différentes (INT-13, RED-08 et RED-15 corrigés, OUT-12 clos sans changement : le zip du thème garde son nom, arbitrages du 13/12/2026). Le 13/12/2026 au soir, neuf constats sont corrigés selon les arbitrages de l'utilisateur (SAU-02, SAU-10, SAC-02, SDO-09, ANN-17, COH-11, MEN-13, RGP-14, COM-10) ; SLI-08 est clos sans correction : l'historique git n'est pas réécrit, risque accepté. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
+Restent sur le code 4 constats, aucun de gravité haute. Les factorisations transverses RED-09, RED-11 et RED-12 sont faites le 13/12/2026 ; restes assumés : le paramètre psc_msg des liens de lecture déjà envoyés par e-mail garde son nom, les redirections avec ancre et celles du portail ne passent pas par redirect(), syncAddress, svcLabel et le formatage des dates restent en double entre écrans aux sources différentes (INT-13, RED-08 et RED-15 corrigés, OUT-12 clos sans changement : le zip du thème garde son nom, arbitrages du 13/12/2026). Le 13/12/2026 au soir, neuf constats sont corrigés selon les arbitrages de l'utilisateur (SAU-02, SAU-10, SAC-02, SDO-09, ANN-17, COH-11, MEN-13, RGP-14, COM-10) ; SLI-08 est clos sans correction : l'historique git n'est pas réécrit, risque accepté. SAC-01 (gravité haute, avec ses doublons INT-01 et SAU-01) est corrigé le 13/12/2026 : hors déverrouillage, l'écran des intervenants n'accepte plus que la session. Le 13/12/2026, 77 constats de sécurité, de données personnelles, de redondance, de code mort et d'outillage sont aussi corrigés ; ceux qui restent attendent une décision (marqués « partiel, décision en attente » ou listés en 6.5), le DPO ou la mairie, ou un lot dédié après intégration (RED-09, RED-11, RED-12 : factorisations transverses).
 
 **Incohérences, traitées les 12 et 13/12/2026** (PR #124 pour RES-01, publié en 5.46.1 ; PR #127 pour les 143 autres) : 120 corrigées directement, OUT-13 (P3-02, section 3) et les 22 qui demandaient un arbitrage, implémentées selon les décisions du 12/12/2026 (FAM-01 clos sans reprise de données, faute d'usage réel en production ; schéma 4.26.0).
 
-**Ordre conseillé pour la suite.** La décision sur PHPCS (CME-27), le contraste du gabarit d'e-mail et le helper de connexion des tests (6.7) ; le reste attend le DPO ou la mairie.
+**Ordre conseillé pour la suite.** Le contraste du gabarit d'e-mail et le helper de connexion des tests (6.7) ; le reste attend le DPO ou la mairie.
 
 **Après le correctif de RES-01** (5.46.1 ou suivante) : sur une installation passée par la 5.39.0 à 5.46.0, un enregistrement de l'écran « Présences déclarées » a pu écrire des retraits de garderie et de cantine sur des journées au forfait. Ils restent en base : à repérer (exceptions `GM`, `CANT`, `GS` à 0 sur un jour où le forfait est déclaré, créées à la date d'une correction de la mairie dans le journal d'audit) et à faire confirmer par la mairie avant suppression. Sans objet tant que la production n'a pas d'usage réel (constat du 12/12/2026). Qui débloque : exploitation, mairie.
 
@@ -177,11 +177,7 @@ Un lot par domaine et par nature. Chaque référence renvoie au détail (emplace
 
 ### 6.6 Commentaires
 
-Passage du 14/12/2026 sur les 177 constats : 151 commentaires corrigés ou supprimés, 23 déjà réglés par les versions 5.46.1 à 5.51.0, 1 infondé (CME-11). Restent deux constats qu'un commentaire ne peut pas régler ; CME-23 (code mort) est retiré le 15/12/2026 :
-
-| Réf. | Constat | Effort | Vérification | Qui débloque | Statut |
-|---|---|---|---|---|---|
-| [CME-27](audits/2026-12-11/cme.md#cme-27) | 126 annotations `phpcs:ignore` (bin, includes, templates) alors qu'aucun PHPCS n'est installé ni lancé en CI : brancher PHPCS/WPCS ou retirer toutes les annotations | M | CI | décision d'outillage | ouvert |
+Passage du 14/12/2026 sur les 177 constats : 151 commentaires corrigés ou supprimés, 23 déjà réglés par les versions 5.46.1 à 5.51.0, 1 infondé (CME-11) ; CME-23 (code mort) est retiré le 15/12/2026. CME-27 est clos le 19/12/2026 par décision de l'utilisateur : PHPCS n'est pas branché, les 141 annotations `phpcs:ignore` sont retirées ; les 21 qui portaient une justification (« échappé à la source », « lecture seule »…) la gardent en commentaire simple. Plus rien d'ouvert dans cette section.
 
 ### 6.7 Relevés du passage sur les commentaires
 

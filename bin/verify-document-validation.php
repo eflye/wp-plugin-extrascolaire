@@ -42,7 +42,7 @@ WP_CLI::add_command('verify-document-validation', function () {
         if (!$pid) return;
         foreach ($wpdb->get_col($wpdb->prepare("SELECT id FROM $t_child WHERE parent_id = %d", $pid)) as $cid) {
             foreach ((array) $wpdb->get_col($wpdb->prepare("SELECT assurance_file_path FROM $t_cy WHERE child_id = %d", $cid)) as $rel) {
-                if ($rel) @unlink(psc_private_path($rel)); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+                if ($rel) @unlink(psc_private_path($rel));
             }
             $wpdb->delete($t_cy, array('child_id' => (int) $cid));
             $wpdb->delete($t_child, array('id' => (int) $cid));
@@ -55,7 +55,7 @@ WP_CLI::add_command('verify-document-validation', function () {
     wp_mkdir_p($dir);
     $put = function ($name, $content) use ($dir) {
         $path = $dir . '/' . $name;
-        file_put_contents($path, $content); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents($path, $content);
         return $path;
     };
 
@@ -144,7 +144,7 @@ WP_CLI::add_command('verify-document-validation', function () {
         Psc_School_Years::enroll($cid, $year_id, 'CE1', 'inscrit', current_time('mysql'));
         $old_rel = Psc_Assurances::BASE . '/verify/child-' . $cid . '.pdf';
         wp_mkdir_p(dirname(psc_private_path($old_rel)));
-        file_put_contents(psc_private_path($old_rel), $pdf); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        file_put_contents(psc_private_path($old_rel), $pdf);
         Psc_Assurances::upsert_row($cid, $old_rel, 'ancienne-attestation.pdf', $year_id);
 
         $result = Psc_Assurances::store_upload($cid, $refused['faux PDF (texte renommé)'][0], $year_id);
@@ -160,8 +160,8 @@ WP_CLI::add_command('verify-document-validation', function () {
         remove_filter('psc_document_scan', $scan);
     } finally {
         if (!empty($year_id) && !is_wp_error($year_id)) Psc_School_Year::delete($year_id);
-        foreach ((array) glob($dir . '/*') as $f) @unlink($f); // phpcs:ignore WordPress.PHP.NoSilencedErrors
-        @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        foreach ((array) glob($dir . '/*') as $f) @unlink($f);
+        @rmdir($dir);
         $purge();
     }
 

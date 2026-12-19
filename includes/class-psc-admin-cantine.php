@@ -53,7 +53,7 @@ class Psc_Admin_Cantine extends Psc_Admin_Base {
             // (lundi[entree]…), un champ multi-lignes par type ;
             // Psc_Menus::save() applique sanitize_textarea_field(), qui les
             // préserve — un seul point d'assainissement.
-            $jours[$jour] = isset($_POST[$jour]) && is_array($_POST[$jour]) ? wp_unslash($_POST[$jour]) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $jours[$jour] = isset($_POST[$jour]) && is_array($_POST[$jour]) ? wp_unslash($_POST[$jour]) : array();
         }
 
         $origin = isset($_POST['origine_viande']) && is_string($_POST['origine_viande']) ? wp_unslash($_POST['origine_viande']) : null;

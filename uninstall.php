@@ -107,7 +107,7 @@ wp_cache_flush(); // les options supprimées en SQL direct restent sinon en cach
  */
 function psc_uninstall_rmdir($dir) {
     if (!is_dir($dir) || is_link($dir)) {
-        if (is_link($dir) || is_file($dir)) @unlink($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+        if (is_link($dir) || is_file($dir)) @unlink($dir);
         return;
     }
     foreach (scandir($dir) as $entry) {
@@ -116,10 +116,10 @@ function psc_uninstall_rmdir($dir) {
         if (is_dir($path) && !is_link($path)) {
             psc_uninstall_rmdir($path);
         } else {
-            @unlink($path); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+            @unlink($path);
         }
     }
-    @rmdir($dir); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+    @rmdir($dir);
 }
 
 // Emplacement par défaut des justificatifs d'assurance et des factures

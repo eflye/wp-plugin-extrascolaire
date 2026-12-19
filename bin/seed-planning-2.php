@@ -163,7 +163,7 @@ WP_CLI::add_command('seed-planning-2', function () {
         $abs = psc_private_path($rel);
         wp_mkdir_p(dirname($abs));
         if (!file_exists($abs)) {
-            $written = @file_put_contents($abs, // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.PHP.NoSilencedErrors
+            $written = @file_put_contents($abs,
                 "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
             );
             if ($written === false) {
