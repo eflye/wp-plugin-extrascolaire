@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.54.0
+Stable tag: 5.55.0
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,11 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.55.0 =
+Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
+
+* **Récapitulatif par e-mail :** sur le Planning, « Valider et recevoir mon planning » ouvre une fenêtre de confirmation ; l'e-mail ne part qu'après « Envoyer le récapitulatif ». « Annuler », Échap ou un clic à côté ferment sans rien envoyer.
 
 = 5.54.0 =
 Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
