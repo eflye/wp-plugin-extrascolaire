@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp as wpRaw, runSeed } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 test.use({ channel: 'chromium' });
 function wp(...args: string[]) {
   return wpRaw(...args).trim();
@@ -46,13 +47,7 @@ test('assurances : dépôt mobile, revue, refus, remplacement et acceptation aut
     expect((await load(data.chloe_id)).json.data.message).toContain('en attente de validation');
     await page.screenshot({ path: testInfo.outputPath('assurance-mobile.png'), fullPage: true });
     const ap = await admin.newPage();
-    await ap.goto(`${APP_BASE}/wp-login.php`);
-    await ap.locator('#user_login').fill('admin');
-    await ap.locator('#user_pass').fill('admin');
-    await ap.locator('#wp-submit').click();
-    // Premier écran d'administration de la session : plus lent que les
-    // suivants (contraintes, notices) — marge au-delà du délai de navigation.
-    await ap.waitForURL('**/wp-admin/**', { timeout: 30_000 });
+    await loginAsAdmin(ap);
     const reviewUrl = `${APP_BASE}/wp-admin/admin.php?page=psc_assurances&child_id=${data.chloe_id}`;
     await ap.goto(reviewUrl);
     await expect(ap.locator('iframe')).toBeVisible();

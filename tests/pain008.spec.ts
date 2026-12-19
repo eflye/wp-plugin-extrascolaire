@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { APP_BASE as base } from '../helpers/env';
 import { wp as wpRaw } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const wp = (args: string[]) => wpRaw(...args);
 const fixture = (mode: string) => wp(['eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/pain008-fixture.php', mode]);
@@ -17,11 +18,7 @@ test.describe('Export bancaire pain.008', () => {
   });
 
   test('bouton, réglages, téléchargement privé et erreurs bloquantes', async ({ page }, testInfo) => {
-    await page.goto(base + '/wp-login.php');
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
     await page.goto(base + '/wp-admin/admin.php?page=psc_factures');
     const unauthorized = await page.request.post(base + '/wp-admin/admin-post.php', { form: { action: 'psc_download_pain008', mois: '2099-11', collection_date: '2099-12-05' } });
     expect(unauthorized.status()).toBe(403);
@@ -78,11 +75,7 @@ test.describe('Export bancaire pain.008', () => {
   });
   test('exports mensuels et pointage indépendant des paiements', async ({ page }) => {
     wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;$wpdb->update(psc_table("parents"),array("payment_mode"=>"autre"),array("id"=>$b["parent_id"]));$wpdb->insert(psc_table("invoices"),array("parent_id"=>$b["parent_id"],"mois"=>"2099-10","total"=>"25.00","created_at"=>current_time("mysql")));']);
-    await page.goto(base + '/wp-login.php');
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
     await page.goto(base + '/wp-admin/admin.php?page=psc_factures&mois=2099-11');
     await expect(page.getByRole('heading', { name: 'Factures', exact: true })).toBeVisible();
     const block = page.getByRole('region', { name: 'Exports par mois' });
@@ -124,11 +117,7 @@ test.describe('Export bancaire pain.008', () => {
 
   test('comptes familles : soldes, paiements et exclusion des mois futurs', async ({ page }) => {
     wp(['eval', '$b=get_option("psc_test_pain008_backup");global $wpdb;foreach(array("2026-08"=>"10.25","2026-09"=>"20.50") as $m=>$v){$wpdb->insert(psc_table("invoices"),array("parent_id"=>$b["parent_id"],"mois"=>$m,"total"=>$v,"created_at"=>current_time("mysql"),"payment_received_at"=>$m==="2026-08"?current_time("mysql"):null));}$a=Psc_Invoices::family_accounts("2026-09")[$b["parent_id"]];if($a["paid"]!==1025||$a["due"]!==2050||count($a["invoices"])!==2)throw new Exception("Soldes incorrects");']);
-    await page.goto(base + '/wp-login.php');
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
     await page.goto(base + '/wp-admin/admin.php?page=psc_comptes_familles');
     await expect(page.getByRole('heading', { name: 'État des comptes', exact: true })).toBeVisible();
     const row = page.getByRole('row').filter({ hasText: 'TestExport' });

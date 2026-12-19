@@ -21,15 +21,14 @@
  * pied vide (aucun filet résiduel).
  */
 
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
-const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'admin';
 
 // Adresse dédiée à ce spec : ne pas polluer/dépendre d'une adresse
 // fournisseur réelle déjà configurée.
@@ -60,14 +59,6 @@ function seed(): SeedResult {
 
 function wpCliEval(php: string): string {
   return wp('eval', php).trim();
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(ADMIN_USER);
-  await page.locator('#user_pass').fill(ADMIN_PASS);
-  await page.locator('#wp-submit').click();
-  await expect(page.locator('#wpadminbar')).toBeVisible();
 }
 
 /** Texte brut du HTML de l'e-mail : la ventilation se vérifie sur le texte. */

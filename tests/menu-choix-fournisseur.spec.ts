@@ -23,6 +23,7 @@ import * as path from 'node:path';
 import { APP_BASE, MAILPIT_API } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
+import { loginWordPress } from '../helpers/wp-login';
 
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
 const FIXTURE = path.join(__dirname, 'fixtures', 'menus-fournisseur.xlsx');
@@ -59,11 +60,7 @@ function cleanup(): void {
 }
 
 async function login(page: Page, user: string, pass: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(pass);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, user, pass);
 }
 
 /**

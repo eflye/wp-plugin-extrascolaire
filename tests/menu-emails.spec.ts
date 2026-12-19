@@ -17,6 +17,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE, MAILPIT_API } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const WEEK = '2091-01-01';
@@ -56,14 +57,6 @@ async function axeViolations(page: Page, include?: string): Promise<string[]> {
   if (include) builder = builder.include(include);
   const results = await builder.analyze();
   return results.violations.map((v) => `${v.id} : ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 test.describe('Menus de la cantine par e-mail', () => {

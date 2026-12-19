@@ -22,6 +22,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
+import { loginWordPress } from '../helpers/wp-login';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const ADMIN_BASE = `${APP_BASE}/wp-admin`;
@@ -59,11 +60,7 @@ function storedMonday(): string {
 }
 
 async function login(page: Page, user: string, pass: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(pass);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, user, pass);
 }
 
 async function axeViolations(page: Page, include: string): Promise<string[]> {

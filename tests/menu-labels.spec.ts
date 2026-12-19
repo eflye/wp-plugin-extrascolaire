@@ -4,6 +4,7 @@ import path from 'node:path';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 // Semaine réservée : un jour n'est ouvert que dans une année scolaire
 // (RES-06), l'année 2086-2087 est créée puis retirée par le scénario.
@@ -21,11 +22,7 @@ test('labels menus : aperçu local, compteur, logos et rendu partagé', async ({
   const root = path.resolve(__dirname, '..');
   const config = JSON.parse(wp('eval-file', '/var/www/html/wp-content/plugins/periscolaire-registration/tests/integration/menu-label-rendering.php'));
   const cases = JSON.parse(readFileSync(path.join(root, 'tests/unit/menu-label-cases.json'), 'utf8'));
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
+  await loginAsAdmin(page);
   await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_menus&semaine_debut=${WEEK}`);
   const input = page.locator('[data-menu-input]').first();
   await expect(input).toBeVisible();

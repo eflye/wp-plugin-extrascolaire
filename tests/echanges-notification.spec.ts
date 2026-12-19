@@ -10,6 +10,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const SUBJECT = 'Nouveau message de la mairie';
 
@@ -110,11 +111,7 @@ test.describe.serial('Notifications d’échanges : texte et accès direct', () 
   });
 
   test('réglage mairie décoché : e-mail sans texte, bouton toujours direct', async ({ page }) => {
-    await page.goto(`${APP_BASE}/wp-login.php`);
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**', { timeout: 30_000 });
+    await loginAsAdmin(page);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_settings`);
     const box = page.getByTestId('settings-conversations-contenu');
     await expect(box).toBeChecked();

@@ -11,11 +11,12 @@
  * Les menus sont posés directement en base, sur des semaines de 2092 qu'aucun
  * autre scénario n'utilise, puis supprimés.
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
 import { anneeDeTestPhp, purgeAnneeDeTestPhp } from '../helpers/annee-test';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const FIRST_WEEK = '2092-01-07'; // lundi
@@ -30,14 +31,6 @@ const CALENDAR_LABEL = 'e2e-menus-admin-liste';
 
 function cleanup(): void {
   php(`global $wpdb; $wpdb->query("DELETE FROM " . psc_table('menus') . " WHERE semaine_debut BETWEEN '2092-01-01' AND '2092-12-31'"); $wpdb->delete(psc_table('school_calendar'), array('label' => '${CALENDAR_LABEL}')); Psc_School_Calendar::flush_closed_cache(); ${purgeAnneeDeTestPhp(FIRST_WEEK)} echo 'ok';`);
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 test.describe.serial('Menus enregistrés (backoffice)', () => {

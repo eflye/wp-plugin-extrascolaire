@@ -25,9 +25,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
-const ADMIN_USER = process.env.PSC_WP_ADMIN_USER ?? 'admin';
-const ADMIN_PASS = process.env.PSC_WP_ADMIN_PASS ?? 'admin';
 const HISTORIQUE = `${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&tab=historique`;
 const CALENDRIER = `${APP_BASE}/wp-admin/admin.php?page=psc_school_calendar_v2&tab=calendrier`;
 
@@ -56,14 +55,6 @@ const SEED = `
       $wpdb->insert($wpdb->prefix . 'psc_school_calendar', array('jour_date' => $d, 'label' => 'Vacances d’Été', 'is_closed' => 1, 'source' => 'import', 'created_at' => $now, 'updated_at' => $now));
     }
   }`;
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(ADMIN_USER);
-  await page.locator('#user_pass').fill(ADMIN_PASS);
-  await page.locator('#wp-submit').click();
-  await expect(page.locator('#wpadminbar')).toBeVisible();
-}
 
 async function expectNoAxeViolation(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page })

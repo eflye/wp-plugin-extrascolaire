@@ -18,6 +18,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFormPageUrl } from '../playwright/seed-result';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin, loginWordPress } from '../helpers/wp-login';
 
 const PASSWORD = 'Messages-E2E-2026';
 
@@ -26,11 +27,7 @@ function wpEval(php: string): string {
 }
 
 async function loginAs(page: Page, user: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(PASSWORD);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, user, PASSWORD);
 }
 
 test.describe('Lien de diffusion sans jeton dans l’URL (RGPD-09)', () => {
@@ -175,11 +172,7 @@ test.describe('Consultation mairie en lecture seule sur les échanges (SEC-09)',
   test('ouvrir un échange en consultation ne le marque pas lu pour la famille', async ({ page }) => {
     const unreadBefore = wpEval(`echo Psc_Conversations::unread_count_for_family(${familyId});`);
     expect(Number(unreadBefore)).toBeGreaterThan(0);
-    await page.goto(`${APP_BASE}/wp-login.php`);
-    await page.locator('#user_login').fill('admin');
-    await page.locator('#user_pass').fill('admin');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL('**/wp-admin/**');
+    await loginAsAdmin(page);
     await page.goto(`${APP_BASE}/wp-admin/admin.php?page=psc_parents`);
     await page.getByTestId(`impersonate-open-${familyId}`).click();
     await page.getByTestId('impersonate-motif-verification').check();

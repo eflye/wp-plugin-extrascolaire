@@ -3,23 +3,15 @@
  * sans ligne de commande. Parcours des cinq étapes, refus côté serveur,
  * droits, et une clé générée qui n'est jamais enregistrée.
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
-
+import { loginAsAdmin } from '../helpers/wp-login';
 
 function php(code: string): string {
   return wp('eval', code)
     .trim().split('\n').pop() ?? '';
-}
-
-async function loginAsAdmin(page: Page) {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 test.describe.serial('Maintenance du backoffice', () => {

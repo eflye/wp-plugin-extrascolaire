@@ -30,6 +30,7 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { wp, runSeed } from '../helpers/wp-cli';
+import { loginWordPress } from '../helpers/wp-login';
 
 
 interface SeedResult {
@@ -775,12 +776,7 @@ test('journal — un pointage reste attribué à l’intervenant malgré une ses
     `global $wpdb; echo (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . psc_table('audit_log') . " WHERE action = 'presence.pointage' AND enfant_id = %d AND acteur_type = %s", ${data.enfant_a_id}, '${type}'));`
   ));
   try {
-    const origin = new URL(data.page_url).origin;
-    await page.goto(`${origin}/wp-login.php`);
-    await page.locator('#user_login').fill(user);
-    await page.locator('#user_pass').fill(password);
-    await page.locator('#wp-submit').click();
-    await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+    await loginWordPress(page, user, password);
 
     const agentBefore = pointages('agent');
     const intervenantBefore = pointages('intervenant');

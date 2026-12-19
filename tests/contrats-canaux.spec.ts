@@ -8,15 +8,14 @@
  * Les autres canaux (commande fournisseur, avis de fermeture, facture) sont
  * confrontés à la table de décision par bin/verify-channel-contracts.php.
  */
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
-
+import { loginAsAdmin } from '../helpers/wp-login';
 
 type Famille = { parent_id: number; child_id: number };
 type Seed = { date: string; forfait: Famille; cantine: Famille; sansrepas: Famille };
-
 
 function seed(purge = false): Seed {
   return runSeed<Seed>('seed-channel-contracts', ...(purge ? ['--purge'] : []));
@@ -26,14 +25,6 @@ function seed(purge = false): Seed {
 function declared(childId: number, date: string): Record<string, boolean> {
   const out = wp('eval', `Psc_Planning::flush_cache(); $m = Psc_Planning::declared_map(array(${childId}), array('${date}')); $d = $m[${childId}]['${date}'] ?? array(); echo wp_json_encode(array('FORF' => !empty($d['FORF']), 'GM' => !empty($d['GM']), 'CANT' => !empty($d['CANT']), 'GS' => !empty($d['GS'])));`);
   return JSON.parse(out.trim().split('\n').pop()!);
-}
-
-async function loginAsAdmin(page: Page) {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 test.describe.serial('Contrats d’une journée : annulation de la cantine d’une classe', () => {

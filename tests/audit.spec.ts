@@ -21,6 +21,7 @@ import { readFormPageUrl } from '../playwright/seed-result';
 import { clearMessages, findLatestMessage } from '../helpers/mailpit';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginAsAdmin, loginWordPress } from '../helpers/wp-login';
 
 const LIMITED_USER = 'audit-limited-e2e';
 
@@ -80,20 +81,8 @@ function seedFamilyWithChild(email: string): { familyId: number; childId: number
     echo wp_json_encode(array('familyId'=>$pid,'childId'=>$cid));`));
 }
 
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
-}
-
 async function loginAsWordPressUser(page: Page, login: string, password: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(login);
-  await page.locator('#user_pass').fill(password);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, login, password);
 }
 
 async function loginAsFamily(page: Page, email: string): Promise<void> {

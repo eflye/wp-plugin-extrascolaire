@@ -17,6 +17,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp } from '../helpers/wp-cli';
+import { loginWordPress } from '../helpers/wp-login';
 
 const PASSWORD = 'AdmFam-E2E-2026';
 const ACTIVE = 'admfam-e2e-active@example.test';
@@ -59,11 +60,7 @@ function seedAnonymized(): number {
 }
 
 async function loginAs(page: Page, user: string): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill(user);
-  await page.locator('#user_pass').fill(PASSWORD);
-  await page.locator('#wp-submit').click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/wp-login.php'));
+  await loginWordPress(page, user, PASSWORD);
 }
 
 /** Soumet un formulaire de la page en remplaçant l'identifiant visé (nonce de l'action conservé). */

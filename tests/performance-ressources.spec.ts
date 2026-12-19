@@ -19,6 +19,7 @@ import { test, expect, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { APP_BASE } from '../helpers/env';
 import { wp, runSeed } from '../helpers/wp-cli';
+import { loginAsAdmin } from '../helpers/wp-login';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -27,14 +28,6 @@ const PALETTE_SCRIPTS = /\/wp-includes\/js\/dist\/(block-editor|components|comma
 
 function php(code: string): string {
   return wp('eval', code).trim().split('\n').pop() ?? '';
-}
-
-async function loginAsAdmin(page: Page): Promise<void> {
-  await page.goto(`${APP_BASE}/wp-login.php`);
-  await page.locator('#user_login').fill('admin');
-  await page.locator('#user_pass').fill('admin');
-  await page.locator('#wp-submit').click();
-  await page.waitForURL('**/wp-admin/**');
 }
 
 interface Loaded { scripts: string[]; scriptBytes: number; fonts: string[] }
