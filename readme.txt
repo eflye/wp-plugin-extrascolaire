@@ -4,7 +4,7 @@ Tags: périscolaire, mairie, inscription, cantine, garderie
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 5.55.0
+Stable tag: 5.55.1
 License: GPLv2 or later
 
 == Description ==
@@ -355,6 +355,11 @@ La trace lisible entre deux mises à jour, côté mairie : le garde-fou de la
 release (tag refusé s'il ne correspond pas à PSC_VERSION) garantit la
 numérotation, il ne reste qu'à tenir cette section à chaque tag. L'historique
 complet, commit par commit, reste dans le dépôt git.
+
+= 5.55.1 =
+Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
+
+* **E-mails plus lisibles :** les textes gris et orange des e-mails (familles, fournisseur) sont plus foncés et atteignent le contraste AA du RGAA ; le nom de la commune, sur le bandeau bleu, est éclairci. Boutons et fonds inchangés.
 
 = 5.55.0 =
 Pas de changement de schéma (4.26.0). Le thème reste en 1.3.1.
