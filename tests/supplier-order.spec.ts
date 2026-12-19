@@ -201,12 +201,10 @@ test.describe.serial('Commande fournisseur (backoffice)', () => {
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
     await expect(confirm).toBeFocused();
 
-    // L'aperçu (iframe) est l'e-mail destiné au fournisseur, pas l'écran
-    // d'administration : exclu comme dans menu-choix-fournisseur.spec.ts.
-    // Le contraste de ce gabarit d'e-mail ne relève pas de la popin.
+    // Popin entière, aperçu de l'e-mail compris (iframe) : le gabarit
+    // des e-mails respecte les contrastes AA depuis la 5.55.1.
     const axe = await new AxeBuilder({ page })
       .include('#psc-sup-send-modal')
-      .exclude('[data-testid="supplier-modal-iframe"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(axe.violations.map((v) => `${v.id} : ${v.nodes.length}`)).toEqual([]);

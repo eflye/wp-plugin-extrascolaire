@@ -50,20 +50,20 @@
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;">
 <tr>
 <td style="padding:0 8px 5px 0;"></td>
-<td colspan="4" align="center" style="padding:0 0 5px 8px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#E08A5F;font-weight:700;border-bottom:1px solid #EDEAE4;"><?php esc_html_e('Repas de midi', 'periscolaire-registration'); ?></td>
+<td colspan="4" align="center" style="padding:0 0 5px 8px;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#9A5B2E;font-weight:700;border-bottom:1px solid #EDEAE4;"><?php esc_html_e('Repas de midi', 'periscolaire-registration'); ?></td>
 <td style="padding:0 0 5px 14px;"></td>
 </tr>
 <tr>
-<th align="left" style="padding:7px 8px 7px 0;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#8B8279;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Jour', 'periscolaire-registration'); ?></th>
-<th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#8B8279;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Standard', 'periscolaire-registration'); ?></th>
-<th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#8B8279;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Sans porc', 'periscolaire-registration'); ?></th>
-<th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#8B8279;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Végétarien', 'periscolaire-registration'); ?></th>
+<th align="left" style="padding:7px 8px 7px 0;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#665F58;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Jour', 'periscolaire-registration'); ?></th>
+<th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#665F58;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Standard', 'periscolaire-registration'); ?></th>
+<th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#665F58;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Sans porc', 'periscolaire-registration'); ?></th>
+<th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#665F58;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Végétarien', 'periscolaire-registration'); ?></th>
 <th align="right" style="padding:7px 0 7px 8px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#24405C;font-weight:700;border-bottom:1px solid #24405C;"><?php esc_html_e('Total midi', 'periscolaire-registration'); ?></th>
-<th align="right" style="padding:7px 0 7px 14px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#8B8279;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Goûters', 'periscolaire-registration'); ?></th>
+<th align="right" style="padding:7px 0 7px 14px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#665F58;font-weight:600;border-bottom:1px solid #24405C;"><?php esc_html_e('Goûters', 'periscolaire-registration'); ?></th>
 </tr>
 <?php foreach ($rows as $jour => $row): ?>
 <tr>
-<td align="left" style="padding:9px 8px 9px 0;font-size:13.5px;color:#1A1A1A;font-weight:600;border-bottom:1px solid #EDEAE4;white-space:nowrap;"><?php echo esc_html(psc_day_label($jours[$jour])); ?> <span style="font-weight:400;color:#8B8279;"><?php echo esc_html(date_i18n('d/m', strtotime($jours[$jour]))); ?></span></td>
+<td align="left" style="padding:9px 8px 9px 0;font-size:13.5px;color:#1A1A1A;font-weight:600;border-bottom:1px solid #EDEAE4;white-space:nowrap;"><?php echo esc_html(psc_day_label($jours[$jour])); ?> <span style="font-weight:400;color:#665F58;"><?php echo esc_html(date_i18n('d/m', strtotime($jours[$jour]))); ?></span></td>
 <td align="right" style="padding:9px 0 9px 8px;font-size:14px;color:#1A1A1A;border-bottom:1px solid #EDEAE4;"><?php echo (int) $row['standard']; ?></td>
 <td align="right" style="padding:9px 0 9px 8px;font-size:14px;color:#1A1A1A;border-bottom:1px solid #EDEAE4;"><?php echo (int) $row['sans_porc']; ?></td>
 <td align="right" style="padding:9px 0 9px 8px;font-size:14px;color:#1A1A1A;border-bottom:1px solid #EDEAE4;"><?php echo (int) $row['vegetarien']; ?></td>
@@ -85,7 +85,7 @@
 <?php if ($footer !== ''): ?>
 <tr>
 <td style="padding:22px 30px 26px;">
-<div style="border-top:1px solid #EDEAE4;padding-top:14px;font-size:11.5px;color:#8B8279;line-height:1.65;"><?php echo $footer; // déjà échappé + nl2br (footer_html) ?></div>
+<div style="border-top:1px solid #EDEAE4;padding-top:14px;font-size:11.5px;color:#665F58;line-height:1.65;"><?php echo $footer; // déjà échappé + nl2br (footer_html) ?></div>
 </td>
 </tr>
 <?php endif; ?>
