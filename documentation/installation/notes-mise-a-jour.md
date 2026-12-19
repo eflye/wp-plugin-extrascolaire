@@ -4,8 +4,9 @@
 
 Passer d'une version antérieure à la version courante (schéma de base 4.26.0), en une seule fois depuis la **5.28.0 ou plus récente** : inutile d'installer les versions intermédiaires. Depuis une version plus ancienne (schéma antérieur à 4.15.0), installez d'abord la **5.32.1**, la dernière à porter ces migrations, puis la version courante ; sinon la page **Maintenance** signale que la base est trop ancienne et rien n'est modifié. Depuis 5.28.0, tout se fait **depuis le backoffice**, dans **Périscolaire › Maintenance**, sans ligne de commande : c'est la méthode adaptée à un WordPress en conteneur. Les commandes WP-CLI restent possibles ; elles sont indiquées en encadré.
 
-## Ce qui change entre 5.33 et 5.55
+## Ce qui change entre 5.33 et 5.55.1
 
+- **E-mails plus lisibles** (5.55.1) : pas de changement de schéma ni de manipulation ; le thème reste en 1.3.1. Les textes gris et orange des e-mails sont plus contrastés.
 - **Confirmation du récapitulatif** (5.55.0) : pas de changement de schéma ni de manipulation ; le thème reste en 1.3.1. Le bouton « Valider et recevoir mon planning » demande confirmation avant d'envoyer l'e-mail.
 - **Bascule automatique au forfait** (5.54.0) : pas de changement de schéma ni de manipulation ; le thème reste en 1.3.1. Matin, cantine et soir cochés ensemble sur le Planning passent au forfait, avec un message.
 - **Planning, forfait sur un jour du rythme** (5.53.2) : pas de changement de schéma ni de manipulation ; le thème reste en 1.3.1. Cocher le forfait vide le matin, la cantine et le soir du jour, même s'ils viennent du rythme habituel.
@@ -80,7 +81,7 @@ Passer d'une version antérieure à la version courante (schéma de base 4.26.0)
 4. **Ouvrez Périscolaire › Maintenance.** La mise à jour de la base se fait au premier affichage du backoffice. La page présente cinq étapes, chacune avec son état (**Fait**, **À faire** ou **Bloquant**) :
 
     - **1. Sauvegarde** : cochez la case une fois l'étape 1 ci-dessus réalisée, puis cliquez sur **Confirmer la sauvegarde**.
-    - **2. Base de données** : l'état doit être **Fait**, avec le schéma **4.26.0** (versions 5.47.0 à 5.55.0 ; 4.25.0 de 5.42.0 à 5.46.1, 4.24.0 en 5.41.0, 4.23.0 en 5.40.0, 4.22.0 de 5.38.0 à 5.39.1, 4.18.0 en 5.32, 4.20.0 en 5.35). Les migrations s'enchaînent seules, dans l'ordre. S'il est **Bloquant**, le motif est affiché : cliquez sur **Relancer la mise à jour de la base** une fois la cause levée ; les étapes réussies sont conservées, rien n'est perdu.
+    - **2. Base de données** : l'état doit être **Fait**, avec le schéma **4.26.0** (versions 5.47.0 à 5.55.1 ; 4.25.0 de 5.42.0 à 5.46.1, 4.24.0 en 5.41.0, 4.23.0 en 5.40.0, 4.22.0 de 5.38.0 à 5.39.1, 4.18.0 en 5.32, 4.20.0 en 5.35). Les migrations s'enchaînent seules, dans l'ordre. S'il est **Bloquant**, le motif est affiché : cliquez sur **Relancer la mise à jour de la base** une fois la cause levée ; les étapes réussies sont conservées, rien n'est perdu.
 
 5. **Sortez la clé de chiffrement de la base** (étape **3. Clé de chiffrement des IBAN** de la page) :
 
