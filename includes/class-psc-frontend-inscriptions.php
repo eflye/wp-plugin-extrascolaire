@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) exit;
  *    au rythme » pour le mois affiché de l'enfant actif ;
  *  - psc_load_month                  {child_id, year, month} — jours du mois
  *    avec état effectif + origine (pattern | exception | none) + verrou ;
- *  - psc_confirm                     — « Valider et recevoir mon planning » :
+ *  - psc_confirm                     — « M’envoyer le récapitulatif » :
  *    récapitulatif ANNUEL par e-mail.
  *
  * Sécurité : chaque appel porte le nonce WordPress (psc_front) ET le jeton
@@ -544,7 +544,7 @@ class Psc_Frontend_Inscriptions extends Psc_Frontend_Base {
     }
 
     /**
-     * « Valider et recevoir mon planning » : envoie un récapitulatif ANNUEL
+     * « M’envoyer le récapitulatif » : envoie un récapitulatif ANNUEL
      * — rythme par enfant + exceptions à venir + estimation annuelle.
      */
     public static function ajax_confirm() {

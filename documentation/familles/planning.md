@@ -25,7 +25,7 @@ L'attestation d'assurance scolaire de l'enfant doit avoir été déposée, et ac
     | Verrouillé | le délai de modification est dépassé |
 
 6. Le lien « … exception(s) ce mois-ci — revenir au rythme » efface vos ajustements du mois affiché, sauf sur les jours déjà verrouillés.
-7. Cliquez sur **Confirmer mon planning** pour recevoir par e-mail le récapitulatif de la fratrie.
+7. Vos choix sont enregistrés au fur et à mesure. Pour en garder une trace, cliquez sur **M’envoyer le récapitulatif** : vous recevez par e-mail le récapitulatif de la fratrie.
 
 Chaque clic est enregistré aussitôt. En cas de problème de connexion, un message l'indique et rien n'est enregistré à moitié.
 

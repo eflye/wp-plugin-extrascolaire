@@ -367,21 +367,21 @@ $psc_active_blocked = Psc_Assurances::status($psc_active_doc) !== 'approved';
   </div>
 
   <div class="psc-portal-confirm" data-testid="confirm-block-2">
-    <div class="psc-portal-confirm-title"><?php esc_html_e('Confirmer mon planning', 'periscolaire-registration'); ?></div>
+    <div class="psc-portal-confirm-title"><?php esc_html_e('Récapitulatif par e-mail', 'periscolaire-registration'); ?></div>
     <p class="psc-portal-confirm-text">
-      <?php esc_html_e("Vos déclarations sont déjà enregistrées. Ce bouton vous envoie par e-mail
-      un récapitulatif complet de l'année scolaire, à conserver comme preuve de votre saisie.", 'periscolaire-registration'); ?>
+      <?php esc_html_e("Chaque modification est enregistrée dès que vous la faites. Si vous le
+      souhaitez, recevez par e-mail un récapitulatif de l'année scolaire.", 'periscolaire-registration'); ?>
     </p>
-    <button type="button" class="psc-portal-btn-gold" id="psc-confirm-2" data-testid="confirm-button-2"><?php esc_html_e('Valider et recevoir mon planning', 'periscolaire-registration'); ?></button>
+    <button type="button" class="psc-portal-btn-gold" id="psc-confirm-2" data-testid="confirm-button-2"><?php esc_html_e('M’envoyer le récapitulatif', 'periscolaire-registration'); ?></button>
     <p class="psc-confirm-feedback" id="psc-confirm-feedback-2" role="status" aria-live="polite" data-testid="confirm-feedback-2"></p>
   </div>
 
-  <?php /* Confirmation avant l'envoi du récapitulatif : évite les e-mails
+  <?php /* Question avant l'envoi du récapitulatif : évite les e-mails
            partis d'un clic involontaire (PscDialog, comme les popins du portail). */ ?>
   <div id="psc-confirm-modal-2" class="psc-portal-modal-overlay" hidden data-testid="confirm-modal-2">
     <div class="psc-portal-modal" role="dialog" aria-modal="true" aria-labelledby="psc-confirm-modal-2-title" aria-describedby="psc-confirm-modal-2-text" tabindex="-1">
       <h3 class="psc-portal-modal-title" id="psc-confirm-modal-2-title"><?php esc_html_e('Recevoir mon planning par e-mail ?', 'periscolaire-registration'); ?></h3>
-      <p class="psc-portal-confirm-text" id="psc-confirm-modal-2-text"><?php esc_html_e("Un récapitulatif complet de l'année scolaire va vous être envoyé par e-mail. Vos déclarations sont déjà enregistrées : cet envoi n'est pas nécessaire pour les valider.", 'periscolaire-registration'); ?></p>
+      <p class="psc-portal-confirm-text" id="psc-confirm-modal-2-text"><?php esc_html_e("Un récapitulatif de l'année scolaire va vous être envoyé par e-mail.", 'periscolaire-registration'); ?></p>
       <div class="psc-portal-modal-actions">
         <button type="button" class="psc-portal-btn-outline-ink" data-confirm-close data-testid="confirm-cancel-2"><?php esc_html_e('Annuler', 'periscolaire-registration'); ?></button>
         <button type="button" class="psc-portal-btn-gold" data-testid="confirm-send-2"><?php esc_html_e('Envoyer le récapitulatif', 'periscolaire-registration'); ?></button>
