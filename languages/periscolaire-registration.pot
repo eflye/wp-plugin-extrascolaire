@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Périscolaire - Inscriptions 5.54.0\n"
+"Project-Id-Version: Périscolaire - Inscriptions 5.55.1\n"
 "Report-Msgid-Bugs-To: https://github.com/eflye/wp-plugin-extrascolaire/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Mairie de Montgeroult\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-19T10:03:55+00:00\n"
+"POT-Creation-Date: 2026-12-20T12:22:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: periscolaire-registration\n"
@@ -12048,19 +12048,19 @@ msgstr ""
 
 #: templates/portal-planning-1.php:207
 #: templates/portal-planning-2.php:370
-msgid "Confirmer mon planning"
+msgid "Récapitulatif par e-mail"
 msgstr ""
 
 #: templates/portal-planning-1.php:209
 msgid ""
-"Vos déclarations sont déjà enregistrées. Ce bouton vous envoie par e-mail\n"
-"      un récapitulatif complet de l'année scolaire : rythme de chaque enfant, écarts à venir et\n"
-"      estimation annuelle, à conserver comme preuve de votre saisie."
+"Chaque modification est enregistrée dès que vous la faites. Si vous le\n"
+"      souhaitez, recevez par e-mail un récapitulatif de l'année scolaire : rythme de chaque\n"
+"      enfant, écarts à venir et estimation annuelle."
 msgstr ""
 
 #: templates/portal-planning-1.php:213
 #: templates/portal-planning-2.php:375
-msgid "Valider et recevoir mon planning"
+msgid "M’envoyer le récapitulatif"
 msgstr ""
 
 #: templates/portal-planning-2.php:77
@@ -12156,8 +12156,8 @@ msgstr ""
 
 #: templates/portal-planning-2.php:372
 msgid ""
-"Vos déclarations sont déjà enregistrées. Ce bouton vous envoie par e-mail\n"
-"      un récapitulatif complet de l'année scolaire, à conserver comme preuve de votre saisie."
+"Chaque modification est enregistrée dès que vous la faites. Si vous le\n"
+"      souhaitez, recevez par e-mail un récapitulatif de l'année scolaire."
 msgstr ""
 
 #: templates/portal-planning-2.php:383
@@ -12165,7 +12165,7 @@ msgid "Recevoir mon planning par e-mail ?"
 msgstr ""
 
 #: templates/portal-planning-2.php:384
-msgid "Un récapitulatif complet de l'année scolaire va vous être envoyé par e-mail. Vos déclarations sont déjà enregistrées : cet envoi n'est pas nécessaire pour les valider."
+msgid "Un récapitulatif de l'année scolaire va vous être envoyé par e-mail."
 msgstr ""
 
 #: templates/portal-planning-2.php:387

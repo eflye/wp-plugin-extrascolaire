@@ -259,7 +259,7 @@ class Psc_Mailer {
     }
 
     /**
-     * « Valider et recevoir mon planning » : récapitulatif ANNUEL.
+     * « M’envoyer le récapitulatif » : récapitulatif ANNUEL.
      * Contenu : rythme habituel de chaque enfant (la grille posée pour
      * l'année), écarts à venir (exceptions) et estimation annuelle — la
      * facturation étant mensuelle, l'estimation annuelle reste indicative.

@@ -15,7 +15,7 @@
 //   5. une fois sur cinq : retrait et remise d'un jour du rythme
 //      (psc_toggle_pattern) ;
 //   6. une fois sur dix : tableau de bord, Factures ; une fois sur trente :
-//      « Valider et recevoir mon planning » (psc_confirm, e-mail coupé).
+//      « M’envoyer le récapitulatif » (psc_confirm, e-mail coupé).
 //
 // Variables : VUS (75), DURATION (5m), RAMP (1m), THINK (1 = pauses de 1 à
 // 3 s ; 0 = aucune).

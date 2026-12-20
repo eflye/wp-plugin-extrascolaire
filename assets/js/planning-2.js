@@ -904,7 +904,7 @@
     }
 
     /**
-     * « Valider et recevoir mon planning » : l'e-mail ne part qu'après
+     * « M’envoyer le récapitulatif » : l'e-mail ne part qu'après
      * confirmation dans une popin (un clic involontaire n'envoie rien).
      * Annuler, Échap ou un clic sur le fond ferment sans envoyer.
      */

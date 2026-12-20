@@ -204,13 +204,13 @@ $psc_next_url = $psc_next_month ? add_query_arg(array('psc_tab' => 'cantine', 'p
   <?php $child_index++; endforeach; ?>
 
   <div class="psc-portal-confirm" data-testid="confirm-block">
-    <div class="psc-portal-confirm-title"><?php esc_html_e('Confirmer mon planning', 'periscolaire-registration'); ?></div>
+    <div class="psc-portal-confirm-title"><?php esc_html_e('Récapitulatif par e-mail', 'periscolaire-registration'); ?></div>
     <p class="psc-portal-confirm-text">
-      <?php esc_html_e("Vos déclarations sont déjà enregistrées. Ce bouton vous envoie par e-mail
-      un récapitulatif complet de l'année scolaire : rythme de chaque enfant, écarts à venir et
-      estimation annuelle, à conserver comme preuve de votre saisie.", 'periscolaire-registration'); ?>
+      <?php esc_html_e("Chaque modification est enregistrée dès que vous la faites. Si vous le
+      souhaitez, recevez par e-mail un récapitulatif de l'année scolaire : rythme de chaque
+      enfant, écarts à venir et estimation annuelle.", 'periscolaire-registration'); ?>
     </p>
-    <button type="button" class="psc-portal-btn-gold" id="psc-confirm" data-testid="confirm-button"><?php esc_html_e('Valider et recevoir mon planning', 'periscolaire-registration'); ?></button>
+    <button type="button" class="psc-portal-btn-gold" id="psc-confirm" data-testid="confirm-button"><?php esc_html_e('M’envoyer le récapitulatif', 'periscolaire-registration'); ?></button>
     <p class="psc-confirm-feedback" id="psc-confirm-feedback" role="status" aria-live="polite" data-testid="confirm-feedback"></p>
   </div>
 

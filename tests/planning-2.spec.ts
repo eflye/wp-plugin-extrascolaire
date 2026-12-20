@@ -155,7 +155,7 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await expect(page.getByTestId(`exc-${date}-FORF`)).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('« Valider et recevoir mon planning » : popin de confirmation avant l’e-mail', async ({ page }) => {
+  test('« M’envoyer le récapitulatif » : popin avant l’e-mail', async ({ page }) => {
     const subject = 'Votre planning périscolaire';
     const mailpitCount = async () => {
       const res = await fetch(`${MAILPIT_API}/search?${new URLSearchParams({ query: `to:${data.parent_email} subject:"${subject}"` })}`);
@@ -164,6 +164,15 @@ test.describe('Planning - 2 : rythme + exceptions (fonctionnel, base vérifiée)
     await clearMessages(data.parent_email, subject);
     const open = page.getByTestId('confirm-button-2');
     const modal = page.getByTestId('confirm-modal-2');
+
+    // Les déclarations sont enregistrées au fil de l'eau : le bloc ne
+    // parle ni de confirmer ni de valider le planning, seulement d'un
+    // récapitulatif facultatif.
+    const block = page.getByTestId('confirm-block-2');
+    await expect(open).toHaveText('M’envoyer le récapitulatif');
+    await expect(block).toContainText('Chaque modification est enregistrée dès que vous la faites.');
+    await expect(block).not.toContainText(/confirm|valid|preuve/i);
+    await expect(modal).not.toContainText(/confirm|valid|preuve/i);
 
     // Annuler : rien n'est envoyé, le focus revient au bouton.
     await open.click();
